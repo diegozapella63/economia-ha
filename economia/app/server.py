@@ -8002,6 +8002,10 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Os itens da lista de compras com o preço mais barato de cada um (a loja e as outras), quantas vezes foi "
                   "comprado, de quanto em quanto tempo e se deve estar acabando. Comece por aqui.",
      "entrada": _obj({})},
+    {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
+     "descricao": "Em poucas linhas, o que precisa de atenção agora: o que está na hora de repor (e ainda não está na lista) e "
+                  "quantos itens a lista de compras tem. Para os detalhes, use economia_lista e economia_reposicao.",
+     "entrada": _obj({})},
     {"nome": "preco", "titulo": "Onde está mais barato", "grava": False, "apaga": False,
      "descricao": "O preço de um produto em cada loja (da lista, pela última busca) e as ofertas que batem com ele.",
      "entrada": _obj({"produto": _PRODUTO}, ["produto"])},
@@ -9005,6 +9009,26 @@ def _repor_item(cfg, nome):
     return achados[0]
 
 
+AGORA_MAX = 8  # 1.65.0: as linhas do agora
+
+
+def _ferr_agora(a, cfg, of):
+    """1.65.0 (o dono, no CorrerIA: "colocar algumas coisas do tipo agora com os dados da tela cheia, para que o correria vire
+    uma centralzinha de infos"): o que vale agora, em linhas curtas, para o Agora do CorrerIA: {linhas: [{texto, detalhe?,
+    tom?}], total}. O que está na hora de repor e ainda não está na lista (o Hora de repor da Minha lista) e quantos itens a
+    lista tem."""
+    hoje = hoje_br()
+    na_lista = {norm(nome_item(i)) for i in cfg.get("lista") or [] if nome_item(i)}
+    itens = []
+    for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
+        prox = repor_proxima(r)
+        if prox <= hoje and norm(r["nome"]) not in na_lista:
+            itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje"})
+    if na_lista:
+        itens.append({"texto": "Lista de compras", "detalhe": "1 item" if len(na_lista) == 1 else f"{len(na_lista)} itens"})
+    return json.dumps({"linhas": itens[:AGORA_MAX], "total": len(itens)}, ensure_ascii=False)
+
+
 def _ferr_reposicao(a, cfg, of):
     hoje = hoje_br()
     itens = sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"])))
@@ -9235,7 +9259,7 @@ def _ferr_combustivel(a, cfg, of):
     return "\n".join(out)
 
 
-FERR_IMPL = {"roteiro": _ferr_roteiro, "lista": _ferr_lista, "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "cupons": _ferr_cupons,
+FERR_IMPL = {"roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
@@ -9693,7 +9717,8 @@ class Painel(BaseHTTPRequestHandler):
             texto = usar_ferramenta(nome, dado.get("argumentos"), cliente, anexo=dado.get("anexo"))
         except ErroFerramenta as e:
             return self._json(400, {"erro": str(e)})
-        CORRERIA_USO["ultimo"] = {"app": cliente, "em": agora(), "nome": nome}
+        if nome != "agora":  # 1.65.0: o Agora do CorrerIA pede a cada minuto: não conta como uso
+            CORRERIA_USO["ultimo"] = {"app": cliente, "em": agora(), "nome": nome}
         return self._json(200, {"texto": texto})
 
     def _compras(self):

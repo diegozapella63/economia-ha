@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.65.0
+
+- **No Agora do CorrerIA** (1.52.0 ou mais novo): o EconomIA aparece em **Hoje nos apps**. Mostra o que está na hora de repor e ainda não está na lista, e quantos itens a lista de compras tem.
+
 ## 1.64.0
 
 - **Mais coisas da tela pela IA do CorrerIA** (no WhatsApp, no Claude, no Gemini e na Conversa de lá): ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a casa, as listas prontas, os encartes, a Reposição pelos outros apps e os sensores), **esconder uma oferta**, o **Nunca mostrar**, o **preço de clube** de uma loja, **escolher a loja** de um item, apagar um **cupom** guardado, tirar da **Reposição**, mudar ou apagar uma **lista pronta** e **fazer um backup**. Ex.: "nunca mais me mostra cerveja", "o café eu compro sempre no Giassi", "sou do clube do Angeloni".
