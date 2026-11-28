@@ -606,13 +606,13 @@ class Ferramentas(Cenario):
         S = self.S
         n = len({S.norm(S.nome_item(i)) for i in lista_cfg() if S.nome_item(i)})
         r = json.loads(self.usa("agora"))
-        self.assertEqual(r["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje"},
-                                       {"texto": "Vitamina D", "detalhe": "hora de repor", "tom": "hoje"},
-                                       {"texto": "Lista de compras", "detalhe": f"{n} itens"}])
+        self.assertEqual(r["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
+                                       {"texto": "Vitamina D", "detalhe": "hora de repor", "tom": "hoje", "tipo": "repor"},
+                                       {"texto": "Lista de compras", "detalhe": f"{n} itens", "tipo": "compras"}])
         self.assertEqual(r["total"], 3)
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[{"produto": "Vitamina D"}])
-        self.assertEqual(json.loads(self.usa("agora"))["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje"},
-                                                                    {"texto": "Lista de compras", "detalhe": "1 item"}], "o que já está na lista sai do Hora de repor")
+        self.assertEqual(json.loads(self.usa("agora"))["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
+                                                                    {"texto": "Lista de compras", "detalhe": "1 item", "tipo": "compras"}], "o que já está na lista sai do Hora de repor")
         self.prepara(lista=[])
         self.assertEqual(json.loads(self.usa("agora")), {"linhas": [], "total": 0})
 
@@ -749,7 +749,7 @@ class FerramentasPelaAPI(Servidor):
         self.assertEqual((est["correria"]["ligada"], est["correria"]["ultimo"]["app"], est["correria"]["ultimo"]["nome"]), (True, "Claude", "por_na_lista"))
         # 1.65.0: o agora (o Agora do CorrerIA pede a cada minuto) não conta como uso
         st, d = self.ferr("POST", {"nome": "agora", "cliente": "CorrerIA"})
-        self.assertEqual((st, json.loads(d["texto"])["linhas"]), (200, [{"texto": "Lista de compras", "detalhe": "2 itens"}]))
+        self.assertEqual((st, json.loads(d["texto"])["linhas"]), (200, [{"texto": "Lista de compras", "detalhe": "2 itens", "tipo": "compras"}]))
         self.assertEqual(self.pede("GET", "/api/estado")[1]["correria"]["ultimo"]["nome"], "por_na_lista")
         st, d = self.ferr("POST", {"nome": "lista"})
         self.assertIn("- Pão de forma: sem preço na última busca", d["texto"])

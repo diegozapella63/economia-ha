@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.65.1
+
+- **No Agora do CorrerIA** (1.53.0 ou mais novo), cada linha do EconomIA tem o ícone do que é: a reposição ou a lista de compras.
+
 ## 1.65.0
 
 - **No Agora do CorrerIA** (1.52.0 ou mais novo): o EconomIA aparece em **Hoje nos apps**. Mostra o que está na hora de repor e ainda não está na lista, e quantos itens a lista de compras tem.

@@ -165,3 +165,4 @@ Pendente de antes: papel toalha com tamanho errado ("Pague Menos R$ 233,99").
 
 1.65.0 (o dono, no CorrerIA: "colocar algumas coisas do tipo agora com os dados da tela cheia, para que o correria vire uma centralzinha de infos"; à pergunta do que entra: "Resumo de cada app"): a ferramenta de leitura `agora` (logo depois da `lista`; `_ferr_agora`, `AGORA_MAX` 8): `{linhas: [{texto, detalhe?, tom?}], total}`, o que está na hora de repor e ainda não está na lista (como o Hora de repor da Minha lista) e quantos itens a lista tem. Não conta como uso (o CorrerIA 1.52.0 pede a cada minuto). Ver "1.65.0, o agora" em `docs/tecnico.md`. Testes: `test_1_65_agora` e o `test_rota` no `tests/test_correria.py`.
 
+1.65.1 (o dono, no Agora do CorrerIA: "faltou ícones… o ícone da lista de compras, ícone do remédio"): cada linha do `agora` leva o `tipo` (`repor` ou `compras`), que o CorrerIA 1.53.0 transforma no ícone. Teste: `test_1_65_agora`.

@@ -9023,9 +9023,9 @@ def _ferr_agora(a, cfg, of):
     for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
         prox = repor_proxima(r)
         if prox <= hoje and norm(r["nome"]) not in na_lista:
-            itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje"})
+            itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje", "tipo": "repor"})
     if na_lista:
-        itens.append({"texto": "Lista de compras", "detalhe": "1 item" if len(na_lista) == 1 else f"{len(na_lista)} itens"})
+        itens.append({"texto": "Lista de compras", "detalhe": "1 item" if len(na_lista) == 1 else f"{len(na_lista)} itens", "tipo": "compras"})
     return json.dumps({"linhas": itens[:AGORA_MAX], "total": len(itens)}, ensure_ascii=False)
 
 
