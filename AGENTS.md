@@ -178,3 +178,5 @@ orçamento do mês, alerta de preço-alvo e o papel toalha com tamanho errado) f
 1.67.2 (PADROES.md: a primeira aba é o Agora; o dono, à pergunta «Minha lista ou Agora?»: "Agora"): a aba `lista` se chama **Agora**, com o relógio (`TITULOS.lista`, o `#screenTitle`, o `IC_LADO.lista` e o `aria-label` do `#v-lista`); o `TELAS_CHAT` do server.py e os textos que falavam da Minha lista dizem Agora. O id da tela continua `lista`.
 
 1.67.3 (o dono: "na primeira vez que eu clico em voltar até funciona, na segunda ele sai"): `ovQuer`, `ovChat` (no `pintaSug` e no `pintaArqs`: a entrada `ov`), `histOv` e o `OV_VOLTA`; o `fechaChat` volta todas as entradas da Conversa. A entrada do microfone e do menu do clipe é posta no toque que os abre e tirada quando fecham pelo botão; o `popstate` nunca põe entrada (o Chrome pula a entrada posta sem um toque e o Voltar seguinte saía do app). O `.mem-del` vermelho.
+
+1.67.4 (o dono: "aqui o botão deve se chamar adicionar na memória, em todos os apps"): o `#memSalvar` diz «Adicionar na memória», com o +.
