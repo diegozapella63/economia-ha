@@ -425,7 +425,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .tag-valor{font-family:var(--font-display);font-stretch:70%;font-weight:800;font-size:clamp(2.7rem,11vw,4.4rem);line-height:.95;letter-spacing:.005em}
 .tag-sub{font-size:14px;opacity:.88;max-width:42ch}
 .opps{display:flex;flex-direction:column;max-width:640px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.opps-h{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 14px 2px}
+.opps-h{padding:16px 14px 8px}
 .opp{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opps-h + .opp{border-top:0}
 .opp:hover{background:var(--bg)}
@@ -503,7 +503,18 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 /* a lista resumida: o item, o preço escolhido e onde comprar; um toque abre o cartão inteiro, e o nome dele fecha */
 .seg.vis-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:0 0 12px}
 /* 1.36.0: Comparar com IA: o botão ao lado de Completa/Resumida; marcando as opções, a barra acima da de baixo */
-.lista-barra{display:flex;gap:8px;margin:0 0 12px;min-width:0}
+.lista-barra{display:flex;align-items:center;gap:6px;margin:0 0 12px;min-width:0}
+/* 1.67.5 (o PADROES.md: a linha da contagem): à esquerda quantos, em 15 px e cinza; à direita o modo, o Comparar e o
+   Selecionar, sem caixa, na cor do app */
+.lista-n{flex:1 1 auto;min-width:0;font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lista-n:empty{visibility:hidden}
+.lista-barra > .ghost.big{flex:none;min-height:40px;padding:0 6px;border:0;background:none;color:var(--accent-ink,var(--accent));font-size:15px;font-weight:600;gap:6px}
+.lista-barra > .ghost.big svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lista-barra .seg.vis-lista{display:inline-flex;flex:none;width:auto;height:40px;min-height:0;padding:3px;border-radius:10px}
+.lista-barra .seg.vis-lista button{display:grid;place-items:center;width:34px;height:32px;min-height:0;padding:0;border-radius:7px}
+.lista-barra .seg.vis-lista button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lista-barra .seg.vis-lista button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+@media (max-width:430px){.lista-barra > .ghost.big.cmp-btn{font-size:0;gap:0;padding:0 8px}}  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
 /* 1.56.0: Agrupar por, no padrão da família (o dos Consumíveis do InventarIA): o título pequeno que fecha o bloco (fechado, o
    escolhido ao lado), as escolhas numa barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos */
 /* 1.57.0 (PADROES.md, "O alto das listas"): a linha igual nos apps: 40 px, o ícone de 18 px na cor do app, o nome em 15 px,
@@ -530,8 +541,9 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .wish-grp .grp-h::after{content:"";flex:none;width:20px;height:20px;background:var(--muted);transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/20px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/20px no-repeat}
 .wish-grp .grp-h[aria-expanded="false"]::after{transform:rotate(-90deg)}
 .lista-barra:not(:has(> :not([hidden]))){display:none}
-.lista-barra .seg.vis-lista{margin:0;flex:1 1 auto;min-width:0;width:auto}
-.cmp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;white-space:nowrap}
+.lista-barra .seg.vis-lista{margin:0}
+.lista-barra .seg.vis-lista[hidden],.lista-barra > [hidden]{display:none}
+.cmp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap}
 .cmp-btn[hidden]{display:none}
 .seg.vis-lista:not([hidden]) + .cmp-btn{flex:0 0 auto}
 .cmp-btn svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -921,7 +933,7 @@ h3{font-size:13px;font-weight:600}
 /* textos secundários 14px, legendas 13px, selos 12px, avisos 15px */
 .sec-meta,.rhythm,.d-meta,.r-sub,.i-online,.i-tam,.i-avulso,.opp-txt small,.sync,.cat-note,.t-cond,.parada ul,.rot-sub,.set-line,.checks,.foto-itens{font-size:14px}
 .de,.opp-val small,.i-foot,.fact .s,.why,footer,.tam-list li,.i-others li,.parada-h .sub,.cup-row .r-name small,.i-tam summary,.r-dica,.foto-add,.hide-menu{font-size:13px}
-.chip,.dchip,.src,.tarja,.opps-h,.fact .k,.t-rede,.i-best .lbl,.rot-total .lbl,.i-save{font-size:12px;font-weight:600}
+.chip,.dchip,.src,.tarja,.fact .k,.t-rede,.i-best .lbl,.rot-total .lbl,.i-save{font-size:12px;font-weight:600}
 .banner,.busca-msg,.empty,.confirma,.toast{font-size:15px}
 @media (max-width:900px){
   .cols,.cols.even{grid-template-columns:minmax(0,1fr)}
@@ -971,7 +983,8 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .foot b{font-family:var(--font-display);font-weight:600;font-size:19px;color:var(--ink)}
 /* Mais: um menu, como no GerencIA e no InventarIA. Cada função na sua linha e na sua tela (Casa, Lojas), depois
    Configurações (em abas) e, por último, Sobre (a página dos outros apps, a do CronologIA, nas cores e fontes daqui) */
-.menu-list{margin:4px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.menu-list{margin:4px 0 0;padding:0 14px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:18px} /* 1.67.5 (o PADROES.md): o Mais é um cartão */
+.menu-list > li:last-child > .menu-row{border-bottom:0}
 .menu-row{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);text-align:left;-webkit-tap-highlight-color:transparent}
 .menu-row .h-ic{width:38px;height:38px;border-radius:11px}
 .menu-row .h-ic svg{width:21px;height:21px}
@@ -1290,6 +1303,13 @@ input.field,select.field{min-height:var(--altura)}
 .panel.dobra.fechada > .set-head > h2::after,.panel.dobra.fechada > .sec-head::after{transform:rotate(-90deg)}
 .panel.dobra.fechada > :not(.set-head):not(.sec-head),.panel.dobra.fechada > .set-head > :not(h2){display:none!important}
 .uso-ult summary .t-ic{margin-right:6px}
+/* 1.67.5 (o PADROES.md: o título de cada campo dentro de uma seção, 14 px, peso 500, na cor secundária, com o ícone de
+   18 px na cor do app; antes, em maiúsculas pequenas): Paradas, O que comprar, Pets, Dias de mercado… */
+.group > h3{display:flex;align-items:center;margin:0;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+.group > h3 label{color:inherit;font:inherit}
+/* o Salvar do CEP na largura do cartão no celular; no computador, 250 px (o PADROES.md: botões de ação) */
+#ondeForm .row-form > .btn[type=submit]{flex:1 1 100%;justify-content:center}
+@media (min-width:1000px){#ondeForm .row-form > .btn[type=submit]{flex:0 0 250px}}
 .b-ic{width:18px;height:18px;flex:none;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lbl-t{display:flex;align-items:center}
 .row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){padding-left:12px;padding-right:12px} /* Salvar e testar e Testar lado a lado no celular de 390 px, com o ícone */
@@ -1640,8 +1660,8 @@ input.field,select.field{min-height:var(--altura)}
         <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
       </div>
       <p class="sec-meta" id="wishDica">Pode escrever só o produto, como "Lysoform": o app compara os tamanhos pelo preço por quilo ou litro.</p>
-      <div class="lista-barra"><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true">Completa</button><button type="button" data-vis="resumida" aria-pressed="false">Resumida</button></div><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button></div>
       <div class="agrupar" id="listaAgrupar" hidden></div>
+      <div class="lista-barra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
     </section>
@@ -3663,6 +3683,7 @@ input.field,select.field{min-height:var(--altura)}
     $('cmpBtn').hidden = !iaOn() || !itens.some(function(x){ return precosDe(x.it.produto).length; });
     if (CMP && $('cmpBtn').hidden) saiComparar();
     $('selBtn').hidden = !!CMP || !itens.length;  // 1.54.0
+    $('listaN').textContent = itens.length ? itens.length + (itens.length > 1 ? ' itens' : ' item') : ''; $('listaN').hidden = !itens.length;  // 1.67.5: a linha da contagem (o PADROES.md)
     if (SELL && (!itens.length || SELL.lista !== aberta)) saiSel();  // outra lista aberta: acaba a seleção
     $('limpar').hidden = !itens.length || !!aberta;  // numa lista pronta, nada de limpar: ela é para usar de novo (em Nenhuma, limpa só os dela)
     if (!itens.length) $('limparConf').hidden = true;
@@ -5537,7 +5558,7 @@ input.field,select.field{min-height:var(--altura)}
     });
     if (ops.length > 1) h += '<div class="group"><h3>Compare</h3><ul class="rot-ops">' + ops.join('') + '</ul></div>';
     if (c.ideal.n > n && c.ideal.total < pl.total - 0.004) h += '<p class="hint">Sem limite de paradas: ' + c.ideal.n + ' lojas, ' + brl.format(c.ideal.total) + '.</p>';
-    el.innerHTML = h;
+    el.innerHTML = h; iconesGrupos(el);
   }
   $('rotParadas').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.paradas = Number(b.dataset.v); rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
   $('rotEscopo').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.escopo = b.dataset.v; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
@@ -5619,7 +5640,8 @@ input.field,select.field{min-height:var(--altura)}
     if (o.acabando) chips.push(linhaOpp('warn', 'itens', '', ICONE.relogio, o.acabando > 1 ? 'Itens acabando' : 'Item acabando', nomes(o.acabandoNomes), String(o.acabando), o.acabando > 1 ? 'itens' : 'item'));
     if (o.paraVoce) chips.push(linhaOpp('neutro', 'ofertas', '', ICONE.etiqueta, 'Ofertas para você', estado.perfil.interesses.length ? 'Combinam com ' + nomes(estado.perfil.interesses.map(function(t){ return ROTULO_TAG[t] || t; })) : 'Combinam com o perfil da casa', String(o.paraVoce), o.paraVoce > 1 ? 'ofertas' : 'oferta'));
     if (o.cupom) chips.push(linhaOpp('deal', 'ofertas', o.cupom.cat, ICONE.cupom, o.cupom.c.codigo ? 'Cupom ' + o.cupom.c.codigo : 'Seu cupom', G[o.cupom.c.rede].nome + ' · ' + o.cupom.c.beneficio, o.cupom.n === 0 ? 'Hoje' : o.cupom.n + (o.cupom.n > 1 ? ' dias' : ' dia'), o.cupom.n === 0 ? 'vence' : 'para vencer'));
-    $('heroChips').innerHTML = chips.length ? '<p class="opps-h">Oportunidades</p>' + chips.join('') : '';
+    // 1.67.5 (o PADROES.md: toda seção começa com o ícone num quadrado e o título): o cabeçalho das Oportunidades
+    $('heroChips').innerHTML = chips.length ? '<div class="sec-head opps-h"><h2><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/></svg></span>Oportunidades</h2></div>' + chips.join('') : '';
     $('heroChips').hidden = !chips.length;
   }
   document.addEventListener('click', function(e){
@@ -6230,7 +6252,7 @@ input.field,select.field{min-height:var(--altura)}
     else if (!todasAtivas.some(function(c){ return c.id === 'online'; })) html += ativas.map(function(c){ return grupo(c, 'semLocal'); }).join('');
     var kInat = TERMO_LOJA ? 'busca' : 'aba:' + aba;
     if (todasInat.length) html += '<div class="group"><details class="inativas" data-inat="' + kInat + '"' + (INAT_ABERTO[kInat] || TERMO_LOJA ? ' open' : '') + '><summary>Inativas (' + todasInat.length + ')</summary><ul class="rows">' + todasInat.join('') + '</ul></details></div>';
-    $('lojasCats').innerHTML = html || (TERMO_LOJA ? '<p class="hint">Nenhuma loja com esse nome.</p>' : SO_SEM_FONTE ? '<p class="hint">Todas as lojas têm fonte de preço.</p>' : '');
+    $('lojasCats').innerHTML = html || (TERMO_LOJA ? '<p class="hint">Nenhuma loja com esse nome.</p>' : SO_SEM_FONTE ? '<p class="hint">Todas as lojas têm fonte de preço.</p>' : ''); iconesGrupos($('lojasCats'));
     $('clubeSemIA').hidden = iaOn() || !estado.clubes.length;
     var nSem = contaSemFonte(todasAtivas);
     $('nSemFonte').textContent = nSem ? '(' + nSem + ')' : '';
@@ -7530,6 +7552,18 @@ input.field,select.field{min-height:var(--altura)}
     [/^Sincronizar/, 'list'], [/novos/i, 'plus'], [/acabando/i, 'clock'], [/sensores/i, 'activity'], [/Cor do dia/, 'calendar'],
     [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
     [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp/i, 'phone'], [/Quem|pessoa/i, 'user']];
+  // 1.67.5: o ícone pequeno antes do título de cada campo (.group > h3), também nos que a tela desenha depois
+  var G_PAL = [[/^Paradas/, 'pin'], [/^O que comprar|^Compare/, 'list'], [/^Pets/, 'user'], [/^Dias/, 'calendar'], [/estoque/i, 'box'],
+    [/entrega|online|Online/i, 'truck']];
+  function iconesGrupos(raiz){
+    if (!T_IC || !T_PAL || !G_PAL) return;  // antes do iniciar(), as listas dos ícones ainda não existem: ele chama de novo
+    Array.prototype.forEach.call((raiz || document).querySelectorAll('.group > h3'), function(h){
+      if (h.querySelector('.t-ic')) return;
+      var t = h.textContent.trim(), k = h.closest('#lojasCats') ? 'store' : 'tag', l = G_PAL.concat(T_PAL);
+      for (var i = 0; i < l.length; i++) if (l[i][0].test(t)){ k = l[i][1]; break; }
+      h.insertAdjacentHTML('afterbegin', svgT(k));
+    });
+  }
   function iconesTitulos(){
     var els = document.querySelectorAll('.panel.settings .set-t, .panel.settings .sh-row > label');
     Array.prototype.forEach.call(els, function(el){
@@ -7602,7 +7636,7 @@ input.field,select.field{min-height:var(--altura)}
   }
   function iniciar(){
     if (haAndroid()) ['encArq', 'fotoArq', 'cupArq'].forEach(function(id){ var x = $(id); if (x) x.multiple = false; });  // 1.55.0: uma foto de cada vez lá
-    iconesTitulos(); iconesBotoes(); aplicaDobras(); marcaAbas();
+    iconesTitulos(); iconesGrupos(); iconesBotoes(); aplicaDobras(); marcaAbas();
     $('hello').innerHTML = '<span class="brand">' + ICONE_APP + 'Econom<span>IA</span></span>' + (usuario ? '<span class="eb-sep"> · </span>Olá, ' + esc(usuario) : '');
     pintaSync(); tudo(); irPara(ui.view, ui.maisTela);
     carregaListas(); carregaIAs(); carregaUso(); carregaVoz(); carregaMemoria();

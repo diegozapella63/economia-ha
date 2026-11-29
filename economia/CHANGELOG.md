@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.67.5
+
+- No **Agora**, o **Agrupar por** vem antes da lista. A linha de baixo dele diz quantos itens há, com o modo de ver, o **Comparar** e o **Selecionar** à direita, na cor do app. No celular, o Comparar mostra só o ícone.
+- As **Oportunidades** ganharam o cabeçalho com o ícone, como as outras seções.
+- O menu **Mais** ficou num cartão.
+- Os títulos dos campos (Paradas, O que comprar, Pets, Dias de mercado…) saíram das letras maiúsculas pequenas. Agora são como nos outros apps, com o ícone na frente.
+- Em **Casa › Onde**, o **Salvar** ocupa a largura do cartão.
+
 ## 1.67.4
 
 - Na **Memória da IA**, o botão se chama **Adicionar na memória**, com o +, como em todos os apps.
