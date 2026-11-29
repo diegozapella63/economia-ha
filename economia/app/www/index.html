@@ -223,7 +223,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .row-form .field{flex:1 1 200px}
 #addLoja{display:grid;grid-template-columns:minmax(0,1fr) minmax(8.5rem,max-content);align-items:stretch}
 #addLoja > *{min-width:0;width:100%}
-.btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:9px;padding:9px 16px;font-weight:600}
+/* PADROES.md (o dono: "os botões de adicionar/salvar devem ficar com outra cor, verde talvez… um verde padrão que não tenha nas cores dos temas"): a ação principal em verde, as escolhas na cor do app */
+.btn{background:var(--acao,#1e8e3e);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
 .btn:hover{filter:brightness(1.07)}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600}
 .ghost:hover{border-color:var(--accent);color:var(--accent)}
@@ -3345,7 +3346,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.69.1';
+  var VERSAO = '1.69.2';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
