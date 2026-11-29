@@ -7163,7 +7163,15 @@ input.field,select.field{min-height:var(--altura)}
   }
   // 1.69.0 (o dono: "fui tentando usar tab… muda da tela atrás, focando nas opções da barra lateral"): o Tab preso na janela
   // de cima e as setas nas escolhas (o teclas.js, o mesmo em todos os apps)
-  if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .cats, .rep-dur, [role=radiogroup], [role=group]'});
+  if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .cats, .rep-dur, [role=radiogroup], [role=group]',
+    principal:'button.btn',
+    // F2 (o dono: "se eu apertar f2 ele abrir o adicionar"): o Agora, com o foco no campo do produto novo
+    adicionar:function(){
+      var t = document.querySelector('#views [data-view="lista"]');
+      if (ui.view !== 'lista' && t) t.click();
+      var i = $('novoItem');
+      if (i && !$('addArea').hidden){ i.focus(); i.scrollIntoView({block:'center'}); }
+    }});
   function corpoJanela(html){ if (JN) $('jnCorpo').innerHTML = html; }
   function fechaJanela(peloVoltar){
     if (!JN) return;
