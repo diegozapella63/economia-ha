@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.75.0
+
+- Com a Conversa larga (um tablet), cada botão da barra dela mostra o nome ao lado do ícone: **Anexar**, **Perguntas prontas**, **Falar** e **Enviar**. No celular e na Conversa na lateral do computador, continua só o ícone.
+
 ## 1.74.0
 
 - No **Agora**, o **Agrupar por** fica num cartão, com a borda e os cantos dos outros cartões. Aberto, as escolhas ficam dentro dele.

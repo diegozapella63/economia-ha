@@ -1219,6 +1219,12 @@ html.com-janela{overflow:hidden}
 .chat-mic{background:var(--accent-soft);color:var(--accent)}
 .chat-mic.on{background:var(--deal);color:var(--surface)}
 .chat-mic:disabled{opacity:.6;cursor:progress}
+/* PADROES.md (o dono, com o print da barra da Conversa larga: "em modo tela cheia pode colocar os labels nos botões, isso vale para todos
+   os apps"): com a barra larga (600 px ou mais), cada botão com o nome ao lado do ícone; estreita (o celular, a Conversa na lateral
+   do computador), só o ícone */
+.chat-form{container-type:inline-size}
+.chat-form .cb-n{display:none}
+@container (min-width:600px){.chat-form button:has(>.cb-n):not([hidden]){width:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px 0 12px;border-radius:22px;font-size:14px;font-weight:600;line-height:1;white-space:nowrap}.chat-form .cb-n{display:inline}}
 .chat-env{background:var(--accent);color:var(--on-accent)}
 .chat-env:disabled{opacity:.4;cursor:default}
 .chat-mic svg,.chat-env svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -2245,12 +2251,12 @@ input.field,select.field{min-height:var(--altura)}
   <div class="chat-arqs" id="chatArqs" hidden></div>
   <p class="chat-ouvindo" id="chatOuvindo" aria-live="polite" hidden></p>
   <form class="chat-form" id="chatForm" novalidate>
-    <button type="button" class="chat-clip" id="chatClip" aria-label="Anexar" title="Anexar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 1 1 5.7 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8-8"/></svg></button>
-    <button type="button" class="chat-clip chat-cancel" id="chatMicX" aria-label="Cancelar: não usar o que falei" title="Cancelar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <button type="button" class="chat-clip" id="chatClip" aria-label="Anexar" title="Anexar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 1 1 5.7 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8-8"/></svg><span class="cb-n">Anexar</span></button>
+    <button type="button" class="chat-clip chat-cancel" id="chatMicX" aria-label="Cancelar: não usar o que falei" title="Cancelar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="cb-n">Cancelar</span></button>
     <textarea id="chatTxt" rows="1" data-size="off" maxlength="2000" placeholder="Pergunte o que quiser" aria-label="Mensagem para a IA" enterkeyhint="send"></textarea>
-    <button type="button" class="chat-q" id="chatQ" aria-label="Perguntas prontas" title="Perguntas prontas" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4L2.4 12.5a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/><path d="M20 3v4M22 5h-4"/></svg></button>
-    <button type="button" class="chat-mic" id="chatMic" aria-label="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    <button type="submit" class="chat-env" id="chatEnv" aria-label="Enviar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    <button type="button" class="chat-q" id="chatQ" aria-label="Perguntas prontas" title="Perguntas prontas" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4L2.4 12.5a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/><path d="M20 3v4M22 5h-4"/></svg><span class="cb-n">Perguntas prontas</span></button>
+    <button type="button" class="chat-mic" id="chatMic" aria-label="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="cb-n" id="chatMicN">Falar</span></button>
+    <button type="submit" class="chat-env" id="chatEnv" aria-label="Enviar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="cb-n">Enviar</span></button>
   </form>
 </section>
 
@@ -3788,7 +3794,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.74.0';
+  var VERSAO = '1.75.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6310,6 +6316,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     var b = $('chatMic'), on = CHAT.voz === 'on';
     b.classList.toggle('on', on); b.disabled = CHAT.voz === 'starting' || CHAT.voz === 'enviando';
     b.setAttribute('aria-label', on ? 'Pronto: transcrever o que falei' : 'Falar');
+    $('chatMicN').textContent = on ? 'Pronto' : 'Falar';
     // 1.45.0: ouvindo, o clipe dá lugar ao Cancelar (o microfone para e nada vai para a caixa)
     $('chatMicX').hidden = !on; $('chatClip').hidden = on;
   }
