@@ -295,6 +295,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .stub::after{right:-9px}
 .code{font-family:var(--font-mono);font-weight:600;font-size:15px;letter-spacing:.06em;user-select:all}
 .copy{background:transparent;border:1px solid var(--ticket-line);color:var(--ink);border-radius:7px;padding:2px 9px;font-size:12.5px;font-weight:600}
+.copy .b-ic{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.rm.rm-apagar{color:var(--deal)}
 .copy:hover{border-color:var(--accent);color:var(--accent)}
 .stub .chip{margin-left:auto}
 .lock{font-size:13px;color:var(--muted);font-weight:600}
@@ -780,10 +782,26 @@ li.escolhida{border-color:var(--accent) !important}
 .hist-tirar{display:inline-flex;align-items:center;justify-content:center;padding:0}
 .hist-tirar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* 1.46.0: Reposição (Mais › Reposição e o cartão Hora de repor na Minha lista) */
-.rep-form{display:flex;flex-direction:column;gap:8px}
-.rep-form > .field{width:100%}
+.rep-form{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.rep-form .field{width:100%;box-sizing:border-box}
 .rep-cada{display:flex;align-items:center;gap:8px}
-.rep-cada > label{flex:none;font-size:14px;color:var(--muted)}
+/* 1.67.0: a Nova reposição no fim da lista, na largura do cartão (280 px no computador, à direita) */
+.rep-nova{width:100%;min-height:50px;justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;margin-top:10px;
+  background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
+@media (min-width:1000px){.rep-nova{width:280px;margin-left:auto;display:flex}}
+/* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
+   app; o campo que fecha mostra o escolhido ao lado do título */
+.jn-campo{display:flex;flex-direction:column;gap:8px;min-width:0}
+.jn-tit{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:500;color:var(--muted);-webkit-tap-highlight-color:transparent}
+.jn-tit > svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.jn-campo.dobravel > .jn-tit{cursor:pointer;user-select:none}
+.jn-tit > .seta{margin-left:auto;stroke:var(--muted);transition:transform .15s}
+.jn-campo.fechado > .jn-tit > .seta{transform:rotate(-90deg)}
+.jn-tit > .fl-val{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:400}
+.jn-campo.fechado > .jn-tit > .fl-val{display:block}
+.jn-campo.fechado > :not(.jn-tit){display:none}
+.jn-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jn-acoes > *{width:auto;min-width:0}
 .rep-cada > input.field{flex:0 0 4.6em;width:4.6em;text-align:center}
 .rep-cada > select.field{flex:1 1 auto;min-width:0}
 .rep-lista{list-style:none;margin:0;padding:0}
@@ -886,8 +904,12 @@ h1,h2,.brand,.por,.fact .v,.t-ben,.off,.tag-valor,.opp-val strong,.r-val,.people
 .tab{font-size:12px;font-weight:500}
 /* títulos */
 .brand{font-family:var(--font-display);font-size:21px;font-weight:600}
-h1{font-family:var(--font-display);font-weight:700;font-size:clamp(34px,8vw,46px);line-height:1.02}
-h2.big,.sec-head h2,.set-head h2{font-family:var(--font-display);font-weight:600;font-size:25px;line-height:1.1}
+h1{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.02}
+/* 1.67.0 (o PADROES.md: o alto das telas): o título da tela com o ícone num quadrado */
+#screenTitle{display:flex;align-items:center;gap:12px}
+.tela-ic{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.tela-ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+h2.big,.sec-head h2,.set-head h2{font-family:var(--font-display);font-weight:700;font-size:23px;line-height:1.1} /* o PADROES.md: 23 px, peso 700 */
 h3{font-size:13px;font-weight:600}
 .set-t{font-size:16px;font-weight:600}
 .i-prod,.d-prod,.opp-txt b{font-size:16px;font-weight:600}
@@ -924,8 +946,8 @@ h3{font-size:13px;font-weight:600}
 /* ===== 0.11: padrões dos outros apps (InventarIA, GerencIA, ResolvIA, CronologIA) ===== */
 /* ícone num quadradinho no tom da cor do app, em cada título */
 .sec-head h2,.set-head h2{display:flex;align-items:center;gap:10px;min-width:0}
-.h-ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
-.h-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.h-ic{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent)}
+.h-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* Usar IA desligado: some tudo o que usa IA */
 .sem-ia .so-ia{display:none!important}
 html:not(.sem-ia) .so-semia{display:none!important}
@@ -1746,14 +1768,18 @@ input.field,select.field{min-height:var(--altura)}
       <section class="panel" aria-labelledby="h-rep">
         <div class="sec-head"><h2 id="h-rep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Itens da reposição</h2></div>
         <p class="sec-meta">Na hora de comprar, o item aparece na Minha lista.</p>
-        <form class="rep-form" id="repForm" novalidate>
-          <input class="field" id="repNome" data-sug="repor" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" aria-label="Item para repor">
-          <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select>
-          <div class="rep-cada"><label for="repCada">A cada</label><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" autocomplete="off"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div>
-          <div class="row-form"><button class="btn" type="submit" id="repSalvar">Adicionar</button><button type="button" class="ghost big" id="repCancelar" hidden>Cancelar</button></div>
-        </form>
         <ul class="rep-lista" id="repLista"></ul>
+        <button type="button" class="ghost big rep-nova" id="repNova">Nova reposição</button>
       </section>
+      <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
+      <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
+        <div class="jn-campo"><label class="jn-tit" for="repNome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
+          <input class="field" id="repNome" data-sug="repor" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" enterkeyhint="done">
+          <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
+        <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="0" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+          <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
+        <div class="row-form jn-acoes"><button type="button" class="ghost big" id="repCancelar">Cancelar</button><button class="btn" type="submit" id="repSalvar">Salvar</button></div>
+      </form></div>
     </div>
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
       
@@ -3070,7 +3096,9 @@ dialog.ss-wrap::backdrop{background:transparent}
     var t = ui.maisTela, menu = v === 'mais' && !t, cls = document.documentElement.classList;
     if (!t) TELA_DE = null;
     else if (t !== antes) TELA_DE = antes || de === 'mais' ? null : de;  // do menu (ou de outra tela de Mais), o Voltar vai ao menu
-    $('screenTitle').textContent = t ? MAIS_TELAS[t] : TITULOS[v];
+    // 1.67.0 (o PADROES.md: o alto das telas): o título com o ícone da tela num quadrado (o da aba de baixo ou o da linha de Mais)
+    var icT = t ? document.querySelector('#maisMenu [data-mais="' + t + '"] .h-ic svg') : document.querySelector('#views [data-view="' + v + '"] svg');
+    $('screenTitle').innerHTML = (icT ? '<span class="tela-ic" aria-hidden="true">' + icT.outerHTML + '</span>' : '') + esc(t ? MAIS_TELAS[t] : TITULOS[v]);
     VIEWS.forEach(function(x){ $('v-' + x).hidden = x !== v; });
     Array.prototype.forEach.call($('views').querySelectorAll('button[data-view]'), function(b){
       if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -3128,7 +3156,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.66.1';
+  var VERSAO = '1.67.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -3472,7 +3500,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     var tiquete = function(c, i){
       var v = validade(c);
       var stub = c.codigo
-        ? '<code class="code" id="code-' + i + '">' + esc(c.codigo) + '</code><button type="button" class="copy" data-code="' + esc(c.codigo) + '" data-target="code-' + i + '">Copiar</button>'
+        ? '<code class="code" id="code-' + i + '">' + esc(c.codigo) + '</code><button type="button" class="copy" data-code="' + esc(c.codigo) + '" data-target="code-' + i + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>Copiar</button>'
         : '<span class="lock">' + (c.meu ? 'Já está no app da loja' : c.status === 'login' ? 'Entra pelo print' : 'Sem código próprio') + '</span>';
       return '<article class="ticket ' + esc(c.status) + '">'
         + '<div class="t-main"><p class="t-rede">' + esc(G[c.rede].nome) + (c.meu ? ' <span class="chip selo">Seu cupom</span>' : '') + '</p><p class="t-ben num">' + esc(c.beneficio) + '</p><p class="t-cond num">' + esc(c.condicao) + (fonteLink(c.fonte) ? ' · ' + fonteLink(c.fonte) : '') + '</p></div>'
@@ -4253,7 +4281,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       var acoes = '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="btn i-comprei" data-comprei="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9.3 14.2l2 2 3.6-3.7"/></svg>Comprei hoje</button>' + (x.it.origem === 'ha' ? '<span class="chip">Veio do Home Assistant</span>' : '') + '</div>';
       // 1.36.0: Buscar de novo, os similares, o setor e o tirar desta lista (ou remover) são botões como os outros do app,
       // dois por linha na largura do cartão (antes, links no pé); o item sem preço tem só o setor e o tirar
-      var tirar = '<button type="button" class="ghost big ic-btn rm" data-rm="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>' + (aberta ? 'Tirar desta lista' : 'Remover') + '</button>';
+      var tirar = '<button type="button" class="ghost big ic-btn rm" data-rm="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>' + (aberta ? 'Tirar desta lista' : 'Tirar da lista') + '</button>';
       var botoes = function(mais){ return '<div class="i-botoes">' + mais + seletorSetor(x) + tirar + '</div>'; };
       if (!p.length){
         var procurou = arr((D.relatorio || {}).sem_preco).map(norm).indexOf(norm(x.it.produto)) >= 0;
@@ -6229,8 +6257,6 @@ dialog.ss-wrap::backdrop{background:transparent}
     });
     $('repFonte').hidden = !grupos;
     $('repFonte').innerHTML = '<option value="">Escolher de outro app</option>' + grupos;
-    $('repSalvar').lastChild.textContent = REP_EDIT ? 'Salvar' : 'Adicionar';
-    $('repCancelar').hidden = !REP_EDIT;
     // Minha lista: o cartão Hora de repor
     var vez = todos.filter(repNaHora);
     $('repAgora').hidden = !vez.length;
@@ -6315,8 +6341,38 @@ dialog.ss-wrap::backdrop{background:transparent}
   function repEditar(r){
     REP_EDIT = r ? r.id : null; REP_ORIGEM = r && r.origem ? r.origem : '';
     $('repNome').value = r ? r.nome : ''; $('repCada').value = r ? r.cada : 30; $('repUn').value = r ? r.unidade : 'dia';
-    pintaReposicao();
+    pintaReposicao(); pintaCada();
   }
+  // 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a Nova reposição e o toque num item abrem o formulário na janela
+  // da família; o formulário é sempre o mesmo, que volta para o lugar dele (fechado) quando a janela fecha
+  var REP_FORM = $('repForm');
+  function abreRep(r){
+    repEditar(r);
+    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null);
+    $('jnCorpo').appendChild(REP_FORM);
+    JN.aoFechar = function(){ sugFechar(); $('repFormCasa').appendChild(REP_FORM); repEditar(null); };
+    if (!r){ try { $('repNome').focus({preventScroll:true}); } catch(e){ /* sem foco */ } }
+  }
+  // o A cada fecha pelo título (o aparelho lembra); fechado, «· 30 dias» ao lado
+  var CAMPOS_KEY = 'economia.campos';
+  function camposFechados(){ try { return JSON.parse(localStorage.getItem(CAMPOS_KEY) || '[]'); } catch(e){ return []; } }
+  function pintaCada(){
+    var f = camposFechados().indexOf('cada') >= 0, n = String($('repCada').value).trim(), u = $('repUn');
+    $('repCadaTit').parentNode.classList.toggle('fechado', f);
+    $('repCadaTit').setAttribute('aria-expanded', f ? 'false' : 'true');
+    $('repCadaVal').textContent = '· ' + (n ? n + ' ' + (u.options[u.selectedIndex] || {text:''}).text : 'Nenhum');
+  }
+  function alternaCada(){
+    var l = camposFechados().filter(function(k){ return k !== 'cada'; });
+    if (!$('repCadaTit').parentNode.classList.contains('fechado')) l.push('cada');
+    try { localStorage.setItem(CAMPOS_KEY, JSON.stringify(l)); } catch(e){ /* sem localStorage */ }
+    pintaCada();
+  }
+  $('repCadaTit').addEventListener('click', alternaCada);
+  $('repCadaTit').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); alternaCada(); } });
+  $('repCada').addEventListener('input', pintaCada);
+  $('repUn').addEventListener('change', pintaCada);
+  $('repNova').addEventListener('click', function(){ abreRep(null); });
   SUG_FONTES.repor = function(inp){  // o que já passou pela lista e o que os outros apps têm, menos o que já está na Reposição
     var q = norm(inp.value), tem = {}, f = repFontes();
     if (q.length < 2) return [];
@@ -6335,7 +6391,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       var c = d % 30 === 0 && d <= 360 ? [d / 30, 'mes'] : d === 365 ? [12, 'mes'] : d % 7 === 0 ? [d / 7, 'semana'] : [Math.min(d, 365), 'dia'];
       $('repCada').value = c[0]; $('repUn').value = c[1];
     }
-    this.value = '';
+    this.value = ''; pintaCada();
   });
   $('repNome').addEventListener('input', function(){  // o nome mudado à mão deixa de ser o do outro app
     var k = norm(this.value), f = repFontes();
@@ -6357,20 +6413,20 @@ dialog.ss-wrap::backdrop{background:transparent}
       estado.reposicao.push(r);
     }
     var novo = !REP_EDIT;
-    sugFechar(); repEditar(null);
+    fechaJanela();
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
-  $('repCancelar').addEventListener('click', function(){ repEditar(null); });
+  $('repCancelar').addEventListener('click', function(){ fechaJanela(); });
   $('repLista').addEventListener('click', function(e){
     var rm = e.target.closest('[data-rep-rm]'), ed = e.target.closest('[data-rep]');
     if (rm){
       var x = repDe(rm.dataset.repRm); if (!x) return;
       estado.reposicao = estado.reposicao.filter(function(r){ return r !== x; });
-      if (REP_EDIT === x.id) repEditar(null); else pintaReposicao();
+      pintaReposicao();
       salvar('"' + x.nome + '" saiu da reposição');
       return;
     }
-    if (ed && repDe(ed.dataset.rep)){ repEditar(repDe(ed.dataset.rep)); $('repForm').scrollIntoView({block:'nearest'}); }
+    if (ed && repDe(ed.dataset.rep)) abreRep(repDe(ed.dataset.rep));
   });
   $('repAgoraLista').addEventListener('click', function(e){
     var por = e.target.closest('[data-rep-por]'), tenho = e.target.closest('[data-rep-tenho]');
@@ -6684,7 +6740,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       estado.lojas.adicionar.forEach(function(a, i){  // cadastrada e ainda sem dados: também sem localização
         if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && norm(a.nome).indexOf(TERMO_LOJA) < 0)) return;
         // a loja adicionada à mão (e o encarte do site dela) só entra na busca com IA
-        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">remover</button><span class="r-sub"><span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span></span></li>');
+        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">Tirar</button><span class="r-sub"><span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span></span></li>');
       });
       var mktOn = [], mktOff = [];
       if (c.id === 'online' && modo !== 'semLocal'){
@@ -7012,7 +7068,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       var k = x.k, v = validade({valido_ate:k.valido_ate, status:'confirmado'});
       return '<li class="row cup-row"><span class="r-name">' + esc(k.beneficio) + '<small>' + esc(G[k.rede] ? G[k.rede].nome : k.rede) + (k.codigo ? ' · código ' + esc(k.codigo) : ' · já está no app') + '</small></span>'
         + '<span class="chip ' + v.k + '">' + esc(v.t) + '</span>'
-        + '<span class="r-sub"><button type="button" class="rm" data-cup="' + x.i + '">remover</button></span></li>';
+        + '<span class="r-sub"><button type="button" class="rm rm-apagar" data-cup="' + x.i + '">Apagar</button></span></li>';
     }).join('');
   }
   $('cupLista').addEventListener('click', function(e){
@@ -7394,6 +7450,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   var JN = null, JN_VOLTA = null;
   function histJn(){ try { return !!(history.state && history.state.janela); } catch(e){ return false; } }
   function abreJanela(tit, icDe, html, aoClicar){
+    if (JN && JN.aoFechar) JN.aoFechar();
     JN = {clique:aoClicar};
     $('jnTitTxt').textContent = tit;
     var ic = $(icDe) && $(icDe).querySelector('.h-ic'); $('jnIc').innerHTML = ic ? ic.innerHTML : '';
@@ -7404,7 +7461,8 @@ dialog.ss-wrap::backdrop{background:transparent}
   function corpoJanela(html){ if (JN) $('jnCorpo').innerHTML = html; }
   function fechaJanela(peloVoltar){
     if (!JN) return;
-    JN = null; $('janela').hidden = true; $('jnCorpo').innerHTML = ''; document.documentElement.classList.remove('com-janela');
+    var depois = JN.aoFechar; JN = null; if (depois) depois();
+    $('janela').hidden = true; $('jnCorpo').innerHTML = ''; document.documentElement.classList.remove('com-janela');
     if (!peloVoltar && histJn()){ JN_VOLTA = true; try { history.back(); } catch(e){ JN_VOLTA = null; } }
   }
   $('jnX').addEventListener('click', function(){ fechaJanela(); });

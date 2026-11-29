@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.67.0
+
+- **Mais › Reposição**: a lista vem primeiro e o **Nova reposição**, no fim, abre uma janela com o item e o **A cada**. Tocar num item abre a mesma janela para mudar.
+- O título de cada tela com o ícone dela, e os títulos dos cartões com o mesmo tamanho dos outros apps.
+- **Remover** virou **Tirar da lista** (o item) e **Tirar** (a loja); o cupom tem o **Apagar** em vermelho; o **Copiar** ganhou o ícone.
+
 ## 1.66.1
 
 - Texto mais curto no aviso do exemplo, antes da primeira busca.

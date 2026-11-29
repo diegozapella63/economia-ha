@@ -55,6 +55,17 @@ async def tocar(pg, sel):
 LINHAS = "() => [...document.querySelectorAll('#repLista .hist-row')].map((l) => [l.querySelector('b').textContent, l.querySelector('small').textContent])"
 VEZ = "() => [...document.querySelectorAll('#repAgoraLista .rep-vez')].map((l) => [l.querySelector('b').textContent, l.querySelector('small').textContent])"
 FORA = "() => document.documentElement.scrollWidth - innerWidth"
+JANELA = "() => !document.getElementById('janela').hidden && document.getElementById('jnCorpo').contains(document.getElementById('repForm'))"
+
+
+async def nova(pg):
+    """1.67.0: a Nova reposição, no fim da lista, abre o formulário na janela."""
+    await pg.click("#repNova")
+    await espera(pg, JANELA)
+
+
+async def fechada(pg):
+    await espera(pg, "() => document.getElementById('janela').hidden && document.getElementById('repFormCasa').contains(document.getElementById('repForm'))")
 
 
 async def aviso(pg):
@@ -110,12 +121,38 @@ async def tudo(p, inv):
         await espera(pg, "() => history.state && history.state.tela === 'reposicao'")
         check((await pg.locator("#screenTitle").inner_text()).strip() == "Reposição" and await pg.locator("#mp-reposicao").is_visible()
               and await pg.locator("#maisAbas").is_hidden(), "a tela Reposição, sem as abas de Configurações")
+        # 1.67.0 (o PADROES.md): o título da tela com o ícone num quadrado de 44 px; o cabeçalho do cartão com 23 px, peso 700 e o quadrado de 38 px
+        alto = await pg.evaluate("() => { const t = document.querySelector('#screenTitle .tela-ic'), h = document.getElementById('h-rep'), c = getComputedStyle(h); return [t ? Math.round(t.getBoundingClientRect().width) : 0, getComputedStyle(document.getElementById('screenTitle')).fontSize, c.fontSize, c.fontWeight, Math.round(h.querySelector('.h-ic').getBoundingClientRect().width)]; }")
+        check(alto == [44, "34px", "23px", "700", 38], f"o título da tela e o cabeçalho no padrão da família ({alto})")
         ls = await pg.evaluate(LINHAS)
         check(ls == [["Leite integral", "A cada 1 semana · em 7 dias"], ["Ração 15 kg", "A cada 30 dias · em 20 dias"], ["Filtro de água", "A cada 6 meses · em " + mais_meses(HOJE, 6).strftime("%d/%m")]],
               f"os itens, do que volta antes para o que volta depois ({ls})")
+        # 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a lista primeiro e, no fim, a Nova reposição, na largura do cartão
+        nv = await pg.evaluate("""() => { const b = document.getElementById('repNova'), l = document.getElementById('repLista'), c = b.closest('.panel').getBoundingClientRect(), r = b.getBoundingClientRect();
+            return [b.textContent.trim(), !!b.querySelector('svg'), Math.round(r.height), r.top >= l.getBoundingClientRect().bottom - 1, Math.round(c.right - r.right) === Math.round(r.left - c.left), Math.round(r.width) >= Math.round(c.width) - 50,
+                    document.querySelectorAll('#mp-reposicao .field').length - document.querySelectorAll('#repFormCasa .field').length]; }""")
+        check(nv[:5] == ["Nova reposição", True, 50, True, True] and nv[5] and nv[6] == 0, f"a Nova reposição no fim da lista, com o ícone, 50 px, na largura do cartão; nenhum campo à vista ({nv})")
+        await nova(pg)
+        check((await pg.locator("#jnTitTxt").inner_text()).strip() == "Nova reposição" and await pg.locator("#jnIc svg").count() == 1, "a janela Nova reposição, com o ícone")
         check(await pg.locator("#repFonte").is_hidden(), "sem as chaves de Opções, nada de escolher de outro app")
-        check(await pg.evaluate("() => { const b = [...document.querySelectorAll('#repForm button')].filter((x) => x.getClientRects().length); return b.length === 1 && b[0].textContent.trim() === 'Adicionar' && !!b[0].querySelector('svg') && Math.round(b[0].getBoundingClientRect().height) === 50; }"),
-              "o Adicionar, com o ícone e 50 px")
+        bt = await pg.evaluate("() => ['repCancelar', 'repSalvar'].map((i) => { const x = document.getElementById(i), r = x.getBoundingClientRect(); return [x.textContent.trim(), !!x.querySelector('svg'), Math.round(r.width), Math.round(r.height), Math.round(r.top)]; })")
+        check([x[0] for x in bt] == ["Cancelar", "Salvar"] and bt[0][1] and bt[1][1] and abs(bt[0][2] - bt[1][2]) <= 1 and bt[0][3:] == bt[1][3:] and bt[0][3] == 50,
+              f"Cancelar e Salvar lado a lado, iguais, com o ícone e 50 px ({bt})")
+        tit = await pg.evaluate("() => [...document.querySelectorAll('#repForm .jn-tit')].map((t) => { const c = getComputedStyle(t), i = t.querySelector('svg').getBoundingClientRect(); return [t.childNodes[1].textContent.trim(), c.fontSize, c.fontWeight, Math.round(i.width)]; })")
+        check(tit == [["Item", "14px", "500", 18], ["A cada", "14px", "500", 18]], f"os títulos dos campos no padrão da família: 14 px, peso 500, o ícone de 18 px ({tit})")
+        # o A cada fecha pelo título, com o escolhido ao lado; o Item (o nome) não fecha
+        await pg.click("#repCadaTit")
+        check(await pg.locator("#repCada").is_hidden() and (await pg.locator("#repCadaVal").inner_text()).strip() == "· 30 dias", "fechado, o A cada mostra «· 30 dias»")
+        check("cada" in await pg.evaluate("localStorage.getItem('economia.campos')"), "o aparelho lembra")
+        await pg.click("#repCadaTit")
+        check(await pg.locator("#repCada").is_visible() and await pg.locator("#repCadaVal").is_hidden(), "aberto de novo")
+        check(await pg.locator('#repForm label[for="repNome"] .seta').count() == 0, "o Item não fecha")
+        await pg.screenshot(path=f"{SHOTS}/ec-reposicao-nova-390.png")
+        # o Voltar do celular fecha a janela e fica na Reposição
+        await pg.go_back()
+        await fechada(pg)
+        check(await pg.locator("#mp-reposicao").is_visible(), "o Voltar fecha a janela e fica na Reposição")
+        await nova(pg)
         # o que não vale
         await pg.click("#repSalvar")
         check(await aviso(pg) == "Escreva o item.", "sem nome: pede o item")
@@ -134,8 +171,10 @@ async def tudo(p, inv):
         await pg.click("#repSalvar")
         check("Sabão em pó" in await aviso(pg) and "em 14 dias" in await aviso(pg), f"adicionado: o aviso diz quando volta ({await aviso(pg)})")
         ls = await pg.evaluate(LINHAS)
+        await fechada(pg)
         check(["Sabão em pó", "A cada 2 semanas · em 14 dias"] in ls and len(ls) == 4 and await pg.input_value("#repNome") == "" and await pg.input_value("#repCada") == "30",
-              f"entrou na lista da tela e o campo ficou limpo ({ls})")
+              f"entrou na lista da tela, a janela fechou e o campo ficou limpo ({ls})")
+        check(await pg.evaluate("() => !(history.state && history.state.janela)"), "sem a entrada da janela no histórico")
         await pg.wait_for_timeout(400)
         novo = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Sabão em pó"][0]
         check((novo["cada"], novo["unidade"], novo["desde"], "origem" in novo) == (2, "semana", dia(0), False), f"guardado ({novo})")
@@ -161,6 +200,7 @@ async def tudo(p, inv):
         check(app.config_salva()["repor"] == {"cronologia": True, "inventario": True}, "as chaves ficam guardadas")
         # ---- escolher de outro app
         await abrir_mais(pg, "reposicao")
+        await nova(pg)
         await espera(pg, "() => !document.getElementById('repFonte').hidden")
         await tocar(pg, "#repFonte")
         folha = pg.locator(".ss-wrap.in .ss-sheet")
@@ -175,11 +215,13 @@ async def tudo(p, inv):
         await tocar(pg, "#repUn")
         await tocar(pg, ".ss-opt >> nth=2")
         await pg.click("#repSalvar")
-        await pg.wait_for_timeout(500)
+        await fechada(pg)
+        await pg.wait_for_timeout(300)
         vit = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Vitamina D"][0]
         check((vit["cada"], vit["unidade"], vit.get("origem")) == (2, "mes", "cronologia"), f"guardado com o app de onde veio ({vit})")
         check(await pg.evaluate("() => [...document.querySelectorAll('#repLista .hist-row')].filter((l) => l.querySelector('.rep-de')).map((l) => l.querySelector('.rep-de').textContent)") == ["CronologIA"],
               "a linha diz de qual app é")
+        await nova(pg)
         await tocar(pg, "#repFonte")
         ops = [t.strip() for t in await pg.locator(".ss-wrap.in .ss-opt").all_inner_texts()]
         check("Vitamina D · 1 cápsula" not in ops and len(ops) == 4, f"o que já está na reposição sai da escolha ({ops})")
@@ -193,16 +235,18 @@ async def tudo(p, inv):
         check("origem" not in pil, f"o nome mudado à mão deixa de ser o do outro app ({pil})")
         # ---- editar e apagar
         await pg.click(f'#repLista [data-rep="{vit["id"]}"]')
+        await espera(pg, JANELA)
         check(await pg.input_value("#repNome") == "Vitamina D" and await pg.input_value("#repCada") == "2" and await pg.input_value("#repUn") == "mes"
-              and (await pg.locator("#repSalvar").inner_text()).strip() == "Salvar" and await pg.locator("#repCancelar").is_visible(), "tocar no item abre para editar, com Salvar e Cancelar")
-        bt = await pg.evaluate("() => ['repSalvar', 'repCancelar'].map((i) => { const r = document.getElementById(i).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.top)]; })")
-        check(abs(bt[0][0] - bt[1][0]) <= 1 and bt[0][1:] == bt[1][1:] and await pg.evaluate("() => !!document.querySelector('#repCancelar svg')"), f"Salvar e Cancelar lado a lado, iguais ({bt})")
+              and (await pg.locator("#jnTitTxt").inner_text()).strip() == "Editar reposição", "tocar no item abre a janela Editar reposição")
         await pg.click("#repCancelar")
-        check(await pg.input_value("#repNome") == "" and (await pg.locator("#repSalvar").inner_text()).strip() == "Adicionar", "Cancelar volta ao Adicionar")
+        await fechada(pg)
+        check(await pg.input_value("#repNome") == "" and await pg.evaluate("() => !(history.state && history.state.janela)"), "Cancelar fecha a janela, sem mudar nada")
         await pg.click(f'#repLista [data-rep="{vit["id"]}"]')
+        await espera(pg, JANELA)
         await pg.fill("#repCada", "3")
         await pg.click("#repSalvar")
-        await pg.wait_for_timeout(500)
+        await fechada(pg)
+        await pg.wait_for_timeout(300)
         vit2 = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Vitamina D"][0]
         check((vit2["id"], vit2["cada"], vit2["desde"], vit2.get("origem")) == (vit["id"], 3, vit["desde"], "cronologia"), f"editado: o mesmo item, a cada 3 meses, sem recomeçar o tempo ({vit2})")
         n = await pg.locator("#repLista .hist-row").count()
@@ -219,7 +263,10 @@ async def tudo(p, inv):
         await espera(pg, "() => document.getElementById('opRepInvSt').textContent === 'Os consumíveis do InventarIA entram na escolha da Reposição.'")
         await abrir_mais(pg, "reposicao")
         await pg.wait_for_timeout(500)
+        await nova(pg)
         check(await pg.locator("#repFonte").is_hidden() and "Vitamina D" in [x[0][:10] for x in await pg.evaluate(LINHAS)], "chaves desligadas: sem a escolha, e o item que veio de lá continua")
+        await pg.click("#jnX")
+        await fechada(pg)
         # o Voltar do celular volta ao menu
         await pg.go_back()
         await espera(pg, "() => !document.getElementById('maisMenu').hidden")
@@ -244,11 +291,17 @@ async def outras(p, inv):
             await pg.locator("#repAgora").screenshot(path=f"{SHOTS}/ec-reposicao-agora-{largura}.png")
             await abrir_mais(pg, "reposicao", pc)
             await pg.wait_for_timeout(500)
-            check(len(await pg.evaluate(LINHAS)) == 3 and await pg.evaluate(FORA) <= 0 and await pg.locator("#repFonte").is_hidden(),
-                  f"{tag}: a tela Reposição; sem os outros apps na casa, sem a escolha")
+            check(len(await pg.evaluate(LINHAS)) == 3 and await pg.evaluate(FORA) <= 0, f"{tag}: a tela Reposição")
+            nv = await pg.evaluate("() => { const r = document.getElementById('repNova').getBoundingClientRect(), c = document.getElementById('repNova').closest('.panel').getBoundingClientRect(); return [Math.round(r.width), Math.round(c.right - r.right)]; }")
+            check((nv[0] == 280 and nv[1] < 40) if pc else (nv[1] < 40 and nv[0] > 200), f"{tag}: a Nova reposição na largura do cartão (280 px à direita no computador) ({nv})")
+            await pg.locator("#mp-reposicao").screenshot(path=f"{SHOTS}/ec-reposicao-{largura}.png")
+            await nova(pg)
+            check(await pg.locator("#repFonte").is_hidden() and await pg.evaluate(FORA) <= 0, f"{tag}: sem os outros apps na casa, sem a escolha; a janela sem passar da largura")
             cab = await pg.evaluate("() => { const a = document.getElementById('repCada').getBoundingClientRect(), u = document.getElementById('repUn').getBoundingClientRect(), n = document.getElementById('repNome').getBoundingClientRect(); return [Math.round(a.height), Math.round(u.height), Math.round(n.height), Math.round(a.top), Math.round(u.top), u.right <= n.right + 1]; }")
             check(cab[0] == cab[1] == cab[2] and cab[3] == cab[4] and cab[5], f"{tag}: A cada e a unidade na mesma linha, da altura do campo ({cab})")
-            await pg.locator("#mp-reposicao").screenshot(path=f"{SHOTS}/ec-reposicao-{largura}.png")
+            await pg.screenshot(path=f"{SHOTS}/ec-reposicao-nova-{largura}.png")
+            await pg.click("#repCancelar")
+            await fechada(pg)
             await abrir_mais(pg, "opcoes", pc)
             await espera(pg, "() => document.getElementById('opRepCronSt').textContent !== ''")
             st = [(await pg.locator(i).inner_text()).strip() for i in ("#opRepCronSt", "#opRepInvSt")]
@@ -280,12 +333,14 @@ async def exemplo(p):
     await abrir_mais(pg, "opcoes")
     await pg.click("#opRepCron")
     await abrir_mais(pg, "reposicao")
+    await nova(pg)
     await espera(pg, "() => !document.getElementById('repFonte').hidden")
     await tocar(pg, "#repFonte")
     ops = [t.strip() for t in await pg.locator(".ss-wrap.in .ss-opt").all_inner_texts()]
     check(ops == ["Escolher de outro app", "Vitamina D · 1 cápsula", "Antialérgico · 1 comprimido"], f"no exemplo: os remédios de uma casa inventada ({ops})")
     await tocar(pg, ".ss-opt >> nth=2")
     await pg.click("#repSalvar")
+    await fechada(pg)
     check([x[0] for x in await pg.evaluate(LINHAS)] == ["AntialérgicoCronologIA"], f"no exemplo: o item entra ({await pg.evaluate(LINHAS)})")
     check(not pg.erros, f"no exemplo: sem erros na página {pg.erros}")
     await b.close()
