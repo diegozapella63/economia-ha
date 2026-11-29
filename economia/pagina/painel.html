@@ -674,7 +674,7 @@ li.escolhida{border-color:var(--accent) !important}
 .mem-lista li:first-child{border-top:0;padding-top:0}
 .mem-lista li > span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .mem-lista small{color:var(--muted);font-size:13px}
-.mem-lista .mem-del{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center}
+.mem-lista .mem-del{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
 .mem-lista .mem-del svg{width:20px;height:20px}
 .passos-box{display:flex;flex-direction:column;gap:8px}
 .passos-box > b{font-size:14px;font-weight:600}
@@ -4774,6 +4774,7 @@ input.field,select.field{min-height:var(--altura)}
   }
   // as perguntas: na conversa vazia, à vista; com a conversa andando, pelo ✨; Editar perguntas vira uma lista para mudar
   function pintaSug(){
+    ovChat();
     var box = $('chatSug'), andando = CHAT.msgs.length > 0, mostra = !CHAT.esperando && (!andando || CHAT.rapidas || !!CHAT.ed);
     box.hidden = !mostra; box.classList.toggle('aberta', mostra && andando);
     var q = $('chatQ'), aberto = andando && (CHAT.rapidas || !!CHAT.ed);
@@ -4797,6 +4798,7 @@ input.field,select.field{min-height:var(--altura)}
       + '<button type="button" class="chat-ed-abrir" data-chat-ed="abrir">' + SVG_LAPIS + 'Editar perguntas</button>';
   }
   function pintaArqs(){
+    ovChat();
     var box = $('chatArqs');
     $('chatMenu').hidden = !CHAT.menu;
     var c = $('chatClip'); c.classList.toggle('on', CHAT.menu); c.setAttribute('aria-expanded', String(CHAT.menu)); c.disabled = CHAT.esperando;
@@ -4819,6 +4821,18 @@ input.field,select.field{min-height:var(--altura)}
   // Fechada de outro jeito (X, tocar fora, uma ação), a entrada é desfeita; depois (de) roda quando o histórico voltou.
   var CHAT_VOLTA = null;
   function histChat(){ try { return !!(history.state && history.state.chat); } catch(e){ return false; } }
+  // 1.67.3 (o dono: "na primeira vez que eu clico em voltar até funciona, na segunda ele sai"): o menu do clipe e as
+  // perguntas prontas ganham uma entrada no histórico quando abrem, no toque; pôr a entrada depois do Voltar não serve: o
+  // Chrome pula a entrada posta sem um toque, e o Voltar seguinte sairia do app
+  var OV_VOLTA = false;
+  function histOv(){ try { return !!(history.state && history.state.ov); } catch(e){ return false; } }
+  function ovQuer(){ return !!(CHAT.aberto && !noComputador() && (CHAT.menu || (CHAT.msgs.length && (CHAT.rapidas || CHAT.ed)))); }
+  function ovChat(){
+    if (!CHAT.aberto || noComputador() || CHAT_VOLTA) return;
+    var quer = ovQuer(), tem = histOv();
+    if (quer && !tem && histChat() && !histGrav()){ try { history.pushState(Object.assign({}, history.state || {}, {ov:true}), ''); } catch(e){ /* sem histórico */ } }
+    else if (!quer && tem && !OV_VOLTA && !histGrav()){ OV_VOLTA = true; try { history.back(); } catch(e){ OV_VOLTA = false; } }
+  }
   function abreChat(){
     if (!iaOn()) return;
     if (!noComputador() && !histChat()){ try { history.pushState({tela:histTela() || undefined, chat:true}, ''); } catch(e){ /* sem histórico */ } }
@@ -4830,15 +4844,16 @@ input.field,select.field{min-height:var(--altura)}
     if (noComputador()) $('chatTxt').focus();
   }
   function fechaChat(depois){
-    var gravando = histGrav();
+    var gravando = histGrav(), ov = histOv();
+    CHAT.aberto = false;
     paraVozChat(true);
-    CHAT.aberto = false; $('chat').hidden = true; $('chatFundo').hidden = true;
+    $('chat').hidden = true; $('chatFundo').hidden = true;
     document.documentElement.classList.remove('chat-aberto');
     marcaBalao(false);
     var fim = typeof depois === 'function' ? depois : null;
     if (histChat()){
       CHAT_VOLTA = fim || function(){};
-      try { history.go(gravando ? -2 : -1); } catch(e){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); }
+      try { history.go(-1 - (gravando ? 1 : 0) - (ov ? 1 : 0)); } catch(e){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); }
     } else {
       if (gravando) gravForaHist();
       if (fim) fim();
@@ -4847,12 +4862,9 @@ input.field,select.field{min-height:var(--altura)}
   window.addEventListener('popstate', function(){
     if (CHAT_VOLTA){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); return; }  // a entrada desfeita ao fechar
     // 1.67.1 (o dono: "se cliquei no botão anexos e clico em voltar, ele deve fechar a parte de anexos e não sair da tela"):
-    // com o menu do clipe (ou as perguntas prontas) aberto, o Voltar fecha só ele, e a Conversa fica com a entrada dela
-    if (CHAT.aberto && !histChat() && !CHAT.grav && (CHAT.menu || CHAT.rapidas || CHAT.ed)){
-      CHAT.menu = false; CHAT.rapidas = false; CHAT.ed = null;
-      try { history.pushState({tela:histTela() || undefined, chat:true}, ''); } catch(e){ /* sem histórico */ }
-      pintaSug(); pintaArqs(); return;
-    }
+    // saiu a entrada do menu do clipe (ou das perguntas prontas), posta no toque que abriu (ovChat): fecha só ele
+    if (OV_VOLTA){ OV_VOLTA = false; return; }
+    if (CHAT.aberto && histChat() && !histOv() && ovQuer()){ CHAT.menu = false; CHAT.rapidas = false; CHAT.ed = null; pintaSug(); pintaArqs(); return; }
     if (CHAT.aberto && !histChat()) fechaChat();  // o Voltar do celular
   });
   $('chatFechar').addEventListener('click', function(){ fechaChat(); });

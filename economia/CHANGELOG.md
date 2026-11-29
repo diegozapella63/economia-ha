@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.67.3
+
+- O **Voltar** do celular durante a gravação, ou com o menu do clipe aberto, não sai mais do app no segundo toque: o primeiro para a gravação ou fecha o menu, e o segundo fecha a janela.
+- Na Memória da IA, o botão de apagar uma frase ficou vermelho.
+
 ## 1.67.2
 
 - A primeira aba, onde o app abre, agora se chama **Agora**, com o relógio, como nos outros apps. Ali continuam a lista, o **Hora de repor** e o cupom de economia.
