@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.70.1
+
+- No computador, nas escolhas em botões (como Prazo, Onde e Cômodo), as setas para cima e para baixo vão para a linha de cima ou de baixo, na mesma coluna. Sem linha ali, vão para o campo de antes ou o seguinte.
+
 ## 1.70.0
 
 - **Desconto fixo por loja**: em Mais › Lojas, o botão **Desconto** de cada loja guarda o desconto que vale sempre nela, como o do cartão da loja ou um cashback. O preço com o desconto entra no mais barato de cada item, no total de cada loja e no roteiro, com a marca «−5%».
