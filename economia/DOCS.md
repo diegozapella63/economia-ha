@@ -15,9 +15,9 @@ O EconomIA usa a IA do próprio Home Assistant (Anthropic Claude, OpenAI, Google
 
 1. Abra **EconomIA** no menu lateral do Home Assistant.
 2. Em **Mais › Casa**, preencha o CEP e a distância e toque em **Encontrar lojas**: o app registra as lojas perto de casa pelo mapa e testa, sem IA, se dá para tirar preço de cada uma (em Mais › Lojas, cada loja mostra o resultado e o passo a passo em "Como foi testado", com **Testar agora** para testar de novo só aquela, inclusive as online; **Só sem fonte de preço** mostra só as que faltam). Preencha também quem mora na casa (incluindo quantos pets), restrições, interesses e os dias em que você costuma comprar.
-3. Em **Minha lista**, adicione o que você compra sempre, pelo campo do topo, pelo **código de barras**, por **Escolher fotos**, por **Colar mensagem** ou por **Falar**. Toque em **Comprei hoje** quando comprar: o painel aprende de quanto em quanto tempo cada coisa acaba. Em cada item, o ✓ ao lado de uma loja ou de um tamanho fixa **Sua escolha** (mesmo que não seja a mais barata), que vale também no Roteiro. A "economia de" de cada item é em relação à segunda loja mais barata. Toque num preço para abrir o produto na loja (sem link, o botão **Procurar** abre a busca da loja). **Limpar lista** tira tudo da lista, com opção de desfazer. O que sai da lista (por remover ou limpar) fica no **Histórico**, o botão ao lado do Adicionar: do que você mais compra para o que menos compra, e um toque põe de volta com as compras de antes. Escrever no campo filtra o histórico.
+3. Em **Agora**, adicione o que você compra sempre, pelo campo do topo, pelo **código de barras**, por **Escolher fotos**, por **Colar mensagem** ou por **Falar**. Toque em **Comprei hoje** quando comprar: o painel aprende de quanto em quanto tempo cada coisa acaba. Em cada item, o ✓ ao lado de uma loja ou de um tamanho fixa **Sua escolha** (mesmo que não seja a mais barata), que vale também no Roteiro. A "economia de" de cada item é em relação à segunda loja mais barata. Toque num preço para abrir o produto na loja (sem link, o botão **Procurar** abre a busca da loja). **Limpar lista** tira tudo da lista, com opção de desfazer. O que sai da lista (por remover ou limpar) fica no **Histórico**, o botão ao lado do Adicionar: do que você mais compra para o que menos compra, e um toque põe de volta com as compras de antes. Escrever no campo filtra o histórico.
 4. Toque em **Buscar**, no centro do menu de baixo. A busca leva alguns minutos e você pode continuar usando o painel. Item que ficou sem preço tem **Buscar item**, que procura só ele; com preço, **Buscar de novo** fica nos botões do cartão. Os dois procuram primeiro nos sites das lojas e, com a IA, no que faltar; com a aba **Online** ligada, a IA procura também o item no online (Mercado Livre, Amazon, iFood…), que só ela alcança. O item que entra na lista (novo ou de volta do Histórico) não mostra o preço de antes: fica **Sem preço ainda** até uma busca nova. Com a última busca de mais de 3 dias, o alto da tela avisa (**Última busca há N dias**, com **Buscar agora**): os preços podem ter mudado. Com a lista vazia, o aviso some.
-5. Em **Ofertas**, use **Não mostrar** em qualquer oferta que não faça sentido para você: **Só esta oferta** (aquele produto naquela loja), **Nunca “palavra”** (qualquer oferta com essa palavra, em qualquer loja e tamanho, como "energético"; dá para trocar a palavra antes de esconder) ou **Nada de** uma categoria (medicamentos, bebidas alcoólicas…). As palavras e as categorias ficam em **Mais › Casa › Nunca mostrar**, onde dá para escrever outra palavra ou tirar uma com um toque. No alto, **Procurar nas ofertas** filtra pelo nome do produto ou da loja, e a caixa ao lado escolhe uma loja. Cada oferta tem **Abrir na loja**, que abre a página do produto. Num marketplace (Americanas, Amazon, Magalu, Casas Bahia, iFood…), quando o preço veio da busca com IA, ele procura o produto na busca do próprio marketplace, porque o link que a IA dá muitas vezes não existe; só o anúncio do Mercado Livre e o da Shopee abrem direto. O mesmo vale para o Abrir da Minha lista. Quando o app só sabe a página onde a oferta foi vista (o início do site, uma seção, o encarte) ou, no Mercado Livre, não tem o link de um anúncio, ele procura o produto na busca do próprio site da loja (quando ela funcionou no **Testar agora** da loja) e, sem ela, no Google, só no site da loja e **Comparar preço**, que procura o mesmo produto nas outras lojas (outro produto parecido, como um creme de barbear no lugar de um creme 4 em 1, fica de fora) e mostra embaixo da oferta se tem mais barato (**Mais barato em outra loja**, **Menor preço entre 3 lojas** ou **Não achei em outras lojas**), recolhido como o Comparar tamanhos: um toque mostra as lojas. Outro tamanho conta pelo preço por quilo, litro ou unidade. Primeiro procura nos sites das lojas; a IA só entra se faltar preço, e só se estiver ligada. A comparação não põe nada na Minha lista. Cada oferta também tem **Vale a pena?**, que pede à IA uma avaliação do produto. Tocar no **Destaque para você** leva até a oferta. A caixa de lojas mostra só as lojas com oferta, e as lojas que você desligou (em Mais › Lojas ou nas opções de Online) não aparecem. As ofertas escondidas (pelo perfil ou pelo **Não mostrar**) ficam no fim da lista, em **Escondidas (N)**, recolhidas: um toque mostra cada uma com o motivo e o **Mostrar de novo**. Nos cupons, os vencidos ficam no fim, em **Vencidos (N)**, também recolhidos.
+5. Em **Ofertas**, use **Não mostrar** em qualquer oferta que não faça sentido para você: **Só esta oferta** (aquele produto naquela loja), **Nunca “palavra”** (qualquer oferta com essa palavra, em qualquer loja e tamanho, como "energético"; dá para trocar a palavra antes de esconder) ou **Nada de** uma categoria (medicamentos, bebidas alcoólicas…). As palavras e as categorias ficam em **Mais › Casa › Nunca mostrar**, onde dá para escrever outra palavra ou tirar uma com um toque. No alto, **Procurar nas ofertas** filtra pelo nome do produto ou da loja, e a caixa ao lado escolhe uma loja. Cada oferta tem **Abrir na loja**, que abre a página do produto. Num marketplace (Americanas, Amazon, Magalu, Casas Bahia, iFood…), quando o preço veio da busca com IA, ele procura o produto na busca do próprio marketplace, porque o link que a IA dá muitas vezes não existe; só o anúncio do Mercado Livre e o da Shopee abrem direto. O mesmo vale para o Abrir do Agora. Quando o app só sabe a página onde a oferta foi vista (o início do site, uma seção, o encarte) ou, no Mercado Livre, não tem o link de um anúncio, ele procura o produto na busca do próprio site da loja (quando ela funcionou no **Testar agora** da loja) e, sem ela, no Google, só no site da loja e **Comparar preço**, que procura o mesmo produto nas outras lojas (outro produto parecido, como um creme de barbear no lugar de um creme 4 em 1, fica de fora) e mostra embaixo da oferta se tem mais barato (**Mais barato em outra loja**, **Menor preço entre 3 lojas** ou **Não achei em outras lojas**), recolhido como o Comparar tamanhos: um toque mostra as lojas. Outro tamanho conta pelo preço por quilo, litro ou unidade. Primeiro procura nos sites das lojas; a IA só entra se faltar preço, e só se estiver ligada. A comparação não põe nada no Agora. Cada oferta também tem **Vale a pena?**, que pede à IA uma avaliação do produto. Tocar no **Destaque para você** leva até a oferta. A caixa de lojas mostra só as lojas com oferta, e as lojas que você desligou (em Mais › Lojas ou nas opções de Online) não aparecem. As ofertas escondidas (pelo perfil ou pelo **Não mostrar**) ficam no fim da lista, em **Escondidas (N)**, recolhidas: um toque mostra cada uma com o motivo e o **Mostrar de novo**. Nos cupons, os vencidos ficam no fim, em **Vencidos (N)**, também recolhidos.
 6. Em **Mais › Lojas**, desmarque as que não quer acompanhar ou adicione uma que não apareceu (veja **Lojas**, abaixo).
 
 ## Mais, um menu
@@ -30,14 +30,14 @@ Como nos outros apps (InventarIA, GerencIA, ResolvIA e CronologIA), **Mais** é 
 - **Configurações**, em abas: **Integrações** (na ordem dos outros apps: CorrerIA; IA, com Usar IA e a IA de cada uso; Falar; Uso da IA; Shopee Afiliados, AliExpress Afiliados, Google Places, Brave Search, Mercado Livre, Instagram e Lista do Home Assistant; e Sensores no Home Assistant), **Dados** (Exportar, Backup na pasta share, Importar, Versões anteriores, Onde ficam os dados e Começar do zero), **Aparência** (tema, cor do app e Cor do dia) e **Opções** (as **Listas** e as etapas da busca que dá para desligar). A aba escolhida fica guardada.
 - **Sobre**, a última linha: CorrerIA Code, quem faz os apps, os apps da família, cada um com o link para o GitHub dele (o EconomIA marcado como **Este app**, com a versão), e **Meu GitHub**.
 
-Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a direita voltam para o menu. Aberta por um atalho de outra tela (como **Preencher o perfil**, na Minha lista), o Voltar do celular volta para onde você estava.
+Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a direita voltam para o menu. Aberta por um atalho de outra tela (como **Preencher o perfil**, no Agora), o Voltar do celular volta para onde você estava.
 
 ## Reposição
 
 Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtro de água, a ração, o remédio de todo mês.
 
 - **Nova reposição**, no fim da lista, abre a janela: escreva o item, escolha **A cada** quantos dias, semanas ou meses (de 1 a 365) e toque em **Salvar**. O tempo começa a contar do dia em que o item entrou.
-- **Na hora**, o item aparece no cartão **Hora de repor**, no alto da **Minha lista**: **Pôr na lista** leva para a lista de compras e **Já tenho** só recomeça a contagem. Os dois contam de novo a partir de hoje.
+- **Na hora**, o item aparece no cartão **Hora de repor**, no alto do **Agora**: **Pôr na lista** leva para a lista de compras e **Já tenho** só recomeça a contagem. Os dois contam de novo a partir de hoje.
 - A tela mostra os itens do que volta antes para o que volta depois. Toque num item para mudar o nome ou o **A cada**, na mesma janela (o tempo não recomeça); o **X** apaga.
 - **Pelo CorrerIA** (WhatsApp, Claude e Gemini): ver a Reposição e o que está na hora, pôr um item com o intervalo, mudar o intervalo e dizer que já foi reposto.
 - **Itens de outros apps**: em **Mais › Configurações › Opções › Reposição**, **Remédios do CronologIA** e **Consumíveis do InventarIA** (desligadas de início) põem em **Escolher de outro app** os remédios cadastrados no CronologIA (1.106.0 ou mais novo) e os consumíveis do InventarIA (1.81.0 ou mais novo, com **Usar consumíveis** ligado lá). O EconomIA guarda só o nome escolhido e de qual app veio; nada muda nos outros apps. Do CronologIA vêm o nome e a dose do remédio, nunca quem toma.
@@ -46,7 +46,7 @@ Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtr
 
 ## Falar
 
-O microfone fica no alto da tela, à direita (e em **Minha lista › Falar**). Fale os itens, por exemplo "leite integral, 2 pacotes de café 500 g e detergente"; o Home Assistant transcreve com a fala para texto escolhida em **Mais › Configurações › Integrações › Falar › Fala para texto** (um assistente de voz do Home Assistant ou uma entidade de fala para texto; no padrão, a do assistente de voz preferido, em **Configurações › Assistentes de voz**; com o Home Assistant Cloud já vem pronta) e a IA de "Para ler fotos" separa os itens para você conferir e adicionar, com o que foi ouvido no alto. Até 2 minutos de cada vez.
+O microfone fica no alto da tela, à direita (e em **Agora › Falar**). Fale os itens, por exemplo "leite integral, 2 pacotes de café 500 g e detergente"; o Home Assistant transcreve com a fala para texto escolhida em **Mais › Configurações › Integrações › Falar › Fala para texto** (um assistente de voz do Home Assistant ou uma entidade de fala para texto; no padrão, a do assistente de voz preferido, em **Configurações › Assistentes de voz**; com o Home Assistant Cloud já vem pronta) e a IA de "Para ler fotos" separa os itens para você conferir e adicionar, com o que foi ouvido no alto. Até 2 minutos de cada vez.
 
 Em **Mais › Configurações › Integrações**, o cartão **Falar** (igual ao dos outros apps) mostra se está pronto (**Pronto para ouvir**) e com qual fala para texto; em **Fala para texto**, o **Automático** usa a do assistente de voz preferido do Home Assistant. **Verificar de novo** lê os motores na hora; sem nenhum, **Como configurar** mostra os passos. O microfone some com **Usar IA** desligado. No app do celular, permita o microfone para o app Home Assistant; no navegador, o Home Assistant precisa estar num endereço com https.
 
@@ -66,7 +66,7 @@ A conversa fica guardada neste aparelho até você tocar em **Nova conversa**. N
 
 ## No celular
 
-Arraste para o lado para trocar de aba: Minha lista ⇄ Roteiro ⇄ Ofertas ⇄ Mais. Começando na borda da tela vale o Voltar do celular.
+Arraste para o lado para trocar de aba: Agora ⇄ Roteiro ⇄ Ofertas ⇄ Mais. Começando na borda da tela vale o Voltar do celular.
 
 As caixas de seleção (como a distância ou o espaço para estoque) têm a mesma altura e os mesmos cantos dos outros campos, com a seta do app, e abrem uma janela de baixo para cima com as opções; a atual vem marcada. O Voltar do celular, o **X** ou tocar fora fecham sem mudar nada. No computador, a janela abre no meio da tela, e dá para escolher com as setas e Enter.
 
@@ -76,17 +76,17 @@ As caixas de seleção (como a distância ou o espaço para estoque) têm a mesm
 
 ## No computador
 
-Com a tela de 1000 pixels ou mais, as abas de baixo viram uma **barra lateral** com Minha lista (com o número de itens acabando), Roteiro, Ofertas, Mais, o botão **Buscar ofertas** e as ofertas por tipo de loja. No alto à direita ficam **Conversa**, **Falar**, **Ler com IA** e **Adicionar item**. As seções ficam direto na página, com título grande e ícone, e o cupom de economia fica ao lado das oportunidades. No celular e no tablet nada muda.
+Com a tela de 1000 pixels ou mais, as abas de baixo viram uma **barra lateral** com Agora (com o número de itens acabando), Roteiro, Ofertas, Mais, o botão **Buscar ofertas** e as ofertas por tipo de loja. No alto à direita ficam **Conversa**, **Falar**, **Ler com IA** e **Adicionar item**. As seções ficam direto na página, com título grande e ícone, e o cupom de economia fica ao lado das oportunidades. No celular e no tablet nada muda.
 
 ## Itens por foto ou mensagem
 
-Em **Minha lista → Escolher fotos**, tire ou escolha quantas fotos precisar, até 8 (print de conversa, lista escrita à mão, embalagem que acabou). Dá para tirar uma foto da lista. Quando terminar, toque em **Digitalizar com IA**: a IA do Home Assistant devolve os itens, você confere, ajusta o nome se quiser e adiciona. Se a lista veio em texto, use **Colar mensagem**.
+Em **Agora → Escolher fotos**, tire ou escolha quantas fotos precisar, até 8 (print de conversa, lista escrita à mão, embalagem que acabou). Dá para tirar uma foto da lista. Quando terminar, toque em **Digitalizar com IA**: a IA do Home Assistant devolve os itens, você confere, ajusta o nome se quiser e adiciona. Se a lista veio em texto, use **Colar mensagem**.
 
 Para ler fotos, a IA escolhida precisa aceitar imagens (a Anthropic aceita). A foto fica um instante na pasta de mídia do Home Assistant, só para a IA ler, e é apagada em seguida.
 
 ## Listas prontas
 
-Ligue em **Mais › Configurações › Opções › Listas** (vem desligado). No alto da Minha lista aparece uma barra com cada lista (com quantos itens tem) e **+ Nova**: crie, por exemplo, **Compra semanal** e **Compra mensal**, e troque de uma para outra com um toque. A lista aberta fica guardada no aparelho.
+Ligue em **Mais › Configurações › Opções › Listas** (vem desligado). No alto do Agora aparece uma barra com cada lista (com quantos itens tem) e **+ Nova**: crie, por exemplo, **Compra semanal** e **Compra mensal**, e troque de uma para outra com um toque. A lista aberta fica guardada no aparelho.
 
 - Continua uma lista só de produtos, com os preços e o histórico de cada um; as listas dizem o que entra em cada compra. Um item pode estar em mais de uma.
 - A tela toda segue a lista aberta: os itens, o Cupom de economia e as oportunidades.
@@ -97,7 +97,7 @@ Ligue em **Mais › Configurações › Opções › Listas** (vem desligado). N
 - Numa lista, **tirar desta lista** tira o item só dela; se ele não está em outra, sai da lista e fica no Histórico, com as compras. **Limpar lista** fica só em Nenhuma e tira só os itens dela.
 - **Mover itens**, embaixo da barra: escolha para qual lista, marque os itens (ou **Marcar todos**) e toque em **Mover**. Eles saem da lista aberta e entram na outra.
 - **Editar** e **Apagar lista** ficam embaixo da barra, com a lista aberta. Em Editar (e ao criar) dá para trocar o nome e escolher um ícone para a lista (um toque no ícone escolhido tira). Apagar uma lista não apaga os itens: os que só estavam nela vão para Nenhuma.
-- No **Roteiro**, em **Lista**, escolha qual entra: uma lista (ou **Nenhuma**, enquanto ela tiver item). Uma escolha só, como Paradas e O que comprar; de começo, a lista aberta na Minha lista.
+- No **Roteiro**, em **Lista**, escolha qual entra: uma lista (ou **Nenhuma**, enquanto ela tiver item). Uma escolha só, como Paradas e O que comprar; de começo, a lista aberta no Agora.
 - Desligar a opção esconde as listas, sem apagar: ligue de novo e elas voltam.
 
 ## Quantidade
@@ -159,10 +159,10 @@ Dá para continuar perguntando na Conversa. **Cancelar** ou o Voltar do celular 
 
 ## Roteiro de compras
 
-Na aba **Roteiro**, ao lado da Minha lista, diga em até quantas lojas você topa parar (1 a 4) e se é a lista toda ou só o que está acabando. O EconomIA testa as combinações de lojas e mostra:
+Na aba **Roteiro**, ao lado do Agora, diga em até quantas lojas você topa parar (1 a 4) e se é a lista toda ou só o que está acabando. O EconomIA testa as combinações de lojas e mostra:
 
 - o total e a economia sobre o preço médio;
-- o que comprar em cada parada, da loja mais perto para a mais longe, com link para a rota no Maps; sem uma escolha sua, cada item vai no tamanho que compensa mais (a Melhor compra da Minha lista), com o preço do pacote;
+- o que comprar em cada parada, da loja mais perto para a mais longe, com link para a rota no Maps; sem uma escolha sua, cada item vai no tamanho que compensa mais (a Melhor compra do Agora), com o preço do pacote;
 - o que compensa pedir online (pode desligar);
 - quanto uma parada a mais economizaria. Se for pouco, ele recomenda menos paradas, e dá para comparar as opções com um toque.
 
@@ -292,7 +292,7 @@ A aba **Online** compara iFood, Rappi, Mercado Livre, Amazon e os outros marcado
 
 - O preço considerado é o **preço mais o frete** para o seu CEP. Kits aparecem com o preço por unidade.
 - Prime e Meli+ dão frete grátis só nos produtos elegíveis (na Amazon, os com selo Prime). O frete de cada item já vem com a assinatura considerada.
-- Na Minha lista, cada item mostra se **compensa pedir** ou se é melhor **comprar na loja**. Se o pedido chegaria depois de o item acabar, o EconomIA sugere comprar na loja agora e diz até quando pedir da próxima vez.
+- No Agora, cada item mostra se **compensa pedir** ou se é melhor **comprar na loja**. Se o pedido chegaria depois de o item acabar, o EconomIA sugere comprar na loja agora e diz até quando pedir da próxima vez.
 - Só entram lojas oficiais ou vendedores bem avaliados. Importados ficam marcados, e remédios de receita ficam só nas farmácias.
 - **Mercados da região que entregam** (ligado no alto da aba Online de Mais › Lojas, com a distância): mercados fora do raio que vendem pelo site ou app e entregam no seu CEP, como o Bistek, aparecem em Online, separados dos marketplaces. Quando a taxa só aparece no carrinho, o preço vem com "+ frete".
   - **Distância dos mercados que entregam** (logo abaixo, só com o interruptor ligado): até 10, 15, 20, 30 ou 50 km, sempre mais que a distância da casa (de começo, 15 km). O app procura no mapa os mercados entre a distância da casa e essa, e pergunta ao site de cada um se entrega no seu CEP (a consulta de entrega dos sites de mercado; vale por uma semana, e de novo ao mudar a distância ou no **Encontrar lojas**).
@@ -305,9 +305,9 @@ A aba **Online** compara iFood, Rappi, Mercado Livre, Amazon e os outros marcado
 
 Em **Mais › Configurações › Integrações › Lista do Home Assistant**, escolha a lista de tarefas que o EconomIA deve acompanhar (por exemplo, a **Lista de compras**). A partir daí:
 
-- O que você pedir ao Assist, como "adicione café na lista de compras", aparece na Minha lista em até um minuto.
+- O que você pedir ao Assist, como "adicione café na lista de compras", aparece no Agora em até um minuto.
 - Marcar um item como concluído na lista do Home Assistant conta como **Comprei hoje** no EconomIA, e o **Comprei hoje** do EconomIA conclui o item lá.
-- Apagar um item na lista do Home Assistant tira da Minha lista (fica no **Histórico**), e **Tirar da lista** no EconomIA tira de lá.
+- Apagar um item na lista do Home Assistant tira do Agora (fica no **Histórico**), e **Tirar da lista** no EconomIA tira de lá.
 - O que o CorrerIA (WhatsApp, Claude e Gemini) põe na lista vai para a lista do Home Assistant na hora.
 - O que você adicionar no EconomIA vai para a lista do Home Assistant, e os itens que estão acabando entram sozinhos (dá para desligar as duas coisas).
 
@@ -347,7 +347,7 @@ A memória fica na pasta share do Home Assistant (`share/familia/memoria_ia.json
 
 ## Histórico de preços
 
-A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). Na **Minha lista**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Exportar e no Backup. Pelo CorrerIA, ao anotar uma compra você pode dizer quanto pagou e onde (ou mandar a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
+A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). No **Agora**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Exportar e no Backup. Pelo CorrerIA, ao anotar uma compra você pode dizer quanto pagou e onde (ou mandar a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
 
 ## CorrerIA (opcional)
 

@@ -7719,7 +7719,7 @@ def exportar(formato):
 
 
 # ---------- Conversa: o balão ao lado do microfone. A IA responde e sugere ações; quem faz é a pessoa, com um toque ----------
-TELAS_CHAT = {"lista": "Minha lista", "roteiro": "Roteiro", "ofertas": "Ofertas", "mais": "Mais"}
+TELAS_CHAT = {"lista": "Agora", "roteiro": "Roteiro", "ofertas": "Ofertas", "mais": "Mais"}
 NOMES_TELA = {"lista": "lista", "minha lista": "lista", "roteiro": "roteiro", "ofertas": "ofertas", "oferta": "ofertas", "mais": "mais"}
 ACOES_ITEM = ("por_na_lista", "tirar_da_lista", "comprei", "buscar")
 DIAS_SEMANA = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
@@ -8836,7 +8836,7 @@ def _lista_pronta(a, cfg):
         return None
     listas = [x for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")]
     if not listas:
-        raise ErroFerramenta("As listas prontas estão ligadas e ainda não há nenhuma: crie uma no app (Minha lista › + Nova).")
+        raise ErroFerramenta("As listas prontas estão ligadas e ainda não há nenhuma: crie uma no app (Agora › + Nova).")
     nomes = ", ".join(str(x["nome"]) for x in listas)
     pedida = norm(a.get("lista") or "")
     if pedida:

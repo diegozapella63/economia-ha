@@ -1511,7 +1511,7 @@ input.field,select.field{min-height:var(--altura)}
       <button type="button" class="btn" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button>
     </div>
     <button type="button" class="uplink" id="maisVolta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Mais</button>
-    <h1 id="screenTitle">Minha lista</h1>
+    <h1 id="screenTitle">Agora</h1>
     <p class="sync" id="sync"><span class="dot" aria-hidden="true"></span><span id="syncText">Carregando…</span><button type="button" class="link sync-buscar" id="syncBuscar" hidden>Buscar agora</button></p>
   </header>
 
@@ -1557,7 +1557,7 @@ input.field,select.field{min-height:var(--altura)}
   </section>
 
   <!-- MINHA LISTA -->
-  <section class="view" id="v-lista" aria-label="Minha lista" hidden>
+  <section class="view" id="v-lista" aria-label="Agora" hidden>
     <div class="listas-wrap" id="listasWrap" hidden><div class="listas-bar" id="listasBar" role="group" aria-label="Listas"></div><div id="listasExtra"></div></div>
     <section class="hero" aria-label="Oportunidades de economia">
       <div class="recibo-wrap">
@@ -1756,7 +1756,7 @@ input.field,select.field{min-height:var(--altura)}
     <div class="mais-painel" id="mp-reposicao" aria-label="Reposição" hidden>
       <section class="panel" aria-labelledby="h-rep">
         <div class="sec-head"><h2 id="h-rep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Itens da reposição</h2></div>
-        <p class="sec-meta">Na hora de comprar, o item aparece na Minha lista.</p>
+        <p class="sec-meta">Na hora de comprar, o item aparece no Agora.</p>
         <ul class="rep-lista" id="repLista"></ul>
         <button type="button" class="ghost big rep-nova" id="repNova">Nova reposição</button>
       </section>
@@ -2063,7 +2063,7 @@ input.field,select.field{min-height:var(--altura)}
         <input type="checkbox" class="switch" id="opFolhetos">
       </div>
       <div class="set-row">
-        <div><h3 class="set-t"><label for="opListas">Listas</label></h3><p class="sec-meta">Listas prontas, como Compra semanal e Compra mensal, no alto da Minha lista. O Roteiro escolhe quais entram.</p></div>
+        <div><h3 class="set-t"><label for="opListas">Listas</label></h3><p class="sec-meta">Listas prontas, como Compra semanal e Compra mensal, no alto do Agora. O Roteiro escolhe quais entram.</p></div>
         <input type="checkbox" class="switch" id="opListas">
       </div>
       <div class="set-row so-ia">
@@ -2117,7 +2117,7 @@ input.field,select.field{min-height:var(--altura)}
 <div class="cmp-bar" id="cmpBar" role="region" aria-label="Comparar com IA" data-noswipe hidden><p class="cmp-n num" id="cmpN" aria-live="polite"></p><div class="cmp-acoes"><button type="button" class="ghost big" id="cmpCancel">Cancelar</button><button type="button" class="btn" id="cmpGo" disabled>Comparar</button></div></div>
 <nav class="tabbar" id="views" aria-label="Telas">
   <div class="tabbar-in">
-    <button type="button" class="tab" data-view="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Minha lista</button>
+    <button type="button" class="tab" data-view="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Agora</button>
     <button type="button" class="tab" data-view="roteiro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>Roteiro</button>
     <button type="button" class="tab tab-main" id="buscar"><span class="pill"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span><span id="buscarTxt" class="so-leitor">Buscar</span></button>
     <button type="button" class="tab" data-view="ofertas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Ofertas</button>
@@ -2253,7 +2253,8 @@ input.field,select.field{min-height:var(--altura)}
   function gravarLocal(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
   var ui = lerLocal(KEY_UI) || {};
   var VIEWS = ['lista', 'roteiro', 'ofertas', 'mais'];
-  var TITULOS = {lista:'Minha lista', roteiro:'Roteiro', ofertas:'Ofertas', mais:'Mais'};
+  // 1.67.2 (PADROES.md: a primeira aba é o Agora, com o relógio; o dono: "Agora"): a tela da lista e do que vale agora
+  var TITULOS = {lista:'Agora', roteiro:'Roteiro', ofertas:'Ofertas', mais:'Mais'};
   // Mais é um menu: as telas (ui.maisTela; '' é o menu) e as abas de Configurações (ui.maisAba)
   var MAIS_IDS = ['casa', 'lojas', 'reposicao', 'config', 'sobre'];
   var MAIS_TELAS = {casa:'Casa', lojas:'Lojas', reposicao:'Reposição', config:'Configurações', sobre:'Sobre'};
@@ -7397,7 +7398,7 @@ input.field,select.field{min-height:var(--altura)}
   var ICONE_APP = '<svg class="app-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h20v22.5l-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2z" fill="var(--accent)"/><rect x="3" y="2.5" width="26" height="4" rx="2" fill="currentColor"/><path d="M9 10.5h7M9 13.5h5" stroke="var(--on-accent)" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 10.5h2.5M19.5 13.5h3.5" stroke="var(--on-accent)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 16.6h14" stroke="var(--on-accent)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 1.3"/><text x="16" y="24.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="10.5" fill="var(--on-accent)">%</text></svg>';
   // ----- barra lateral do computador: telas, Buscar ofertas e as ofertas por tipo de loja -----
   var BUSCANDO = false;
-  var IC_LADO = {lista:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  var IC_LADO = {lista:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     roteiro:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
     ofertas:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>',
     mais:'<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>',

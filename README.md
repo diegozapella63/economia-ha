@@ -5,7 +5,7 @@
 Um App do Home Assistant para **economizar nas compras da casa**: uma **lista de compras única** comparada nas **farmácias, mercados e pet shops perto do seu CEP** e no **online** (iFood, Mercado Livre, Amazon e outros), com o **melhor tamanho** de cada produto, um **roteiro** de onde comprar cada item e **leitura por IA** de encartes, prints e mensagens do WhatsApp.
 
 <p align="center">
-  <img src="docs/inicio.png" width="24%" alt="Minha lista com o cupom de economia">
+  <img src="docs/inicio.png" width="24%" alt="Agora com o cupom de economia">
   <img src="docs/lista.png" width="24%" alt="Item da lista com a melhor compra">
   <img src="docs/roteiro.png" width="24%" alt="Roteiro de compras em 2 paradas">
   <img src="docs/ofertas.png" width="24%" alt="Ofertas dos mercados perto de casa">
@@ -31,8 +31,8 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 
 ## O que tem
 
-- **Cupom de economia** saindo da impressora, no alto da Minha lista: quanto dá para economizar na sua lista e os itens que mais economizam, além das oportunidades do dia.
-- **Minha lista** única para farmácias, mercados, pet shops e online, com um ícone por item e o ritmo de compra de cada um ("deve acabar em 6 dias"). O **Histórico** põe de volta, com um toque, o que já esteve na lista.
+- **Cupom de economia** saindo da impressora, no alto do Agora: quanto dá para economizar na sua lista e os itens que mais economizam, além das oportunidades do dia.
+- **Agora**: uma lista única para farmácias, mercados, pet shops e online, com um ícone por item e o ritmo de compra de cada um ("deve acabar em 6 dias"). O **Histórico** põe de volta, com um toque, o que já esteve na lista.
 - **Código de barras**: foto ou números do código, e o produto entra na lista; o mesmo produto é achado nas lojas mesmo com outro nome.
 - **Sugestões ao digitar**: o nome do item sugere o que já esteve na lista e os nomes que as lojas usam, sem marca e sem tamanho.
 - **Listas prontas** (opcional): Compra semanal, Compra mensal…, cada uma com o seu ícone, fixas para usar em toda compra (o que já foi comprado fica marcado até Começar de novo), com a tela e o Roteiro na lista escolhida; quantidade e lista resumida.
@@ -54,7 +54,7 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Integrações opcionais**: Google Places (as lojas pequenas), Brave Search (o site das lojas sem site), Mercado Livre (confere a categoria do produto), Instagram das lojas, Shopee Afiliados e AliExpress Afiliados. As chaves ficam só no Home Assistant.
 - **Uso da IA**: quantas chamadas a busca, a leitura de fotos, o Falar e a Conversa fizeram por dia, erros de cota e tokens estimados, com o sensor `sensor.economia_ia_hoje` para painel e automação, além de `sensor.economia_melhor_loja` (onde a lista sai mais barata) e `binary_sensor.economia_oferta` (um item da lista em oferta).
 - **Reposição**: o que você compra de tempos em tempos (de quanto em quanto tempo cada item volta), com os remédios do CronologIA e os consumíveis do InventarIA para escolher; o **Comprei hoje** conta de novo a duração do consumível lá no InventarIA.
-- **Selecionar** na Minha lista: marcar vários e dar **Comprei hoje**, **Alterar** ou **Remover** de uma vez, com Desfazer.
+- **Selecionar** no Agora: marcar vários e dar **Comprei hoje**, **Alterar** ou **Remover** de uma vez, com Desfazer.
 - **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp e em qualquer IA com MCP, e nas **Rondas** de compras, da chegada das compras e da casa.
 - **Perfil da casa**: quem mora, pets, restrições e interesses decidem o que aparece.
 - **Mais, um menu** como nos outros apps: Casa, Lojas, Configurações (Integrações, Dados, Aparência e Opções, com **Usar IA**, sensores opcionais, versões anteriores, exportação para Excel e JSON, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.

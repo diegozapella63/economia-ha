@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.67.2
+
+- A primeira aba, onde o app abre, agora se chama **Agora**, com o relógio, como nos outros apps. Ali continuam a lista, o **Hora de repor** e o cupom de economia.
+
 ## 1.67.1
 
 - Gravando, o **Voltar** do celular só para de gravar: a Conversa continua aberta.
