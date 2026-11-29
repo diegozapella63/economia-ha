@@ -97,7 +97,7 @@ class Conversa(Cenario):
         self.prepara()
         t = S.contexto_chat("lista")
         self.assertIn("Hoje é segunda, 02/11/2026.", t)
-        self.assertIn("Tela aberta no app: Minha lista.", t)
+        self.assertIn("Tela aberta no app: Agora.", t)
         self.assertIn("Preços da última busca, de 01/11/2026.", t)
         self.assertIn("Casa: 2 adulto(s); 1 criança(s) e 0 bebê(s); pets: 1 gato; restrições: lactose.", t)
         self.assertIn("Participa dos clubes de desconto: Angeloni.", t)
@@ -126,7 +126,7 @@ class Conversa(Cenario):
         self.assertNotIn("vencido", t)
         self.assertNotIn("sem confirmar", t)
         self.assertIn("Tela aberta no app: Ofertas.", S.contexto_chat("ofertas"))
-        self.assertIn("Tela aberta no app: Minha lista.", S.contexto_chat("outra"), "tela desconhecida: a lista")
+        self.assertIn("Tela aberta no app: Agora.", S.contexto_chat("outra"), "tela desconhecida: a lista")
 
     def test_quantas_ofertas_e_itens_vao(self):
         S = self.S

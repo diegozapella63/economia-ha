@@ -1072,6 +1072,24 @@ html:not(.sem-ia) .so-semia{display:none!important}
 /* Conversa com a IA: o balão ao lado do microfone. No celular sobe de baixo; no computador fica à direita */
 .chat-fundo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4)}
 /* 1.66.0: a janela da família (Backups, Versões anteriores): sobe de baixo no celular; no meio, com 560 px, no computador */
+/* 1.68.0 (o PADROES.md, «Busca rápida»): o campo no alto, com a lupa dentro e o X que limpa */
+.busca-rapida{position:relative;display:flex;align-items:center;margin:0 0 14px}
+.busca-rapida[hidden],.busca-nada[hidden],.busca-x[hidden],.busca-fora{display:none!important}
+.busca-rapida>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.busca-rapida input.field{flex:1;min-height:50px;border-radius:12px;padding-left:42px;padding-right:46px;font-size:16px}
+.busca-rapida input::-webkit-search-cancel-button{display:none}
+.busca-rapida .busca-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.busca-rapida .busca-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.busca-nada{margin:0 0 14px}
+#memBusca{margin-top:14px}
+/* 1.68.0: «Salvar as mudanças?», por cima da janela */
+.sair-fundo{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.sair-fundo[hidden]{display:none}
+.sair-caixa{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.sair-caixa h2{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.sair-caixa p{margin:0 0 16px;color:var(--muted)}
+.sair-caixa .sair-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sair-caixa .sair-bts button{min-height:50px;justify-content:center}
 .jn-fundo{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 .jn-fundo[hidden]{display:none}
 .janela{width:100%;max-height:min(86vh,720px);max-height:min(86dvh,720px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
@@ -1693,6 +1711,8 @@ input.field,select.field{min-height:var(--altura)}
       <li><button type="button" class="menu-row" id="menu-config" data-mais="config"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="mb"><b>Configurações</b><span>Integrações, dados, aparência e opções.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
+    <div class="busca-rapida" id="cfgBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar nas configurações" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
       <button type="button" role="tab" id="aba-dados" data-aba="dados" aria-controls="mp-dados" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4.5 9v10a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9M10 13h4"/></svg><span>Dados</span></button>
@@ -1901,6 +1921,8 @@ input.field,select.field{min-height:var(--altura)}
         <textarea class="field" id="memTexto" rows="1" maxlength="240" placeholder="O café é sempre o da marca azul" aria-label="O que lembrar"></textarea>
       </div>
       <div class="row-form"><button type="button" class="btn" id="memSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar na memória</button></div>
+      <div class="busca-rapida" id="memBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="memBuscaIn" class="field" placeholder="Procurar na memória" aria-label="Procurar na memória" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="memBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="hint busca-nada" id="memBuscaNada" hidden>Nenhuma frase com isso.</p>
       <ul class="mem-lista" id="memLista"></ul>
     </section>
     <section class="panel settings so-ia" aria-labelledby="h-falar">
@@ -2151,6 +2173,11 @@ input.field,select.field{min-height:var(--altura)}
     <button type="button" class="chat-x" id="jnX" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="jn-corpo" id="jnCorpo"></div>
 </section></div>
+<div class="sair-fundo" id="sairJn" data-noswipe hidden><div class="sair-caixa" role="alertdialog" aria-modal="true" aria-labelledby="sairTit">
+  <h2 id="sairTit"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Salvar as mudanças?</h2>
+  <p>Você mudou e ainda não salvou.</p>
+  <div class="sair-bts"><button type="button" class="ghost big perigo" id="sairDescartar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Descartar</button><button type="button" class="btn" id="sairSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Salvar</button></div>
+</div></div>
 <div class="chat-fundo" id="chatFundo" data-noswipe hidden></div>
 <section class="chat" id="chat" role="dialog" aria-labelledby="chatTit" data-noswipe hidden>
   <header class="chat-cab">
@@ -2549,7 +2576,10 @@ input.field,select.field{min-height:var(--altura)}
     ['casa', 'lojas', 'reposicao', 'sobre'].forEach(function(x){ $('mp-' + x).hidden = t !== x; });
     if (t === 'reposicao' && typeof carregaRepFontes === 'function'){ repEditar(null); carregaRepFontes(); }
     if (t === 'casa' && typeof carregaComb === 'function') carregaComb(false);
+    $('cfgBusca').hidden = t !== 'config';  // 1.68.0
+    if (t !== 'config' && CFG_Q){ CFG_Q = ''; $('cfgBuscaIn').value = ''; aplicaBuscaCfg(); }
     if (t === 'config') abaConfig(ui.maisAba); else CONFIG_ABAS.forEach(function(x){ $('mp-' + x).hidden = true; });
+    if (t === 'config' && CFG_Q) aplicaBuscaCfg();
     $('maisPe').hidden = t === 'sobre';  // em Sobre, a versão está em Este app
     marcarTela();
     pintaLado();
@@ -4565,7 +4595,52 @@ input.field,select.field{min-height:var(--altura)}
       return '<li><span><b>' + esc(x.texto) + '</b><small>' + esc(de) + '</small></span>'
         + '<button type="button" class="ghost mem-del" data-mem="' + esc(x.id) + '" aria-label="Apagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>';
     }).join('');
+    $('memBusca').hidden = ((MEM && MEM.lista) || []).length < 2;  // 1.68.0: a busca rápida, com duas frases ou mais
+    aplicaBuscaMem();
   }
+  /* 1.68.0 (o PADROES.md, «Busca rápida»; o dono: "busca rápida de uma config, vale para todos os apps"; "busca rápida de
+     memórias cadastradas"; "deixar o buscar igual os outros apps, direto num campo em cima"): o campo fica sempre no alto e
+     filtra enquanto se escreve, sem acento nem maiúscula; o X limpa. Nas Configurações, com algo escrito, os cartões de
+     todas as abas, sem as abas. Esconde pela classe busca-fora (o hidden de cada cartão é das opções). */
+  function dobraTxt(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function aplicaBuscaMem(){
+    var q = dobraTxt($('memBuscaIn').value), algum = false;
+    $('memBuscaX').hidden = !$('memBuscaIn').value;
+    [].forEach.call($('memLista').children, function(li){ var ok = !q || dobraTxt(li.textContent).indexOf(q) >= 0; li.classList.toggle('busca-fora', !ok); if (ok) algum = true; });
+    $('memBuscaNada').hidden = !q || algum;
+  }
+  $('memBuscaIn').addEventListener('input', aplicaBuscaMem);
+  $('memBuscaX').addEventListener('click', function(){ $('memBuscaIn').value = ''; aplicaBuscaMem(); });
+  var CFG_Q = '';
+  function aplicaBuscaCfg(){
+    var q = dobraTxt(CFG_Q), na = ui.view === 'mais' && ui.maisTela === 'config', algum = false;
+    $('cfgBuscaX').hidden = !CFG_Q;
+    var abas = $('maisAbas').parentElement.classList.contains('abas-wrap') ? $('maisAbas').parentElement : $('maisAbas');
+    if (na) abas.hidden = !!q;
+    CONFIG_ABAS.forEach(function(x){
+      var mp = $('mp-' + x);
+      if (na) mp.hidden = q ? false : x !== ui.maisAba;
+      [].forEach.call(mp.querySelectorAll('section.panel'), function(sec){
+        var ok = !q || dobraTxt(sec.textContent).indexOf(q) >= 0;
+        sec.classList.toggle('busca-fora', !ok);
+        if (ok && q && sec.offsetParent !== null) algum = true;
+      });
+    });
+    $('cfgBuscaNada').hidden = !na || !q || algum;
+  }
+  $('cfgBuscaIn').addEventListener('input', function(){
+    var antes = !!dobraTxt(CFG_Q);
+    CFG_Q = this.value;
+    if (!antes && dobraTxt(CFG_Q)){  // procurando: os cartões que se carregam numa aba também
+      if (USO) carregaUso();
+      carregaBackups();
+      if (typeof carregaShopee === 'function') carregaShopee();
+      if (typeof carregaDiretas === 'function') carregaDiretas();
+      if (typeof carregaRepFontes === 'function') carregaRepFontes();
+    }
+    aplicaBuscaCfg();
+  });
+  $('cfgBuscaX').addEventListener('click', function(){ CFG_Q = ''; $('cfgBuscaIn').value = ''; if (ui.view === 'mais' && ui.maisTela === 'config') abaConfig(ui.maisAba); aplicaBuscaCfg(); });
   // 1.63.0: Mais › Casa › Combustível: os preços dos postos da cidade pela pesquisa semanal da ANP. O servidor só baixa o
   // arquivo quando alguém pede (o botão) e guarda só a cidade; buscando, a tela pergunta de novo a cada 3 s.
   var COMB = null, COMB_T = null;
@@ -5827,6 +5902,7 @@ input.field,select.field{min-height:var(--altura)}
     abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null);
     $('jnCorpo').appendChild(REP_FORM);
     JN.aoFechar = function(){ sugFechar(); $('repFormCasa').appendChild(REP_FORM); repEditar(null); };
+    JN.foto = fotoJn(); JN.salvar = function(){ REP_FORM.requestSubmit ? REP_FORM.requestSubmit() : $('repSalvar').click(); };  // 1.68.0
     if (!r){ try { $('repNome').focus({preventScroll:true}); } catch(e){ /* sem foco */ } }
   }
   // o A cada fecha pelo título (o aparelho lembra); fechado, «· 30 dias» ao lado
@@ -5892,7 +5968,7 @@ input.field,select.field{min-height:var(--altura)}
     fechaJanela();
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
-  $('repCancelar').addEventListener('click', function(){ fechaJanela(); });
+  $('repCancelar').addEventListener('click', function(){ pedeFechar(); });
   $('repLista').addEventListener('click', function(e){
     var rm = e.target.closest('[data-rep-rm]'), ed = e.target.closest('[data-rep]');
     if (rm){
@@ -6940,15 +7016,41 @@ input.field,select.field{min-height:var(--altura)}
     var depois = JN.aoFechar; JN = null; if (depois) depois();
     $('janela').hidden = true; $('jnCorpo').innerHTML = ''; document.documentElement.classList.remove('com-janela');
     if (!peloVoltar && histJn()){ JN_VOLTA = true; try { history.back(); } catch(e){ JN_VOLTA = null; } }
+    $('sairJn').hidden = true;
   }
-  $('jnX').addEventListener('click', function(){ fechaJanela(); });
+  /* 1.68.0 (o PADROES.md, «Mudanças sem salvar»; o dono: "se eu altero algo e clico em fechar ou voltar, deve perguntar se
+     quero mesmo descartar sem salvar ou salvar as alterações"): a janela com Salvar guarda a foto dos campos ao abrir
+     (JN.foto, JN.salvar); mudou, o X, o Cancelar, o fundo, o Esc e o Voltar perguntam «Salvar as mudanças?», sem entrada no
+     histórico. No Voltar, o app volta para a entrada da janela com o history.forward() (JN_PULA); o Voltar com a pergunta
+     aberta só fecha a pergunta. */
+  var JN_PULA = 0;
+  function fotoJn(){
+    return JSON.stringify([].map.call($('jnCorpo').querySelectorAll('input, textarea, select'), function(x){ return x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value; }));
+  }
+  function mudouJn(){ return !!(JN && JN.foto && fotoJn() !== JN.foto); }
+  function sairAberto(){ return !$('sairJn').hidden; }
+  function pedeFechar(){ if (mudouJn()){ $('sairJn').hidden = false; return; } fechaJanela(); }
+  $('sairJn').addEventListener('click', function(e){ if (e.target === this) this.hidden = true; });
+  $('sairDescartar').addEventListener('click', function(){ $('sairJn').hidden = true; if (JN) JN.foto = null; fechaJanela(); });
+  $('sairSalvar').addEventListener('click', function(){ $('sairJn').hidden = true; if (JN && JN.salvar) JN.salvar(); });
+  $('jnX').addEventListener('click', function(){ pedeFechar(); });
   $('janela').addEventListener('click', function(e){
-    if (e.target === this){ fechaJanela(); return; }
+    if (e.target === this){ pedeFechar(); return; }
     if (JN && JN.clique) JN.clique(e);
   });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && JN){ e.preventDefault(); fechaJanela(); } });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && sairAberto()){ e.preventDefault(); $('sairJn').hidden = true; return; }
+    if (e.key === 'Escape' && JN){ e.preventDefault(); pedeFechar(); }
+  });
   window.addEventListener('popstate', function(){
+    if (JN_PULA){ JN_PULA--; return; }
     if (JN_VOLTA){ JN_VOLTA = null; return; }
+    if (JN && !histJn() && (sairAberto() || mudouJn())){
+      $('sairJn').hidden = sairAberto();
+      JN_PULA++;
+      try { history.forward(); } catch(e){ JN_PULA--; }
+      return;
+    }
     if (JN && !histJn()) fechaJanela(true);
   });
   var fmtDataAs = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});

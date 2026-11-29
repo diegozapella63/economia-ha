@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.68.0
+
+- **Configurações** e **Memória da IA** ganharam o campo de busca no alto. Ele filtra enquanto você escreve, sem se preocupar com acentos. Nas Configurações, procura nos cartões de todas as abas. O X limpa o campo.
+- **Mudou e fechou sem salvar?** Na janela da **Reposição**, o app pergunta: **Salvar as mudanças?**, com **Descartar** e **Salvar**. Vale no X, no Cancelar, fora da janela, no Esc e no Voltar do celular. Sem mudança, a janela fecha direto.
+
 ## 1.67.5
 
 - No **Agora**, o **Agrupar por** vem antes da lista. A linha de baixo dele diz quantos itens há, com o modo de ver, o **Comparar** e o **Selecionar** à direita, na cor do app. No celular, o Comparar mostra só o ícone.

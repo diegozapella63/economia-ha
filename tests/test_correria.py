@@ -442,7 +442,7 @@ class Ferramentas(Cenario):
         lc = lista_cfg()
         lc[0]["listas"] = ["sem"]
         self.prepara(opcoes={"listas": True}, listas=[], lista=lc)
-        with self.assertRaisesRegex(S.ErroFerramenta, r"ainda não há nenhuma: crie uma no app \(Minha lista › \+ Nova\)"):
+        with self.assertRaisesRegex(S.ErroFerramenta, r"ainda não há nenhuma: crie uma no app \(Agora › \+ Nova\)"):
             self.usa("por_na_lista", produto="Pão de forma")
         self.prepara(opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Compra semanal"}], lista=lc)
         self.assertEqual(self.usa("por_na_lista", produto="Pão de forma"), "Pus Pão de forma na lista Compra semanal. O preço vem na próxima busca do app.")

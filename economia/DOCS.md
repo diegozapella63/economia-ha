@@ -30,6 +30,8 @@ Como nos outros apps (InventarIA, GerencIA, ResolvIA e CronologIA), **Mais** é 
 - **Configurações**, em abas: **Integrações** (na ordem dos outros apps: CorrerIA; IA, com Usar IA e a IA de cada uso; Falar; Uso da IA; Shopee Afiliados, AliExpress Afiliados, Google Places, Brave Search, Mercado Livre, Instagram e Lista do Home Assistant; e Sensores no Home Assistant), **Dados** (Exportar, Backup na pasta share, Importar, Versões anteriores, Onde ficam os dados e Começar do zero), **Aparência** (tema, cor do app e Cor do dia) e **Opções** (as **Listas** e as etapas da busca que dá para desligar). A aba escolhida fica guardada.
 - **Sobre**, a última linha: CorrerIA Code, quem faz os apps, os apps da família, cada um com o link para o GitHub dele (o EconomIA marcado como **Este app**, com a versão), e **Meu GitHub**.
 
+No alto de **Configurações**, o campo **Procurar nas configurações** procura nos cartões de todas as abas enquanto você escreve; o X limpa e as abas voltam. Na **Memória da IA**, com duas frases ou mais, o campo procura nas frases.
+
 Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a direita voltam para o menu. Aberta por um atalho de outra tela (como **Preencher o perfil**, no Agora), o Voltar do celular volta para onde você estava.
 
 ## Reposição
@@ -44,6 +46,8 @@ Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtr
 - **Comprei hoje**: comprar um item que está na Reposição (ou que é um consumível do InventarIA) recomeça a contagem de hoje e abre **Dura quanto tempo?**; a resposta vira o **A cada**. Com o InventarIA 1.87.0 ou mais novo, o consumível de lá passa a mostrar até quando dura a partir da compra.
 - **No InventarIA** (1.85.0 ou mais novo): com **Consumíveis do InventarIA** ligado, a ficha de cada consumível de lá mostra **Compras no EconomIA**: se o item está na lista daqui, as últimas compras e a Reposição dele, com **Pôr na lista** e **Repor**. Vale o nome igual ou parecido com o do item daqui (o mesmo tipo de produto e as mesmas palavras: "Creme de Mãos" acha "Creme de mãos Nivea 50 g", não "Creme de leite").
 
+
+Mudou algo na janela de um item da Reposição e fechou sem salvar (o X, o Cancelar, fora da janela, o Esc ou o Voltar do celular)? O app pergunta **Salvar as mudanças?**: **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta, ou o Voltar de novo, continua editando.
 ## Falar
 
 O microfone fica no alto da tela, à direita (e em **Agora › Falar**). Fale os itens, por exemplo "leite integral, 2 pacotes de café 500 g e detergente"; o Home Assistant transcreve com a fala para texto escolhida em **Mais › Configurações › Integrações › Falar › Fala para texto** (um assistente de voz do Home Assistant ou uma entidade de fala para texto; no padrão, a do assistente de voz preferido, em **Configurações › Assistentes de voz**; com o Home Assistant Cloud já vem pronta) e a IA de "Para ler fotos" separa os itens para você conferir e adicionar, com o que foi ouvido no alto. Até 2 minutos de cada vez.

@@ -178,6 +178,20 @@ async def tudo(p, inv):
         await pg.wait_for_timeout(400)
         novo = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Sabão em pó"][0]
         check((novo["cada"], novo["unidade"], novo["desde"], "origem" in novo) == (2, "semana", dia(0), False), f"guardado ({novo})")
+        # 1.68.0 (o PADROES.md, «Mudanças sem salvar»): mudou e fechou sem salvar: a pergunta
+        await nova(pg)
+        await pg.click("#jnX")
+        check(await pg.is_hidden("#janela"), "sem mudança, o X fecha direto")
+        await nova(pg)
+        await pg.fill("#repNome", "Detergente")
+        await pg.click("#jnX")
+        check(await pg.is_visible("#sairJn"), "mudou: o X pergunta Salvar as mudanças?")
+        await pg.go_back(); await pg.wait_for_timeout(300)
+        check(await pg.is_hidden("#sairJn") and await pg.is_visible("#janela"), "o Voltar com a pergunta aberta só fecha a pergunta")
+        await pg.go_back(); await pg.wait_for_timeout(300)
+        check(await pg.is_visible("#sairJn") and await pg.is_visible("#janela"), "o Voltar na janela com mudança pergunta, e a janela fica")
+        await pg.click("#sairDescartar"); await pg.wait_for_timeout(300)
+        check(await pg.is_hidden("#janela") and not [r for r in app.config_salva()["reposicao"] if r["nome"] == "Detergente"], "Descartar fecha sem salvar")
         # ---- Opções › Reposição: as chaves
         await abrir_mais(pg, "opcoes")
         await espera(pg, "() => document.getElementById('opRepCronSt').textContent !== ''")
