@@ -388,3 +388,5 @@ Tudo o que você preenche fica guardado só no Home Assistant e entra nos backup
 ## Combustível
 
 Em **Mais › Casa**, o cartão **Combustível** mostra, para a cidade do CEP da casa, a média e o posto mais barato da gasolina, do etanol, do diesel e do GNV. Os preços vêm da pesquisa semanal de preços da ANP (dados abertos do governo): os fiscais visitam uma amostra de postos por semana, então nem todo posto aparece e o preço pode ter mudado desde a coleta, que o cartão diz de quando é. O app só busca quando você toca em **Ver preços dos postos** (ou **Atualizar**) ou pergunta pelo CorrerIA, e guarda só os postos da sua cidade.
+
+**Aba nova pela barra lateral**: no computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre aquela tela numa aba nova do navegador, dentro do Home Assistant.

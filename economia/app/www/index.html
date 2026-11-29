@@ -3125,6 +3125,81 @@ dialog.ss-wrap::backdrop{background:transparent}
 })();
 </script>
 <script>
+/* A tela numa aba nova (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página, mas nada
+   acontece"): o mesmo arquivo em todos os apps da família (tools/iguais.py).
+
+   Uma linha da barra lateral (ou qualquer botão) com data-caminho="/buscar" abre, com o botão do meio do mouse ou com
+   Ctrl (⌘ no Mac) + clique, o app numa aba nova, já naquela tela. O endereço é o do painel do app no Home Assistant
+   (/app/<slug>/<caminho>): o Home Assistant passa o caminho ao app (home-assistant/properties), como nos links dos avisos.
+   O clique comum continua dentro do app. data-caminho="/" é o app no começo.
+
+   window.abaNova.ligar(raiz): uma vez, com o documento ou a raiz da tela (o shadowRoot dos apps em Lit).
+   window.abaNova.endereco(caminho): o endereço da aba nova, ou null fora do Home Assistant. */
+(function () {
+  if (typeof window === "undefined" || window.abaNova) return;
+
+  // o painel do app: /app/<slug> (Home Assistant 2026.2 ou mais novo) ou /hassio/ingress/<slug>; a página em volta, ou a de cima
+  const PAINEL = /^\/(?:app|hassio\/ingress)\/[^/]+/;
+  function base() {
+    const janelas = [];
+    try { if (window.parent && window.parent !== window) janelas.push(window.parent); } catch (e) { /* outra origem */ }
+    try { if (window.top && window.top !== window && window.top !== window.parent) janelas.push(window.top); } catch (e) { /* outra origem */ }
+    for (const w of janelas) {
+      try {
+        const m = PAINEL.exec(w.location.pathname);
+        if (m) return w.location.origin + m[0];
+      } catch (e) { /* outra origem */ }
+    }
+    return null;
+  }
+
+  function endereco(caminho) {
+    const b = base();
+    if (!b) return null;
+    const c = String(caminho || "").trim();
+    return !c || c === "/" ? b : b + (c[0] === "/" ? c : "/" + c);
+  }
+
+  function alvo(e) {
+    const caminho = e.composedPath ? e.composedPath() : [];
+    for (const el of caminho) {
+      if (el && el.nodeType === 1 && el.hasAttribute("data-caminho")) return el;
+    }
+    return null;
+  }
+
+  function abrir(el) {
+    const u = endereco(el.getAttribute("data-caminho"));
+    if (!u) return false;
+    window.open(u, "_blank", "noopener");
+    return true;
+  }
+
+  function ligar(raiz) {
+    raiz = raiz || document;
+    if (raiz.__abaNova) return;
+    raiz.__abaNova = true;
+    // o botão do meio sobre uma linha: sem a rolagem automática do navegador
+    raiz.addEventListener("mousedown", (e) => {
+      if (e.button === 1 && alvo(e) && base()) e.preventDefault();
+    }, true);
+    raiz.addEventListener("auxclick", (e) => {
+      if (e.button !== 1) return;
+      const el = alvo(e);
+      if (el && abrir(el)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    // Ctrl ou ⌘ + clique: a aba nova, e o app fica onde estava
+    raiz.addEventListener("click", (e) => {
+      if (e.button !== 0 || !(e.ctrlKey || e.metaKey)) return;
+      const el = alvo(e);
+      if (el && abrir(el)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  }
+
+  window.abaNova = { ligar, endereco };
+})();
+</script>
+<script>
 /* Abrir tudo e Fechar tudo (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO, no
    resolvia isso vale para dentro das listas, vale para o agora, o buscar"; no CorrerIA, os Quadros, as Rondas, os Gráficos
    e as janelas de editar).
@@ -3632,7 +3707,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.71.0';
+  var VERSAO = '1.72.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8148,6 +8223,28 @@ dialog.ss-wrap::backdrop{background:transparent}
   // de cima e as setas nas escolhas (o teclas.js, o mesmo em todos os apps)
   // 1.71.0 (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO"): o dobrartudo.js
   if (window.dobrarTudo) window.dobrarTudo.observar(document);
+  // 1.72.0: o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre a tela numa aba nova (o abanova.js,
+  // o mesmo em todos os apps), pelo painel do Home Assistant (/app/<slug>/<caminho>), que passa o resto do endereço por
+  // mensagem (home-assistant/properties); a tela abre depois de os dados chegarem
+  if (window.abaNova) window.abaNova.ligar(document);
+  if (window.parent !== window) {
+    var haVisto = null;
+    var abrirCaminho = function(p, vez){
+      vez = vez || 0;
+      if (!estado || !D){ if (vez < 50) setTimeout(function(){ abrirCaminho(p, vez + 1); }, 300); return; }
+      var m = /^\/ofertas\/(.+)$/.exec(p);
+      if (m){ var id = m[1]; try { id = decodeURIComponent(id); } catch (e) {} ui.aba = id; salvarUI(); filtro = 'todas'; irPara('ofertas'); pintaOfertasTela(); }
+      else if (/^\/(agora|roteiro|ofertas|mais)$/.test(p)) irPara(p === '/agora' ? 'lista' : p.slice(1));
+    };
+    window.addEventListener('message', function(e){
+      if (e.source !== window.parent || !e.data || e.data.type !== 'home-assistant/properties') return;
+      var p = String((e.data.route && e.data.route.path) || '').replace(/\/+$/, '');
+      if (p === haVisto) return;
+      haVisto = p;
+      if (p) abrirCaminho(p);
+    });
+    try { window.parent.postMessage({ type: 'home-assistant/subscribe-properties' }, '*'); } catch (e) { /* fora do Home Assistant */ }
+  }
   if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .cats, .rep-dur, [role=radiogroup], [role=group]',
     principal:'button.btn',
     // F2 (o dono: "se eu apertar f2 ele abrir o adicionar"): o Agora, com o foco no campo do produto novo
@@ -8692,7 +8789,8 @@ dialog.ss-wrap::backdrop{background:transparent}
     var el = $('lado'); if (!el || !estado || !D) return;
     var v = ui.view, svgL = function(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_LADO[k] + '</svg>'; };
     var acab = estado.lista.filter(function(it){ var r = ritmo(it.compras); return r.dias != null && r.dias <= 3; }).length;
-    var link = function(k, extra){ return '<button type="button" class="side-link" data-lado="' + k + '"' + (v === k ? ' aria-current="page"' : '') + '>' + svgL(k) + '<span>' + TITULOS[k] + '</span>' + (extra || '') + '</button>'; };
+    // 1.72.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
+    var link = function(k, extra){ return '<button type="button" class="side-link" data-lado="' + k + '" data-caminho="/' + (k === 'lista' ? '' : k) + '"' + (v === k ? ' aria-current="page"' : '') + '>' + svgL(k) + '<span>' + TITULOS[k] + '</span>' + (extra || '') + '</button>'; };
     var cats = D.categorias.filter(function(c){ return estado.categorias.indexOf(c.id) >= 0; });
     var nOf = function(c){ return arr(c.ofertas).filter(function(o){ return acompanha(o.rede) && !escondida(o); }).length; };
     var total = cats.reduce(function(t, c){ return t + nOf(c); }, 0);
@@ -8703,7 +8801,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       + '<p class="side-sync' + (buscaVelha() ? ' velha' : '') + '">' + (exemplo ? 'Exemplo: toque em Buscar no Home Assistant' : buscaVelha() ? 'Última busca há ' + diasDaBusca() + ' dias' : 'Última busca ' + esc(quandoCurto(D.gerado_em))) + '</p>';
     if (cats.length) h += '<div class="side-h"><span>Ofertas</span><small>' + total + '</small></div><div class="side-lista">' + cats.map(function(c){
       var on = v === 'ofertas' && ui.aba === c.id;
-      return '<button type="button" class="side-item" data-lado-cat="' + c.id + '"' + (on ? ' aria-current="page"' : '') + '><span class="side-tile">' + esc(c.nome.charAt(0)) + '</span><span class="sl-nome">' + esc(c.nome) + '</span><span class="sl-num">' + nOf(c) + '</span></button>';
+      return '<button type="button" class="side-item" data-lado-cat="' + c.id + '" data-caminho="/ofertas/' + encodeURIComponent(c.id) + '"' + (on ? ' aria-current="page"' : '') + '><span class="side-tile">' + esc(c.nome.charAt(0)) + '</span><span class="sl-nome">' + esc(c.nome) + '</span><span class="sl-num">' + nOf(c) + '</span></button>';
     }).join('') + '</div>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';
   }
