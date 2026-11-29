@@ -37,7 +37,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             check(await pg.locator("#lado").is_visible() and await pg.locator("#views").is_hidden(), "barra lateral no lugar da barra de abas")
             nav = [t.strip() for t in await pg.locator("#lado .side-link span:not(.sl-num):not(.side-badge)").all_inner_texts()]
-            check(nav == ["Minha lista", "Roteiro", "Ofertas", "Mais"], f"as telas na barra lateral ({nav})")
+            check(nav == ["Agora", "Roteiro", "Ofertas", "Mais"], f"as telas na barra lateral ({nav})")
             check(await pg.text_content('#lado [data-lado="lista"] .side-badge') == "1", "1 item acabando na Minha lista")
             cats = [(await x.locator(".sl-nome").inner_text(), await x.locator(".sl-num").inner_text()) for x in await pg.locator("#lado .side-item").all()]
             check(cats == [("Mercados", "2"), ("Farmácias", "1")] and await pg.text_content("#lado .side-h small") == "3", f"as ofertas por tipo de loja ({cats})")
@@ -51,6 +51,11 @@ async def main():
             a, c = await caixa(pg, 'section[aria-labelledby="h-ofertas"]'), await caixa(pg, 'section[aria-labelledby="h-cupons"]')
             check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"] + a["width"] - 1, "Ofertas e Cupons lado a lado")
             await pg.screenshot(path=SHOTS + "/ecdk-ofertas.png")
+            # 1.74.0 (PADROES.md, Navegação › Mais; o dono: "se as opções aparecem na barra lateral na tela, não faz sentido
+            # aparecer no mais"): o Mais não repete as telas da barra lateral (aqui nenhuma se repete: o Mais fica inteiro)
+            await pg.click('#lado [data-lado="mais"]')
+            mais = await pg.evaluate("[...document.querySelectorAll('#maisMenu .menu-row')].filter(r => r.offsetParent).map(r => r.querySelector('.mb b').textContent)")
+            check(mais == ["Casa", "Lojas", "Reposição", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
             await abrir_mais(pg, "casa", computador=True)
             a, c = await caixa(pg, 'section[aria-labelledby="h-onde"]'), await caixa(pg, 'section[aria-labelledby="h-restr"]')
             check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"], "Mais › Casa em duas colunas")

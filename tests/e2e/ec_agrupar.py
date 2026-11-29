@@ -16,6 +16,13 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
                      {"produto": "Feijão preto 1 kg", "precos": {"merc-fort": 8.9, "merc-giassi": 9.5}},
                      {"produto": "Protetor solar", "precos": {"farm-sol": 59.9}}]}
 
+# 1.74.0: o cartão do alto da lista (#listaAlto) com a cara do cartão da lista (o .panel): o fundo, a borda e os cantos; a
+# linha e as escolhas (aberto) dentro dele; do cartão ao ícone de 18 px, o respiro do .panel (no alto e do lado)
+CARTAO = """() => { const c = document.getElementById('listaAlto'), s = getComputedStyle(c), p = getComputedStyle(document.querySelector('section[aria-labelledby="h-lista"]'));
+  const r = c.getBoundingClientRect(), dentro = [...c.querySelectorAll('#listaAgruparL, .agrupar-seg')].every(e => { const b = e.getBoundingClientRect(); return b.top >= r.top && b.bottom <= r.bottom && b.left >= r.left && b.right <= r.right; });
+  const ic = c.querySelector('.agrupar-l svg').getBoundingClientRect(), resp = parseFloat(p.paddingTop), bw = parseFloat(s.borderTopWidth);
+  return {cara: s.backgroundColor === p.backgroundColor && s.borderTopWidth === p.borderTopWidth && s.borderTopStyle === p.borderTopStyle && s.borderTopColor === p.borderTopColor && s.borderTopLeftRadius === p.borderTopLeftRadius,
+          dentro: dentro, respiro: Math.abs(ic.top - r.top - bw - resp) < 1.5 && Math.abs(ic.left - r.left - bw - resp) < 1.5, alto: Math.round(r.height)}; }"""
 GRUPOS = "() => [...document.querySelectorAll('#wish > li.wish-grp')].map(g => { const n = []; let li = g.nextElementSibling; while (li && !li.classList.contains('wish-grp')) { n.push(li.querySelector('.i-prod').textContent); li = li.nextElementSibling; } return [g.querySelector('b').textContent, g.querySelector('.grp-n').textContent, n]; })"
 
 
@@ -37,6 +44,10 @@ async def main():
                 check(await pg.get_attribute('#listaAgrupar [data-agrupar="setor"]', "aria-pressed") == "true" and await pg.locator("#wish > li.wish-grp").count() >= 1, f"{w}: por Onde comprar de início")
                 fs = await pg.evaluate("(() => { const e = document.querySelector('#listaAgrupar .agrupar-l'); const r = e.getBoundingClientRect(); return [getComputedStyle(e).fontSize, Math.round(r.height)]; })()")
                 check(fs == ["15px", 40], f"{w}: a linha do Agrupar por, 15 px e 40 px ({fs})")
+                # 1.74.0 (o dono: "colocar os filtros e o agrupar por dentro de algum card para ficar com as bordas padrões
+                # dos apps"): num cartão com o fundo, a borda e os cantos dos cartões do app; as escolhas dentro dele
+                cart = await pg.evaluate(CARTAO)
+                check(cart["cara"] and cart["dentro"] and cart["respiro"], f"{w}: o Agrupar por num cartão do app, as escolhas dentro ({cart})")
                 cx = await pg.evaluate("[...document.querySelectorAll('#listaAgrupar .agrupar-seg button')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.top)]; })")
                 check(len({c[0] for c in cx}) == 1 and len({c[1] for c in cx}) == 1, f"{w}: numa linha, do mesmo tamanho ({cx})")
                 # Onde comprar
@@ -63,6 +74,8 @@ async def main():
                 await pg.click("#listaAgruparL")
                 await pg.wait_for_timeout(200)
                 check(await pg.locator("#listaAgrupar .agrupar-seg").count() == 0 and (await pg.locator("#listaAgrupar .agrupar-val").inner_text()).strip() == "· Loja", f"{w}: fechado, o escolhido ao lado")
+                cart = await pg.evaluate(CARTAO)
+                check(cart["cara"] and cart["dentro"] and cart["respiro"], f"{w}: fechado, o cartão fica só com a linha ({cart})")
                 await pg.reload()
                 await pg.wait_for_timeout(1200)
                 await pg.click('.tabbar [data-view="lista"]')
@@ -72,7 +85,7 @@ async def main():
                 # selecionando, o bloco sai e a lista não se agrupa
                 await pg.click("#selBtn")
                 await pg.wait_for_timeout(300)
-                check(await pg.locator("#listaAgrupar").is_hidden() and await pg.locator("#wish > li.wish-grp").count() == 0, f"{w}: selecionando, sem o Agrupar")
+                check(await pg.locator("#listaAgrupar").is_hidden() and await pg.locator("#listaAlto").is_hidden() and await pg.locator("#wish > li.wish-grp").count() == 0, f"{w}: selecionando, sem o Agrupar nem o cartão")
                 await pg.go_back()
                 await pg.wait_for_timeout(300)
                 await pg.click('#listaAgrupar [data-agrupar="nenhum"]')

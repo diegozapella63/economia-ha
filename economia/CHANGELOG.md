@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.74.0
+
+- No **Agora**, o **Agrupar por** fica num cartão, com a borda e os cantos dos outros cartões. Aberto, as escolhas ficam dentro dele.
+
 ## 1.73.1
 
 - No computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre a tela numa aba nova também com o app aberto pela barra lateral do Home Assistant. Antes, ali, nada acontecia.

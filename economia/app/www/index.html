@@ -542,8 +542,16 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
    escolhido ao lado), as escolhas numa barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos */
 /* 1.57.0 (PADROES.md, "O alto das listas"): a linha igual nos apps: 40 px, o ícone de 18 px na cor do app, o nome em 15 px,
    peso 500, na cor do texto; fechado, o escolhido em cinza; a seta no fim */
-.agrupar{display:grid;gap:4px;margin:0 0 8px}
+.agrupar{display:grid;gap:4px}
 .agrupar[hidden]{display:none}
+/* 1.74.0 (PADROES.md, «O alto das listas»; o dono: "colocar os filtros e o agrupar por dentro de algum card para ficar com
+   as bordas padrões dos apps"): o Filtros e o Agrupar por (aqui só há o Agrupar por) num cartão só, o .alto-lista, com o
+   fundo, a borda e os cantos do .panel; o respiro de dentro é o do .panel (18 px; 15 px até 640 px), contado até o ícone
+   da linha de 40 px; o que abre (as escolhas) fica dentro, com o mesmo respiro embaixo */
+.alto-lista{display:grid;margin:0 0 8px;padding:7px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.alto-lista[hidden]{display:none}
+.alto-lista > :last-child:not(.fechado){padding-bottom:11px}
+@media (max-width:640px){.alto-lista{padding:4px 13px}}
 .agrupar.fechado{gap:0}
 .agrupar-l{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 2px;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .agrupar-l svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1710,7 +1718,7 @@ input.field,select.field{min-height:var(--altura)}
         <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
       </div>
       <p class="sec-meta" id="wishDica">Pode escrever só o produto, como "Lysoform": o app compara os tamanhos pelo preço por quilo ou litro.</p>
-      <div class="agrupar" id="listaAgrupar" hidden></div>
+      <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>
       <div class="lista-barra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
@@ -3780,7 +3788,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.73.1';
+  var VERSAO = '1.74.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -4883,6 +4891,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     $('visLista').hidden = itens.length < 2;
     var resumida = ui.lista === 'resumida' && itens.length >= 2;
     [].forEach.call($('visLista').querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String((b.dataset.vis === 'resumida') === resumida)); });
+    pintaAgrupar(itens);  // 1.74.0: antes da lista vazia também (o cartão do alto some; antes ficava o da última vez)
     if (!itens.length && jaComprados.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">Tudo comprado.</li>'; return; }
     if (!itens.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">' + (aberta ? 'Nada em ' + esc(nomeLista(aberta)) + ' ainda. Adicione aqui ou traga de outra lista com Mover itens.'
       : listasOn() ? 'Nenhuma lista ainda.' : 'Sua lista está vazia. Adicione o que você compra sempre.') + '</li>'; return; }
@@ -4901,10 +4910,8 @@ dialog.ss-wrap::backdrop{background:transparent}
       SELL.vis = vis;
       $('wish').innerHTML = itens.map(linhaSel).join('');
       pintaSel();
-      pintaAgrupar(itens);
       return;
     }
-    pintaAgrupar(itens);
     var cartao = function(x){
       var p = precosDe(x.it.produto), soon = x.r.dias != null && x.r.dias <= 3;
       if (resumida && !RES_ABERTO[norm(x.it.produto)]) return linhaResumida(x, p, soon);
@@ -5010,7 +5017,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   }
   function pintaAgrupar(itens){
     var el = $('listaAgrupar'), ok = itens.length >= 1 && !SELL; // 1.71.0 (o dono: "O agrupar por deve sempre aparecer, mesmo quando só tem 1 item")
-    el.hidden = !ok;
+    el.hidden = !ok; $('listaAlto').hidden = !ok;  // 1.74.0: o cartão do alto da lista (.alto-lista) some junto
     if (!ok){ el.innerHTML = ''; return; }
     var ops = opcoesAgrupar(), cur = agruparLista(itens) || 'nenhum', shut = !!ui.agruparFechado;
     var nome = (ops.filter(function(o){ return o[0] === cur; })[0] || ops[0])[1];
