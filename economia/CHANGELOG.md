@@ -1,5 +1,18 @@
 # Mudanças
 
+## 1.69.0
+
+- A linha embaixo do título («Última busca…») saiu. Ela só aparece quando a última busca tem mais de 3 dias, com o Buscar agora.
+- **No computador** (tela de 1000 px ou mais):
+  - As seções voltaram a ser cartões, com a borda.
+  - O **Conversar** e o **Falar** do alto mostram o nome ao lado do ícone.
+  - A **Conversa** abre na lateral direita, da altura da tela.
+  - Os botões (Verificar de novo, Adicionar na memória, Criar backup, Escolher arquivo, Ver versões, Apagar tudo…) ficam numa linha embaixo do texto, à direita, todos do mesmo tamanho.
+- **Teclado no computador**:
+  - Com uma janela aberta, o Tab fica dentro dela.
+  - As setas andam entre as opções de uma escolha, e o Enter ou o Espaço escolhe.
+  - Os títulos que fecham e abrem ficam fora do Tab.
+
 ## 1.68.0
 
 - **Configurações** e **Memória da IA** ganharam o campo de busca no alto. Ele filtra enquanto você escreve, sem se preocupar com acentos. Nas Configurações, procura nos cartões de todas as abas. O X limpa o campo.
