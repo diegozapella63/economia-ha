@@ -148,7 +148,7 @@ async def tudo(p, inv):
         check(tit == [["Remédios do CronologIA", True], ["Consumíveis do InventarIA", True]] and (await pg.locator("#h-oprep").inner_text()).strip() == "Reposição",
               f"Opções › Reposição: as duas chaves, cada uma com o ícone ({tit})")
         check(not await pg.is_checked("#opRepCron") and not await pg.is_checked("#opRepInv")
-              and [(await pg.locator(i).inner_text()).strip() for i in ("#opRepCronSt", "#opRepInvSt")] == ["Desligado.", "Desligado."], "desligadas de início")
+              and [(await pg.locator(i).inner_text()).strip() for i in ("#opRepCronSt", "#opRepInvSt")] == ["Os remédios do CronologIA entram na escolha da Reposição.", "Os consumíveis do InventarIA entram na escolha da Reposição."], "desligadas de início: o que fazem")
         check(inv.pedidos == [], "desligado, o InventarIA nem é chamado")
         await pg.click("#opRepCron")
         await espera(pg, "() => document.getElementById('opRepCronSt').textContent === '2 remédios.'")
@@ -216,7 +216,7 @@ async def tudo(p, inv):
         await abrir_mais(pg, "opcoes")
         await pg.click("#opRepCron")
         await pg.click("#opRepInv")
-        await espera(pg, "() => document.getElementById('opRepInvSt').textContent === 'Desligado.'")
+        await espera(pg, "() => document.getElementById('opRepInvSt').textContent === 'Os consumíveis do InventarIA entram na escolha da Reposição.'")
         await abrir_mais(pg, "reposicao")
         await pg.wait_for_timeout(500)
         check(await pg.locator("#repFonte").is_hidden() and "Vitamina D" in [x[0][:10] for x in await pg.evaluate(LINHAS)], "chaves desligadas: sem a escolha, e o item que veio de lá continua")

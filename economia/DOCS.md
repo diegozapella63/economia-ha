@@ -349,7 +349,7 @@ A cada busca, o app guarda o menor preço de cada item da lista, um por dia (des
 
 ## CorrerIA (opcional)
 
-A **CorrerIA** é o app da família que põe os apps da casa no WhatsApp, no Claude e no Gemini. Em **Mais › Configurações › Integrações › CorrerIA**, ligue **Ligar a CorrerIA**: o EconomIA aparece sozinho na CorrerIA (o app CorrerIA precisa estar instalado no Home Assistant). Vem desligado e não depende da IA daqui.
+A **CorrerIA** é o app da família que põe os apps da casa no WhatsApp e em qualquer IA com MCP (o Claude, o Gemini, o ChatGPT…). Em **Mais › Configurações › Integrações › CorrerIA**, ligue **Ligar a CorrerIA**: o EconomIA aparece sozinho na CorrerIA (o app CorrerIA precisa estar instalado no Home Assistant). Vem desligado e não depende da IA daqui.
 
 Pela CorrerIA dá para ver a lista com o preço mais barato de cada item, perguntar onde um produto está mais barato, saber se o preço de hoje é bom de verdade (o **histórico de preços**: o app guarda o menor preço de cada item da lista a cada busca, desde a versão 1.58.0), ver as ofertas (por tipo de loja, loja ou produto) e os cupons, pôr e tirar itens da lista, anotar compras, mudar a quantidade e onde comprar (mercado, farmácia ou pet shop) de um item, criar uma lista pronta, guardar um cupom que você recebeu, ver as lojas e deixar de acompanhar uma (ou voltar) e começar a busca de preços sem abrir o app. As mudanças seguem as mesmas regras da tela: o item tirado fica no histórico e volta com as compras. Os preços são os da última busca do app. A tela avisa "Sua lista foi atualizada pela CorrerIA", e o quadro mostra o último uso. Desligar fecha o acesso na hora.
 
@@ -362,11 +362,11 @@ Também dá para ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a
 Em **Mais › Configurações › Dados**, na ordem dos outros apps:
 
 - **Exportar**: a lista para Excel ou JSON e as ofertas da última busca.
-- **Backup na pasta share**: **Criar backup** grava um `.zip` com a lista, o perfil, os ajustes e a última busca em `share/economia` (os 10 mais recentes), que você acessa pela rede (por exemplo com o app Samba). Os backups aparecem logo abaixo, com **Restaurar**. As chaves das integrações ficam de fora.
+- **Backup na pasta share**: **Criar backup** grava um `.zip` com a lista, o perfil, os ajustes e a última busca em `share/economia` (os 10 mais recentes), que você acessa pela rede (por exemplo com o app Samba). **Ver backups**, ao lado, abre a lista deles, cada um com **Restaurar**. As chaves das integrações ficam de fora.
 - **Importar**: o `.json` ou a planilha (Excel) do Exportar. Itens repetidos não duplicam, e as datas de compra novas entram.
-- **Versões anteriores**: uma cópia da lista, do perfil e dos ajustes a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero; ficam as 3 mais recentes.
+- **Versões anteriores**: uma cópia da lista, do perfil e dos ajustes a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero; ficam as 3 mais recentes. **Ver versões** abre a lista, cada uma com **Restaurar**.
 - **Onde ficam os dados**: em arquivos JSON dentro do app, no backup do Home Assistant.
-- **Começar do zero**: **Apagar tudo** tira a lista, o histórico, o perfil, as lojas, os cupons e as ofertas da última busca, depois de uma confirmação em vermelho. A IA, as integrações, as opções e a cor continuam, e uma cópia fica em **Versões anteriores**.
+- **Começar do zero**: **Apagar tudo** apaga tudo, menos as configurações: a lista, a reposição, o histórico, o perfil, as lojas, os cupons e as ofertas da última busca. Com a **Lista do Home Assistant** ligada, o que o app pôs nela sai de lá também. Antes, uma confirmação; depois, uma cópia fica em **Versões anteriores**, e restaurar essa cópia põe a lista de volta, também na do Home Assistant. A IA, as integrações, as opções e a cor continuam.
 
 Em **Mais › Configurações › Aparência**: o **tema** (Sistema, Claro ou Escuro) vale só para o aparelho e começa em **Sistema**, que segue o do Home Assistant; o fundo e os cartões são os do tema do Home Assistant, os mesmos dos outros apps. A **cor do app** vale para a casa toda, em todos os aparelhos: são as 12 cores da família (Vermelho, Coral, Laranja, Ouro, Verde, Menta, Turquesa, Azul, Índigo, Lilás, Rosa e Grafite). Com a **Cor do dia** ligada (vem assim), a cor muda sozinha todo dia, a mesma em todos os apps da família; escolher uma cor desliga. Quem tinha uma cor escolhida só no aparelho passa a ter essa cor na casa toda (Amarelo agora é Ouro, Roxo é Lilás, Magenta é Rosa e Cinza é Grafite).
 

@@ -1,5 +1,5 @@
 # EconomIA 1.7.0: Mais › Configurações › Integrações › CorrerIA. Começa desligado; ligar grava o arquivo que o CorrerIA lê
-# (share/economia/correria.json) e diz "Ligado."; o CorrerIA (Claude) põe um item pela ferramenta e a página avisa "pela
+# (share/economia/correria.json); o CorrerIA (Claude) põe um item pela ferramenta e a página avisa "pela
 # CorrerIA" e mostra o item; o último uso aparece no quadro; recarregar não desliga; desligar apaga o arquivo e fecha a rota.
 # Não depende da IA: com Usar IA desligado, o quadro continua.
 import asyncio
@@ -38,10 +38,10 @@ async def main():
             await abrir_mais(pg, "integracoes")
             card = pg.locator('section[aria-labelledby="h-correria"]')
             check(await card.is_visible(), "o quadro da CorrerIA aparece, mesmo com a IA desligada")
-            check(await pg.text_content("#correriaTxt") == "Desligado." and not await pg.is_checked("#correria"), "começa desligado")
+            check(await pg.text_content("#correriaTxt") == "Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda a lista de compras." and not await pg.is_checked("#correria"), "começa desligado (embaixo da chave, o que faz)")
             check(not os.path.exists(arq), "desligado: sem arquivo")
             await pg.click("#correria")
-            await espera(pg, "() => document.getElementById('correriaTxt').textContent === 'Ligado.'")
+            await espera(pg, "() => document.getElementById('correria').checked")
             await pg.wait_for_timeout(500)
             check(app.config_salva().get("correria") is True, "ligado e salvo")
             check(os.path.exists(arq), "ligar grava o arquivo que o CorrerIA lê")
@@ -54,7 +54,7 @@ async def main():
             await espera(pg, "() => /pela CorrerIA/.test(document.getElementById('toast').textContent)")
             check(await pg.text_content("#toast") == "Sua lista foi atualizada pela CorrerIA", "o aviso diz quem mudou")
             t = await pg.text_content("#correriaTxt")
-            check(t.startswith("Ligado. Último uso: Claude, hoje "), f"o último uso no quadro ({t})")
+            check(t.startswith("Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda a lista de compras. Último uso: Claude, hoje "), f"o último uso no quadro ({t})")
             await pg.click('.tabbar [data-view="lista"]')
             check("Pão de forma" in await pg.text_content("#v-lista"), "o item aparece na Minha lista")
             # a página grava depois: o item fica e a CorrerIA continua ligada
@@ -63,7 +63,7 @@ async def main():
             await abrir_mais(pg, "integracoes")
             check(await pg.is_checked("#correria"), "recarregar não desliga")
             await pg.click("#correria")
-            await espera(pg, "() => document.getElementById('correriaTxt').textContent === 'Desligado.'")
+            await espera(pg, "() => document.getElementById('correriaTxt').textContent === 'Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda a lista de compras.' && !document.getElementById('correria').checked")
             await pg.wait_for_timeout(500)
             salvo = app.config_salva()
             check(salvo.get("correria") is False and "Pão de forma" in [i["produto"] for i in salvo["lista"]], "desligado e o item continua")

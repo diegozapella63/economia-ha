@@ -55,7 +55,7 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Uso da IA**: quantas chamadas a busca, a leitura de fotos, o Falar e a Conversa fizeram por dia, erros de cota e tokens estimados, com o sensor `sensor.economia_ia_hoje` para painel e automação, além de `sensor.economia_melhor_loja` (onde a lista sai mais barata) e `binary_sensor.economia_oferta` (um item da lista em oferta).
 - **Reposição**: o que você compra de tempos em tempos (de quanto em quanto tempo cada item volta), com os remédios do CronologIA e os consumíveis do InventarIA para escolher; o **Comprei hoje** conta de novo a duração do consumível lá no InventarIA.
 - **Selecionar** na Minha lista: marcar vários e dar **Comprei hoje**, **Alterar** ou **Remover** de uma vez, com Desfazer.
-- **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp, no Claude e no Gemini, e nas **Rondas** de compras, da chegada das compras e da casa.
+- **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp e em qualquer IA com MCP, e nas **Rondas** de compras, da chegada das compras e da casa.
 - **Perfil da casa**: quem mora, pets, restrições e interesses decidem o que aparece.
 - **Mais, um menu** como nos outros apps: Casa, Lojas, Configurações (Integrações, Dados, Aparência e Opções, com **Usar IA**, sensores opcionais, versões anteriores, exportação para Excel e JSON, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.
 

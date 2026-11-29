@@ -1,5 +1,16 @@
 # Mudanças
 
+## 1.66.0
+
+- **Backup na pasta share**: **Criar backup** e **Ver backups** lado a lado. **Ver backups** abre uma janela com a lista, cada um com **Restaurar**. **Ver versões** também abre a sua janela. O Voltar do celular, o X e o toque fora fecham.
+- A data de cada backup e versão aparece como «28/11/2026 às 15:37».
+- **Começar do zero** apaga tudo, menos as configurações. Com a **Lista do Home Assistant** ligada, o que o app pôs nela sai de lá na hora. Restaurar a cópia de antes põe a lista de volta, também lá.
+- Corrigido: depois de restaurar uma versão, os itens que o próprio app tinha tirado da lista do Home Assistant não saem mais da Minha lista.
+- Todo botão que apaga é vermelho, com o contorno: o **Apagar** das chaves das integrações, o **Apagar lista**, o **Tirar tudo** e o **Apagar tudo** da confirmação, com a lixeira. O **Cancelar** fica com contorno.
+- Embaixo das chaves, o que cada recurso faz, sem o «Ligado» e o «Desligado» (Usar IA, Criar sensores, CorrerIA, Remédios do CronologIA, Consumíveis do InventarIA).
+- Com o **Usar IA** desligado, o sensor das chamadas da IA sai do Home Assistant (os outros sensores ficam).
+- O CorrerIA aparece como os apps no WhatsApp e em qualquer IA com MCP, não só no Claude e no Gemini.
+
 ## 1.65.1
 
 - **No Agora do CorrerIA** (1.53.0 ou mais novo), cada linha do EconomIA tem o ícone do que é: a reposição ou a lista de compras.

@@ -122,12 +122,13 @@ async def main():
             await pg.locator("#mp-opcoes").screenshot(path=SHOTS + "/ecap-opcoes.png")
             # ----- Usar IA -----
             await mais(pg, "integracoes")
-            check(await pg.is_checked("#usarIA") and await pg.text_content("#usarIATxt") == "Ligado.", "IA ligada")
+            IA_TXT = "Buscar preços na internet, ler fotos e encartes, Conversar e Falar."
+            check(await pg.is_checked("#usarIA") and await pg.text_content("#usarIATxt") == IA_TXT, "IA ligada: o que ela faz, sem «Ligado»")
             await pg.click("#usarIA")
             await pg.wait_for_timeout(600)
             check(app.config_salva()["usar_ia"] is False, "desligar fica salvo")
             check(await pg.evaluate("document.documentElement.classList.contains('sem-ia')") and await pg.locator("#iaDet").is_hidden(), "sem IA: some a escolha da IA")
-            check(await pg.text_content("#usarIATxt") == "Desligado: a busca usa só o que não gasta IA. Vale para todos os aparelhos.", "explica o que muda")
+            check(await pg.text_content("#usarIATxt") == IA_TXT, "desligada: a mesma frase, sem «Desligado»")
             check(await pg.locator('#v-mais section[aria-labelledby="h-uso"]').is_hidden(), "Uso da IA some")
             await mais(pg, "opcoes")
             check(await pg.locator("#opFolhetos").is_hidden() and await pg.locator("#opDiretas").is_visible(), "Opções: só a busca direta, que não gasta IA")
@@ -140,8 +141,8 @@ async def main():
             check(app.config_salva()["usar_ia"] is True and not await pg.evaluate("document.documentElement.classList.contains('sem-ia')"), "ligar de novo")
             # ----- Sensores no Home Assistant -----
             await pg.click("#sensores")
-            await espera(pg, "() => /Ligado/.test(document.getElementById('sensoresTxt').textContent)")
-            check(await pg.text_content("#sensoresTxt") == "Ligado." and await pg.locator("#sensLista .sensor-row code").all_inner_texts() == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"], "sensores ligados, a lista embaixo")
+            await espera(pg, "() => !document.getElementById('sensLista').hidden")
+            check(await pg.text_content("#sensoresTxt") == "A lista, a melhor loja e as ofertas viram sensores no Home Assistant." and await pg.locator("#sensLista .sensor-row code").all_inner_texts() == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"], "sensores ligados, a lista embaixo")
             for _ in range(100):
                 if "sensor.economia_ia_hoje" in ha.estados:
                     break

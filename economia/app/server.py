@@ -35,7 +35,7 @@ Rotas:
 - POST /api/versoes/guardar {"motivo"} | /api/versoes/restaurar {"nome"}
 - GET  /api/backups   backups em share/economia (os 10 mais recentes) e se a pasta está disponível
 - POST /api/backup | /api/backup/restaurar {"nome"}   cria um backup (config.json e a busca) | volta a um deles
-- POST /api/zerar   Começar do zero: guarda uma versão e deixa só os ajustes
+- POST /api/zerar   Começar do zero: guarda uma versão e deixa só os ajustes (o que o app pôs na lista do HA sai de lá)
 - POST /api/cor {"cor", "cor_dia"}   a cor do app, da casa toda (só esses dois campos)
 - POST /api/importar/planilha {"xlsx": base64}   lê a planilha do Exportar → {"lista": [{"produto", "compras"}]}
 - GET  /api/busca    andamento da busca
@@ -546,7 +546,9 @@ def gravar_cor(cor, cor_dia):
 
 
 def zerar():
-    """Começar do zero: guarda uma versão e apaga a lista, o histórico, o perfil, as lojas, os cupons e as ofertas da busca."""
+    """Começar do zero: guarda uma versão e apaga a lista, o histórico, o perfil, as lojas, os cupons e as ofertas da busca.
+    Com a lista do Home Assistant ligada, a sincronização seguinte tira de lá o que o app tinha posto (o `enviados` do
+    sync_ha.json, que sai da Minha lista); restaurar a versão põe de volta."""
     with _cfg_trava:
         guardar_versao("zerar", forcar=True)
         atual = ler_config()
@@ -817,6 +819,10 @@ def sincronizar_lista():
     for k in sorted(enviados - atuais0):
         if k in pendentes:
             ha_api("POST", "/services/todo/remove_item", {"entity_id": ent, "item": nome_ha[k]})
+            # 1.66.0: o que o app mesmo tirou de lá não conta como "apagado no HA" na volta seguinte (senão, depois de
+            # um Começar do zero, a versão restaurada perdia de novo esses itens)
+            estado["status"].pop(str(nome_ha[k]), None)
+            estado["nomes"].pop(str(nome_ha[k]), None)
             pendentes.discard(k)
             mandou += 1
     for item in cfg.get("lista") or []:
@@ -1194,13 +1200,24 @@ def _publica_sensores_lista(forcar):
 
 
 def publica_sensor_uso():
-    """Sensor no HA com as chamadas de hoje, para gráfico e automação (só com a opção ligada)."""
-    ligado, antes = sensores_ligados(), _sensor_dia["ligado"]
+    """Sensor no HA com as chamadas de hoje, para gráfico e automação (só com a opção ligada). 1.66.0 (PADROES.md: "se o
+    usar IA tá desativado não faz sentido esse sensor de IA"): com o Usar IA desligado, só ele sai; os da lista ficam."""
+    cfg = ler_config()
+    ligado, antes = sensores_ligados(cfg), _sensor_dia["ligado"]
+    com_ia = ligado and ia_ligada(cfg)
     _sensor_dia["ligado"] = ligado
     if not ligado:
         if antes is not False:
             remove_sensor_uso()
         _sensor_dia["dia"] = hoje_br()
+        return
+    if not com_ia:
+        try:
+            ha_api("DELETE", "/states/" + SENSOR_USO)
+        except Exception:  # noqa: BLE001  (já não existia)
+            pass
+        _sensor_dia["dia"] = hoje_br()
+        publica_sensores_lista()
         return
     try:
         r = uso_resumo()
@@ -10118,14 +10135,20 @@ class Painel(BaseHTTPRequestHandler):
         if urllib.parse.urlsplit(self.path).path == "/api/backup/restaurar":
             dado = self._corpo() or {}
             try:
-                return self._json(200, {"ok": True, "config": restaurar_backup(dado.get("nome"))})
+                novo = restaurar_backup(dado.get("nome"))
+                if sync_ligado(novo):
+                    _sincronizar_logo()
+                return self._json(200, {"ok": True, "config": novo})
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/cor":
             dado = self._corpo() or {}
             return self._json(200, {"ok": True, "rev": gravar_cor(dado.get("cor"), dado.get("cor_dia"))})
         if urllib.parse.urlsplit(self.path).path == "/api/zerar":
-            return self._json(200, {"ok": True, "config": zerar()})
+            novo = zerar()
+            if sync_ligado(novo):  # 1.66.0: o que o app pôs na lista do Home Assistant sai de lá agora, não na próxima volta
+                _sincronizar_logo()
+            return self._json(200, {"ok": True, "config": novo})
         if urllib.parse.urlsplit(self.path).path == "/api/importar/planilha":
             dado = self._corpo(limite=MAX_BODY * 4) or {}
             try:
@@ -10135,7 +10158,10 @@ class Painel(BaseHTTPRequestHandler):
         if urllib.parse.urlsplit(self.path).path == "/api/versoes/restaurar":
             dado = self._corpo() or {}
             try:
-                return self._json(200, {"ok": True, "config": restaurar_versao(dado.get("nome"))})
+                novo = restaurar_versao(dado.get("nome"))
+                if sync_ligado(novo):  # a lista volta também para a do Home Assistant
+                    _sincronizar_logo()
+                return self._json(200, {"ok": True, "config": novo})
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/testar-ia":

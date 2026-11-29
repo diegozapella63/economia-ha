@@ -104,6 +104,30 @@ class Sincronizar(BaseSincronizar):
         self.assertIn("Manteiga", [h["produto"] for h in S.ler_config().get("historico") or []], "e fica no histórico")
         self.assertEqual(S.DIARIO[-1]["tipo"], "saiu")
 
+    def test_comecar_do_zero_tira_da_lista_do_ha(self):
+        """1.66.0 (PADROES.md: "começar do zero é começar do zero mesmo"): o que o app pôs na lista do HA sai de lá na
+        sincronização logo depois do Começar do zero; o que já estava concluído lá fica; restaurar a versão põe de volta."""
+        S = self.S
+        self.config(sync=self.sync(), lista=[{"produto": "Leite", "compras": []}])
+        S.sincronizar_lista()  # o Pão francês chega do HA
+        cfg = S.ler_config()
+        cfg["lista"].append({"produto": "Detergente", "compras": []})
+        S.gravar_config(cfg)
+        S.sincronizar_lista()
+        self.assertIn(("Detergente", "needs_action"), self.no_ha())
+        novo = S.zerar()
+        self.assertTrue(S.sync_ligado(novo), "a ligação com a lista do HA é uma configuração: fica")
+        S.sincronizar_lista()
+        self.assertEqual(self.no_ha(), [("Leite", "completed")], "o Pão francês e o Detergente saem da lista do HA; o concluído fica")
+        self.assertEqual(S.ler_config().get("lista") or [], [], "e nada volta para a Minha lista")
+        v = next(x for x in S.listar_versoes() if x["motivo"] == "antes de começar do zero")
+        S.restaurar_versao(v["nome"])
+        S.sincronizar_lista()
+        pendentes = sorted(x for x, st in self.no_ha() if st == "needs_action")
+        self.assertIn("Pão francês", pendentes, "restaurar põe de volta na lista do HA")
+        self.assertIn("Detergente", pendentes)
+        self.assertEqual(sorted(self.lista()), ["Detergente", "Leite", "Pão francês"], "e a Minha lista restaurada não perde os itens que o app tirou de lá")
+
     def test_o_ha_que_some_de_repente_nao_apaga_a_lista(self):
         S = self.S
         for n in ("Arroz", "Feijão", "Café", "Açúcar", "Sal"):

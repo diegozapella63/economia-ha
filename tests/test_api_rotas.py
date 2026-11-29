@@ -190,6 +190,12 @@ class Config(Rotas):
     def test_ligar_sensores_publica_no_ha(self):
         st, d = self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": True})
         self.espera(lambda: "sensor.economia_ia_hoje" in self.ha.estados, msg="o sensor não apareceu")
+        # 1.66.0: com o Usar IA desligado, o sensor da IA sai e os da lista ficam
+        self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": True, "usar_ia": False})
+        self.espera(lambda: "sensor.economia_ia_hoje" not in self.ha.estados, msg="sem a IA, o sensor da IA não saiu")
+        self.assertIn("sensor.economia_melhor_loja", self.ha.estados, "os da lista ficam")
+        self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": True, "usar_ia": True})
+        self.espera(lambda: "sensor.economia_ia_hoje" in self.ha.estados, msg="com a IA de novo, o sensor não voltou")
         self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": False})
         self.espera(lambda: "sensor.economia_ia_hoje" not in self.ha.estados, msg="o sensor não saiu")
 

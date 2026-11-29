@@ -228,7 +228,7 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
   border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box}
 #mp-dados .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));border:1px solid var(--line);color:var(--ink);font-weight:500}
 #mp-dados .btn{font-weight:600}
-#mp-dados .btn.perigo{background:transparent;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
+#mp-dados .btn.perigo{background:transparent;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal);font-weight:500}
 #mp-dados .opts li{flex-wrap:wrap}
 @media (min-width:1000px){#mp-dados .row-form > .btn,#mp-dados .row-form > .ghost.big,#mp-dados .opts .ghost.big{flex:none;width:250px}}
 /* as outras telas de Mais (1.19.0): os botões de uma linha só de botões na largura do cartão no celular (dois lado a lado
@@ -239,8 +239,12 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
   justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;text-align:center} /* sem caber os dois, um embaixo do outro */
 @media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){flex:none;width:250px}}
 @media (max-width:999px){#mp-lojas .row-form > #benTodas{flex-basis:100%}} /* 1.39.0: no celular, embaixo do Encontrar lojas (o Parar não pula para o lado) */
-#mp-dados .confirma .row-form > .btn,#mp-dados .confirma .row-form > .ghost.big{flex:1 1 0;width:auto;min-width:0} /* Apagar tudo e Cancelar lado a lado, do mesmo tamanho */
-#mp-dados .confirma .btn.perigo{background:var(--deal);border-color:transparent;color:var(--surface)} /* na confirmação, o Apagar tudo é o cheio */
+#mp-dados .confirma .row-form > .btn,#mp-dados .confirma .row-form > .ghost.big{flex:1 1 0;width:auto;min-width:0} /* Cancelar e Apagar tudo lado a lado, do mesmo tamanho */
+/* 1.66.0: Criar backup e Ver backups lado a lado, do mesmo tamanho; sem o ícone onde não cabe */
+#mp-dados .row-form.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mp-dados .row-form.dois > *{width:auto;min-width:0;white-space:nowrap;padding:12px 10px}
+@media (max-width:359px){#mp-dados .row-form.dois > * > svg{display:none}}
+@media (min-width:1000px){#mp-dados .row-form.dois{grid-template-columns:250px 250px}#mp-dados .row-form.dois > *{width:250px}}
 .hint{font-size:12.5px;color:var(--muted)}
 .hint.ok{color:var(--accent)}
 .hint.err{color:var(--deal)}
@@ -693,7 +697,10 @@ li.escolhida{border-color:var(--accent) !important}
 .tam-list b{color:var(--ink);font-weight:600}
 .tam-list .pu{margin-left:auto;color:var(--ink);font-weight:600;white-space:nowrap}
 .confirma{display:flex;flex-direction:column;gap:10px;background:var(--deal-soft);border-radius:10px;padding:12px;font-size:13.5px}
-.btn.perigo{background:var(--deal);color:var(--surface)}
+/* PADROES.md: todo botão que apaga é vermelho, com o contorno e o texto (também na confirmação, onde é o único vermelho) */
+.btn.perigo,.ghost.perigo{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
+.ghost.perigo:hover{border-color:var(--deal);color:var(--deal)}
+.link.perigo{color:var(--deal)}
 .link{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .rot-ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
 .rot-ctrl > .group{flex:1 1 240px}
@@ -1029,6 +1036,22 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .ouvido svg{flex:none;width:17px;height:17px;margin-top:2px;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* Conversa com a IA: o balão ao lado do microfone. No celular sobe de baixo; no computador fica à direita */
 .chat-fundo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4)}
+/* 1.66.0: a janela da família (Backups, Versões anteriores): sobe de baixo no celular; no meio, com 560 px, no computador */
+.jn-fundo{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.jn-fundo[hidden]{display:none}
+.janela{width:100%;max-height:min(86vh,720px);max-height:min(86dvh,720px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
+  border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
+.jn-cab{display:flex;align-items:center;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line)}
+.jn-cab h2{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:25px;line-height:1.1}
+.jn-corpo{overflow:auto;padding:4px 18px 18px}
+.jn-corpo .ver-lista{border-top:0;margin:0}
+.jn-corpo .ver-lista li:last-child{border-bottom:0}
+.jn-corpo .ver-lista .ghost.big,.jn-corpo .ver-lista .btn{min-height:50px;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;justify-content:center}
+.jn-corpo .ver-lista .btn{display:inline-flex;align-items:center;gap:8px}
+.jn-corpo .ver-lista .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
+.jn-corpo .hint{margin:12px 0 0}
+html.com-janela{overflow:hidden}
+@media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}}
 .chat{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;height:min(88vh,760px);height:min(88dvh,760px);background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .chat-cab{display:flex;align-items:center;gap:6px;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line)}
 .chat-cab h2{flex:1;margin:0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.1}
@@ -1795,7 +1818,7 @@ input.field,select.field{min-height:var(--altura)}
       <!-- a ordem da família: os outros apps (nenhum aqui) › CorrerIA › IA (com o Para falar) › Uso da IA ›
          as integrações daqui › Sensores -->
     <section class="panel settings" aria-labelledby="h-correria">
-      <div class="set-head"><h2 id="h-correria"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>CorrerIA</h2><p class="sec-meta">O CorrerIA junta os apps da casa no WhatsApp, no Claude e no Gemini.</p></div>
+      <div class="set-head"><h2 id="h-correria"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>CorrerIA</h2><p class="sec-meta">O CorrerIA junta os apps da casa no WhatsApp e em qualquer IA com MCP.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="correria">Ligar a CorrerIA</label></h3><p class="sec-meta" id="correriaTxt"></p></div>
         <input type="checkbox" class="switch" id="correria">
@@ -1863,7 +1886,7 @@ input.field,select.field{min-height:var(--altura)}
         <label for="shApp">App ID<input class="field" id="shApp" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
         <label for="shSenha"><span>Senha (Secret) <span class="chip selo" id="shSenhaOk" hidden>Guardada</span></span><input class="field" id="shSenha" type="password" autocomplete="new-password" spellcheck="false"></label>
       </div>
-      <div class="row-form"><button type="button" class="btn" id="shSalvar">Salvar e testar</button><button type="button" class="ghost big" id="shTestar">Testar</button><button type="button" class="ghost big" id="shApagar" hidden>Apagar</button></div>
+      <div class="row-form"><button type="button" class="btn" id="shSalvar">Salvar e testar</button><button type="button" class="ghost big" id="shTestar">Testar</button><button type="button" class="ghost big perigo" id="shApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="shSt"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-ali">
@@ -1872,19 +1895,19 @@ input.field,select.field{min-height:var(--altura)}
         <label for="alApp">App Key<input class="field" id="alApp" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
         <label for="alSenha"><span>App Secret <span class="chip selo" id="alSenhaOk" hidden>Guardada</span></span><input class="field" id="alSenha" type="password" autocomplete="new-password" spellcheck="false"></label>
       </div>
-      <div class="row-form"><button type="button" class="btn" id="alSalvar">Salvar e testar</button><button type="button" class="ghost big" id="alTestar">Testar</button><button type="button" class="ghost big" id="alApagar" hidden>Apagar</button></div>
+      <div class="row-form"><button type="button" class="btn" id="alSalvar">Salvar e testar</button><button type="button" class="ghost big" id="alTestar">Testar</button><button type="button" class="ghost big perigo" id="alApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="alSt"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-google">
       <div class="set-head"><h2 id="h-google"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Google Places (opcional)</h2><p class="sec-meta">Acha as lojas pequenas que o <a class="site" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> não tem. Chave da Places API (New) em <a class="site" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">console.cloud.google.com</a>; a cota gratuita cobre o uso.</p></div>
       <div class="sh-row"><label for="gKey"><span>Chave <span class="chip selo" id="gKeyOk" hidden>Guardada</span></span><input class="field" id="gKey" type="password" autocomplete="off" spellcheck="false"></label></div>
-      <div class="row-form"><button type="button" class="btn" id="gSalvar">Salvar e testar</button><button type="button" class="ghost big" id="gTestar">Testar</button><button type="button" class="ghost big" id="gApagar" hidden>Apagar</button></div>
+      <div class="row-form"><button type="button" class="btn" id="gSalvar">Salvar e testar</button><button type="button" class="ghost big" id="gTestar">Testar</button><button type="button" class="ghost big perigo" id="gApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="gSt"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-brave">
       <div class="set-head"><h2 id="h-brave"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Brave Search (opcional)</h2><p class="sec-meta">Acha o site das lojas que o mapa não traz, sem IA. Chave grátis (2.000 buscas por mês) em <a class="site" href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">api-dashboard.search.brave.com</a>.</p></div>
       <div class="sh-row"><label for="bKey"><span>Chave <span class="chip selo" id="bKeyOk" hidden>Guardada</span></span><input class="field" id="bKey" type="password" autocomplete="off" spellcheck="false"></label></div>
-      <div class="row-form"><button type="button" class="btn" id="bSalvar">Salvar e testar</button><button type="button" class="ghost big" id="bTestar">Testar</button><button type="button" class="ghost big" id="bApagar" hidden>Apagar</button></div>
+      <div class="row-form"><button type="button" class="btn" id="bSalvar">Salvar e testar</button><button type="button" class="ghost big" id="bTestar">Testar</button><button type="button" class="ghost big perigo" id="bApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="bSt"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-ml">
@@ -1894,7 +1917,7 @@ input.field,select.field{min-height:var(--altura)}
         <label for="mlSenha"><span>Chave secreta <span class="chip selo" id="mlSenhaOk" hidden>Guardada</span></span><input class="field" id="mlSenha" type="password" autocomplete="new-password" spellcheck="false"></label>
       </div>
       <div class="sh-row"><label for="mlUrl">URL de retorno (a mesma do app)<input class="field" id="mlUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.google.com"></label></div>
-      <div class="row-form"><button type="button" class="btn" id="mlSalvar">Salvar</button><a class="ghost big" id="mlAutorizar" href="#" target="_blank" rel="noopener" hidden>Autorizar no Mercado Livre</a><button type="button" class="ghost big" id="mlTestar">Testar</button><button type="button" class="ghost big" id="mlApagar" hidden>Apagar</button></div>
+      <div class="row-form"><button type="button" class="btn" id="mlSalvar">Salvar</button><a class="ghost big" id="mlAutorizar" href="#" target="_blank" rel="noopener" hidden>Autorizar no Mercado Livre</a><button type="button" class="ghost big" id="mlTestar">Testar</button><button type="button" class="ghost big perigo" id="mlApagar" hidden>Apagar</button></div>
       <div class="ml-passo2" id="mlPasso2" hidden>
         <div class="sh-row"><label for="mlCodigo">Endereço que abriu depois de autorizar<input class="field" id="mlCodigo" autocomplete="off" spellcheck="false" placeholder="https://www.google.com/?code=TG-…"></label></div>
         <div class="row-form"><button type="button" class="btn" id="mlConectar">Conectar</button></div>
@@ -1913,7 +1936,7 @@ input.field,select.field{min-height:var(--altura)}
     <section class="panel settings" aria-labelledby="h-insta">
       <div class="set-head"><h2 id="h-insta"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.9"/></svg></span>Instagram (opcional)</h2><p class="sec-meta">Lê os encartes que as lojas postam. Precisa de conta profissional do Instagram ligada a uma página do Facebook; a loja precisa ter conta comercial. Chave de acesso em <a class="site" href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener noreferrer">developers.facebook.com</a> › Explorador da Graph API.</p></div>
       <div class="sh-row"><label for="iKey"><span>Chave de acesso <span class="chip selo" id="iKeyOk" hidden>Guardada</span></span><input class="field" id="iKey" type="password" autocomplete="off" spellcheck="false"></label></div>
-      <div class="row-form"><button type="button" class="btn" id="iSalvar">Salvar e testar</button><button type="button" class="ghost big" id="iTestar">Testar</button><button type="button" class="ghost big" id="iApagar" hidden>Apagar</button></div>
+      <div class="row-form"><button type="button" class="btn" id="iSalvar">Salvar e testar</button><button type="button" class="ghost big" id="iTestar">Testar</button><button type="button" class="ghost big perigo" id="iApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="iSt"></p>
       <p class="hint">O @ da loja vem do mapa, ou escreva em Adicionar site, na loja.</p>
     </section>
@@ -1939,7 +1962,7 @@ input.field,select.field{min-height:var(--altura)}
         <input type="checkbox" class="switch" id="sensores">
       </div>
       <div class="sub-op" id="sensLista" hidden><div class="sub-box sensor-list">
-        <div class="sensor-row"><code>sensor.economia_ia_hoje</code><span>chamadas de IA hoje, com erros, cota e tokens estimados</span></div>
+        <div class="sensor-row so-ia"><code>sensor.economia_ia_hoje</code><span>chamadas de IA hoje, com erros, cota e tokens estimados</span></div>
         <div class="sensor-row"><code>sensor.economia_melhor_loja</code><span>a loja onde a lista toda sai mais barata</span></div>
         <div class="sensor-row"><code>binary_sensor.economia_oferta</code><span>ligado com uma oferta de um item da lista</span></div>
       </div></div>
@@ -1957,8 +1980,7 @@ input.field,select.field{min-height:var(--altura)}
     </section>
     <section class="panel settings" aria-labelledby="h-bk">
       <div class="set-head"><h2 id="h-bk"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span>Backup na pasta share</h2><p class="sec-meta">Cópia da lista, do perfil, dos ajustes e da última busca em <code>share/economia</code>. Os backups do Home Assistant também incluem o EconomIA.</p></div>
-      <div class="row-form"><button type="button" class="btn" id="bkCriar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Criar backup</button></div>
-      <ul class="ver-lista" id="bkLista" hidden></ul>
+      <div class="row-form dois"><button type="button" class="btn" id="bkCriar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Criar backup</button><button type="button" class="ghost big" id="bkVer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Ver backups</button></div>
       <p class="hint" id="bkMsg" aria-live="polite"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-imp">
@@ -1972,18 +1994,16 @@ input.field,select.field{min-height:var(--altura)}
     <section class="panel settings" aria-labelledby="h-ver">
       <div class="set-head"><h2 id="h-ver"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Versões anteriores</h2><p class="sec-meta">Uma cópia a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero. Ficam as 3 mais recentes.</p></div>
       <div class="row-form"><button type="button" class="ghost big" id="verBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver versões</button></div>
-      <ul class="ver-lista" id="verLista" hidden></ul>
-      <p class="hint" id="verMsg" aria-live="polite"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-dados">
       <div class="set-head"><h2 id="h-dados"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>Onde ficam os dados</h2><p class="sec-meta">Em arquivos JSON dentro do app (<code>config.json</code>, <code>ofertas.json</code>, <code>segredos.json</code>…), no backup do Home Assistant.</p></div>
     </section>
     <section class="panel settings" aria-labelledby="h-zero">
-      <div class="set-head"><h2 id="h-zero"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span>Começar do zero</h2><p class="sec-meta">Apaga a lista, a reposição, o histórico, o perfil, as lojas, os cupons e as ofertas da última busca. A IA, as integrações, as opções e a cor continuam. Uma cópia fica em Versões anteriores.</p></div>
+      <div class="set-head"><h2 id="h-zero"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span>Começar do zero</h2><p class="sec-meta">Apaga tudo, menos as configurações: a lista, a reposição, o histórico, o perfil, as lojas, os cupons e as ofertas. O que o app pôs na lista do Home Assistant sai de lá também. Uma cópia fica em Versões anteriores.</p></div>
       <div class="row-form"><button type="button" class="btn perigo" id="zeroBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Apagar tudo</button></div>
       <div class="confirma" id="zeroConf" hidden>
         <p id="zeroTxt"></p>
-        <div class="row-form"><button type="button" class="btn perigo" id="zeroSim">Apagar tudo</button><button type="button" class="ghost big" id="zeroNao">Cancelar</button></div>
+        <div class="row-form"><button type="button" class="ghost big" id="zeroNao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancelar</button><button type="button" class="btn perigo" id="zeroSim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Apagar tudo</button></div>
       </div>
       <p class="hint" id="zeroMsg" aria-live="polite"></p>
     </section>
@@ -2079,6 +2099,12 @@ input.field,select.field{min-height:var(--altura)}
   </div>
 </nav>
 
+<!-- 1.66.0: a janela da família (os Backups e as Versões anteriores): embaixo no celular, no meio no computador -->
+<div class="jn-fundo" id="janela" data-noswipe hidden><section class="janela" role="dialog" aria-modal="true" aria-labelledby="jnTit">
+  <header class="jn-cab"><h2 id="jnTit"><span class="h-ic" id="jnIc" aria-hidden="true"></span><span id="jnTitTxt"></span></h2>
+    <button type="button" class="chat-x" id="jnX" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="jn-corpo" id="jnCorpo"></div>
+</section></div>
 <div class="chat-fundo" id="chatFundo" data-noswipe hidden></div>
 <section class="chat" id="chat" role="dialog" aria-labelledby="chatTit" data-noswipe hidden>
   <header class="chat-cab">
@@ -3508,7 +3534,7 @@ input.field,select.field{min-height:var(--altura)}
     } else if (ed && ed.mover != null){
       h = pintaMover(ed);
     } else {
-      var acoes = a ? ['<button type="button" class="link" data-lren="' + esc(a) + '">Editar</button>', '<button type="button" class="link" data-ldel="' + esc(a) + '">Apagar lista</button>'] : [];
+      var acoes = a ? ['<button type="button" class="link" data-lren="' + esc(a) + '">Editar</button>', '<button type="button" class="link perigo" data-ldel="' + esc(a) + '">Apagar lista</button>'] : [];
       if (a && arr((listaObj(a) || {}).comprados).length) acoes.unshift('<button type="button" class="link" data-lrecomecar="' + esc(a) + '">Começar de novo</button>');
       if (n(a) && alvosMover(a).length) acoes.push('<button type="button" class="link" data-lmover="1">Mover itens</button>');
       if (acoes.length) h = '<p class="listas-acoes">' + acoes.join(' · ') + '</p>';
@@ -5584,10 +5610,11 @@ input.field,select.field{min-height:var(--altura)}
   function pintaRepOpcoes(){
     if (!$('opRepCron')) return;
     var f = repFontes();
-    [['cronologia', 'opRepCron', 'remédio', 'remédios', 'O CronologIA não está neste Home Assistant.'], ['inventario', 'opRepInv', 'consumível', 'consumíveis', 'O InventarIA não está neste Home Assistant.']].forEach(function(x){
+    [['cronologia', 'opRepCron', 'remédio', 'remédios', 'O CronologIA não está neste Home Assistant.', 'Os remédios do CronologIA entram na escolha da Reposição.'],
+     ['inventario', 'opRepInv', 'consumível', 'consumíveis', 'O InventarIA não está neste Home Assistant.', 'Os consumíveis do InventarIA entram na escolha da Reposição.']].forEach(function(x){
       var on = estado.repor[x[0]], a = f[x[0]], n = a.itens.length;
       $(x[1]).checked = on;
-      $(x[1] + 'St').textContent = !a.lido ? '' : !a.tem ? x[4] : !on ? 'Desligado.' : a.aviso ? a.aviso : n ? n + ' ' + x[n > 1 ? 3 : 2] + '.' : 'Nenhum ' + x[2] + ' cadastrado.';
+      $(x[1] + 'St').textContent = !a.lido ? '' : !a.tem ? x[4] : !on ? x[5] : a.aviso ? a.aviso : n ? n + ' ' + x[n > 1 ? 3 : 2] + '.' : 'Nenhum ' + x[2] + ' cadastrado.';
       $(x[1] + 'St').className = 'ia-st' + (a.lido && a.tem && on ? (a.aviso ? ' erro' : ' ok') : '');  // o ponto: ligado e lendo, ou o que falta no outro app
     });
   }
@@ -6476,12 +6503,10 @@ input.field,select.field{min-height:var(--altura)}
     document.documentElement.classList.toggle('sem-ia', !on);
     if (!on && CHAT && CHAT.aberto) fechaChat();
     $('usarIA').checked = on; $('iaDet').hidden = !on;
-    $('usarIATxt').textContent = on
-      ? 'Ligado.'
-      : 'Desligado: a busca usa só o que não gasta IA. Vale para todos os aparelhos.';
+    $('usarIATxt').textContent = 'Buscar preços na internet, ler fotos e encartes, Conversar e Falar.';
     $('sensores').checked = estado.sensores;
     pintaCorreria();
-    $('sensoresTxt').textContent = estado.sensores ? 'Ligado.' : 'Desligado: nenhum sensor no Home Assistant.';
+    $('sensoresTxt').textContent = 'A lista, a melhor loja e as ofertas viram sensores no Home Assistant.';
     $('sensLista').hidden = !estado.sensores;
     $('opItens').checked = estado.opcoes.itens_sem_preco; $('opEncartes').checked = estado.opcoes.encartes_auto; $('opListas').checked = estado.opcoes.listas;
     $('opDiretas').checked = estado.opcoes.lojas_diretas; $('opFolhetos').checked = estado.opcoes.folhetos;
@@ -6520,13 +6545,14 @@ input.field,select.field{min-height:var(--altura)}
     pintaAjustes(); carregaVoz(); carregaMemoria(); pintaLista(); pintaLado(); pintaLojas(); pintaIntegSt(); pintaOfertasTela();
     if (this.checked){ carregaIAs(); carregaUso(); }
   });
-  // ----- CorrerIA: o contato no WhatsApp e os apps no Claude e no Gemini (sem depender da IA daqui) -----
+  // ----- CorrerIA: os apps no WhatsApp e em qualquer IA com MCP (sem depender da IA daqui) -----
   var CORRERIA_ST = null;
   function pintaCorreria(){
     var on = !!(estado && estado.correria), u = CORRERIA_ST && CORRERIA_ST.ultimo;
     $('correria').checked = on;
-    $('correriaTxt').textContent = !on ? 'Desligado.'
-      : 'Ligado.' + (u ? ' Último uso: ' + u.app + ', ' + quandoCurto(u.em) + '.' : '');
+    // PADROES.md: embaixo da chave, o que o recurso faz (nunca «Ligado» ou «Desligado»)
+    $('correriaTxt').textContent = 'Pelo WhatsApp ou por uma IA com MCP, a IA lê e muda a lista de compras.'
+      + (on && u ? ' Último uso: ' + u.app + ', ' + quandoCurto(u.em) + '.' : '');
   }
   $('correria').addEventListener('change', function(){
     estado.correria = this.checked;
@@ -6780,56 +6806,116 @@ input.field,select.field{min-height:var(--altura)}
     if (MODO !== 'addon') return Promise.resolve();
     return fetch('api/versoes/guardar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({motivo:motivo})}).catch(function(){});
   }
+  // ----- 1.66.0: a janela da família (Backups, Versões anteriores), com uma entrada no histórico: o Voltar, o X, o Esc
+  // e o toque fora fecham -----
+  var JN = null, JN_VOLTA = null;
+  function histJn(){ try { return !!(history.state && history.state.janela); } catch(e){ return false; } }
+  function abreJanela(tit, icDe, html, aoClicar){
+    JN = {clique:aoClicar};
+    $('jnTitTxt').textContent = tit;
+    var ic = $(icDe) && $(icDe).querySelector('.h-ic'); $('jnIc').innerHTML = ic ? ic.innerHTML : '';
+    $('jnCorpo').innerHTML = html; $('jnCorpo').scrollTop = 0;
+    $('janela').hidden = false; document.documentElement.classList.add('com-janela');
+    if (!histJn()){ try { history.pushState({tela:histTela() || undefined, janela:true}, ''); } catch(e){ /* sem histórico */ } }
+  }
+  function corpoJanela(html){ if (JN) $('jnCorpo').innerHTML = html; }
+  function fechaJanela(peloVoltar){
+    if (!JN) return;
+    JN = null; $('janela').hidden = true; $('jnCorpo').innerHTML = ''; document.documentElement.classList.remove('com-janela');
+    if (!peloVoltar && histJn()){ JN_VOLTA = true; try { history.back(); } catch(e){ JN_VOLTA = null; } }
+  }
+  $('jnX').addEventListener('click', function(){ fechaJanela(); });
+  $('janela').addEventListener('click', function(e){
+    if (e.target === this){ fechaJanela(); return; }
+    if (JN && JN.clique) JN.clique(e);
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && JN){ e.preventDefault(); fechaJanela(); } });
+  window.addEventListener('popstate', function(){
+    if (JN_VOLTA){ JN_VOLTA = null; return; }
+    if (JN && !histJn()) fechaJanela(true);
+  });
+  var fmtDataAs = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  function dataAs(iso){ var p = {}; fmtDataAs.formatToParts(new Date(iso)).forEach(function(x){ p[x.type] = x.value; }); return p.day + '/' + p.month + '/' + p.year + ' às ' + p.hour + ':' + p.minute; }
+  var ICO_REST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>';
+  var ICO_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function linhaRest(nome, sub, conf, chave, pergunta){
+    return '<li><div><b>' + nome + '</b><span>' + sub + '</span></div>'
+      + (conf ? '<span class="conf">' + pergunta + '<button type="button" class="btn" data-' + chave + '-sim="1">' + ICO_REST + 'Restaurar</button><button type="button" class="ghost big" data-' + chave + '-nao="1">' + ICO_X + 'Cancelar</button></span>'
+        : '<button type="button" class="ghost big" data-' + chave + '="1">' + ICO_REST + 'Restaurar</button>') + '</li>';
+  }
+
+  // ----- Versões anteriores: as 3 cópias mais recentes do config.json, na janela -----
   var VERSOES = null, verConf = null;
-  function pintaVersoes(){
-    var el = $('verLista'), l = arr(VERSOES);
-    el.hidden = !l.length;
-    $('verMsg').className = 'hint'; $('verMsg').textContent = VERSOES && !l.length ? 'Nenhuma cópia ainda. A primeira é guardada depois de 10 minutos de uso.' : '';
-    el.innerHTML = l.map(function(v){
-      return '<li><div><b>' + esc(quando(v.quando)) + '</b><span>' + esc(v.motivo) + ' · ' + v.itens + (v.itens === 1 ? ' item' : ' itens') + (v.cep ? ' · CEP ' + esc(v.cep) : '') + '</span></div>'
-        + (verConf === v.nome ? '<span class="conf">Voltar para esta versão?<button type="button" class="btn" data-ver-sim="' + esc(v.nome) + '">Restaurar</button><button type="button" class="ghost big" data-ver-nao="1">Cancelar</button></span>'
-          : '<button type="button" class="ghost big" data-ver="' + esc(v.nome) + '">Restaurar</button>') + '</li>';
-    }).join('');
+  function htmlVersoes(msg){
+    var l = arr(VERSOES);
+    if (msg) return '<p class="hint' + (msg.err ? ' err' : '') + '">' + esc(msg.t) + '</p>';
+    if (!l.length) return '<p class="hint">Ainda não há versões anteriores.</p>';
+    return '<ul class="ver-lista" id="verLista">' + l.map(function(v, i){
+      return linhaRest(esc(dataAs(v.quando)), esc(v.motivo) + ' · ' + v.itens + (v.itens === 1 ? ' item' : ' itens') + (v.cep ? ' · CEP ' + esc(v.cep) : ''),
+        verConf === i, 'ver', 'Voltar para esta versão?').replace(/data-ver(-sim|-nao)?="1"/g, function(x, k){ return 'data-ver' + (k || '') + '="' + i + '"'; });
+    }).join('') + '</ul>';
   }
-  function carregaVersoes(){
-    if (MODO !== 'addon'){ $('verMsg').className = 'hint'; $('verMsg').textContent = 'No Home Assistant, aqui aparecem as cópias.'; return; }
-    $('verMsg').className = 'hint'; $('verMsg').textContent = 'Carregando…';
-    fetch('api/versoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ VERSOES = arr(j.versoes); verConf = null; pintaVersoes(); })
-      .catch(function(){ $('verMsg').className = 'hint err'; $('verMsg').textContent = 'Não consegui ler as versões.'; });
-  }
-  $('verBtn').addEventListener('click', carregaVersoes);
-  $('verLista').addEventListener('click', function(e){
+  function cliqueVersoes(e){
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.ver){ verConf = b.dataset.ver; pintaVersoes(); return; }
-    if (b.dataset.verNao){ verConf = null; pintaVersoes(); return; }
+    if (b.dataset.ver){ verConf = +b.dataset.ver; corpoJanela(htmlVersoes()); return; }
+    if (b.dataset.verNao){ verConf = null; corpoJanela(htmlVersoes()); return; }
     if (!b.dataset.verSim) return;
+    var v = arr(VERSOES)[+b.dataset.verSim]; if (!v) return;
     b.disabled = true;
-    fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:b.dataset.verSim})})
+    fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ estado = normaliza(j.config); tudo(); toast('Versão restaurada'); carregaVersoes(); })
-      .catch(function(err){ $('verMsg').className = 'hint err'; $('verMsg').textContent = err.message; b.disabled = false; });
+      .then(function(j){ estado = normaliza(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); })
+      .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:err.message, err:true})); });
+  }
+  $('verBtn').addEventListener('click', function(){
+    verConf = null;
+    if (MODO !== 'addon'){ abreJanela('Versões anteriores', 'h-ver', htmlVersoes({t:'No Home Assistant, aqui aparecem as cópias.'})); return; }
+    abreJanela('Versões anteriores', 'h-ver', '<p class="hint">Carregando…</p>', cliqueVersoes);
+    fetch('api/versoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ VERSOES = arr(j.versoes); corpoJanela(htmlVersoes()); })
+      .catch(function(){ corpoJanela(htmlVersoes({t:'Não consegui ler as versões.', err:true})); });
   });
 
-  // ----- Backup na pasta share (1.9.0, como nos outros apps): criar, ver e restaurar -----
+  // ----- Backup na pasta share (1.9.0, como nos outros apps): o Criar backup no cartão e, no Ver backups, a janela -----
   var BACKUPS = null, bkConf = null;
   function tamanhoTxt(n){ return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function pintaBackups(){
-    var el = $('bkLista'), l = arr(BACKUPS && BACKUPS.backups);
-    el.hidden = !l.length;
     $('bkCriar').disabled = !!(BACKUPS && BACKUPS.disponivel === false);
     $('bkMsg').className = 'hint';
-    $('bkMsg').textContent = BACKUPS && BACKUPS.disponivel === false ? 'A pasta share não está disponível para o app.' : BACKUPS && !l.length ? 'Nenhum backup ainda.' : '';
-    el.innerHTML = l.map(function(v){
-      return '<li><div><b>' + esc(quando(v.quando)) + '</b><span>' + tamanhoTxt(v.tamanho) + ' · ' + esc(v.nome) + '</span></div>'
-        + (bkConf === v.nome ? '<span class="conf">Voltar para este backup?<button type="button" class="btn" data-bk-sim="' + esc(v.nome) + '">Restaurar</button><button type="button" class="ghost big" data-bk-nao="1">Cancelar</button></span>'
-          : '<button type="button" class="ghost big" data-bk="' + esc(v.nome) + '">Restaurar</button>') + '</li>';
-    }).join('');
+    $('bkMsg').textContent = BACKUPS && BACKUPS.disponivel === false ? 'A pasta share não está disponível para o app.' : '';
+  }
+  function htmlBackups(msg){
+    var l = arr(BACKUPS && BACKUPS.backups);
+    if (msg) return '<p class="hint' + (msg.err ? ' err' : '') + '">' + esc(msg.t) + '</p>';
+    if (!l.length) return '<p class="hint">Ainda não há backups.</p>';
+    return '<ul class="ver-lista" id="bkLista">' + l.map(function(v, i){
+      return linhaRest(esc(dataAs(v.quando)), tamanhoTxt(v.tamanho) + ' · ' + esc(v.nome), bkConf === i, 'bk', 'Voltar para este backup?')
+        .replace(/data-bk(-sim|-nao)?="1"/g, function(x, k){ return 'data-bk' + (k || '') + '="' + i + '"'; });
+    }).join('') + '</ul>';
   }
   function carregaBackups(){
     if (MODO !== 'addon'){ $('bkMsg').className = 'hint'; $('bkMsg').textContent = 'No Home Assistant, o backup vai para a pasta share/economia.'; return; }
-    fetch('api/backups', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); })
+    fetch('api/backups', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); if (JN && JN.bk) corpoJanela(htmlBackups()); })
       .catch(function(){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = 'Não consegui ler os backups.'; });
   }
+  function cliqueBackups(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.bk){ bkConf = +b.dataset.bk; corpoJanela(htmlBackups()); return; }
+    if (b.dataset.bkNao){ bkConf = null; corpoJanela(htmlBackups()); return; }
+    if (!b.dataset.bkSim) return;
+    var v = arr(BACKUPS && BACKUPS.backups)[+b.dataset.bkSim]; if (!v) return;
+    b.disabled = true;
+    fetch('api/backup/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
+      .then(function(j){ estado = normaliza(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado. Uma cópia de antes ficou em Versões anteriores.'); recarrega(true); })
+      .catch(function(err){ bkConf = null; corpoJanela(htmlBackups({t:err.message, err:true})); });
+  }
+  $('bkVer').addEventListener('click', function(){
+    bkConf = null;
+    if (MODO !== 'addon'){ abreJanela('Backups', 'h-bk', htmlBackups({t:'No Home Assistant, aqui aparecem os backups da pasta share/economia.'})); return; }
+    abreJanela('Backups', 'h-bk', BACKUPS ? htmlBackups() : '<p class="hint">Carregando…</p>', cliqueBackups);
+    JN.bk = true;
+    carregaBackups();
+  });
   $('bkCriar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão grava o backup na pasta share/economia.'); return; }
     var b = this; b.disabled = true;
@@ -6838,17 +6924,6 @@ input.field,select.field{min-height:var(--altura)}
       .then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); toast('Backup criado em share/economia'); })
       .catch(function(err){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = err.message; })
       .then(function(){ b.disabled = !!(BACKUPS && BACKUPS.disponivel === false); });
-  });
-  $('bkLista').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.bk){ bkConf = b.dataset.bk; pintaBackups(); return; }
-    if (b.dataset.bkNao){ bkConf = null; pintaBackups(); return; }
-    if (!b.dataset.bkSim) return;
-    b.disabled = true;
-    fetch('api/backup/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:b.dataset.bkSim})})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ estado = normaliza(j.config); bkConf = null; tudo(); pintaBackups(); toast('Backup restaurado. Uma cópia de antes ficou em Versões anteriores.'); recarrega(true); })
-      .catch(function(err){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = err.message; b.disabled = false; });
   });
 
   // ----- Começar do zero: apaga tudo com uma confirmação em vermelho; antes, uma versão do que existe -----

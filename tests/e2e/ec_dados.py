@@ -59,9 +59,12 @@ async def main():
             await pg.wait_for_timeout(900)
             check(app.config_salva()["lista"] == [], "lista limpa")
             await abre_dados(pg)
+            # 1.66.0: o Ver versões abre a janela Versões anteriores (o padrão da família), com a data «às» a hora
             await pg.click("#verBtn")
-            await espera(pg, "() => document.querySelectorAll('#verLista li').length >= 2")
+            await espera(pg, "() => !document.getElementById('janela').hidden && document.querySelectorAll('#verLista li').length >= 2")
+            check(await pg.text_content("#jnTitTxt") == "Versões anteriores", "a janela Versões anteriores")
             vers = [t.replace("\xa0", " ") for t in await pg.locator("#verLista li").all_inner_texts()]
+            check(all(re.match(r"\d\d/\d\d/\d{4} às \d\d:\d\d", v) for v in vers), f"a data «às» a hora ({vers[:1]})")
             check(len(vers) == 2 and "antes de limpar a lista · 3 itens · CEP " + CEP in vers[0] and "automática · 2 itens" in vers[1], f"as duas cópias, da mais nova para a mais velha ({vers})")
             await pg.locator("#verLista li").first.locator("[data-ver]").click()
             check("Voltar para esta versão?" in await pg.locator("#verLista li").first.inner_text(), "Restaurar pede confirmação")
@@ -71,9 +74,15 @@ async def main():
             await pg.locator("#verLista li").first.locator("[data-ver-sim]").click()
             await espera(pg, "() => document.getElementById('toast').textContent === 'Versão restaurada'")
             check([i["produto"] for i in app.config_salva()["lista"]] == ["Arroz 5 kg", "Bolacha", "Café Pilão 500 g"], "a lista voltou")
-            await espera(pg, "() => /antes de restaurar/.test(document.getElementById('verLista').textContent)")
+            check(await pg.locator("#janela").is_hidden(), "restaurar fecha a janela")
+            await pg.click("#verBtn")
+            await espera(pg, "() => /antes de restaurar/.test((document.getElementById('verLista') || {}).textContent || '')")
             check(await pg.locator("#verLista li").count() == 3, "guarda a versão de antes de restaurar (ficam as 3 mais recentes)")
-            await pg.locator("#mp-dados").screenshot(path=SHOTS + "/ecd-versoes.png")
+            await pg.locator("#janela .janela").screenshot(path=SHOTS + "/ecd-versoes.png")
+            # o Voltar do celular fecha a janela e fica em Dados
+            await pg.go_back()
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            check(await pg.locator("#mp-dados").is_visible(), "o Voltar fecha a janela e fica em Dados")
             await pg.click('.tabbar [data-view="lista"]')
             check(await pg.locator("#wish > li.item").count() == 3, "a Minha lista mostra os itens de volta")
             # ----- importar -----
@@ -109,17 +118,25 @@ async def main():
             await espera(pg, "() => /planilha/.test(document.getElementById('impMsg').textContent)")
             check(await pg.text_content("#impMsg") == "Esse arquivo não parece a planilha do EconomIA.", "outro arquivo: explica")
             # ----- 1.9.0: Backup na pasta share -----
-            await espera(pg, "() => /Nenhum backup/.test(document.getElementById('bkMsg').textContent)")
+            await pg.click("#bkVer")
+            await espera(pg, "() => /Ainda não há backups/.test(document.getElementById('jnCorpo').textContent)")
+            await pg.click("#jnX")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            # 1.66.0: Criar backup (cheio) e Ver backups (com contorno) lado a lado, do mesmo tamanho
+            dois = await pg.eval_on_selector_all("#mp-dados .row-form.dois > *", "bs => bs.map(b => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.top), Math.round(r.width), Math.round(r.height)] })")
+            check([x[0] for x in dois] == ["Criar backup", "Ver backups"] and dois[0][1:] == dois[1][1:], f"Criar backup e Ver backups lado a lado, do mesmo tamanho ({dois})")
             # 1.10.0: os botões de Dados no padrão da família (o do GerencIA): na largura do cartão no celular, da mesma
             # altura, com o ícone de 18 px ao lado do texto (antes, o ícone dos cheios ocupava o botão inteiro)
             medidas = {}
-            for sel in ("#expXlsx", "#bkCriar", 'label[for="impArq"]', "#verBtn", "#zeroBtn"):
+            for sel in ("#expXlsx", 'label[for="impArq"]', "#verBtn", "#zeroBtn"):
                 medidas[sel] = await pg.eval_on_selector(sel, "b => { const r = b.getBoundingClientRect(), i = b.querySelector('svg').getBoundingClientRect(), c = b.closest('section').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width), i.width, i.height, Math.abs((i.top + i.height / 2) - (r.top + r.height / 2)) < 2] }")
             for sel, (h, w, cw, iw, ih, meio) in medidas.items():
                 check(48 <= h <= 56 and w >= cw - 60 and iw == 18 and ih == 18 and meio, f"{sel}: na largura do cartão, de uma linha, ícone de 18 px ao lado do texto ({h}x{w} de {cw})")
             check(len({m[0] for m in medidas.values()}) == 1, f"todos da mesma altura ({[m[0] for m in medidas.values()]})")
             await pg.locator("#bkCriar").screenshot(path=SHOTS + "/ecd-criar-backup.png")
             await pg.click("#bkCriar")
+            await espera(pg, "() => /Backup criado/.test(document.getElementById('toast').textContent)")
+            await pg.click("#bkVer")
             await espera(pg, "() => document.querySelectorAll('#bkLista li').length === 1")
             bks = app.api("GET", "api/backups")
             check(bks["disponivel"] and len(bks["backups"]) == 1 and bks["backups"][0]["nome"].startswith("economia-"), f"Criar backup grava em share/economia ({bks})")
@@ -129,6 +146,7 @@ async def main():
             await pg.locator("#bkLista [data-bk-sim]").click()
             await espera(pg, "() => /Backup restaurado/.test(document.getElementById('toast').textContent)")
             check(len(app.config_salva()["lista"]) == 2, "o backup traz a lista de volta")
+            check(await pg.locator("#janela").is_hidden(), "restaurar fecha a janela")
             await pg.locator("#mp-dados section[aria-labelledby='h-bk']").screenshot(path=SHOTS + "/ecd-backup.png")
             # ----- 1.9.0: Começar do zero, com a confirmação em vermelho e uma versão antes -----
             app.api("PUT", "api/config", dict(app.api("GET", "api/estado")["config"], usar_ia=False, cor="azul", cor_dia=False))
@@ -138,6 +156,10 @@ async def main():
             await pg.click("#zeroBtn")
             txt = await pg.text_content("#zeroTxt")
             check(await pg.locator("#zeroConf").is_visible() and "Saem 2 itens da lista" in txt and "Versões anteriores" in txt, f"pede confirmação, com o que sai ({txt})")
+            # PADROES.md: na confirmação, o Apagar tudo é o único vermelho (o contorno e o texto, com a lixeira); o Cancelar com contorno
+            cores = await pg.eval_on_selector_all("#zeroConf button", "bs => bs.map(b => [b.textContent.trim(), getComputedStyle(b).color, getComputedStyle(b).borderTopColor, !!b.querySelector('svg')])")
+            verm = await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--deal').trim()")
+            check([c[0] for c in cores] == ["Cancelar", "Apagar tudo"] and all(c[3] for c in cores) and cores[1][1] != cores[0][1], f"Cancelar e Apagar tudo, com ícone; só o Apagar em vermelho ({cores}, {verm})")
             await pg.locator("#mp-dados section[aria-labelledby='h-zero']").screenshot(path=SHOTS + "/ecd-zerar.png")
             await pg.click("#zeroNao")
             check(await pg.locator("#zeroConf").is_hidden() and len(app.config_salva()["lista"]) == 2, "Cancelar não apaga")
