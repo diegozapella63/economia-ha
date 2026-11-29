@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.67.1
+
+- Gravando, o **Voltar** do celular só para de gravar: a Conversa continua aberta.
+- Com o menu do clipe aberto na Conversa, o **Voltar** fecha só o menu.
+- O teclado só abre quando você toca num campo. Abrir uma janela, a Conversa ou um formulário não abre mais o teclado sozinho.
+
 ## 1.67.0
 
 - **Mais › Reposição**: a lista vem primeiro e o **Nova reposição**, no fim, abre uma janela com o item e o **A cada**. Tocar num item abre a mesma janela para mudar.

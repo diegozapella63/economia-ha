@@ -2723,6 +2723,42 @@ dialog.ss-wrap::backdrop{background:transparent}
 (function (win) {
   if (!win || win.__tecladoCalmo) return;
   win.__tecladoCalmo = true;
+  // Nada abre o teclado sozinho (o dono: "tira de todos os apps essa merda de recurso de abrir automático o teclado"):
+  // no celular, o foco num campo de texto só vem do toque da pessoa nele. O foco que o app põe (ao abrir uma janela, a
+  // Conversa, um formulário) só vale se a pessoa já estava escrevendo: um campo com o foco agora ou há menos de 1 s.
+  const fino = win.matchMedia && win.matchMedia("(hover: none) and (pointer: coarse)");
+  const P = win.HTMLElement && win.HTMLElement.prototype;
+  if (fino && fino.matches && P && P.focus) {
+    let escrevendo = null, saiu = 0, toque = null, toqueEm = 0;
+    const texto = (t) => {
+      if (!t || !t.tagName || t.disabled || t.readOnly) return false;
+      if (t.isContentEditable || t.tagName === "TEXTAREA") return true;
+      return t.tagName === "INPUT" && /^(text|search|email|number|tel|url|password|)$/.test((t.getAttribute("type") || "").toLowerCase());
+    };
+    const alvo = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
+    const pode = () => !!escrevendo || Date.now() - saiu < 1000;
+    // o toque foi no campo, no rótulo dele ou numa área de escrever (data-escrever: a folha do MemorIA, que põe o cursor ali)
+    const tocou = (t) => {
+      if (!toque || Date.now() - toqueEm > 1500) return false;
+      if (toque === t || (t.contains && t.contains(toque))) return true;
+      const r = toque.closest && toque.closest("label");
+      return !!(r && (r.contains(t) || (r.htmlFor && r.htmlFor === t.id))) || !!(toque.closest && toque.closest("[data-escrever]"));
+    };
+    win.addEventListener("pointerdown", (e) => { toque = alvo(e); toqueEm = Date.now(); }, true);
+    win.addEventListener("focusin", (e) => {
+      const t = alvo(e);
+      if (!texto(t)) { escrevendo = null; return; }
+      // o foco que o navegador põe sozinho (a primeira caixa de uma janela que abre) também sai
+      if (!pode() && !tocou(t)) { t.blur(); return; }
+      escrevendo = t;
+    }, true);
+    win.addEventListener("focusout", (e) => { if (texto(alvo(e))) { escrevendo = null; saiu = Date.now(); } }, true);
+    const focar = P.focus;
+    P.focus = function () {
+      if (texto(this) && !pode() && !tocou(this)) return;
+      return focar.apply(this, arguments);
+    };
+  }
   const voltar = () => {
     for (const w of [win.parent, win.top]) {
       try {
@@ -3156,7 +3192,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.67.0';
+  var VERSAO = '1.67.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5214,7 +5250,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     vozRec = 'starting'; $('fotoMsg').textContent = ''; $('vozOuvido').hidden = true; pintaGrav();
     var simular = MODO !== 'addon' && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     var g = simular ? new GravadorSimulado(function(l){ gravNivel = l; }) : new Gravador(function(l){ gravNivel = l; });
-    GRAV = g;
+    GRAV = g; gravNoHist();
     g.start().catch(function(err){
       g.cancel(); if (GRAV === g) GRAV = null;
       if (MODO !== 'addon'){ var sim = new GravadorSimulado(function(l){ gravNivel = l; }); GRAV = sim; return sim.start(); }
@@ -5235,10 +5271,10 @@ dialog.ss-wrap::backdrop{background:transparent}
       $('fotoMsg').className = 'hint err'; $('fotoMsg').textContent = erroMicrofone(err);
     });
   }
-  function pararFala(){ clearInterval(gravT); if (GRAV) GRAV.cancel(); GRAV = null; if (vozRec === 'on' || vozRec === 'starting') vozRec = 'off'; }
+  function pararFala(semHist){ clearInterval(gravT); if (GRAV) GRAV.cancel(); GRAV = null; if (vozRec === 'on' || vozRec === 'starting') vozRec = 'off'; if (!semHist) gravForaHist(); }
   function terminaFala(){
     var g = GRAV; if (!g) return;
-    clearInterval(gravT); GRAV = null;
+    clearInterval(gravT); GRAV = null; gravForaHist();
     var pcm = g.stop(), msg = $('fotoMsg');
     $('vozMic').style.setProperty('--lvl', '0');
     if (pcm.length < VOZ_TAXA * 0.4){ vozRec = 'off'; pintaGrav(); msg.className = 'hint err'; msg.textContent = 'Não ouvi nada. Toque no microfone e fale.'; return; }
@@ -5412,18 +5448,29 @@ dialog.ss-wrap::backdrop{background:transparent}
     if (noComputador()) $('chatTxt').focus();
   }
   function fechaChat(depois){
-    paraVozChat();
+    var gravando = histGrav();
+    paraVozChat(true);
     CHAT.aberto = false; $('chat').hidden = true; $('chatFundo').hidden = true;
     document.documentElement.classList.remove('chat-aberto');
     marcaBalao(false);
     var fim = typeof depois === 'function' ? depois : null;
     if (histChat()){
       CHAT_VOLTA = fim || function(){};
-      try { history.back(); } catch(e){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); }
-    } else if (fim) fim();
+      try { history.go(gravando ? -2 : -1); } catch(e){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); }
+    } else {
+      if (gravando) gravForaHist();
+      if (fim) fim();
+    }
   }
   window.addEventListener('popstate', function(){
     if (CHAT_VOLTA){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); return; }  // a entrada desfeita ao fechar
+    // 1.67.1 (o dono: "se cliquei no botão anexos e clico em voltar, ele deve fechar a parte de anexos e não sair da tela"):
+    // com o menu do clipe (ou as perguntas prontas) aberto, o Voltar fecha só ele, e a Conversa fica com a entrada dela
+    if (CHAT.aberto && !histChat() && !CHAT.grav && (CHAT.menu || CHAT.rapidas || CHAT.ed)){
+      CHAT.menu = false; CHAT.rapidas = false; CHAT.ed = null;
+      try { history.pushState({tela:histTela() || undefined, chat:true}, ''); } catch(e){ /* sem histórico */ }
+      pintaSug(); pintaArqs(); return;
+    }
     if (CHAT.aberto && !histChat()) fechaChat();  // o Voltar do celular
   });
   $('chatFechar').addEventListener('click', function(){ fechaChat(); });
@@ -5612,7 +5659,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     CHAT.voz = 'starting'; pintaMicChat(); vozChatMsg('Abrindo o microfone…');
     var simular = MODO !== 'addon' && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     var g = simular ? new GravadorSimulado() : new Gravador();
-    CHAT.grav = g;
+    CHAT.grav = g; gravNoHist();
     g.start().catch(function(err){
       g.cancel(); if (CHAT.grav === g) CHAT.grav = null;
       if (MODO !== 'addon'){ var s = new GravadorSimulado(); CHAT.grav = s; return s.start(); }
@@ -5624,13 +5671,14 @@ dialog.ss-wrap::backdrop{background:transparent}
       CHAT.gravT = setInterval(function(){ if (!CHAT.grav) return clearInterval(CHAT.gravT); if (CHAT.grav.segundos() >= CHAT_VOZ_MAX_S) terminaVozChat(); }, 250);
     }, function(err){ CHAT.grav = null; CHAT.voz = 'off'; pintaMicChat(); vozChatMsg(erroMicrofone(err), true); });
   }
-  function paraVozChat(){
+  function paraVozChat(semHist){
     clearInterval(CHAT.gravT); if (CHAT.grav) CHAT.grav.cancel(); CHAT.grav = null;
+    if (!semHist) gravForaHist();
     if (CHAT.voz !== 'enviando'){ CHAT.voz = 'off'; pintaMicChat(); vozChatMsg(''); }
   }
   function terminaVozChat(){
     var g = CHAT.grav; if (!g) return;
-    clearInterval(CHAT.gravT); CHAT.grav = null;
+    clearInterval(CHAT.gravT); CHAT.grav = null; gravForaHist();
     var pcm = g.stop();
     if (pcm.length < VOZ_TAXA * 0.4){ CHAT.voz = 'off'; pintaMicChat(); vozChatMsg('Não ouvi nada. Toque no microfone e fale.', true); return; }
     CHAT.voz = 'enviando'; pintaMicChat(); vozChatMsg('Transcrevendo…');
@@ -5646,6 +5694,18 @@ dialog.ss-wrap::backdrop{background:transparent}
   }
   $('chatMic').addEventListener('click', function(){ if (CHAT.voz === 'on') terminaVozChat(); else if (CHAT.voz === 'off') comecaVozChat(); });
   $('chatMicX').addEventListener('click', function(){ if (CHAT.voz === 'on'){ paraVozChat(); $('chatTxt').focus(); } });
+  // 1.67.1 (o PADROES.md; o dono: "se eu clico em voltar enquanto está gravando não deve sair do app, só deve parar de
+  // gravar"): a gravação ocupa uma entrada no histórico; o Voltar do celular só para a gravação (o que foi gravado sai)
+  var GRAV_VOLTA = false;
+  function histGrav(){ try { return !!(history.state && history.state.gravando); } catch(e){ return false; } }
+  function gravNoHist(){ if (!histGrav()){ try { history.pushState(Object.assign({}, history.state || {}, {gravando:true}), ''); } catch(e){ /* sem histórico */ } } }
+  function gravForaHist(){ if (histGrav()){ GRAV_VOLTA = true; try { history.back(); } catch(e){ GRAV_VOLTA = false; } } }
+  window.addEventListener('popstate', function(){
+    if (GRAV_VOLTA){ GRAV_VOLTA = false; return; }
+    if (histGrav()) return;
+    if (CHAT.grav) paraVozChat(true);
+    if (GRAV){ pararFala(true); pintaGrav(); }
+  });
 
   $('fotoAdd').addEventListener('click', function(){
     var novos = 0;

@@ -142,6 +142,12 @@ async def main():
             ops = [t.strip() for t in await pg.locator("#chatMenu .chat-op").all_text_contents()]
             check(ops == ["Tirar foto", "Escolher fotos", "Escolher arquivo"], f"o menu do clipe ({ops})")
             await pg.locator("#chat").screenshot(path=SHOTS + "/ecchat-clipe.png")
+            # 1.67.1 (o dono: "se cliquei no botão anexos e clico em voltar, ele deve fechar a parte de anexos e não sair da tela")
+            await pg.go_back()
+            await pg.wait_for_timeout(400)
+            check(await pg.locator("#chatMenu").is_hidden() and await pg.locator("#chat").is_visible() and await pg.evaluate("!!(history.state && history.state.chat)"),
+                  "o Voltar fecha só o menu do clipe; a Conversa continua, com a entrada dela")
+            await pg.click("#chatClip")
             # 1.55.0: Tirar foto é a câmera do app (o app do Home Assistant no Android ignora o capture e abria a galeria)
             await pg.evaluate("""() => { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d');
                 setInterval(() => { g.fillStyle = '#c33'; g.fillRect(0, 0, 320, 240); }, 50); navigator.mediaDevices.getUserMedia = async () => c.captureStream(10); }""")
@@ -279,6 +285,14 @@ async def main():
             await pg.wait_for_timeout(900)
             check(await pg.input_value("#chatTxt") == "" and await pg.locator("#chatOuvindo").is_hidden() and await pg.locator("#chatMic.on").count() == 0, "cancelado: nada na caixa, o microfone desligado")
             check(await pg.locator("#chatMicX").is_hidden() and await pg.locator("#chatClip").is_visible() and len(ha.chamadas_ia) == n_ia, "o clipe volta, e nada foi para a IA")
+            # ----- 1.67.1 (o PADROES.md; o dono: "se eu clico em voltar enquanto está gravando não deve sair do app, só deve parar de gravar") -----
+            await pg.click("#chatMic")
+            await espera(pg, "() => /Ouvindo/.test(document.getElementById('chatOuvindo').textContent)")
+            check(await pg.evaluate("!!(history.state && history.state.gravando)"), "gravando: uma entrada no histórico")
+            await pg.go_back()
+            await pg.wait_for_timeout(500)
+            check(await pg.locator("#chatMic.on").count() == 0 and await pg.locator("#chat").is_visible() and await pg.input_value("#chatTxt") == "",
+                  "o Voltar do celular só para a gravação: a Conversa continua aberta e nada vai para a caixa")
             # ----- microfone da conversa -----
             await pg.click("#chatMic")
             await espera(pg, "() => /Ouvindo/.test(document.getElementById('chatOuvindo').textContent)")
