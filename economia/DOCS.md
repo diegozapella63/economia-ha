@@ -32,7 +32,7 @@ Como nos outros apps (InventarIA, GerencIA, ResolvIA e CronologIA), **Mais** é 
 
 No alto de **Configurações**, o campo **Procurar nas configurações** procura nos cartões de todas as abas enquanto você escreve; o X limpa e as abas voltam. Na **Memória da IA**, com duas frases ou mais, o campo procura nas frases.
 
-**Abrir tudo e Fechar tudo**: à direita, embaixo do campo de busca das Configurações, um toque fecha todos os cartões abertos (**Fechar tudo**) ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um.
+**Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos (**Fechar tudo**) ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um.
 
 Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a direita voltam para o menu. Aberta por um atalho de outra tela (como **Preencher o perfil**, no Agora), o Voltar do celular volta para onde você estava.
 
@@ -49,7 +49,7 @@ Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtr
 - **No InventarIA** (1.85.0 ou mais novo): com **Consumíveis do InventarIA** ligado, a ficha de cada consumível de lá mostra **Compras no EconomIA**: se o item está na lista daqui, as últimas compras e a Reposição dele, com **Pôr na lista** e **Repor**. Vale o nome igual ou parecido com o do item daqui (o mesmo tipo de produto e as mesmas palavras: "Creme de Mãos" acha "Creme de mãos Nivea 50 g", não "Creme de leite").
 
 
-Mudou algo na janela de um item da Reposição e fechou sem salvar (o X, o Cancelar, fora da janela, o Esc ou o Voltar do celular)? O app pergunta **Salvar as mudanças?**: **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta, ou o Voltar de novo, continua editando.
+Mudou algo na janela de um item da Reposição e fechou sem salvar (o X, o Cancelar, fora da janela, o Esc ou o Voltar do celular)? O app pergunta **Salvar as mudanças?**: **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 ## Falar
 
 O microfone fica no alto da tela, à direita (e em **Agora › Falar**). Fale os itens, por exemplo "leite integral, 2 pacotes de café 500 g e detergente"; o Home Assistant transcreve com a fala para texto escolhida em **Mais › Configurações › Integrações › Falar › Fala para texto** (um assistente de voz do Home Assistant ou uma entidade de fala para texto; no padrão, a do assistente de voz preferido, em **Configurações › Assistentes de voz**; com o Home Assistant Cloud já vem pronta) e a IA de "Para ler fotos" separa os itens para você conferir e adicionar, com o que foi ouvido no alto. Até 2 minutos de cada vez.

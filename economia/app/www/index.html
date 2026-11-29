@@ -226,10 +226,13 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 /* PADROES.md (o dono: "os botões de adicionar/salvar devem ficar com outra cor, verde talvez… um verde padrão que não tenha nas cores dos temas"): a ação principal em verde, as escolhas na cor do app */
 .btn{background:var(--acao,#1e8e3e);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
 /* PADROES.md (o dono: "algum atalho para expandir e retrair TUDO"): o Abrir tudo e o Fechar tudo (o dobrartudo.js), na cor do app, sem caixa, à direita */
-.dobrar-linha{display:flex;justify-content:flex-end;margin:-4px 0 4px}
+/* PADROES.md: sem a busca ao lado, no fim de uma linha fina; escondido o botão, a linha some junto */
+.dobrar-linha{display:flex;align-items:center;gap:12px;margin:0 0 10px}.dobrar-linha::before{content:"";flex:1;height:1px;background:var(--line)}.dobrar-linha:has(> .dobrar-tudo[hidden]){display:none}
 .dobrar-tudo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dobrar-tudo[hidden]{display:none}
 .dobrar-linha[hidden]{display:none}
+/* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
+.busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
 button.btn.nova{background:var(--nova,#d9480f);color:#fff;border-color:transparent}
 button.btn.nova.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;font-size:14.5px}
@@ -1747,9 +1750,9 @@ input.field,select.field{min-height:var(--altura)}
       <li><button type="button" class="menu-row" id="menu-config" data-mais="config"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="mb"><b>Configurações</b><span>Integrações, dados, aparência e opções.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
-    <div class="busca-rapida" id="cfgBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar nas configurações" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="busca-linha" id="cfgLinha" hidden><!-- 1.72.1 (o dono: "Deixa o abrir e o fechar ao lado da busca") -->
+      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" hidden></button></div>
     <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
-    <div class="dobrar-linha" id="cfgDobrar" hidden><button type="button" class="dobrar-tudo" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" hidden></button></div>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
       <button type="button" role="tab" id="aba-dados" data-aba="dados" aria-controls="mp-dados" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4.5 9v10a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9M10 13h4"/></svg><span>Dados</span></button>
@@ -3216,7 +3219,7 @@ dialog.ss-wrap::backdrop{background:transparent}
    data-cabecas: o seletor dos títulos que fecham e abrem (cada um diz se está aberto pelo aria-expanded, e o toque nele
    fecha ou abre, como sempre). data-escopo (opcional): onde procurar, um seletor a partir da raiz (sem ele, a raiz toda).
    O arquivo põe o ícone e o nome: com algum aberto, «Fechar tudo»; com todos fechados, «Abrir tudo». Com menos de dois
-   títulos à vista, o botão fica escondido. O toque toca em cada título que precisa mudar, e o app fecha, abre e guarda no
+   títulos à vista, o botão fica escondido (data-min="1": com um já aparece, como nos grupos de uma lista). O toque toca em cada título que precisa mudar, e o app fecha, abre e guarda no
    aparelho como faria com o toque da pessoa. */
 (function () {
   if (typeof window === "undefined" || window.dobrarTudo) return;
@@ -3238,7 +3241,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       const hs = cabecas(b, raiz);
       const fechar = hs.some(aberto);
       const nome = fechar ? "Fechar tudo" : "Abrir tudo";
-      const esconder = hs.length < 2;
+      const esconder = hs.length < (Number(b.getAttribute("data-min")) || 2);
       if (b.hidden !== esconder) b.hidden = esconder;
       if (b.getAttribute("data-estado") !== (fechar ? "fechar" : "abrir")) {
         b.setAttribute("data-estado", fechar ? "fechar" : "abrir");
@@ -3658,8 +3661,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     ['casa', 'lojas', 'reposicao', 'sobre'].forEach(function(x){ $('mp-' + x).hidden = t !== x; });
     if (t === 'reposicao' && typeof carregaRepFontes === 'function'){ repEditar(null); carregaRepFontes(); }
     if (t === 'casa' && typeof carregaComb === 'function') carregaComb(false);
-    $('cfgBusca').hidden = t !== 'config';  // 1.68.0
-    $('cfgDobrar').hidden = t !== 'config';  // 1.71.0: o Abrir tudo e o Fechar tudo
+    $('cfgLinha').hidden = t !== 'config';  // 1.68.0; 1.72.1: a busca e, ao lado, o Abrir tudo e o Fechar tudo
     if (t !== 'config' && CFG_Q){ CFG_Q = ''; $('cfgBuscaIn').value = ''; aplicaBuscaCfg(); }
     if (t === 'config') abaConfig(ui.maisAba); else CONFIG_ABAS.forEach(function(x){ $('mp-' + x).hidden = true; });
     if (t === 'config' && CFG_Q) aplicaBuscaCfg();
@@ -3707,7 +3709,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.72.0';
+  var VERSAO = '1.72.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8266,7 +8268,7 @@ dialog.ss-wrap::backdrop{background:transparent}
      quero mesmo descartar sem salvar ou salvar as alterações"): a janela com Salvar guarda a foto dos campos ao abrir
      (JN.foto, JN.salvar); mudou, o X, o Cancelar, o fundo, o Esc e o Voltar perguntam «Salvar as mudanças?», sem entrada no
      histórico. No Voltar, o app volta para a entrada da janela com o history.forward() (JN_PULA); o Voltar com a pergunta
-     aberta só fecha a pergunta. */
+     aberta fecha a janela sem salvar. */
   var JN_PULA = 0;
   function fotoJn(){
     return JSON.stringify([].map.call($('jnCorpo').querySelectorAll('input, textarea, select'), function(x){ return x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value; }));
@@ -8289,8 +8291,10 @@ dialog.ss-wrap::backdrop{background:transparent}
   window.addEventListener('popstate', function(){
     if (JN_PULA){ JN_PULA--; return; }
     if (JN_VOLTA){ JN_VOLTA = null; return; }
-    if (JN && !histJn() && (sairAberto() || mudouJn())){
-      $('sairJn').hidden = sairAberto();
+    // 1.72.1 (o dono: "O voltar deve fechar a tela"): com a pergunta aberta, o Voltar fecha a janela sem salvar
+    if (JN && !histJn() && sairAberto()){ $('sairJn').hidden = true; JN.foto = null; fechaJanela(true); return; }
+    if (JN && !histJn() && mudouJn()){
+      $('sairJn').hidden = false;
       JN_PULA++;
       try { history.forward(); } catch(e){ JN_PULA--; }
       return;
