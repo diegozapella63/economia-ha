@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.66.1
+
+- Texto mais curto no aviso do exemplo, antes da primeira busca.
+
 ## 1.66.0
 
 - **Backup na pasta share**: **Criar backup** e **Ver backups** lado a lado. **Ver backups** abre uma janela com a lista, cada um com **Restaurar**. **Ver versões** também abre a sua janela. O Voltar do celular, o X e o toque fora fecham.
