@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.70.0
+
+- **Desconto fixo por loja**: em Mais › Lojas, o botão **Desconto** de cada loja guarda o desconto que vale sempre nela, como o do cartão da loja ou um cashback. O preço com o desconto entra no mais barato de cada item, no total de cada loja e no roteiro, com a marca «−5%».
+- **Combustível no roteiro**: no Roteiro, a chave **Somar o combustível da ida e volta de carro** conta quanto custa ir às lojas e voltar. O preço do litro é a média da ANP na sua cidade, ou o que você escrever, e o consumo do carro é seu. O total diz quanto é dos produtos e quanto é do combustível, e uma parada a mais só é recomendada quando a economia paga a ida.
+- Pelo CorrerIA também dá para pôr o desconto de uma loja e ligar o combustível no roteiro.
+
 ## 1.69.2
 
 - O botão da ação principal (Salvar, Adicionar, Criar backup) agora é verde, o mesmo em todos os apps. Assim ele não se confunde com uma escolha marcada, que fica na cor do app.

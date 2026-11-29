@@ -114,7 +114,7 @@ class Ferramentas(Cenario):
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
         self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "combustivel", "ofertas", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
-                                 "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "escolher_loja", "apagar_cupom",
+                                 "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
         self.assertEqual(set(nomes), set(S.FERR_IMPL))
         for f in S.FERRAMENTAS_CORRERIA:
@@ -122,7 +122,7 @@ class Ferramentas(Cenario):
             self.assertEqual(f["entrada"]["type"], "object")
             self.assertEqual(set(f) - {"anexo"}, {"nome", "titulo", "descricao", "entrada", "grava", "apaga"})  # 1.50.0: a que recebe a foto leva `anexo`
         self.assertEqual([f["nome"] for f in S.FERRAMENTAS_CORRERIA if f["grava"]], ["por_na_lista", "tirar_da_lista", "comprei", "repor", "reposto", "mudar_item", "nova_lista", "guardar_cupom", "mudar_loja", "buscar_agora",
-                                                                                 "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "escolher_loja", "apagar_cupom",
+                                                                                 "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                                                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
         self.assertIn("economia_lista", S.CORRERIA_INSTRUCOES)
         self.assertIn("economia_reposicao", S.CORRERIA_INSTRUCOES)
@@ -148,6 +148,46 @@ class Ferramentas(Cenario):
         self.assertNotIn("Mercado Livre:", t, "só as lojas físicas no total")
         self.config(lista=[], categorias=["mercados"], correria=True)
         self.assertIn("Nenhum item da lista tem preço nas lojas físicas ainda.", self.usa("roteiro"))
+
+    def test_1_70_desconto_e_combustivel(self):
+        """1.70.0 (as ideias combinadas com o dono: os descontos fixos por loja e o custo do deslocamento no roteiro): o desconto
+        vale no total da lista e no mais barato; o carro do Roteiro soma o combustível da ida e volta de cada loja."""
+        S = self.S
+        self.assertEqual(self.usa("desconto_loja", loja="giassi", pct=10, como="Cartão da loja"), "Desconto fixo de 10% em Giassi (Cartão da loja): vale no mais barato e no roteiro.")
+        self.assertEqual(S.ler_config()["descontos"], {"giassi": {"pct": 10.0, "como": "Cartão da loja"}})
+        t = self.usa("roteiro")
+        self.assertIn("com o desconto fixo de Giassi 10%", t)
+        self.assertIn("- Giassi: 1 item, R$ 17,91", t)
+        itens, _ = S.dados_lista()
+        mb = [i["mais_barato"] for i in itens if i["mais_barato"] and i["mais_barato"]["loja"] == "Giassi"][0]
+        self.assertEqual((mb["preco"], mb["desconto"]), (17.91, 10.0))
+        velho = {}
+        S.aplicar_diario(velho, S.DIARIO[-1])
+        self.assertEqual(velho["descontos"], {"giassi": {"pct": 10.0, "como": "Cartão da loja"}}, "a página com a revisão velha refaz")
+        self.assertEqual(json.loads(self.usa("opcoes"))["descontos"], {"Giassi": {"pct": 10.0, "como": "Cartão da loja"}})
+        self.assertEqual(self.usa("desconto_loja", loja="giassi", tirar=True), "Sem desconto fixo: Giassi.")
+        self.assertEqual(self.usa("desconto_loja", loja="giassi", tirar=True), "Giassi não tinha desconto fixo.")
+        for args, erro in ((dict(loja="giassi"), "pct: o desconto"), (dict(loja="giassi", pct=80), "de 0,5 a 50"), (dict(loja="nada", pct=5), "Loja não encontrada")):
+            with self.assertRaisesRegex(S.ErroFerramenta, erro):
+                self.usa("desconto_loja", **args)
+        # o carro: 1 km até o Giassi, 2,6 km de ida e volta (a linha reta vezes 1,3), 10 km por litro, o litro a R$ 6
+        t = self.usa("mudar_opcoes", carro=True, consumo_km_l=10, combustivel="etanol", preco_litro=6)
+        self.assertEqual(t, "Opções mudadas: combustível no roteiro ligado; 10 km por litro; etanol; litro a R$ 6,00.")
+        t = self.usa("roteiro")
+        self.assertIn("- Giassi: 1 item, R$ 19,90 + R$ 1,56 de combustível (2,6 km ida e volta)", t)
+        self.assertIn("Combustível: etanol a R$ 6,00 o litro (o preço escrito no Roteiro), 10 km por litro.", t)
+        self.assertEqual(json.loads(self.usa("opcoes"))["carro"], {"km_l": 10.0, "combustivel": "etanol", "litro": 6.0})
+        self.usa("mudar_opcoes", preco_litro=0)
+        with unittest.mock.patch.object(S, "combustivel_estado", return_value={"produtos": []}):
+            self.assertIn("falta o preço do combustível", self.usa("roteiro"))
+        with unittest.mock.patch.object(S, "combustivel_estado", return_value={"produtos": [{"produto": "etanol", "media": 4.5}]}):
+            self.assertIn("+ R$ 1,17 de combustível", self.usa("roteiro"))
+        for args, erro in ((dict(carro="sim"), "carro: true ou false"), (dict(consumo_km_l=1), "de 3 a 40"), (dict(combustivel="gnv"), "gasolina, etanol ou diesel"),
+                           (dict(preco_litro=50), "de 1 a 20")):
+            with self.assertRaisesRegex(S.ErroFerramenta, erro):
+                self.usa("mudar_opcoes", **args)
+        self.usa("mudar_opcoes", carro=False)
+        self.assertNotIn("combustível", self.usa("roteiro"))
 
     def test_historico_precos(self):
         """1.58.0: o menor preço de cada item da lista, um por dia (gravado junto com as ofertas), e o de hoje contra a média."""

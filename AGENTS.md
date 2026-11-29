@@ -115,12 +115,12 @@ Aqui não há aviso no celular ainda (o **Avisar no celular** da rotina fica de 
 
 1.54.3 (o dono: "revisar as 20 perguntas padrões da IA, tem algumas muito específicas"): as **perguntas prontas** da Conversa (as 6 à vista e as 20 do Mais perguntas, `PERG_APP`) são gerais e valem em qualquer casa: nada de itens, valores, lojas ou nomes inventados («Comprei o pão», «Quanto custa o arroz em cada mercado?»); o pedido com o detalhe é o que a pessoa escreve. Vale em todos os apps da família.
 
-## Ideias combinadas e ainda não feitas
+## Ideias combinadas
 
-Só estas duas (o dono, em 29/11/2026: "pode desconsiderar todos, menos esses"): descontos fixos por loja (cartão,
-cashback) e o custo do deslocamento no roteiro (o preço do combustível da ANP, que o app já tem, × km). As outras
-(Promoção de verdade? na tela, Hora de estocar, dia da semana de cada loja, reduflação, resumo semanal no celular,
-orçamento do mês, alerta de preço-alvo e o papel toalha com tamanho errado) ficaram de fora: não proponha de novo.
+As duas que o dono quis (em 29/11/2026: "pode desconsiderar todos, menos esses"), os descontos fixos por loja e o custo
+do deslocamento no roteiro, foram feitas na 1.70.0. As outras (Promoção de verdade? na tela, Hora de estocar, dia da semana
+de cada loja, reduflação, resumo semanal no celular, orçamento do mês, alerta de preço-alvo e o papel toalha com tamanho
+errado) ficaram de fora: não proponha de novo.
 
 **Teclado no celular** (1.46.5): em `economia/pagina/teclado.js` (embutido pelo `tools/montar_pagina.py`, como o `textareas.js`), o `tecladoCalmo` (o mesmo código do `teclado.js` dos outros apps): com o foco num campo de texto, ou quando o teclado muda a altura da tela, as páginas em volta do app (a do Home Assistant) voltam para o começo; a página do próprio app não é tocada.
 
@@ -190,3 +190,5 @@ orçamento do mês, alerta de preço-alvo e o papel toalha com tamanho errado) f
 1.69.1 (o dono, com o print do rodapé do Mais: "Que explicação inútil é essa no rodapé?"; "Coloca a versão e objetivo e não coisas técnicas"; "Isso já não é até em nossos padrões?"): o `#maisPe` com a versão e a linha do Sobre, só no menu Mais (`hidden` em toda `ui.maisTela`). Teste: `ec_mais`.
 
 1.69.2 (o dono, com o print de uma janela: "Esses botões de cores iguais quebram, os botões de adicionar/salvar devem ficar com outra cor, verde talvez, isso vale para todos os apps, pega um verde padrão que não tenha nas cores dos temas"): o botão cheio da ação principal em `#1e8e3e` com o texto branco (`var(--acao, #1e8e3e)`), fora da paleta; o PADROES.md diz isso em «A cor só no que importa».
+
+1.70.0 (o dono: "as duas ideias combinadas: os descontos fixos por loja (cartão, cashback); o custo do deslocamento no roteiro, pelo preço do combustível que o app já busca vezes os quilômetros. Parte para este"): `config.descontos` (`{rede: {pct, como}}`; `desconto_pct`, `valor_loja` no `totais_por_loja` e no `dados_lista`; na página, `descDe`, `comDesc`, o `precoDe` com o `x.desc`, o `botaoDesc` de Mais › Lojas e a janela `abreDesconto`/`salvaDesconto`) e `config.roteiro.carro` (`{ligado, km_l, combustivel, litro}`; `kmRota`, `precoLitro`, `custoDesloc`, o `pl.custo` no `avaliaPlano`, no `melhorPlano` e na recomendação; a chave `#rotCarro` e o quadro `#rotCarroOp`; no servidor, `carro_cfg` e `preco_litro` no Roteiro da ferramenta). Ferramentas: `desconto_loja` e o `mudar_opcoes` com `carro`, `consumo_km_l`, `combustivel` e `preco_litro`. Ver «1.70.0» em `docs/tecnico.md`. Testes: `test_1_70_desconto_e_combustivel` e `ec_desconto_carro`.

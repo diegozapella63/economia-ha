@@ -281,6 +281,53 @@ def valor_total(v, socio=False):
     return numero(v)
 
 
+def desconto_pct(cfg, rede):
+    """1.70.0 (a ideia combinada com o dono: os descontos fixos por loja, o cartão da loja e o cashback): o desconto de
+    Mais › Lojas › Desconto, em %, de 0,5 a 50; 0 sem desconto."""
+    ds = cfg.get("descontos") if isinstance(cfg.get("descontos"), dict) else {}
+    d = ds.get(rede) if isinstance(ds.get(rede), dict) else {}
+    pct = numero(d.get("pct"))
+    return pct if pct and 0.5 <= pct <= 50 else 0
+
+
+def valor_loja(cfg, rede, v, socio=False):
+    """O valor_total com o desconto fixo da loja: sai do preço, o frete fica."""
+    total = valor_total(v, socio)
+    pct = desconto_pct(cfg, rede)
+    if not total or not pct:
+        return total
+    frete = (frete_ok(v.get("frete")) or 0) if isinstance(v, dict) else 0
+    return round((total - frete) * (1 - pct / 100) + frete, 2)
+
+
+# 1.70.0 (a outra ideia combinada: o custo do deslocamento no roteiro, o preço do combustível vezes os km): o carro do
+# Roteiro (roteiro.carro: {ligado, km_l, combustivel, litro}); os km são a linha reta vezes RUAS, o desvio das ruas
+CARRO_COMBUSTIVEIS = ("gasolina", "etanol", "diesel")
+RUAS = 1.3
+
+
+def carro_cfg(cfg):
+    """O carro do Roteiro, ligado; None desligado. km_l de 3 a 40 (10 sem escolha); litro: o preço escrito, ou None (a ANP)."""
+    ro = cfg.get("roteiro") if isinstance(cfg.get("roteiro"), dict) else {}
+    c = ro.get("carro") if isinstance(ro.get("carro"), dict) else {}
+    if c.get("ligado") is not True:
+        return None
+    kml = numero(c.get("km_l"))
+    litro = numero(c.get("litro"))
+    return {"km_l": kml if kml and 3 <= kml <= 40 else 10, "combustivel": c.get("combustivel") if c.get("combustivel") in CARRO_COMBUSTIVEIS else "gasolina",
+            "litro": litro if litro and 1 <= litro <= 20 else None}
+
+
+def preco_litro(carro):
+    """(preço, de onde): o escrito na tela ou a média da ANP na cidade; (None, "") sem nenhum."""
+    if carro["litro"]:
+        return carro["litro"], "o preço escrito no Roteiro"
+    for p in combustivel_estado().get("produtos") or []:
+        if p.get("produto") == carro["combustivel"] and p.get("media"):
+            return p["media"], "a média da ANP na cidade"
+    return None, ""
+
+
 UNIDADES = {"l": ("L", 1), "lt": ("L", 1), "litro": ("L", 1), "litros": ("L", 1), "ml": ("L", 0.001),
             "kg": ("kg", 1), "g": ("kg", 0.001), "gr": ("kg", 0.001),
             "un": ("un", 1), "und": ("un", 1), "unid": ("un", 1), "unidade": ("un", 1), "unidades": ("un", 1),
@@ -1128,7 +1175,7 @@ def totais_por_loja(cfg, of):
     itens = [(nome_item(it), qtd_item(it)) for it in cfg.get("lista") or [] if nome_item(it)]
     por_loja = {}
     for prod, q in itens:
-        ps = {r: valor_total(v, r in socios) for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and info[r]["cat"] != "online"}
+        ps = {r: valor_loja(cfg, r, v, r in socios) for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and info[r]["cat"] != "online"}
         ps = {r: v for r, v in ps.items() if v}
         media = sum(ps.values()) / len(ps) if ps else 0
         for r, v in ps.items():
@@ -7638,8 +7685,9 @@ def dados_lista(cfg=None, of=None):
         if not prod:
             continue
         compras = sorted(d for d in ((it.get("compras") or []) if isinstance(it, dict) else []) if data_ok(d))
-        ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_total(v, r in socios)}
-                     for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_total(v, r in socios)),
+        ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_loja(cfg, r, v, r in socios),
+                      **({"desconto": desconto_pct(cfg, r)} if desconto_pct(cfg, r) else {})}
+                     for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_loja(cfg, r, v, r in socios)),
                     key=lambda x: x["preco"])
         ritmo = None
         if len(compras) >= 2:
@@ -8133,12 +8181,16 @@ FERRAMENTAS_CORRERIA = [
     {"nome": "mudar_opcoes", "titulo": "Mudar opções", "grava": True, "apaga": False,
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, remedios_do_cronologia e "
-                  "consumiveis_do_inventario (a Reposição) e sensores. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
+                  "consumiveis_do_inventario (a Reposição) e sensores; e o carro do Roteiro (carro true soma o combustível da ida e "
+                  "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP). Mudar o CEP ou os tipos pede uma busca nova "
+                  "(economia_buscar_agora).",
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "remedios_do_cronologia",
-                                                          "consumiveis_do_inventario", "sensores")}})},
+                                                          "consumiveis_do_inventario", "sensores", "carro")},
+                      "consumo_km_l": {"type": "number", "minimum": 3, "maximum": 40}, "combustivel": {"type": "string", "enum": list(CARRO_COMBUSTIVEIS)},
+                      "preco_litro": {"type": "number", "minimum": 0, "maximum": 20}})},
     {"nome": "esconder_oferta", "titulo": "Esconder uma oferta", "grava": True, "apaga": False,
      "descricao": "Esconde uma oferta (o Esconder da tela: vai para Escondidas) pelo produto e, se houver mais de uma, a loja; com "
                   "mostrar true, ela volta.",
@@ -8150,6 +8202,12 @@ FERRAMENTAS_CORRERIA = [
     {"nome": "clube", "titulo": "Preço de clube", "grava": True, "apaga": False,
      "descricao": "Diz se a casa é do clube de uma loja (o preço de clube conta no mais barato): ligado true ou false.",
      "entrada": _obj({"loja": {"type": "string"}, "ligado": {"type": "boolean"}}, ["loja", "ligado"])},
+    {"nome": "desconto_loja", "titulo": "Desconto fixo de uma loja", "grava": True, "apaga": False,
+     "descricao": "O desconto fixo de uma loja (Mais › Lojas › Desconto): o cartão da loja ou um cashback que vale sempre, em % "
+                  "(de 0,5 a 50), e como se ganha (como). O preço com o desconto conta no mais barato e no roteiro. tirar true tira.",
+     "entrada": _obj({"loja": {"type": "string"}, "pct": {"type": "number", "minimum": 0.5, "maximum": 50},
+                      "como": {"type": "string", "description": "Como se ganha: «Cartão da loja», «Cashback do app»."},
+                      "tirar": {"type": "boolean"}}, ["loja"])},
     {"nome": "escolher_loja", "titulo": "Escolher a loja de um item", "grava": True, "apaga": False,
      "descricao": "Fixa a loja onde comprar um item da lista (o Escolher da tela: vale essa loja, e não o mais barato); com "
                   "automatico true, volta ao mais barato.",
@@ -8975,9 +9033,25 @@ def _ferr_roteiro(a, cfg, of):
         info[r]["nome"] + (f' ({str(round(info[r]["dist"], 1)).replace(".", ",")} km)' if isinstance(info[r]["dist"], (int, float)) else "") for r in lojas) + "."]
     if not ordem:
         linhas.append("Nenhum item da lista tem preço nas lojas físicas ainda.")
-    else:
-        linhas.append(f"Total da lista em cada loja física (de {n} itens; com a quantidade; o clube só onde é sócia):")
-        linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
+        return "\n".join(linhas)
+    # 1.70.0: com o carro ligado no Roteiro, o combustível da ida e volta de cada loja (a linha reta vezes RUAS)
+    carro = carro_cfg(cfg)
+    litro, de_onde = preco_litro(carro) if carro else (None, "")
+
+    def ida_e_volta(r):
+        d = info[r]["dist"]
+        if not litro or not isinstance(d, (int, float)):
+            return ""
+        km = 2 * d * RUAS
+        return f' + {br_preco(round(km / carro["km_l"] * litro, 2))} de combustível ({str(round(km, 1)).replace(".", ",")} km ida e volta)'
+    descontos = [f'{info[r]["nome"]} {str(desconto_pct(cfg, r)).replace(".", ",").removesuffix(",0")}%' for r in info if acompanha(r) and desconto_pct(cfg, r)]
+    linhas.append(f"Total da lista em cada loja física (de {n} itens; com a quantidade; o clube só onde é sócia"
+                  + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
+    linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + ida_e_volta(r) + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
+    if carro and litro:
+        linhas.append(f'Combustível: {carro["combustivel"]} a {br_preco(litro)} o litro ({de_onde}), {str(carro["km_l"]).replace(".", ",")} km por litro.')
+    elif carro:
+        linhas.append("O carro está ligado no Roteiro, mas falta o preço do combustível: economia_combustivel busca o da cidade.")
     return "\n".join(linhas)
 
 
@@ -9284,7 +9358,8 @@ FERR_IMPL = {"roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, 
              "ler_arquivo": None,  # 1.50.0: recebe o arquivo; roda pelo ler_arquivo_correria
              "opcoes": lambda a, cfg, of: _ferr_opcoes(a, cfg, of), "mudar_opcoes": lambda a, cfg, of: _ferr_mudar_opcoes(a, cfg, of),
              "esconder_oferta": lambda a, cfg, of: _ferr_esconder(a, cfg, of), "nunca_mostrar": lambda a, cfg, of: _ferr_nunca(a, cfg, of),
-             "clube": lambda a, cfg, of: _ferr_clube(a, cfg, of), "escolher_loja": lambda a, cfg, of: _ferr_escolher(a, cfg, of),
+             "clube": lambda a, cfg, of: _ferr_clube(a, cfg, of), "desconto_loja": lambda a, cfg, of: _ferr_desconto(a, cfg, of),
+             "escolher_loja": lambda a, cfg, of: _ferr_escolher(a, cfg, of),
              "apagar_cupom": lambda a, cfg, of: _ferr_apagar_cupom(a, cfg, of), "tirar_da_reposicao": lambda a, cfg, of: _ferr_tirar_rep(a, cfg, of),
              "editar_lista": lambda a, cfg, of: _ferr_editar_lista(a, cfg, of), "fazer_backup": None}
 
@@ -9321,6 +9396,8 @@ def _ferr_opcoes(a, cfg, of):
         "listas_prontas": op.get("listas") is True, "itens_sem_preco": op.get("itens_sem_preco") is not False, "encartes": op.get("encartes_auto") is not False,
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
+        "descontos": {(info.get(r) or {}).get("nome") or r: d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
+        "carro": carro_cfg(cfg) or False,
         "usar_ia": cfg.get("usar_ia") is not False}, ensure_ascii=False)
 
 
@@ -9371,6 +9448,36 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("sensores: true ou false.")
         cfg["sensores"] = a["sensores"]
         mud.append(f"sensores {'ligados' if a['sensores'] else 'desligados'}")
+    # 1.70.0: o carro do Roteiro (o combustível da ida e volta entra na conta)
+    if any(a.get(k) is not None for k in ("carro", "consumo_km_l", "combustivel", "preco_litro")):
+        ro = cfg.setdefault("roteiro", {}) if isinstance(cfg.get("roteiro"), dict) else cfg.setdefault("roteiro", {})
+        if not isinstance(ro, dict):
+            ro = cfg["roteiro"] = {}
+        c = ro.setdefault("carro", {}) if isinstance(ro.get("carro"), dict) else ro.setdefault("carro", {})
+        if not isinstance(c, dict):
+            c = ro["carro"] = {}
+        if a.get("carro") is not None:
+            if not isinstance(a["carro"], bool):
+                raise ErroFerramenta("carro: true ou false.")
+            c["ligado"] = a["carro"]
+            mud.append(f"combustível no roteiro {'ligado' if a['carro'] else 'desligado'}")
+        if a.get("consumo_km_l") is not None:
+            v = a["consumo_km_l"]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 3 <= v <= 40:
+                raise ErroFerramenta("consumo_km_l: de 3 a 40 km por litro.")
+            c["km_l"] = round(float(v), 1)
+            mud.append(f"{str(c['km_l']).replace('.', ',').removesuffix(',0')} km por litro")
+        if a.get("combustivel") is not None:
+            if a["combustivel"] not in CARRO_COMBUSTIVEIS:
+                raise ErroFerramenta("combustivel: gasolina, etanol ou diesel.")
+            c["combustivel"] = a["combustivel"]
+            mud.append(a["combustivel"])
+        if a.get("preco_litro") is not None:
+            v = a["preco_litro"]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not (v == 0 or 1 <= v <= 20):
+                raise ErroFerramenta("preco_litro: de 1 a 20 reais, ou 0 para usar a média da ANP.")
+            c["litro"] = round(float(v), 2) if v else None
+            mud.append(f"litro a {br_preco(c['litro'])}" if v else "o litro pela média da ANP")
     if not mud:
         raise ErroFerramenta("Nada a mudar: mande ao menos uma opção. As de agora estão em economia_opcoes.")
     busca = " Para os preços da região nova, economia_buscar_agora." if a.get("cep") is not None or a.get("tipos") is not None or a.get("raio_km") is not None else ""
@@ -9443,6 +9550,29 @@ def _ferr_clube(a, cfg, of):
     else:
         clubes.remove(rede)
     return f"Preço de clube {'ligado' if a['ligado'] else 'desligado'}: {nome}.", _refaz("clube", {"_rede": rede, "ligado": a["ligado"]}, nome)
+
+
+def _ferr_desconto(a, cfg, of):
+    """1.70.0: o Desconto da linha da loja em Mais › Lojas: {pct, como} em cfg.descontos, pela rede."""
+    rede, nome = (a["_rede"], a.get("_nome") or a["_rede"]) if a.get("_rede") else _rede_por_nome(cfg, of, a.get("loja"), so_acompanhadas=False)
+    ds = cfg.setdefault("descontos", {}) if isinstance(cfg.get("descontos"), dict) else cfg.setdefault("descontos", {})
+    if not isinstance(ds, dict):
+        ds = cfg["descontos"] = {}
+    volta = {"_rede": rede, "_nome": nome}
+    if a.get("tirar") is True:
+        if rede not in ds:
+            return f"{nome} não tinha desconto fixo.", None
+        ds.pop(rede)
+        return f"Sem desconto fixo: {nome}.", _refaz("desconto_loja", dict(volta, tirar=True), nome)
+    pct = a.get("pct")
+    if isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0.5 <= pct <= 50:
+        raise ErroFerramenta("pct: o desconto em %, de 0,5 a 50 (5 para 5%).")
+    pct = round(float(pct), 1)
+    como = texto(a.get("como"), 40) or ""
+    ds[rede] = {"pct": pct, **({"como": como} if como else {})}
+    pct_txt = str(pct).replace(".", ",").removesuffix(",0")
+    return f"Desconto fixo de {pct_txt}% em {nome}" + (f" ({como})" if como else "") + ": vale no mais barato e no roteiro.", \
+        _refaz("desconto_loja", dict(volta, pct=pct, como=como), nome)
 
 
 def _ferr_escolher(a, cfg, of):

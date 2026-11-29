@@ -742,6 +742,7 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-soft);border-radius:10px;padding:10px 12px}
 .rot-total .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .rot-sub{font-size:13px;color:var(--ink)}
+.rot-total .rot-sub + .rot-sub{flex-basis:100%;color:var(--muted)}
 .paradas{display:flex;flex-direction:column;gap:10px}
 .parada{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .parada-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
@@ -1316,6 +1317,8 @@ input.field,select.field{min-height:var(--altura)}
 .panel.settings .set-row{border-top:0}
 .panel.settings .opts > li{border-bottom:0}
 .sub-op{padding:0 0 14px 26px}
+.rot-carro{display:flex;flex-direction:column;gap:12px}.rot-carro > .group{margin:0}.rot-carro .hint{margin:0}
+.rot-carro-campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.rot-carro-campos .field{width:100%;min-height:50px}
 .sub-box{padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
 .sub-box > .set-row:first-child{padding-top:0}
 .sub-box .set-row{padding:10px 0}
@@ -1715,6 +1718,15 @@ input.field,select.field{min-height:var(--altura)}
         <div class="group"><h3>O que comprar</h3><div class="seg" id="rotEscopo" role="group" aria-label="O que comprar"></div></div>
         <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
         <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
+        <label class="set-line" id="rotCarroRow"><input type="checkbox" class="switch" id="rotCarro"><span>Somar o combustível da ida e volta de carro</span></label>
+        <div class="sub-op" id="rotCarroOp" hidden><div class="sub-box rot-carro">
+          <div class="group"><h3>Combustível</h3><div class="seg" id="rotComb" role="group" aria-label="Combustível"></div></div>
+          <div class="rot-carro-campos">
+            <label class="jn-campo"><span class="jn-tit">Km por litro</span><input class="field num" id="rotKml" type="text" inputmode="decimal" maxlength="4" autocomplete="off" enterkeyhint="done"></label>
+            <label class="jn-campo"><span class="jn-tit">Preço do litro</span><input class="field num" id="rotLitro" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Média da ANP" enterkeyhint="done"></label>
+          </div>
+          <p class="hint" id="rotLitroHint"></p>
+        </div></div>
       </div>
       <div id="rotRes" aria-live="polite"></div>
       </div>
@@ -3121,8 +3133,12 @@ dialog.ss-wrap::backdrop{background:transparent}
       cotidiano: {mercado:arr(r.mercado), farmacia:arr(r.farmacia), avisar:r.avisar || 'vespera', estoque:['mes', 'pouco', 'normal', 'bastante'].indexOf(r.estoque) >= 0 ? r.estoque : 'normal'},
       ia: {conversa:String((c.ia || {}).conversa || ''), busca:String((c.ia || {}).busca || ''), fotos:String((c.ia || {}).fotos || ''), voz:String((c.ia || {}).voz || '')},
       clubes: arr(c.clubes),
+      // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
+      descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
       roteiro: {paradas:Math.min(4, Math.max(1, Math.round(Number(ro.paradas)) || 2)), escopo:ro.escopo === 'acabando' ? 'acabando' : 'tudo', online:ro.online !== false,
+        // 1.70.0 (a ideia combinada: o custo do deslocamento): o carro, desligado de início; o litro vazio usa a média da ANP
+        carro:(function(k){ k = k && typeof k === 'object' ? k : {}; var km = Number(k.km_l), li = Number(k.litro); return {ligado:k.ligado === true, km_l:km >= 3 && km <= 40 ? km : 10, combustivel:['gasolina', 'etanol', 'diesel'].indexOf(k.combustivel) >= 0 ? k.combustivel : 'gasolina', litro:li >= 1 && li <= 20 ? li : null}; })(ro.carro),
         listas:arr(ro.listas).filter(function(id, k, a){ return (idsListas[id] || id === NENHUMA) && a.indexOf(id) === k; }).filter(function(_, k, a){ return a.length === 1; })},  // uma lista (1.23.0); vazio: a da Minha lista, ou a primeira
       listas: listas,
       ocultas: arr(c.ocultas),
@@ -3346,7 +3362,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.69.2';
+  var VERSAO = '1.70.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -3822,16 +3838,22 @@ dialog.ss-wrap::backdrop{background:transparent}
         return x;
       }).filter(function(x){ return x.v > 0; }).sort(function(a, b){ return a.v - b.v; });
   }
+  // 1.70.0: o desconto fixo da loja (Mais › Lojas › Desconto: o cartão da loja, o cashback): sai do preço, não do frete, e
+  // vale em tudo (o mais barato, o tamanho que compensa, o roteiro)
+  function descDe(id){ var d = (estado.descontos || {})[id]; return d && d.pct > 0 ? d : null; }
+  function comDesc(id, v){ var d = descDe(id); return d && v ? Math.round(v * (1 - d.pct / 100) * 100) / 100 : v; }
+  function pctTxt(n){ return String(n).replace('.', ','); }
   function precoDe(id, v){
+    var d = descDe(id), x;
     if (v && typeof v === 'object' && 'frete' in v){
-      var pr = Number(v.preco) || 0, fr = Number(v.frete) || 0;
-      return {id:id, v:Math.round((pr + fr) * 100) / 100, preco:pr, frete:fr, carrinho:v.frete == null, prazo:v.prazo_dias == null ? null : Number(v.prazo_dias), obs:v.obs || '', online:true};
-    }
-    if (v && typeof v === 'object'){  // loja com preço de clube: vale só para quem é do clube
+      var pr = comDesc(id, Number(v.preco) || 0), fr = Number(v.frete) || 0;
+      x = {id:id, v:Math.round((pr + fr) * 100) / 100, preco:pr, frete:fr, carrinho:v.frete == null, prazo:v.prazo_dias == null ? null : Number(v.prazo_dias), obs:v.obs || '', online:true};
+    } else if (v && typeof v === 'object'){  // loja com preço de clube: vale só para quem é do clube
       var pn = Number(v.preco) || 0, cl = Number(v.clube) || 0, socio = estado.clubes.indexOf(id) >= 0, temClube = cl > 0 && (!pn || cl < pn);
-      return {id:id, v:socio && temClube ? cl : pn, clube:socio && temClube, precoClube:temClube ? cl : 0, socio:socio, obs:v.obs || ''};
-    }
-    return {id:id, v:Number(v)};
+      x = {id:id, v:comDesc(id, socio && temClube ? cl : pn), clube:socio && temClube, precoClube:temClube ? comDesc(id, cl) : 0, socio:socio, obs:v.obs || ''};
+    } else x = {id:id, v:comDesc(id, Number(v))};
+    if (d) x.desc = d.pct;
+    return x;
   }
   // frete de um preço online: "(frete R$ 9,90)", "(frete grátis)" ou "(frete no carrinho)"
   function freteTxt(o, curto){
@@ -3992,7 +4014,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     var q0 = Number(info.base.quantidade), ops = [];
     p.forEach(function(y){ ops.push({id:y.id, q:q0, total:y.v, preco:y.online ? y.preco : y.v, frete:y.online ? y.frete : 0, carrinho:!!y.carrinho, online:!!y.online, prazo:y.prazo, emb:'', link:y.link || '', obs:y.obs || ''}); });
     arr(info.tamanhos).forEach(function(t){
-      var q = Number(t.quantidade), pr = Number(t.preco), fr = Number(t.frete) || 0;
+      var q = Number(t.quantidade), pr = comDesc(t.rede, Number(t.preco)), fr = Number(t.frete) || 0;
       if (!(q > 0 && pr > 0) || !G[t.rede] || !catAtiva(t.rede) || !acompanha(t.rede)) return;
       ops.push({id:t.rede, q:q, total:Math.round((pr + fr) * 100) / 100, preco:pr, frete:fr, carrinho:t.frete === null || !!t.carrinho, online:'frete' in t, prazo:t.prazo_dias == null ? null : Number(t.prazo_dias), emb:t.embalagem || '', link:t.fonte || ''});
     });
@@ -4504,9 +4526,9 @@ dialog.ss-wrap::backdrop{background:transparent}
               : '<p class="i-avulso num">Avulso, o mais barato: <b>' + brl.format(best.v / dc.q0) + '</b> por ' + esc(dc.un) + (igualQ(dc.q0, 1) ? '' : ' · ' + esc(medidaTxt(dc.q0, dc.b)) + ' por ' + brl.format(best.v))
                 + ' (' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-txtlink', esc(G[best.id].nome)) + ')</p>')
           : (best.obs && !best.online ? '<p class="i-avulso i-produto">Produto: ' + esc(best.obs) + '</p>' : '')  // 1.36.7: acima do preço
-            + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">Mais barato</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto)))
+            + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">Mais barato</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto)))
             )
-        + (p.length > 1 && !(dc && dc.comum && !es) ? '<ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul>' : '')
+        + (p.length > 1 && !(dc && dc.comum && !es) ? '<ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul>' : '')
         + dicaClube(p, best)
         + detalhesCompra(x, p, dc, mt)
         + blocoHistorico(x)
@@ -6220,6 +6242,47 @@ dialog.ss-wrap::backdrop{background:transparent}
     return estado.lista.filter(function(it){ return principal ? paraComprar(it) : !ls.length || ls.some(function(id){ return emLista(it, id) && !comprado(it, id); }); }).map(function(it){ var p = precosDe(it.produto), r = ritmo(it.compras), es = escolhaDe(it, p) || compensaDe(it, p, r); return {it:it, r:r, p:es ? [es.y] : p, n:vezesDe(it, es), auto:!!(es && es.auto)}; })
       .filter(function(x){ return estado.roteiro.escopo !== 'acabando' || (x.r.dias != null && x.r.dias <= 7); });
   }
+  // 1.70.0 (a ideia combinada: o custo do deslocamento): o combustível da ida e volta de carro, quando ligado no Roteiro.
+  // Os km: de casa à primeira loja, de uma loja à outra (em linha reta pelo mapa) e da última de volta, vezes RUAS (o desvio
+  // das ruas); o litro: o escrito, ou a média da ANP na cidade (a mesma de Mais › Casa › Combustível)
+  var RUAS = 1.3, COMBS = [['gasolina', 'Gasolina'], ['etanol', 'Etanol'], ['diesel', 'Diesel']];
+  function kmEntre(a, b){
+    var r = Math.PI / 180, x = Math.pow(Math.sin((b.lat - a.lat) * r / 2), 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin((b.lon - a.lon) * r / 2), 2);
+    return 2 * 6371 * Math.asin(Math.sqrt(x));
+  }
+  function kmRota(ids){
+    if (!ids.length) return 0;
+    var reta = distLoja(ids[0]) + distLoja(ids[ids.length - 1]);
+    for (var i = 1; i < ids.length; i++){
+      var a = LOJA[ids[i - 1]], b = LOJA[ids[i]];
+      reta += a && b && a.lat != null && a.lon != null && b.lat != null && b.lon != null ? kmEntre(a, b) : (distLoja(ids[i - 1]) + distLoja(ids[i])) / 2;
+    }
+    return reta * RUAS;
+  }
+  function precoLitro(){
+    var c = estado.roteiro.carro;
+    if (c.litro) return {v:c.litro, anp:false};
+    var p = COMB && arr(COMB.produtos).filter(function(x){ return x.produto === c.combustivel; })[0];
+    return p && p.media ? {v:p.media, anp:true} : null;
+  }
+  function custoDesloc(ids){
+    var c = estado.roteiro.carro, pl = c.ligado && ids.length ? precoLitro() : null;
+    if (!pl) return null;
+    var k = kmRota(ids);
+    return {km:k, v:Math.round(k / c.km_l * pl.v * 100) / 100};
+  }
+  // o preço do combustível para o Roteiro: o guardado; sem ele, pede a busca (a mesma do Mais › Casa)
+  var COMB_ROT = false;
+  function carregaCombRot(){
+    if (COMB_ROT || (COMB && arr(COMB.produtos).length && !COMB.buscando)) return;
+    if (MODO !== 'addon'){ COMB = COMB_EX; return; }
+    COMB_ROT = true;
+    fetch('api/combustivel?buscar=1', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      COMB = j; COMB_ROT = false;
+      if (j.buscando) setTimeout(function(){ if (estado.roteiro.carro.ligado && ui.view === 'roteiro') carregaCombRot(); }, 3000);
+      if (ui.view === 'roteiro') pintaRoteiro();
+    }).catch(function(){ COMB_ROT = false; });
+  }
   function avaliaPlano(itens, combo, online){
     var pl = {lojas:{}, online:[], fora:[], total:0, cobre:0};
     itens.forEach(function(x){
@@ -6233,12 +6296,14 @@ dialog.ss-wrap::backdrop{background:transparent}
     pl.total = Math.round(pl.total * 100) / 100;
     pl.ids = Object.keys(pl.lojas).sort(function(a, b){ return distLoja(a) - distLoja(b); });
     pl.dist = pl.ids.reduce(function(s, id){ return s + distLoja(id); }, 0);
+    pl.desloc = custoDesloc(pl.ids);
+    pl.custo = Math.round((pl.total + (pl.desloc ? pl.desloc.v : 0)) * 100) / 100;  // 1.70.0: os produtos e o combustível
     return pl;
   }
   function melhorPlano(a, b){
     if (!b) return true;
     if (a.cobre !== b.cobre) return a.cobre > b.cobre;
-    if (Math.abs(a.total - b.total) > 0.004) return a.total < b.total;
+    if (Math.abs(a.custo - b.custo) > 0.004) return a.custo < b.custo;
     if (a.ids.length !== b.ids.length) return a.ids.length < b.ids.length;
     return a.dist < b.dist;
   }
@@ -6276,9 +6341,10 @@ dialog.ss-wrap::backdrop{background:transparent}
     var online = ro.online && estado.categorias.indexOf('online') >= 0;
     out.porK = planos(comPreco, ro.paradas, online);
     var max = out.porK[out.porK.length - 1].pl;
-    // menos paradas quando a parada a mais economiza pouco
-    out.rec = out.porK.filter(function(r){ return r.pl.cobre === max.cobre && r.pl.total - max.total < Math.max(5, Math.min(15, max.total * 0.03)); })[0] || out.porK[out.porK.length - 1];
-    out.max = max;
+    // menos paradas quando a parada a mais economiza pouco; 1.70.0: com o carro, o combustível conta (mais paradas podem custar mais)
+    var melhor = out.porK.filter(function(r){ return r.pl.cobre === max.cobre; }).reduce(function(m, r){ return !m || r.pl.custo < m.custo - 0.004 ? r.pl : m; }, null);
+    out.rec = out.porK.filter(function(r){ return r.pl.cobre === max.cobre && r.pl.custo - melhor.custo < Math.max(5, Math.min(15, melhor.custo * 0.03)); })[0] || out.porK[out.porK.length - 1];
+    out.max = max; out.melhor = melhor;
     var ideal = 0, lojasIdeal = {};
     comPreco.forEach(function(x){
       var y = x.p.filter(function(z){ return online || !z.online; })[0];
@@ -6303,6 +6369,19 @@ dialog.ss-wrap::backdrop{background:transparent}
     $('rotEscopo').innerHTML = [['tudo', 'Lista toda'], ['acabando', 'Acabando']].map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ro.escopo === t[0]) + '">' + t[1] + '</button>'; }).join('');
     $('rotOnline').checked = ro.online;
     $('rotOnlineRow').hidden = estado.categorias.indexOf('online') < 0;
+    // 1.70.0: o carro (desligado de início); ligado, o quadro recuado com o combustível, os km por litro e o preço do litro
+    var ca = ro.carro;
+    $('rotCarro').checked = ca.ligado; $('rotCarroOp').hidden = !ca.ligado;
+    if (ca.ligado){
+      carregaCombRot();
+      $('rotComb').innerHTML = COMBS.map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ca.combustivel === t[0]) + '">' + t[1] + '</button>'; }).join('');
+      if (document.activeElement !== $('rotKml')) $('rotKml').value = String(ca.km_l).replace('.', ',');
+      if (document.activeElement !== $('rotLitro')) $('rotLitro').value = ca.litro ? String(ca.litro.toFixed(2)).replace('.', ',') : '';
+      var pli = precoLitro(), nomeC = COMBS.filter(function(t){ return t[0] === ca.combustivel; })[0][1];
+      $('rotLitroHint').textContent = ca.litro ? '' : pli ? nomeC + ': ' + brl.format(pli.v) + ' o litro, a média da ANP' + (COMB && COMB.cidade ? ' em ' + COMB.cidade : '') + '.'
+        : COMB && COMB.buscando ? 'Buscando o preço do combustível…' : 'Sem o preço da ANP para ' + nomeC.toLowerCase() + ': escreva o preço do litro.';
+      $('rotLitroHint').hidden = !$('rotLitroHint').textContent;
+    }
     var ls = listasOn() ? estado.listas : [];
     $('rotListasG').hidden = !ls.length;
     var sel = listaRoteiro();  // 1.25.1: uma lista ou Nenhuma, sem Todas
@@ -6319,10 +6398,13 @@ dialog.ss-wrap::backdrop{background:transparent}
     var ver = c.rec;
     if (rotVer != null) c.porK.forEach(function(r){ if (r.k === rotVer) ver = r; });
     var pl = ver.pl, n = pl.ids.length, eco = economiaPlano(pl);
-    var h = '<div class="rot-total"><span class="lbl">Total</span><span class="por num">' + brl.format(pl.total) + '</span><span class="rot-sub">'
-      + (n ? 'em ' + paradasTxt(n) : 'sem sair de casa') + (pl.online.length && n ? ' + pedido online' : '') + (eco > 0 ? ' · economia de ' + brl.format(eco) + ' sobre o preço médio' : '') + '</span></div>';
+    var h = '<div class="rot-total"><span class="lbl">Total</span><span class="por num">' + brl.format(pl.custo) + '</span><span class="rot-sub">'
+      + (n ? 'em ' + paradasTxt(n) : 'sem sair de casa') + (pl.online.length && n ? ' + pedido online' : '') + (eco > 0 ? ' · economia de ' + brl.format(eco) + ' sobre o preço médio' : '') + '</span>'
+      // 1.70.0: com o carro, quanto é dos produtos e quanto é do combustível
+      + (pl.desloc ? '<span class="rot-sub num">' + brl.format(pl.total) + ' nos produtos + ' + brl.format(pl.desloc.v) + ' de combustível (' + km(pl.desloc.km) + ', ida e volta)</span>' : '') + '</div>';
+    if (estado.roteiro.carro.ligado && n && !pl.desloc) h += '<p class="i-nota">Sem o preço do combustível, o total ainda não conta a ida e volta.</p>';
     if (ver === c.rec && c.max.ids.length > n && c.max.cobre === pl.cobre){
-      var dif = pl.total - c.max.total;
+      var dif = pl.custo - c.max.custo;
       h += '<p class="i-nota">' + esc(dif > 0.004 ? 'Com ' + paradasTxt(c.max.ids.length) + ' a economia sobe só ' + brl.format(dif) + ', por isso recomendo ' + paradasTxt(n) + '. Compare as opções abaixo.' : 'Mais paradas não baixariam o total.') + '</p>';
     }
     var lis = pl.ids.map(function(id, i){
@@ -6332,7 +6414,7 @@ dialog.ss-wrap::backdrop{background:transparent}
           var e = z.x.it.escolha, mt = e && e.sim || z.x.auto ? null : melhorTamanho(z.x.it, z.x.r, z.x.p);
           var dica = z.x.auto ? '<small class="r-dica">' + esc(z.y.obs) + ', o que compensa mais</small>'
             : e && e.sim && e.rede === id ? '<small class="r-dica">Similar: ' + esc(e.obs) + '</small>' : mt && mt.dica && mt.dica.id === id ? '<small class="r-dica">Compensa levar ' + esc(mt.dica.txt) + '</small>' : '';
-          return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + dica + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.clube ? ' <small>clube</small>' : '') + '</span></li>';
+          return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + dica + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.clube ? ' <small>clube</small>' : '') + (z.y.desc ? ' <small>−' + pctTxt(z.y.desc) + '%</small>' : '') + '</span></li>';
         }).join('') + '</ul></li>';
     });
     var porNet = {};
@@ -6351,15 +6433,30 @@ dialog.ss-wrap::backdrop{background:transparent}
       var chaveP = r.pl.ids.slice().sort().join('|') + '#' + r.pl.online.length;
       if (vistos[chaveP]) return; vistos[chaveP] = 1;
       var m = r.pl.ids.length, falta = c.comPreco.length - r.pl.cobre;
-      ops.push('<li><button type="button" class="rot-op" data-rotk="' + r.k + '" aria-pressed="' + (r === ver) + '"><span>' + (m ? paradasTxt(m) : 'Só online') + (r === c.rec ? ' · recomendado' : '') + '</span><span class="num">' + brl.format(r.pl.total) + (falta ? ' · sem ' + falta + (falta > 1 ? ' itens' : ' item') : economiaPlano(r.pl) > 0 ? ' · economia de ' + brl.format(economiaPlano(r.pl)) : '') + '</span></button></li>');
+      ops.push('<li><button type="button" class="rot-op" data-rotk="' + r.k + '" aria-pressed="' + (r === ver) + '"><span>' + (m ? paradasTxt(m) : 'Só online') + (r === c.rec ? ' · recomendado' : '') + '</span><span class="num">' + brl.format(r.pl.custo) + (falta ? ' · sem ' + falta + (falta > 1 ? ' itens' : ' item') : economiaPlano(r.pl) > 0 ? ' · economia de ' + brl.format(economiaPlano(r.pl)) : '') + '</span></button></li>');
     });
     if (ops.length > 1) h += '<div class="group"><h3>Compare</h3><ul class="rot-ops">' + ops.join('') + '</ul></div>';
-    if (c.ideal.n > n && c.ideal.total < pl.total - 0.004) h += '<p class="hint">Sem limite de paradas: ' + c.ideal.n + ' lojas, ' + brl.format(c.ideal.total) + '.</p>';
+    if (!pl.desloc && c.ideal.n > n && c.ideal.total < pl.total - 0.004) h += '<p class="hint">Sem limite de paradas: ' + c.ideal.n + ' lojas, ' + brl.format(c.ideal.total) + '.</p>';
     el.innerHTML = h; iconesGrupos(el);
   }
   $('rotParadas').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.paradas = Number(b.dataset.v); rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
   $('rotEscopo').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.escopo = b.dataset.v; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
   $('rotOnline').addEventListener('change', function(){ estado.roteiro.online = this.checked; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
+  // 1.70.0: o carro do Roteiro
+  $('rotCarro').addEventListener('change', function(){ estado.roteiro.carro.ligado = this.checked; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
+  $('rotComb').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.carro.combustivel = b.dataset.v; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
+  $('rotKml').addEventListener('change', function(){
+    var n = Math.round(Number(this.value.replace(',', '.')) * 10) / 10;
+    if (n >= 3 && n <= 40){ estado.roteiro.carro.km_l = n; rotVer = null; salvar(); } else toast('Km por litro: de 3 a 40.');
+    pintaRoteiro(); pintaHero();
+  });
+  $('rotLitro').addEventListener('change', function(){
+    var t = this.value.trim(), n = Math.round(Number(t.replace(/[^\d,.]/g, '').replace(',', '.')) * 100) / 100;
+    if (!t) estado.roteiro.carro.litro = null;
+    else if (n >= 1 && n <= 20) estado.roteiro.carro.litro = n;
+    else { toast('Preço do litro: de R$ 1 a R$ 20. Vazio usa a média da ANP.'); pintaRoteiro(); return; }
+    rotVer = null; salvar(); pintaRoteiro(); pintaHero();
+  });
   // a lista do roteiro: uma lista pronta ou Nenhuma (os itens sem lista), uma escolha só (1.23.0); sem Todas (1.25.1).
   // Sem escolha guardada, a lista aberta na Minha lista, ou a primeira
   function idsRoteiro(){ return estado.listas.map(function(l){ return l.id; }).concat(temNenhuma() ? [NENHUMA] : []); }
@@ -6385,7 +6482,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       if (mt && mt.economia > 0) o.tam.push({nome:nomeCurto(it.produto), e:mt.economia});
     });
     var c = estado.lista.filter(paraComprar).length ? calculaRoteiro(true) : {};
-    if (c.rec && c.rec.pl.ids.length) o.rot = {n:c.rec.pl.ids.length, ids:c.rec.pl.ids, online:c.rec.pl.online.length > 0, eco:economiaPlano(c.rec.pl), total:c.rec.pl.total};
+    if (c.rec && c.rec.pl.ids.length) o.rot = {n:c.rec.pl.ids.length, ids:c.rec.pl.ids, online:c.rec.pl.online.length > 0, eco:economiaPlano(c.rec.pl), total:c.rec.pl.custo};
     D.categorias.forEach(function(c){
       if (estado.categorias.indexOf(c.id) < 0) return;
       arr(c.ofertas).forEach(function(of){ if (acompanha(of.rede) && !escondida(of) && porQue(of)) o.paraVoce++; });
@@ -7077,8 +7174,49 @@ dialog.ss-wrap::backdrop{background:transparent}
     var semP = !f && c && c.id !== 'online' && G[l.rede] && !(l.nova && acompanha(l.rede)) && semPrecos(c).indexOf(l) >= 0 && !siteManual(G[l.rede].nome);
     var site = (f && (f.como === 'ia' || f.como === 'nenhum') && !(cid === 'online' && !regional(l.rede))) || semP ? botaoSite(l) : '';
     var rm = mi >= 0 ? '<button type="button" class="ghost big ic-btn loja-btn rm" data-loja="' + mi + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Remover</button>' : '';
-    var bs = [c && c.id !== 'online' ? clubeHtml(c, l) : assinaturaHtml(nomeLoja(l.rede)), ben, c && c.id === 'online' && regional(l.rede) ? botaoEntrega(l) : '', botaoTestar(l, cid), site, rm].filter(Boolean);
+    var bs = [c && c.id !== 'online' ? clubeHtml(c, l) : assinaturaHtml(nomeLoja(l.rede)), botaoDesc(l), ben, c && c.id === 'online' && regional(l.rede) ? botaoEntrega(l) : '', botaoTestar(l, cid), site, rm].filter(Boolean);
     return bs.length ? '<span class="loja-botoes">' + bs.join('') + '</span>' : '';
+  }
+  // 1.70.0 (a ideia combinada: os descontos fixos por loja): o Desconto da linha da loja; com um, «Desconto 5%»
+  var SVG_PCT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>';
+  var SVG_CARTAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>';
+  var DESC_PCTS = [2, 3, 5, 10];
+  function botaoDesc(l){
+    if (!G[l.rede]) return '';
+    var d = descDe(l.rede);
+    return '<button type="button" class="ghost big ic-btn loja-btn" data-desc="' + esc(l.rede) + '" aria-pressed="' + !!d + '" aria-label="' + esc('Desconto fixo em ' + G[l.rede].nome) + '">' + SVG_PCT + (d ? 'Desconto ' + pctTxt(d.pct) + '%' : 'Desconto') + '</button>';
+  }
+  function abreDesconto(rid){
+    var d = descDe(rid) || {pct:0, como:''}, nome = G[rid].nome, outro = !!d.pct && DESC_PCTS.indexOf(d.pct) < 0;
+    var html = '<p class="hint">' + esc(nome) + ': o desconto que vale sempre, como o do cartão da loja ou um cashback. O preço com ele conta no mais barato e no roteiro.</p>'
+      + '<div class="jn-campo"><span class="jn-tit">' + SVG_PCT + 'Desconto</span>'
+      + '<div class="seg" id="descPcts" role="group" aria-label="Desconto">' + DESC_PCTS.map(function(n){ return '<button type="button" data-pct="' + n + '" aria-pressed="' + (d.pct === n) + '">' + n + '%</button>'; }).join('')
+      + '<button type="button" data-pct="outro" aria-pressed="' + outro + '">Outro</button></div>'
+      + '<input type="hidden" id="descPct" value="' + (d.pct && !outro ? d.pct : '') + '">'
+      + '<input class="field num" id="descOutro" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Ex.: 7,5" aria-label="Outro desconto, em %" value="' + (outro ? pctTxt(d.pct) : '') + '"' + (outro ? '' : ' hidden') + '></div>'
+      + '<div class="jn-campo"><label class="jn-tit" for="descComo">' + SVG_CARTAO + 'Como</label><input class="field" id="descComo" maxlength="40" autocomplete="off" placeholder="Ex.: cartão da loja, cashback do app" value="' + esc(d.como || '') + '" enterkeyhint="done"></div>'
+      + '<p class="hint" id="descErro" hidden></p>'
+      + '<div class="row-form jn-acoes">' + (descDe(rid) ? '<button type="button" class="ghost big perigo" id="descTirar">' + bIc('trash') + 'Tirar</button>' : '') + '<button type="button" class="btn" id="descSalvar">' + bIc('check') + 'Salvar</button></div>';
+    abreJanela('Desconto fixo', 'h-lojas', html, function(e){
+      var b = e.target.closest('[data-pct]');
+      if (b){
+        [].forEach.call($('descPcts').querySelectorAll('[data-pct]'), function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+        var o = b.dataset.pct === 'outro';
+        $('descPct').value = o ? '' : b.dataset.pct; $('descOutro').hidden = !o;
+        return;
+      }
+      if (e.target.closest('#descSalvar')){ salvaDesconto(rid); return; }
+      if (e.target.closest('#descTirar')){ delete estado.descontos[rid]; JN.foto = null; fechaJanela(); salvar('Sem desconto fixo: ' + nome); tudo(); }
+    });
+    JN.foto = fotoJn(); JN.salvar = function(){ salvaDesconto(rid); };
+  }
+  function salvaDesconto(rid){
+    var outro = !$('descOutro').hidden, n = Math.round(Number(outro ? $('descOutro').value.replace(',', '.') : $('descPct').value) * 10) / 10;
+    if (!(n >= 0.5 && n <= 50)){ $('descErro').textContent = 'Escolha o desconto: de 0,5% a 50%.'; $('descErro').hidden = false; return; }
+    estado.descontos[rid] = {pct:n, como:$('descComo').value.trim().slice(0, 40)};
+    JN.foto = null; fechaJanela();
+    salvar('Desconto de ' + pctTxt(n) + '% em ' + G[rid].nome);
+    rotVer = null; tudo();
   }
   function testaLoja(cid, rid){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão testa o preço desta loja na hora.'); return; }
@@ -7191,6 +7329,8 @@ dialog.ss-wrap::backdrop{background:transparent}
       salvar(sim ? nome + ': não entrega no seu CEP' : nome + ': entrega no seu CEP, os preços vêm na próxima busca');
       tudo(); return;
     }
+    var dsc = e.target.closest('[data-desc]');
+    if (dsc){ abreDesconto(dsc.dataset.desc); return; }
     var tl = e.target.closest('[data-testar]');
     if (tl){ if (!TESTANDO) testaLoja(tl.dataset.cat, tl.dataset.testar); return; }
     var b = e.target.closest('[data-site]');
