@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.71.0
+
+- **Abrir tudo e Fechar tudo** nas Configurações: um toque fecha ou abre todos os cartões.
+- **Adicionar item**, o **Adicionar** do produto e da loja, **Adicionar à lista**, **Nova reposição**, **Adicionar na memória** e o **Adicionar** das perguntas prontas ficam em laranja, a cor de criar algo novo em todos os apps.
+- Passar o mouse não pinta mais fundo nem borda nos botões e nas linhas.
+- O **Agrupar por** do Agora aparece também com um item só.
+- Todo campo de busca tem o X no fim: aparece assim que você escreve e limpa num toque.
+
 ## 1.70.2
 
 - No computador, o F2 abre o Adicionar e o F4 toca no Salvar (o botão verde) da janela aberta; sem janela, o F4 toca no botão verde do cartão onde você está. Passando o mouse, o botão mostra a tecla.

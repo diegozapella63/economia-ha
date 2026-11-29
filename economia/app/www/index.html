@@ -225,9 +225,17 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 #addLoja > *{min-width:0;width:100%}
 /* PADROES.md (o dono: "os botões de adicionar/salvar devem ficar com outra cor, verde talvez… um verde padrão que não tenha nas cores dos temas"): a ação principal em verde, as escolhas na cor do app */
 .btn{background:var(--acao,#1e8e3e);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
+/* PADROES.md (o dono: "algum atalho para expandir e retrair TUDO"): o Abrir tudo e o Fechar tudo (o dobrartudo.js), na cor do app, sem caixa, à direita */
+.dobrar-linha{display:flex;justify-content:flex-end;margin:-4px 0 4px}
+.dobrar-tudo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dobrar-tudo[hidden]{display:none}
+.dobrar-linha[hidden]{display:none}
+/* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
+button.btn.nova{background:var(--nova,#d9480f);color:#fff;border-color:transparent}
+button.btn.nova.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;font-size:14.5px}
+button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn:hover{filter:brightness(1.07)}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600}
-.ghost:hover{border-color:var(--accent);color:var(--accent)}
 .ghost.big{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-size:14.5px;text-decoration:none;cursor:pointer}
 .ghost.big svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* botão cheio com ícone (Criar backup, Apagar tudo): o ícone do tamanho do texto, como no Baixar JSON */
@@ -269,7 +277,6 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .picks.dias{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .pick{display:flex;align-items:center;justify-content:center;min-height:40px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;min-width:0}
 .picks.dias .pick{padding:6px 2px}
-.pick:hover{border-color:var(--accent)}
 /* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
 .rep-dur{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
 .rep-dur .pick{min-height:50px}
@@ -299,7 +306,6 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .copy{background:transparent;border:1px solid var(--ticket-line);color:var(--ink);border-radius:7px;padding:2px 9px;font-size:12.5px;font-weight:600}
 .copy .b-ic{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
 .rm.rm-apagar{color:var(--deal)}
-.copy:hover{border-color:var(--accent);color:var(--accent)}
 .stub .chip{margin-left:auto}
 .lock{font-size:13px;color:var(--muted);font-weight:600}
 
@@ -441,7 +447,6 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .opps-h{padding:16px 14px 8px}
 .opp{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opps-h + .opp{border-top:0}
-.opp:hover{background:var(--bg)}
 .opp-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .opp-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .opp.warn .opp-ic{background:var(--warn-soft);color:var(--warn)}
@@ -726,7 +731,6 @@ li.escolhida{border-color:var(--accent) !important}
 .confirma{display:flex;flex-direction:column;gap:10px;background:var(--deal-soft);border-radius:10px;padding:12px;font-size:13.5px}
 /* PADROES.md: todo botão que apaga é vermelho, com o contorno e o texto (também na confirmação, onde é o único vermelho) */
 .btn.perigo,.ghost.perigo{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
-.ghost.perigo:hover{border-color:var(--deal);color:var(--deal)}
 .link.perigo{color:var(--deal)}
 .link{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .rot-ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
@@ -976,7 +980,6 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .ler-tiles > .hist-btn{flex-basis:calc(50% - 4px)}
 .ler-tile[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .ler-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:76px;padding:14px 6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ler-tile:hover{border-color:var(--accent)}
 .ler-tile:active{transform:scale(.98)}
 .ler-tile svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* Mais › Configurações em abas, presas no alto ao rolar */
@@ -1007,11 +1010,9 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .menu-row .mb > span,.sb-app .mb > span{color:var(--muted);font-size:14px;line-height:1.35}
 .menu-row .chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .menu-row:active{background:var(--surface)}
-@media (hover:hover){.menu-row:hover{background:var(--surface)}.menu-row:hover b{color:var(--accent)}}
 .uplink{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:8px 0 -2px -8px;padding:6px 12px 6px 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:15px;font-weight:500;-webkit-tap-highlight-color:transparent}
 .uplink svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .uplink:active{background:var(--surface);color:var(--ink)}
-@media (hover:hover){.uplink:hover{background:var(--surface);color:var(--ink)}}
 /* no menu de Mais e em Sobre, sem a linha da busca e o aviso de exemplo */
 .na-menu .cab .sync,.na-menu #banner,.na-sobre .cab .sync,.na-sobre #banner{display:none!important}
 .sobre-topo{position:relative;overflow:hidden;text-align:center;padding:30px 20px 26px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
@@ -1091,6 +1092,10 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .busca-rapida[hidden],.busca-nada[hidden],.busca-x[hidden],.busca-fora{display:none!important}
 .busca-rapida>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
 .busca-rapida input.field{flex:1;min-height:50px;border-radius:12px;padding-left:42px;padding-right:46px;font-size:16px}
+/* O X no fim de toda busca (o dono: "Cadê o x no final das buscas… quando eu começo a digitar?"; o PADROES.md): o do próprio
+   campo, à vista com algo escrito, também com o teclado fechado; onde o app desenha o X dele, o do campo fica escondido */
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; flex: none; width: 36px; height: 36px; margin: -8px -10px -8px 4px; opacity: 1; pointer-events: auto; cursor: pointer; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 18px 18px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 18px 18px no-repeat; }
 .busca-rapida input::-webkit-search-cancel-button{display:none}
 .busca-rapida .busca-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .busca-rapida .busca-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -1568,7 +1573,7 @@ input.field,select.field{min-height:var(--altura)}
     <div class="top-acts">
       <button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button>
       <button type="button" class="ghost big so-ia" data-acao="ler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Ler com IA</button>
-      <button type="button" class="btn" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button>
+      <button type="button" class="btn nova" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button>
     </div>
     <button type="button" class="uplink" id="maisVolta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Mais</button>
     <h1 id="screenTitle">Agora</h1>
@@ -1653,7 +1658,7 @@ input.field,select.field{min-height:var(--altura)}
       <form class="row-form" id="addForm" novalidate>
         <input class="field" id="novoItem" name="novoItem" data-sug="itens" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
         <select class="field" id="novoSetor" aria-label="Onde comprar" hidden></select>
-        <button class="btn" type="submit">Adicionar</button>
+        <button class="btn nova" type="submit">Adicionar</button>
       </form>
       <p class="hint" id="addMsg" aria-live="polite"></p>
       <div class="ler-tiles"><label class="ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ler-tile so-ia" id="textoBtn" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ler-tile hist-btn" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n" id="histN" hidden></span></button><button type="button" class="ler-tile hist-btn" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
@@ -1692,7 +1697,7 @@ input.field,select.field{min-height:var(--altura)}
         <div class="row-form"><button type="button" class="btn" id="fotoLer" hidden>Digitalizar com IA</button><button type="button" class="ghost big" id="fotoFechar">Fechar</button></div>
         <p class="hint" id="fotoMsg" aria-live="polite"></p>
         <ul class="foto-itens" id="fotoItens"></ul>
-        <div class="row-form" id="fotoAddRow" hidden><button type="button" class="btn" id="fotoAdd">Adicionar à lista</button></div>
+        <div class="row-form" id="fotoAddRow" hidden><button type="button" class="btn nova" id="fotoAdd">Adicionar à lista</button></div>
       </div>
       </div>
       <div class="confirma" id="limparConf" hidden>
@@ -1744,6 +1749,7 @@ input.field,select.field{min-height:var(--altura)}
     </ul></nav>
     <div class="busca-rapida" id="cfgBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar nas configurações" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
+    <div class="dobrar-linha" id="cfgDobrar" hidden><button type="button" class="dobrar-tudo" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" hidden></button></div>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
       <button type="button" role="tab" id="aba-dados" data-aba="dados" aria-controls="mp-dados" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4.5 9v10a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9M10 13h4"/></svg><span>Dados</span></button>
@@ -1829,7 +1835,7 @@ input.field,select.field{min-height:var(--altura)}
         <div class="sec-head"><h2 id="h-rep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Itens da reposição</h2></div>
         <p class="sec-meta">Na hora de comprar, o item aparece no Agora.</p>
         <ul class="rep-lista" id="repLista"></ul>
-        <button type="button" class="ghost big rep-nova" id="repNova">Nova reposição</button>
+        <button type="button" class="btn nova big rep-nova" id="repNova">Nova reposição</button>
       </section>
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
       <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
@@ -1865,7 +1871,7 @@ input.field,select.field{min-height:var(--altura)}
           <input class="field" id="novaLoja" name="novaLoja" placeholder="Loja que não apareceu, ex.: Mercado da esquina" aria-label="Nome da loja">
           <select class="field" id="novaLojaCat" name="novaLojaCat" aria-label="Tipo de loja"></select>
           <input class="field" id="novaLojaSite" name="novaLojaSite" type="url" inputmode="url" placeholder="Site de ofertas (opcional), ex.: mercadosalles.com.br/ofertas" aria-label="Site de ofertas da loja">
-          <button class="btn" type="submit">Adicionar</button>
+          <button class="btn nova" type="submit">Adicionar</button>
         </form>
         <p class="hint" id="lojaMsg" aria-live="polite"></p>
       </section>
@@ -1951,7 +1957,7 @@ input.field,select.field{min-height:var(--altura)}
         <div><h3 class="set-t"><label for="memTexto">O que lembrar</label></h3></div>
         <textarea class="field" id="memTexto" rows="1" maxlength="240" placeholder="O café é sempre o da marca azul" aria-label="O que lembrar"></textarea>
       </div>
-      <div class="row-form"><button type="button" class="btn" id="memSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar na memória</button></div>
+      <div class="row-form"><button type="button" class="btn nova" id="memSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar na memória</button></div>
       <div class="busca-rapida" id="memBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="memBuscaIn" class="field" placeholder="Procurar na memória" aria-label="Procurar na memória" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="memBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="hint busca-nada" id="memBuscaNada" hidden>Nenhuma frase com isso.</p>
       <ul class="mem-lista" id="memLista"></ul>
@@ -2867,6 +2873,12 @@ dialog.ss-wrap::backdrop{background:transparent}
      Espaço escolhe. A tela de trás não se mexe. Para o lado, a opção do lado (no fim da linha, a primeira da linha de
      baixo); para cima e para baixo (o dono: "tecla para cima e para baixo deveria de fato subir e descer a linha"), a opção
      da linha de cima ou de baixo, a mais perto na mesma coluna; sem linha ali, numa janela, o campo de antes ou o seguinte.
+   - Busca com lista de resultados (o dono: "quando eu escrevo tipo balança e aperto para seta para baixo, deveria navegar
+     entre os itens, o tab não pode navegar dentro deles e sim somente ir para a próxima"): a lista que o app marca com
+     data-resultados, logo depois de um campo de busca (input type=search ou data-busca). No campo, a seta para baixo vai
+     ao primeiro resultado; nos resultados, as setas sobem e descem (para cima no primeiro, volta ao campo), o Home e o
+     End vão ao primeiro e ao último, e o Enter escolhe. O Tab pula os resultados: do campo ou de um resultado, vai para o
+     que vem depois da lista (com o Shift, de um resultado volta ao campo).
    - Atalhos (o dono: "se eu apertar f2 ele abrir o adicionar, f4 ele clica no salvar"): o F2 toca no Adicionar do app (a
      opção adicionar: o seletor do botão, ou uma função), com nenhuma janela aberta; o F4 toca no botão verde da janela de
      cima (o Salvar, o Adicionar: a opção principal, conferida pela cor verde) e, sem janela, no botão verde do cartão onde
@@ -2904,7 +2916,42 @@ dialog.ss-wrap::backdrop{background:transparent}
   const selecaoAberta = () => !!document.querySelector(".ss-wrap");
 
   window.tecladoComputador = function (op) {
-    const o = Object.assign({ raiz: () => document, janelas: "", grupos: ".chip-row, .seg, [role=radiogroup], [role=group]", adicionar: "", principal: PRINCIPAL }, op || {});
+    const o = Object.assign({ raiz: () => document, janelas: "", grupos: ".chip-row, .seg, [role=radiogroup], [role=group]", adicionar: "", principal: PRINCIPAL, resultados: "[data-resultados]" }, op || {});
+    // a busca e a lista de resultados dela: a primeira lista marcada que vem depois do campo, na mesma janela (ou na tela)
+    const ehBusca = (el) => !!el && !!el.matches && el.matches('input[type="search"], input[data-busca], [data-busca] input');
+    const casaDe = (el) => (o.janelas && el.closest && el.closest(o.janelas)) || o.raiz();
+    const listaDe = (campo) => {
+      const casa = casaDe(campo);
+      if (!casa) return null;
+      return [...casa.querySelectorAll(o.resultados)].find((l) => campo.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING && itensDe(l).length) || null;
+    };
+    const buscaDe = (lista) => {
+      const casa = casaDe(lista);
+      const cs = casa ? [...casa.querySelectorAll('input[type="search"], input[data-busca], [data-busca] input')].filter((c) => visivel(c) && c.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING) : [];
+      return cs.length ? cs[cs.length - 1] : null;
+    };
+    // as linhas da lista (li, [role=option], tr ou o que o app marca com data-resultado); o resto dela (o Selecionar, o
+    // Agrupar por, os títulos dos grupos) fica como está
+    const LINHA = "li, [role=listitem], [role=option], tr, [data-resultado]";
+    const nasLinhas = (lista) => [...lista.querySelectorAll(FOCAVEIS)].filter((el) => !!el.closest(LINHA) && dentro(lista, el.closest(LINHA)) && !el.matches("input, select, textarea"));
+    // um resultado por linha (o primeiro botão ou link dela), na ordem da tela; o que já era tabindex=-1 (um título que
+    // fecha) fica de fora
+    const itensDe = (lista) => {
+      const linhas = new Set();
+      return nasLinhas(lista).filter((el) => {
+        if (el.disabled || !visivel(el) || (el.tabIndex < 0 && !el.hasAttribute("data-res"))) return false;
+        const linha = el.closest(LINHA);
+        if (linhas.has(linha)) return false;
+        linhas.add(linha);
+        return true;
+      });
+    };
+    // fora do Tab: os resultados ganham tabindex=-1 (as setas ainda os alcançam)
+    const tirarDoTab = () => {
+      const raiz = o.raiz();
+      if (!raiz) return;
+      for (const l of raiz.querySelectorAll(o.resultados)) for (const el of nasLinhas(l)) if (el.tabIndex >= 0) { el.tabIndex = -1; el.setAttribute("data-res", ""); }
+    };
     // o F2: o botão do Adicionar (o que está à vista; senão, o da barra escondida no computador)
     const botaoAdicionar = () => {
       if (!o.adicionar || typeof o.adicionar !== "string") return null;
@@ -2970,7 +3017,7 @@ dialog.ss-wrap::backdrop{background:transparent}
         const grupo = (el) => (el && el.closest && el.matches("button, [role=radio]") ? el.closest(o.grupos) : null);
         // a próxima parada do Tab na janela (para trás com volta), o mesmo que o Tab; sem a ronda (as setas), não passa
         // do fim para o começo
-        const pararEm = (volta, ronda = true) => {
+        const pararEm = (volta, ronda = true, de = a) => {
           const vistos = new Set();
           const L = [];
           for (const el of focaveis(caixa)) {
@@ -2982,13 +3029,27 @@ dialog.ss-wrap::backdrop{background:transparent}
             L.push(bts.find((x) => x.classList.contains("on") || x.getAttribute("aria-checked") === "true" || x.getAttribute("aria-pressed") === "true") || bts[0] || el);
           }
           if (!L.length) return null;
-          const ga = dentro(caixa, a) ? grupo(a) : null;
-          let i = ga ? L.findIndex((x) => grupo(x) === ga) : L.indexOf(a);
-          if (i < 0 && !dentro(caixa, a)) i = volta ? 0 : -1;
+          const ga = dentro(caixa, de) ? grupo(de) : null;
+          let i = ga ? L.findIndex((x) => grupo(x) === ga) : L.indexOf(de);
+          if (i < 0 && !dentro(caixa, de)) i = volta ? 0 : -1;
           if (!ronda && (volta ? i <= 0 : i >= L.length - 1)) return null;
           return volta ? L[(i <= 0 ? L.length : i) - 1] : L[(i + 1) % L.length];
         };
+        // o resultado onde está o foco, e a lista dele
+        const naLista = a && a.closest && a.closest(LINHA) ? a.closest(o.resultados) : null;
         if (e.key === "Tab") {
+          tirarDoTab();
+          if (naLista) {
+            // de um resultado: com o Shift, o campo de busca; sem, o que vem depois da lista (o mesmo que o Tab do campo)
+            const campo = buscaDe(naLista);
+            if (e.shiftKey && campo) { e.preventDefault(); campo.focus(); return; }
+            if (!caixa) return;
+            const prox = pararEm(false, true, campo || a);
+            if (!prox) return;
+            e.preventDefault();
+            prox.focus();
+            return;
+          }
           if (!caixa) return;
           const prox = pararEm(e.shiftKey);
           if (!prox) return;
@@ -2997,6 +3058,30 @@ dialog.ss-wrap::backdrop{background:transparent}
           return;
         }
         if (!(e.key in SETAS) || !a || !a.closest) return;
+        // a busca e os resultados: para baixo no campo, o primeiro; nos resultados, para cima e para baixo
+        if (e.key === "ArrowDown" && ehBusca(a)) {
+          const lista = listaDe(a);
+          const L = lista ? itensDe(lista) : [];
+          if (!L.length) return;
+          tirarDoTab();
+          e.preventDefault();
+          e.stopPropagation();
+          L[0].focus();
+          return;
+        }
+        if (naLista && (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Home" || e.key === "End")) {
+          const L = itensDe(naLista);
+          const i = L.findIndex((x) => x === a || x.contains(a));
+          if (i < 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key === "Home") L[0].focus();
+          else if (e.key === "End") L[L.length - 1].focus();
+          else if (e.key === "ArrowDown") L[Math.min(L.length - 1, i + 1)].focus();
+          else if (i > 0) L[i - 1].focus();
+          else { const campo = buscaDe(naLista); if (campo) campo.focus(); }
+          return;
+        }
         if (a.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable]')) return;
         const g = a.closest(o.grupos);
         if (!g || (caixa && !dentro(caixa, g))) return;
@@ -3037,6 +3122,93 @@ dialog.ss-wrap::backdrop{background:transparent}
       true,
     );
   };
+})();
+</script>
+<script>
+/* Abrir tudo e Fechar tudo (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO, no
+   resolvia isso vale para dentro das listas, vale para o agora, o buscar"; no CorrerIA, os Quadros, as Rondas, os Gráficos
+   e as janelas de editar).
+
+   Arquivo igual em todos os apps (tools/iguais.py). Sem exportar nada: num app com módulos, `import "./dobrartudo.js"`;
+   numa página comum, <script src="dobrartudo.js">. Os dois põem window.dobrarTudo, e o app chama uma vez:
+
+     dobrarTudo.observar(raiz)     raiz: o document ou o shadowRoot do app
+
+   O app desenha o botão vazio onde quiser (no alto da tela ou da janela, à direita), com os títulos que ele cuida:
+
+     <button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" hidden></button>
+
+   data-cabecas: o seletor dos títulos que fecham e abrem (cada um diz se está aberto pelo aria-expanded, e o toque nele
+   fecha ou abre, como sempre). data-escopo (opcional): onde procurar, um seletor a partir da raiz (sem ele, a raiz toda).
+   O arquivo põe o ícone e o nome: com algum aberto, «Fechar tudo»; com todos fechados, «Abrir tudo». Com menos de dois
+   títulos à vista, o botão fica escondido. O toque toca em cada título que precisa mudar, e o app fecha, abre e guarda no
+   aparelho como faria com o toque da pessoa. */
+(function () {
+  if (typeof window === "undefined" || window.dobrarTudo) return;
+  const SVG = (d) => `<svg class="dt-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const FECHAR = SVG('<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>');
+  const ABRIR = SVG('<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>');
+  const visivel = (el) => el.getClientRects().length > 0;
+  const aberto = (h) => h.getAttribute("aria-expanded") !== "false";
+  const raizDe = (b) => b.getRootNode();
+  function cabecas(b, raiz = raizDe(b)) {
+    const sel = b.getAttribute("data-escopo");
+    const onde = (sel && raiz.querySelector && raiz.querySelector(sel)) || raiz;
+    if (!onde || !onde.querySelectorAll) return [];
+    return [...onde.querySelectorAll(b.getAttribute("data-cabecas") || "[aria-expanded]")].filter((h) => h !== b && h.hasAttribute("aria-expanded") && visivel(h));
+  }
+  function rotular(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return;
+    for (const b of raiz.querySelectorAll(".dobrar-tudo")) {
+      const hs = cabecas(b, raiz);
+      const fechar = hs.some(aberto);
+      const nome = fechar ? "Fechar tudo" : "Abrir tudo";
+      const esconder = hs.length < 2;
+      if (b.hidden !== esconder) b.hidden = esconder;
+      if (b.getAttribute("data-estado") !== (fechar ? "fechar" : "abrir")) {
+        b.setAttribute("data-estado", fechar ? "fechar" : "abrir");
+        b.innerHTML = `${fechar ? FECHAR : ABRIR}<span class="dt-l">${nome}</span>`;
+      }
+      if (b.title !== nome) b.title = nome;
+    }
+  }
+  // toca em cada título que precisa mudar; procura de novo a cada toque (um app que desenha a tela de novo troca os títulos)
+  function alternar(b) {
+    const raiz = raizDe(b);
+    const fechar = cabecas(b, raiz).some(aberto);
+    const tocados = new Set();
+    for (let n = 0; n < 200; n++) {
+      const h = cabecas(b, raiz).find((x) => aberto(x) === fechar && !tocados.has(x));
+      if (!h) break;
+      tocados.add(h);
+      h.click();
+    }
+    rotular(raiz);
+    setTimeout(() => rotular(raiz), 80);
+  }
+  const vistas = new WeakSet();
+  function observar(raiz) {
+    if (!raiz || vistas.has(raiz)) return;
+    vistas.add(raiz);
+    let agendado = false;
+    const depois = () => {
+      if (agendado) return;
+      agendado = true;
+      requestAnimationFrame(() => {
+        agendado = false;
+        rotular(raiz);
+      });
+    };
+    new MutationObserver(depois).observe(raiz, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-expanded", "hidden"] });
+    raiz.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest && e.target.closest(".dobrar-tudo");
+      if (!b) return;
+      e.preventDefault();
+      alternar(b);
+    });
+    depois();
+  }
+  window.dobrarTudo = { observar, rotular, alternar };
 })();
 </script>
 <script>
@@ -3412,6 +3584,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     if (t === 'reposicao' && typeof carregaRepFontes === 'function'){ repEditar(null); carregaRepFontes(); }
     if (t === 'casa' && typeof carregaComb === 'function') carregaComb(false);
     $('cfgBusca').hidden = t !== 'config';  // 1.68.0
+    $('cfgDobrar').hidden = t !== 'config';  // 1.71.0: o Abrir tudo e o Fechar tudo
     if (t !== 'config' && CFG_Q){ CFG_Q = ''; $('cfgBuscaIn').value = ''; aplicaBuscaCfg(); }
     if (t === 'config') abaConfig(ui.maisAba); else CONFIG_ABAS.forEach(function(x){ $('mp-' + x).hidden = true; });
     if (t === 'config' && CFG_Q) aplicaBuscaCfg();
@@ -3459,7 +3632,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.70.2';
+  var VERSAO = '1.71.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -4688,7 +4861,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     });
   }
   function pintaAgrupar(itens){
-    var el = $('listaAgrupar'), ok = itens.length >= 2 && !SELL;
+    var el = $('listaAgrupar'), ok = itens.length >= 1 && !SELL; // 1.71.0 (o dono: "O agrupar por deve sempre aparecer, mesmo quando só tem 1 item")
     el.hidden = !ok;
     if (!ok){ el.innerHTML = ''; return; }
     var ops = opcoesAgrupar(), cur = agruparLista(itens) || 'nenhum', shut = !!ui.agruparFechado;
@@ -5723,7 +5896,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       box.innerHTML = '<div class="chat-ed">' + edCab('prontas', SVG_LAPIS, 'Perguntas prontas (' + ed.lista.length + ')', fp)
         + (fp ? '' : ed.lista.map(function(t, i){ return '<div class="chat-ed-lin"><textarea class="chat-ed-txt" data-ed-q="' + i + '" rows="' + Math.min(4, Math.max(1, Math.ceil(t.length / 32))) + '" maxlength="120" enterkeyhint="done" data-size="off" aria-label="Mudar “' + esc(t) + '”">' + esc(t) + '</textarea><button type="button" data-chat-ed="tirar" data-i="' + i + '" aria-label="Tirar “' + esc(t) + '”" title="Tirar">' + SVG_X + '</button></div>'; }).join('')
         + '<div class="chat-ed-nova"><input id="chatEdTxt" maxlength="120" placeholder="Nova pergunta" aria-label="Nova pergunta" enterkeyhint="done" value="' + esc(ed.rascunho || '') + '">'
-        + '<button type="button" class="ghost big" data-chat-ed="add">' + SVG_MAIS + 'Adicionar</button></div>')
+        + '<button type="button" class="btn nova big" data-chat-ed="add">' + SVG_MAIS + 'Adicionar</button></div>')
         + (function(mais){ return mais.length ? edCab('mais', SVG_BRILHO, 'Mais perguntas (' + mais.length + ')', fm, ' chat-ed-mais')
             + (fm ? '' : mais.map(function(t){ return '<button type="button" class="chat-ed-lin chat-ed-modelo" data-chat-ed="por" data-t="' + esc(t) + '" aria-label="Pôr “' + esc(t) + '”"><span>' + esc(t) + '</span><span class="chat-ed-mais-ic">' + SVG_MAIS + '</span></button>'; }).join('')) : ''; })(
             modelosPerguntas().filter(function(t){ return ed.lista.indexOf(t) < 0; }))
@@ -7973,6 +8146,8 @@ dialog.ss-wrap::backdrop{background:transparent}
   }
   // 1.69.0 (o dono: "fui tentando usar tab… muda da tela atrás, focando nas opções da barra lateral"): o Tab preso na janela
   // de cima e as setas nas escolhas (o teclas.js, o mesmo em todos os apps)
+  // 1.71.0 (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO"): o dobrartudo.js
+  if (window.dobrarTudo) window.dobrarTudo.observar(document);
   if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .cats, .rep-dur, [role=radiogroup], [role=group]',
     principal:'button.btn',
     // F2 (o dono: "se eu apertar f2 ele abrir o adicionar"): o Agora, com o foco no campo do produto novo
