@@ -117,10 +117,10 @@ Aqui não há aviso no celular ainda (o **Avisar no celular** da rotina fica de 
 
 ## Ideias combinadas e ainda não feitas
 
-Em ordem sugerida: "Promoção de verdade?" (o de/por contra o histórico de preços, antes da Black Friday);
-"Hora de estocar"; dia da semana de cada loja; descontos fixos por loja (cartão, cashback); custo do deslocamento
-no roteiro (preço da ANP × km); reduflação; resumo semanal no celular; orçamento do mês; alerta de preço-alvo.
-Pendente de antes: papel toalha com tamanho errado ("Pague Menos R$ 233,99").
+Só estas duas (o dono, em 29/11/2026: "pode desconsiderar todos, menos esses"): descontos fixos por loja (cartão,
+cashback) e o custo do deslocamento no roteiro (o preço do combustível da ANP, que o app já tem, × km). As outras
+(Promoção de verdade? na tela, Hora de estocar, dia da semana de cada loja, reduflação, resumo semanal no celular,
+orçamento do mês, alerta de preço-alvo e o papel toalha com tamanho errado) ficaram de fora: não proponha de novo.
 
 **Teclado no celular** (1.46.5): em `economia/pagina/teclado.js` (embutido pelo `tools/montar_pagina.py`, como o `textareas.js`), o `tecladoCalmo` (o mesmo código do `teclado.js` dos outros apps): com o foco num campo de texto, ou quando o teclado muda a altura da tela, as páginas em volta do app (a do Home Assistant) voltam para o começo; a página do próprio app não é tocada.
 
