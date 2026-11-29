@@ -289,7 +289,8 @@ ordem, cada um com o ícone, o título, a seta e uma frase do que faz embaixo do
   da lista.
 - A linha da contagem, logo antes da lista: à esquerda a contagem (e a soma, onde há valor), em 15 px, cinza; à direita o
   **Selecionar**, na cor do app, com o ícone.
-- Cada grupo: o ícone num quadrado de 36 px (na cor da lista ou da categoria; senão, na do app), o nome em 20 px
+- Cada grupo é um cartão, com o título dentro (o dono: "deve estar tudo dentro de um card para não ficar solto assim,
+  igual o app resolvia"): o ícone num quadrado de 36 px (na cor da lista ou da categoria; senão, na do app), o nome em 20 px
   condensado, quantos (14 px, cinza) e a seta, à direita; fecha num toque no nome. O toque não pinta faixa nenhuma (no
   Android, `-webkit-tap-highlight-color: transparent`).
 - A lista inteira de uma vez: nada de **Mostrar mais**. A exceção é a lista que vem de uma página da internet (as listas
