@@ -231,6 +231,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .dobrar-tudo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dobrar-tudo[hidden]{display:none}
 .dobrar-linha[hidden]{display:none}
+/* 1.73.0: nas janelas, no alto (o dobrartudo.js põe) */
+.jn-corpo > .dobrar-linha.dt-janela{margin:0 0 8px}
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
@@ -1751,7 +1753,7 @@ input.field,select.field{min-height:var(--altura)}
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
     <div class="busca-linha" id="cfgLinha" hidden><!-- 1.72.1 (o dono: "Deixa o abrir e o fechar ao lado da busca") -->
-      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" hidden></button></div>
+      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" data-todas hidden></button></div>
     <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
@@ -3217,7 +3219,19 @@ dialog.ss-wrap::backdrop{background:transparent}
      <button type="button" class="dobrar-tudo" data-cabecas=".panel > .mais-head" data-escopo=".page" hidden></button>
 
    data-cabecas: o seletor dos títulos que fecham e abrem (cada um diz se está aberto pelo aria-expanded, e o toque nele
-   fecha ou abre, como sempre). data-escopo (opcional): onde procurar, um seletor a partir da raiz (sem ele, a raiz toda).
+   fecha ou abre, como sempre). data-escopo (opcional): onde procurar, um seletor a partir da raiz (sem ele, a raiz toda);
+   começando por «^», o mais perto em volta do botão (data-escopo="^.sheet": a janela do botão).
+
+   data-todas (as Configurações; o dono: "vale para todas as abas e não só a aba selecionada"): antes de tocar, o arquivo
+   avisa o app na raiz com o evento «dobrartudo-todas» (detail.liga true), e o app desenha por um instante os cartões de
+   todas as abas; depois (detail.liga false), só a aba de antes. Um app que desenha depois (Lit) põe em detail.espera a
+   promessa de quando terminou. Tudo antes de o navegador pintar a tela: ninguém vê as outras abas.
+
+   As janelas (o dono: "faltou o abrir tudo e fechar tudo dentro das telas de cadastro"; o modelo é o do CorrerIA): com
+   observar(raiz, {janelas: [{janela: ".sheet", cabeca: ".sheet-head", cabecas: ".field > .flabel"}]}), o arquivo põe sozinho,
+   logo depois do título de cada janela aberta, a linha fina com o botão à direita (.dobrar-linha.dt-janela), que só aparece
+   com dois campos que fecham ou mais. Uma janela que já tem a linha dela (.dobrar-linha > .dobrar-tudo) ou o atributo
+   data-sem-dobrar fica como está.
    O arquivo põe o ícone e o nome: com algum aberto, «Fechar tudo»; com todos fechados, «Abrir tudo». Com menos de dois
    títulos à vista, o botão fica escondido (data-min="1": com um já aparece, como nos grupos de uma lista). O toque toca em cada título que precisa mudar, e o app fecha, abre e guarda no
    aparelho como faria com o toque da pessoa. */
@@ -3229,14 +3243,43 @@ dialog.ss-wrap::backdrop{background:transparent}
   const visivel = (el) => el.getClientRects().length > 0;
   const aberto = (h) => h.getAttribute("aria-expanded") !== "false";
   const raizDe = (b) => b.getRootNode();
-  function cabecas(b, raiz = raizDe(b)) {
+  function cabecas(b, raiz = raizDe(b), perto = null) {
     const sel = b.getAttribute("data-escopo");
-    const onde = (sel && raiz.querySelector && raiz.querySelector(sel)) || raiz;
+    const onde = sel && sel[0] === "^" ? perto || b.closest(sel.slice(1)) : (sel && raiz.querySelector && raiz.querySelector(sel)) || raiz;
     if (!onde || !onde.querySelectorAll) return [];
     return [...onde.querySelectorAll(b.getAttribute("data-cabecas") || "[aria-expanded]")].filter((h) => h !== b && h.hasAttribute("aria-expanded") && visivel(h));
   }
+  // as janelas: a linha logo depois do título, posta de novo quando o app desenha a janela outra vez
+  function janelas(raiz) {
+    for (const r of (regras.get(raiz) || [])) {
+      for (const j of raiz.querySelectorAll(r.janela)) {
+        if (j.hasAttribute("data-sem-dobrar")) continue;
+        const tem = j.querySelector(".dobrar-linha > .dobrar-tudo");
+        if (tem && !tem.parentElement.classList.contains("dt-janela")) continue;
+        const cab = r.cabeca ? j.querySelector(r.cabeca) : null;
+        if (tem) {
+          const linha = tem.parentElement;
+          if (cab ? linha.previousElementSibling === cab : linha.parentElement === j) continue;
+          linha.remove();
+        }
+        const linha = document.createElement("div");
+        linha.className = "dobrar-linha dt-janela";
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "dobrar-tudo";
+        b.hidden = true;
+        b.setAttribute("data-cabecas", r.cabecas);
+        b.setAttribute("data-escopo", "^" + r.janela);
+        linha.appendChild(b);
+        if (cab) cab.after(linha);
+        else j.prepend(linha);
+      }
+    }
+  }
+  const regras = new WeakMap();
   function rotular(raiz) {
     if (!raiz || !raiz.querySelectorAll) return;
+    janelas(raiz);
     for (const b of raiz.querySelectorAll(".dobrar-tudo")) {
       const hs = cabecas(b, raiz);
       const fechar = hs.some(aberto);
@@ -3251,22 +3294,41 @@ dialog.ss-wrap::backdrop{background:transparent}
     }
   }
   // toca em cada título que precisa mudar; procura de novo a cada toque (um app que desenha a tela de novo troca os títulos)
-  function alternar(b) {
+  async function alternar(b) {
     const raiz = raizDe(b);
+    // «^»: a janela do botão; um app que desenha a janela de novo a cada toque tira o botão dela, e a janela é achada de novo
+    // pela posição entre as iguais
+    const sel = b.getAttribute("data-escopo") || "";
+    const em = sel[0] === "^" ? sel.slice(1) : "";
+    const pos = em ? [...raiz.querySelectorAll(em)].indexOf(b.closest(em)) : -1;
+    const perto = () => (!em ? null : b.isConnected ? b.closest(em) : raiz.querySelectorAll(em)[pos] || null);
     const fechar = cabecas(b, raiz).some(aberto);
+    const todas = b.hasAttribute("data-todas");
+    if (todas) await avisar(raiz, true);
     const tocados = new Set();
-    for (let n = 0; n < 200; n++) {
-      const h = cabecas(b, raiz).find((x) => aberto(x) === fechar && !tocados.has(x));
+    for (let n = 0; n < 400; n++) {
+      const onde = perto();
+      if (em && !onde) break;
+      const h = cabecas(b, raiz, onde).find((x) => aberto(x) === fechar && !tocados.has(x));
       if (!h) break;
       tocados.add(h);
       h.click();
     }
+    if (todas) await avisar(raiz, false);
     rotular(raiz);
     setTimeout(() => rotular(raiz), 80);
   }
+  // data-todas: o app desenha as outras abas (liga) e volta (desliga); detail.espera, a promessa de quando terminou
+  async function avisar(raiz, liga) {
+    const ev = new CustomEvent("dobrartudo-todas", { detail: { liga, espera: null } });
+    raiz.dispatchEvent(ev);
+    if (ev.detail.espera) await ev.detail.espera;
+  }
   const vistas = new WeakSet();
-  function observar(raiz) {
-    if (!raiz || vistas.has(raiz)) return;
+  function observar(raiz, opcoes = {}) {
+    if (!raiz) return;
+    if (opcoes.janelas) regras.set(raiz, [...(regras.get(raiz) || []), ...opcoes.janelas]);
+    if (vistas.has(raiz)) return rotular(raiz);
     vistas.add(raiz);
     let agendado = false;
     const depois = () => {
@@ -3709,7 +3771,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.72.1';
+  var VERSAO = '1.73.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8224,7 +8286,14 @@ dialog.ss-wrap::backdrop{background:transparent}
   // 1.69.0 (o dono: "fui tentando usar tab… muda da tela atrás, focando nas opções da barra lateral"): o Tab preso na janela
   // de cima e as setas nas escolhas (o teclas.js, o mesmo em todos os apps)
   // 1.71.0 (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO"): o dobrartudo.js
-  if (window.dobrarTudo) window.dobrarTudo.observar(document);
+  // 1.73.0: nas janelas também, numa linha no alto (o dono: "faltou o abrir tudo e fechar tudo dentro das telas de cadastro")
+  if (window.dobrarTudo) window.dobrarTudo.observar(document, { janelas: [{ janela: '.jn-corpo', cabeca: '', cabecas: '.jn-campo.dobravel > [aria-expanded]' }] });
+  // 1.73.0 (o dono: "nas telas de configurações o abrir tudo e fechar vale para todas as abas"): por um instante, as quatro
+  // abas das Configurações à vista, e o Abrir tudo e o Fechar tudo tocam em todos os cartões
+  document.addEventListener('dobrartudo-todas', function(e){
+    if (e.detail.liga) CONFIG_ABAS.forEach(function(x){ $('mp-' + x).hidden = false; });
+    else aplicaBuscaCfg();
+  });
   // 1.72.0: o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre a tela numa aba nova (o abanova.js,
   // o mesmo em todos os apps), pelo painel do Home Assistant (/app/<slug>/<caminho>), que passa o resto do endereço por
   // mensagem (home-assistant/properties); a tela abre depois de os dados chegarem

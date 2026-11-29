@@ -32,7 +32,7 @@ Como nos outros apps (InventarIA, GerencIA, ResolvIA e CronologIA), **Mais** é 
 
 No alto de **Configurações**, o campo **Procurar nas configurações** procura nos cartões de todas as abas enquanto você escreve; o X limpa e as abas voltam. Na **Memória da IA**, com duas frases ou mais, o campo procura nas frases.
 
-**Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos (**Fechar tudo**) ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um.
+**Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
 Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a direita voltam para o menu. Aberta por um atalho de outra tela (como **Preencher o perfil**, no Agora), o Voltar do celular volta para onde você estava.
 

@@ -220,6 +220,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .dobrar-tudo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dobrar-tudo[hidden]{display:none}
 .dobrar-linha[hidden]{display:none}
+/* 1.73.0: nas janelas, no alto (o dobrartudo.js põe) */
+.jn-corpo > .dobrar-linha.dt-janela{margin:0 0 8px}
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
@@ -1740,7 +1742,7 @@ input.field,select.field{min-height:var(--altura)}
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
     <div class="busca-linha" id="cfgLinha" hidden><!-- 1.72.1 (o dono: "Deixa o abrir e o fechar ao lado da busca") -->
-      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" hidden></button></div>
+      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" data-todas hidden></button></div>
     <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
@@ -7175,7 +7177,14 @@ input.field,select.field{min-height:var(--altura)}
   // 1.69.0 (o dono: "fui tentando usar tab… muda da tela atrás, focando nas opções da barra lateral"): o Tab preso na janela
   // de cima e as setas nas escolhas (o teclas.js, o mesmo em todos os apps)
   // 1.71.0 (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO"): o dobrartudo.js
-  if (window.dobrarTudo) window.dobrarTudo.observar(document);
+  // 1.73.0: nas janelas também, numa linha no alto (o dono: "faltou o abrir tudo e fechar tudo dentro das telas de cadastro")
+  if (window.dobrarTudo) window.dobrarTudo.observar(document, { janelas: [{ janela: '.jn-corpo', cabeca: '', cabecas: '.jn-campo.dobravel > [aria-expanded]' }] });
+  // 1.73.0 (o dono: "nas telas de configurações o abrir tudo e fechar vale para todas as abas"): por um instante, as quatro
+  // abas das Configurações à vista, e o Abrir tudo e o Fechar tudo tocam em todos os cartões
+  document.addEventListener('dobrartudo-todas', function(e){
+    if (e.detail.liga) CONFIG_ABAS.forEach(function(x){ $('mp-' + x).hidden = false; });
+    else aplicaBuscaCfg();
+  });
   // 1.72.0: o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre a tela numa aba nova (o abanova.js,
   // o mesmo em todos os apps), pelo painel do Home Assistant (/app/<slug>/<caminho>), que passa o resto do endereço por
   // mensagem (home-assistant/properties); a tela abre depois de os dados chegarem
