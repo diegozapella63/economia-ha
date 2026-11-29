@@ -63,7 +63,7 @@ async def abre(pg, k):
 async def na_tela(pg, k, titulo, paineis, txt):
     t = await tela(pg)
     check(t["titulo"] == titulo and t["volta"] and not t["menu"] and t["abas"] == (k == "config") and t["paineis"] == paineis
-          and t["linha"] and t["pe"] and t["hist"] == k and t["tela"] == k and t["telas"] == ["v-mais"] and t["fora"] == 0,
+          and t["linha"] and not t["pe"] and t["hist"] == k and t["tela"] == k and t["telas"] == ["v-mais"] and t["fora"] == 0,
           f"{txt}: a tela {titulo}, com o ‹ Mais no alto e só {paineis} ({t})")
     return t
 
@@ -99,7 +99,7 @@ async def main():
                 check(not any(x["cortado"] for x in linhas), f"{tag}: nenhum texto cortado")
                 cores = await pg.evaluate("[getComputedStyle(document.querySelector('#maisMenu .h-ic')).color, getComputedStyle(document.querySelector('#hello .brand > span')).color]")
                 check(cores[0] == cores[1], f"{tag}: o ícone na cor do app ({cores})")
-                check(" ".join((await pg.locator("#maisPe").inner_text()).split()) == f"EconomIA v{VERSAO}", f"{tag}: o rodapé com a versão")
+                check(" ".join((await pg.locator("#maisPe").inner_text()).split()) == f"EconomIA v{VERSAO} · Lista de compras com o melhor preço perto de casa.", f"{tag}: o rodapé com a versão e o que o app é")
                 await pg.screenshot(path=f"{SHOTS}/ecmais-menu-{'escuro' if escuro else 'claro'}-{w}.png")
                 # ----- cada tela e um jeito de voltar -----
                 await abre(pg, "casa")

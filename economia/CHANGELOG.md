@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.69.1
+
+- Embaixo do Mais, a linha diz a versão e o que o app é. Nas outras telas do Mais e nas Configurações, não aparece mais nada embaixo.
+
 ## 1.69.0
 
 - A linha embaixo do título («Última busca…») saiu. Ela só aparece quando a última busca tem mais de 3 dias, com o Buscar agora.
