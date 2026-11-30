@@ -1249,7 +1249,7 @@ html.com-janela{overflow:hidden}
 .side-foot{margin:auto 0 0;padding:18px 10px 0;font-size:13px;color:var(--muted)}
 @media (min-width:1000px){
   body{padding-left:var(--side-w)}
-  #lado{display:flex;flex-direction:column;gap:2px;position:fixed;inset:0 auto 0 0;z-index:30;width:var(--side-w);padding:22px 14px 18px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);scrollbar-width:thin}
+  #lado{display:flex;flex-direction:column;gap:2px;position:fixed;inset:0 auto 0 0;z-index:30;width:var(--side-w);padding:22px 14px 18px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg)}
   .tabbar{display:none}
   .wrap{max-width:1120px;padding:28px 40px 72px}
   .eyebrow .brand,.eyebrow .eb-sep{display:none}
@@ -1366,6 +1366,17 @@ input.field,select.field{min-height:var(--altura)}
 .b-ic{width:18px;height:18px;flex:none;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lbl-t{display:flex;align-items:center}
 .row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){padding-left:12px;padding-right:12px} /* Salvar e testar e Testar lado a lado no celular de 390 px, com o ícone */
+/* 1.75.1 (o dono: "esses scrolls dos apps são muito feios, não tem como melhorar?"; o PADROES.md, «Rolagem fina»): no
+   computador (o mouse), toda rolagem fina, sem as setas, a barra na cor do texto bem clara e o fundo transparente; no
+   celular, a do aparelho. Nada de scrollbar-width fora do @supports: no Chrome, ele passa por cima destas e as setas
+   voltam. O que rola sem barra de propósito (as listas, as abas do Mais) continua sem ela. */
+@media (hover:hover) and (pointer:fine){
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-thumb{background:color-mix(in srgb,currentColor 22%,transparent);border:3px solid transparent;border-radius:99px;background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 25%,transparent) transparent}}
+}
 </style>
 
 <script type="application/json" id="dados">
