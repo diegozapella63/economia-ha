@@ -37,9 +37,13 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Sugestões ao digitar**: o nome do item sugere o que já esteve na lista e os nomes que as lojas usam, sem marca e sem tamanho.
 - **Listas prontas** (opcional): Compra semanal, Compra mensal…, cada uma com o seu ícone, fixas para usar em toda compra (o que já foi comprado fica marcado até Começar de novo), com a tela e o Roteiro na lista escolhida; quantidade e lista resumida.
 - **"Quis dizer…?"**: corrige o nome escrito errado pelas palavras dos produtos das lojas.
+- **Onde comprar**: cada item fica num setor (mercado, farmácia ou pet shop), e só as lojas dele contam. O **Agrupar por** junta a lista por setor ou por loja.
 - **Melhor tamanho**: compara o preço por litro, quilo ou unidade (1 L, galão de 5 L, 5 × 1 L, kits online com frete) e diz quanto tempo dura no seu ritmo.
 - **Sua escolha e similares**: o ✓ fixa a loja ou o tamanho que você prefere, mesmo que não seja o mais barato, e **Buscar similares** mostra os produtos parecidos da mesma seção da loja, marcando os mais em conta pelo preço do quilo ou do litro (guardados para a próxima vez).
+- **Histórico de preços**: o app guarda o menor preço de cada item a cada busca. O gráfico mostra o preço de hoje contra a média, o menor e o maior.
+- **Comparar com IA**: marque de 2 a 6 opções dos cartões e a IA diz qual levar, se a marca é confiável e quanto rende de verdade.
 - **Roteiro de compras**: diga em até quantas lojas topa parar e o app testa as combinações, mostra onde comprar cada item (no tamanho que compensa mais), a ordem e a rota no Maps; com o carro, soma o combustível da ida e volta (o preço da ANP na sua cidade).
+- **Combustível**: em **Mais › Casa**, a média e o posto mais barato de cada combustível na sua cidade, pela pesquisa da ANP.
 - **Lojas perto de casa pelo mapa**: a zona Casa do Home Assistant e o OpenStreetMap (e o Google Maps, com chave) dizem quais lojas existem perto, com a distância certa. **Encontrar lojas** e **Testar agora** mostram de onde sai o preço de cada loja, com o passo a passo em "Como foi testado".
 - **Primeiro o que não gasta IA**: preço direto no site dos mercados que permitem (Giassi, Angeloni e outros testados sozinhos), a busca e as páginas de produto do site (Cobasi, Bistek), a página de ofertas das lojas pequenas, a Shopee pela API de afiliados e o folheto da semana (Kimbino, Portafolhetos, Seus Folhetos e Catálogos Ofertas) ou o encarte do Instagram, lidos uma vez pela IA. A busca na web com IA entra por último, só para o que faltou.
 - **Ofertas e cupons** das lojas perto do seu CEP, com o motivo de cada destaque e o botão "Não mostrar".
@@ -48,16 +52,17 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Clubes**: toque em "Sou do clube" na loja e o preço de clube entra nas contas; **Benefícios do clube** pede à IA o que o clube dá, com a fonte. Cupons da carteira do app entram por print. O **desconto fixo** de uma loja (cartão da loja, cashback) entra no preço dela.
 - **Leitura por IA**: prints, lista escrita à mão ou mensagem do WhatsApp viram itens da lista.
 - **Falar**: o microfone no alto da tela; o Home Assistant transcreve e a IA separa os itens para você conferir.
-- **Conversa com a IA**: o balão ao lado do microfone. Pergunte sobre a tela aberta ou sobre qualquer assunto; a IA vê a sua lista, os preços e as ofertas e só sugere (pôr na lista, buscar o preço, abrir uma tela), e nada muda sem o seu toque. A **Memória da IA** é uma só, da casa, compartilhada por todos os apps da família.
+- **Conversa com a IA**: o balão ao lado do microfone. Pergunte sobre a tela aberta ou sobre qualquer assunto; a IA vê a sua lista, os preços e as ofertas e só sugere (pôr na lista, buscar o preço, abrir uma tela), e nada muda sem o seu toque. Em cada oferta, **Vale a pena?** pede à IA a avaliação do produto. A **Memória da IA** é uma só, da casa, compartilhada por todos os apps da família.
 - **No celular e no computador**: arraste para o lado para trocar de aba; no computador, barra lateral com as telas e as ofertas por tipo de loja, e as ações no alto à direita.
 - **Lista por voz**: sincroniza com a lista de compras do Home Assistant (Assist, Alexa, Google Tasks).
 - **Integrações opcionais**: Google Places (as lojas pequenas), Brave Search (o site das lojas sem site), Mercado Livre (confere a categoria do produto), Instagram das lojas, Shopee Afiliados e AliExpress Afiliados. As chaves ficam só no Home Assistant.
 - **Uso da IA**: quantas chamadas a busca, a leitura de fotos, o Falar e a Conversa fizeram por dia, erros de cota e tokens estimados, com o sensor `sensor.economia_ia_hoje` para painel e automação, além de `sensor.economia_melhor_loja` (onde a lista sai mais barata) e `binary_sensor.economia_oferta` (um item da lista em oferta).
-- **Reposição**: o que você compra de tempos em tempos (de quanto em quanto tempo cada item volta), com os remédios do CronologIA e os consumíveis do InventarIA para escolher; o **Comprei hoje** conta de novo a duração do consumível lá no InventarIA.
+- **Reposição**: o que você compra de tempos em tempos (de quanto em quanto tempo cada item volta). Na hora, o item aparece em **Hora de repor**, no alto do Agora. Dá para pôr ali os remédios do CronologIA e os consumíveis do InventarIA; o **Comprei hoje** conta de novo a duração do consumível lá no InventarIA.
 - **Selecionar** no Agora: marcar vários e dar **Comprei hoje**, **Alterar** ou **Remover** de uma vez, com Desfazer.
-- **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp e em qualquer IA com MCP, e nas **Rondas** de compras, da chegada das compras e da casa.
+- **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp e em qualquer IA com MCP, e nas **Rondas** de compras, da chegada das compras e da casa. A foto de uma lista vira itens, e a foto da nota anota o preço que você pagou. A reposição e a lista aparecem nos **Gráficos** do CorrerIA, e o combustível num quadro de lá.
 - **Perfil da casa**: quem mora, pets, restrições e interesses decidem o que aparece.
-- **Mais, um menu** como nos outros apps: Casa, Lojas, Configurações (Integrações, Dados, Aparência e Opções, com **Usar IA**, sensores opcionais, versões anteriores, exportação para Excel e JSON, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.
+- **Mais, um menu** como nos outros apps: Casa, Lojas, Reposição, Configurações (Integrações, Dados, Aparência e Opções, com **Usar IA**, a Memória da IA, sensores opcionais, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.
+- **Dados**: exportar para Excel e JSON, backup na pasta share, importar, versões anteriores e começar do zero.
 
 Mais detalhes em [economia/DOCS.md](economia/DOCS.md).
 
