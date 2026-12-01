@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.76.0
+
+- A IA e o CorrerIA leem os **itens da lista em oferta** agora nas lojas acompanhadas, com a loja, o preço, o de antes e até quando. Com isso, o CorrerIA 1.79.0 tem o quadro **Promoções**.
+
 ## 1.75.1
 
 - No computador, a barra de rolagem ficou fina e discreta, sem as setas, na cor do tema.

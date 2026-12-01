@@ -112,7 +112,7 @@ class Ferramentas(Cenario):
     def test_o_catalogo(self):
         S = self.S
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "combustivel", "ofertas", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "reposto", "ler_arquivo",
+        self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "combustivel", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
@@ -449,6 +449,27 @@ class Ferramentas(Cenario):
         self.prepara(categorias=["mercados"])
         self.assertNotIn("[Online]", self.usa("ofertas"), "categoria desligada não vai")
 
+    def test_1_76_promocoes(self):
+        """1.76.0 (o dono, aos quadros novos do CorrerIA: "Todos"): os itens da lista em oferta agora, em JSON, para o quadro
+        Promoções: as ofertas do aviso de oferta da lista (o ofertas_da_lista), o maior desconto primeiro, até 12."""
+        self.assertEqual(json.loads(self.usa("promocoes")), {"itens": [{"produto": "Café Pilão 500 g", "loja": "Giassi", "preco": 19.9, "preco_normal": 22.9}]})
+        self.prepara(lista=[{"produto": p} for p in ("Café", "Café Pilão", "Cerveja lata", "Picanha", "Detergente Finish", "Oferta escondida", "Arroz 5 kg")])
+        # a escondida, a do marketplace fora da busca (Café Melitta) e a dos mercados da região desligados (Arroz) não vão;
+        # a oferta que bate com dois itens (Café e Café Pilão) vai uma vez
+        self.assertEqual(json.loads(self.usa("promocoes"))["itens"], [
+            {"produto": "Detergente Finish 1 kg", "loja": "Mercado Livre", "preco": 48.86, "preco_normal": 98.99},
+            {"produto": "Cerveja lata", "loja": "Angeloni", "preco": 2.0, "preco_normal": 4.0, "ate": "2026-11-10"},
+            {"produto": "Picanha kg", "loja": "Giassi", "preco": 59.9, "preco_normal": 89.9},
+            {"produto": "Café Pilão 500 g", "loja": "Giassi", "preco": 19.9, "preco_normal": 22.9}])
+        self.assertEqual(self.S.estados_lista()["binary_sensor.economia_oferta"]["attributes"]["itens"], 5, "o aviso de oferta da lista é a mesma conta")
+        muitas = [{"id": f"x{i}", "rede": "giassi", "produto": f"Bolacha sabor {i}", "preco_oferta": 3 + i} for i in range(14)]
+        self.ofertas({"versao": 2, "gerado_em": "2026-11-01T09:00:00-03:00", "categorias": [categoria("mercados", [("giassi", "Giassi", 1.0)], ofertas=muitas)]})
+        self.config(categorias=["mercados"], lista=[{"produto": "Bolacha"}], correria=True)
+        r = json.loads(self.usa("promocoes"))["itens"]
+        self.assertEqual((len(r), r[0]), (12, {"produto": "Bolacha sabor 0", "loja": "Giassi", "preco": 3}), "sem o preço de antes: o mais barato primeiro")
+        self.config(categorias=["mercados"], lista=[], correria=True)
+        self.assertEqual(json.loads(self.usa("promocoes")), {"itens": []})
+
     def test_cupons(self):
         t = self.usa("cupons")
         self.assertEqual(t, "Cupons válidos:\n- Giassi: R$ 10 de desconto (código VALE10) (acima de R$ 150) até 30/11/2026\n"
@@ -779,7 +800,7 @@ class FerramentasPelaAPI(Servidor):
         self.S.combustivel_cidade = lambda cfg=None: ("Joinville", "SC")
         st, c = self.pede("GET", "/api/combustivel")
         self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Joinville", [], False))
-        self.assertEqual(len(d["ferramentas"]), 31)
+        self.assertEqual(len(d["ferramentas"]), 33)  # 1.76.0: com a promocoes
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})
         self.assertEqual((st, d), (200, {"texto": "Pus Pão de forma na lista. O preço vem na próxima busca do app."}))

@@ -1186,6 +1186,24 @@ def totais_por_loja(cfg, of):
     return sorted(por_loja.items(), key=lambda kv: (-kv[1]["itens"], kv[1]["total"], norm(info[kv[0]]["nome"]))), len(itens), info
 
 
+def ofertas_da_lista(cfg, of):
+    """As ofertas vivas (_ofertas_vivas: as lojas acompanhadas, sem as escondidas) que batem com um item da lista: todas as
+    palavras do item no nome da oferta, como no economia_preco. ([{item, produto, loja, preco, preco_normal, desconto,
+    valido_ate}], {itens com oferta}), o maior desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes."""
+    vivas, _ = _ofertas_vivas(cfg, of)
+    achadas, com = [], set()
+    for prod in (nome_item(it) for it in cfg.get("lista") or [] if nome_item(it)):
+        palavras = [w for w in norm(prod).split() if len(w) > 2 and not w.isdigit()] or norm(prod).split()
+        for o in vivas:
+            if palavras and all(w in norm(o["produto"]) for w in palavras):
+                com.add(prod)
+                achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
+                                "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
+                                "valido_ate": o["valido_ate"] if data_ok(o.get("valido_ate")) else None})
+    achadas.sort(key=lambda x: (-(x["desconto"] or 0), x["preco"]))
+    return achadas, com
+
+
 def estados_lista(cfg=None, of=None):
     """{entidade: corpo} dos dois sensores. A melhor loja é a loja física acompanhada que tem preço de mais itens da lista
     e, entre elas, a de menor total (com a quantidade de cada item; o clube só nas lojas em que a pessoa é sócia); a
@@ -1204,17 +1222,7 @@ def estados_lista(cfg=None, of=None):
             segunda={"loja": info[seg[0]]["nome"], "total": round(seg[1]["total"], 2), "itens": seg[1]["itens"]} if seg else None)}
     else:
         melhor = {"state": "unknown", "attributes": dict(attrs, total=None, itens=0, faltam=len(itens))}
-    vivas, _ = _ofertas_vivas(cfg, of)
-    achadas, com = [], set()
-    for prod, _q in itens:
-        palavras = [w for w in norm(prod).split() if len(w) > 2 and not w.isdigit()] or norm(prod).split()
-        for o in vivas:
-            if palavras and all(w in norm(o["produto"]) for w in palavras):
-                com.add(prod)
-                achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
-                                "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
-                                "valido_ate": o["valido_ate"] if data_ok(o.get("valido_ate")) else None})
-    achadas.sort(key=lambda x: (-(x["desconto"] or 0), x["preco"]))
+    achadas, com = ofertas_da_lista(cfg, of)
     oferta = {"state": "on" if achadas else "off", "attributes": {
         "friendly_name": "EconomIA: oferta da lista", "icon": "mdi:sale" if achadas else "mdi:tag-outline",
         "itens": len(com), "maior_desconto": achadas[0]["desconto"] if achadas else None, "ofertas": achadas[:10]}}
@@ -8090,6 +8098,12 @@ FERRAMENTAS_CORRERIA = [
                       "loja": {"type": "string", "description": "Parte do nome da loja, como \"Giassi\"."},
                       "busca": {"type": "string", "description": "Palavras do produto, como \"café\"."},
                       "limite": {"type": "integer", "minimum": 1, "maximum": MAX_OFERTAS_CORRERIA, "description": "Quantas (até 50; padrão 15)."}})},
+    # 1.76.0 (o dono, aos quadros novos do CorrerIA: "Todos"): os itens da lista em oferta, em JSON, para o quadro Promoções
+    {"nome": "promocoes", "titulo": "Itens da lista em oferta", "grava": False, "apaga": False,
+     "descricao": "Os itens da lista de compras que estão em oferta agora numa loja acompanhada (as mesmas do aviso de oferta da "
+                  "lista: todas as palavras do item no nome da oferta, sem as escondidas), com a loja, o preço, o de antes e até "
+                  "quando, quando a loja diz; o maior desconto primeiro, até 12. Serve para \"tem oferta de algo da lista?\".",
+     "entrada": _obj({})},
     {"nome": "roteiro", "titulo": "Roteiro de compras", "grava": False, "apaga": False,
      "descricao": "As lojas acompanhadas (com a distância) e o total da lista em cada loja física: quantos itens têm preço "
                   "nela e quanto dá, da que tem mais itens e o menor total. Serve para \"onde compro tudo de uma vez?\".",
@@ -8643,6 +8657,33 @@ def _ofertas_vivas(cfg, of):
             cupons.append(dict(k, _loja=(info.get(k.get("rede")) or {}).get("nome") or k.get("rede") or "", _meu=True))
     ofertas.sort(key=lambda o: (-_pct(o), numero(o["preco_oferta"])))
     return ofertas, cupons
+
+
+MAX_PROMOCOES = 12
+
+
+def _ferr_promocoes(a, cfg, of):
+    """1.76.0 (o dono, aos quadros novos do CorrerIA: "Todos"): os itens da lista em oferta agora numa loja acompanhada (o
+    ofertas_da_lista, o mesmo do binary_sensor.economia_oferta), em JSON para o quadro Promoções: {itens: [{produto, loja,
+    preco, preco_normal?, ate?}]}, o maior desconto primeiro, até 12. produto é o nome da oferta; a mesma oferta (que bate
+    com dois itens) vai uma vez; preco_normal só quando a loja diz um preço maior; ate só com a data da oferta."""
+    achadas, _ = ofertas_da_lista(cfg, of)
+    out, vistos = [], set()
+    for x in achadas:
+        k = (norm(x["produto"]), norm(x["loja"]), x["preco"])
+        if k in vistos:
+            continue
+        vistos.add(k)
+        it = {"produto": x["produto"], "loja": x["loja"], "preco": x["preco"]}
+        if x["preco_normal"] and x["preco_normal"] > x["preco"]:
+            it["preco_normal"] = x["preco_normal"]
+        if x["valido_ate"]:
+            it["ate"] = x["valido_ate"]
+        out.append(it)
+        if len(out) == MAX_PROMOCOES:
+            break
+    return json.dumps({"itens": out}, ensure_ascii=False)
+
 
 
 def _linha_oferta(o):
@@ -9350,7 +9391,7 @@ def _ferr_combustivel(a, cfg, of):
     return "\n".join(out)
 
 
-FERR_IMPL = {"roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "cupons": _ferr_cupons,
+FERR_IMPL = {"roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
