@@ -72,10 +72,12 @@ def main():
         return None
 
     sys.path.insert(0, os.path.join(RAIZ, "tests"))
-    suite = unittest.defaultTestLoader.discover(os.path.join(RAIZ, "tests"), pattern=a.padrao, top_level_dir=os.path.join(RAIZ, "tests"))
+    # o rastreador liga antes de achar os testes (como no CorrerIA): eles importam os módulos do app no começo do arquivo,
+    # e o que roda na importação (imports, constantes, def e class) também conta
     threading.settrace(global_)
     sys.settrace(global_)
     try:
+        suite = unittest.defaultTestLoader.discover(os.path.join(RAIZ, "tests"), pattern=a.padrao, top_level_dir=os.path.join(RAIZ, "tests"))
         r = unittest.TextTestRunner(stream=open(os.devnull, "w"), verbosity=0).run(suite)
     finally:
         sys.settrace(None)

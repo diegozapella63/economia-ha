@@ -727,3 +727,10 @@ As duas ideias combinadas com o dono ("os descontos fixos por loja (cartão, cas
 - No `#v-lista` (o Agora), a `.dobrar-linha.agora-dobrar` antes dos cartões, com o `.dobrar-tudo`
   (`.panel.dobra > .sec-head`, `data-escopo="#v-lista"`, `data-min="1"`).
 - Teste: `tests/test_painel_foco.py`.
+
+## 1.78.1, o consumo do carro sem «,0» e a cobertura desde a importação
+
+- No Roteiro da ferramenta, a linha do combustível escreve o `km_l` sem o «,0» de um número inteiro («10 km por litro»), como o
+  `mudar_opcoes` já escrevia. Teste: `test_1_70_desconto_e_combustivel`.
+- O `tools/cobertura.py` liga o rastreador antes do `discover` dos testes (como o do CorrerIA): as linhas que rodam na
+  importação dos módulos do app (os imports, as constantes, os `def` e as `class`) também contam.

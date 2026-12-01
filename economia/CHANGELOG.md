@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.78.1
+
+- Correção: pelo CorrerIA, o Roteiro diz «10 km por litro», e não «10,0 km por litro», quando o consumo do carro é um número inteiro.
+
 ## 1.78.0
 
 - No **Agora**, o **Fechar tudo** e o **Abrir tudo** dos cartões, à direita, logo antes deles.

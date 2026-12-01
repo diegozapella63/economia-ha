@@ -9090,7 +9090,7 @@ def _ferr_roteiro(a, cfg, of):
                   + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
     linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + ida_e_volta(r) + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
     if carro and litro:
-        linhas.append(f'Combustível: {carro["combustivel"]} a {br_preco(litro)} o litro ({de_onde}), {str(carro["km_l"]).replace(".", ",")} km por litro.')
+        linhas.append(f'Combustível: {carro["combustivel"]} a {br_preco(litro)} o litro ({de_onde}), {str(carro["km_l"]).replace(".", ",").removesuffix(",0")} km por litro.')
     elif carro:
         linhas.append("O carro está ligado no Roteiro, mas falta o preço do combustível: economia_combustivel busca o da cidade.")
     return "\n".join(linhas)
