@@ -5017,7 +5017,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
   // 1.67.3 (o dono: "na primeira vez que eu clico em voltar até funciona, na segunda ele sai"): o menu do clipe e as
   // perguntas prontas ganham uma entrada no histórico quando abrem, no toque; pôr a entrada depois do Voltar não serve: o
   // Chrome pula a entrada posta sem um toque, e o Voltar seguinte sairia do app
-  var OV_VOLTA = false;
+  var OV_VOLTA = false, OV_DEPOIS = null;
   function histOv(){ try { return !!(history.state && history.state.ov); } catch(e){ return false; } }
   function ovQuer(){ return !!(CHAT.aberto && !noComputador() && (CHAT.menu || (CHAT.msgs.length && (CHAT.rapidas || CHAT.ed)))); }
   function ovChat(){
@@ -5056,7 +5056,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     if (CHAT_VOLTA){ var f = CHAT_VOLTA; CHAT_VOLTA = null; f(); return; }  // a entrada desfeita ao fechar
     // 1.67.1 (o dono: "se cliquei no botão anexos e clico em voltar, ele deve fechar a parte de anexos e não sair da tela"):
     // saiu a entrada do menu do clipe (ou das perguntas prontas), posta no toque que abriu (ovChat): fecha só ele
-    if (OV_VOLTA){ OV_VOLTA = false; return; }
+    if (OV_VOLTA){ OV_VOLTA = false; if (OV_DEPOIS){ var g = OV_DEPOIS; OV_DEPOIS = null; g(); } return; }
     if (CHAT.aberto && histChat() && !histOv() && ovQuer()){ CHAT.menu = false; CHAT.rapidas = false; CHAT.ed = null; pintaSug(); pintaArqs(); return; }
     if (CHAT.aberto && !histChat()) fechaChat();  // o Voltar do celular
   });
@@ -5129,7 +5129,9 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     var op = b.dataset.chatOp;
     CHAT.menu = false; pintaArqs();
     // 1.55.0: Tirar foto é a câmera do app (o app do Home Assistant no Android ignora o capture e abria a galeria)
-    if (op === 'camera' && camPode()) return abreCam('chat');
+    // 1.78.2: a câmera abre depois que a entrada do menu do clipe saiu do histórico; antes, a entrada da câmera (cam) entrava
+    // antes desse Voltar terminar, ele caía na de antes e o popstate fechava a câmera na hora
+    if (op === 'camera' && camPode()){ if (OV_VOLTA) OV_DEPOIS = function(){ abreCam('chat'); }; else abreCam('chat'); return; }
     escolheArqChat(op);
   });
   function escolheArqChat(op){

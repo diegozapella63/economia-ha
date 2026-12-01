@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.78.2
+
+- Na **Conversa**, o **Tirar foto** do clipe abre a câmera e ela fica aberta. Antes, num celular rápido, a câmera podia abrir e fechar na hora.
+
 ## 1.78.1
 
 - Correção: pelo CorrerIA, o Roteiro diz «10 km por litro», e não «10,0 km por litro», quando o consumo do carro é um número inteiro.
