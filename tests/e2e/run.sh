@@ -12,6 +12,11 @@ export E2E_TMP="${E2E_TMP:-$(mktemp -d)}"
 export TZ="${TZ:-America/Sao_Paulo}"
 mkdir -p "$E2E_TMP/shots" "$E2E_TMP/logs"
 if [ $# -gt 0 ]; then names=("$@"); else names=($(cd "$HERE" && ls ec_*.py | sed 's/\.py$//' | sort)); fi
+# E2E_PARTE=k e E2E_PARTES=n (a matrix do GitHub, uma máquina por parte): só um script a cada n, a partir do k-ésimo
+if [ -n "${E2E_PARTES:-}" ]; then
+  parte=(); for i in "${!names[@]}"; do [ $((i % E2E_PARTES + 1)) -eq "${E2E_PARTE:-1}" ] && parte+=("${names[$i]}"); done
+  names=("${parte[@]}")
+fi
 pass=0; fail=0; bad=()
 for t in "${names[@]}"; do
   f="$HERE/$t.py"

@@ -112,8 +112,8 @@ class App:
             return json.loads(r.read() or b"null")
 
 
-async def espera(pg, js, ms=15000):
-    """Espera uma condição na página (sem sleep fixo)."""
+async def espera(pg, js, ms=8000):
+    """Espera uma condição na página (sem sleep fixo), até 8 s; quem espera a busca nas lojas passa um tempo maior."""
     await pg.wait_for_function(js, timeout=ms)
 
 
@@ -137,6 +137,7 @@ async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=
     ctx = await b.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=2,
                               color_scheme="dark" if escuro else "light", has_touch=toque, permissions=permissoes or [],
                               accept_downloads=True)
+    ctx.set_default_timeout(8000)  # um clique ou uma leitura que não acha o que procura desiste em 8 s, não nos 30 s do Playwright
     # 1.57.0: a Minha lista começa agrupada (Onde comprar ou Loja); os testes de outras partes olham a lista de sempre
     # (Agrupar por Nenhum), a menos que escolham outra coisa (o ec_agrupar passa agrupar=None)
     if agrupar is not None:

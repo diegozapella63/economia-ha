@@ -17,7 +17,7 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00", "categorias": 
 
 
 async def baixa(pg, sel):
-    async with pg.expect_download() as d:
+    async with pg.expect_download(timeout=30000) as d:  # um download: o arquivo é feito no servidor e pode passar dos 8 s
         await pg.click(sel)
     dl = await d.value
     with open(await dl.path(), "rb") as f:

@@ -14,6 +14,8 @@ não existe, e tudo o que o app consulta é falso e local. As visuais precisam d
 (`TimeoutError` do Playwright; o GitHub às vezes fica lento) roda mais uma vez: a linha `~~` e o `logs/<script>.1.txt`
 guardam a 1ª falha. Uma conferência que falha não repete.
 
+Um clique ou uma leitura que não acha o que procura desiste em 8 s (o `set_default_timeout(8000)` do contexto, no `pagina()` do `e2e/base_e2e.py`, e o `espera()` de lá; o padrão do Playwright é 30 s); um download espera até 30 s, com o motivo ao lado. No GitHub, os visuais rodam em 3 máquinas ao mesmo tempo: `E2E_PARTE=k E2E_PARTES=n tests/e2e/run.sh` roda um script a cada n, a partir do k-ésimo.
+
 Cobertura de linhas (sem dependências): `tests/run.sh --cobertura` (o mesmo que `TZ=America/Sao_Paulo python3
 tools/cobertura.py --linhas`) mostra o % de cada arquivo do servidor e as linhas que nenhum teste roda. Na 1.9.1: 98,1% do
 `server.py` e 98,9% do `voz.py`. A página (`economia/pagina/painel.html`) não tem cobertura medida: o Playwright em

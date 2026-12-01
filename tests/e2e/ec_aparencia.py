@@ -180,6 +180,7 @@ async def main():
             # ----- Cor do dia na virada do dia, com o app aberto (relógio de mentira: 8/11 é índigo, 9/11 é lilás) -----
             ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="dark", has_touch=True,
                                       timezone_id="America/Sao_Paulo")
+            ctx.set_default_timeout(8000)
             p2 = await ctx.new_page()
             p2.erros = []
             p2.on("pageerror", lambda e: p2.erros.append(str(e)))
