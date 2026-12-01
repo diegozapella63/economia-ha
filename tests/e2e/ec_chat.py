@@ -1,5 +1,5 @@
 # EconomIA 0.20.0: a Conversa com a IA, com o Home Assistant falso. O balão ao lado do microfone abre a conversa (de baixo no
-# celular, numa janela no canto de baixo à direita no computador); sugestões da tela; a resposta da IA com as ações para confirmar (pôr na lista,
+# celular, na lateral direita, da altura da tela, no computador); sugestões da tela; a resposta da IA com as ações para confirmar (pôr na lista,
 # comprei hoje, tirar da lista, abrir uma tela); o que foi feito fica marcado e vai junto na próxima pergunta; a tela
 # aberta vai para a IA; erro com Tentar de novo; a conversa continua depois de recarregar; Nova conversa; Enter envia e
 # Shift+Enter quebra a linha; o microfone da conversa põe a fala na caixa; com a IA desligada, o balão some.
@@ -174,7 +174,7 @@ async def main():
             c = ha.chamadas_ia[-1]
             check(c["task_name"] == "EconomIA: conversa" and c.get("entity_id") == "ai_task.claude", "com o PDF, vai para a tarefa de IA Para ler fotos e PDFs")
             t = c["instructions"]
-            check("Tela aberta no app: Minha lista." in t and "- Café Pilão 500 g; mais barato no Giassi por R$ 19,90" in t and "Picanha kg, no Giassi" in t,
+            check("Tela aberta no app: Agora." in t and "- Café Pilão 500 g; mais barato no Giassi por R$ 19,90" in t and "Picanha kg, no Giassi" in t,
                   "a IA recebe a tela, a lista com os preços e as ofertas")
             check(ha.pedidos_de("/services/conversation/process") == [], "nunca um assistente de conversa")
             # ----- 1.48.1: no celular (o teclado da tela), o Enter é uma linha nova e quem envia é o botão -----
@@ -320,14 +320,16 @@ async def main():
             check(await pg.locator('.cab-topo [data-acao="chat"]').is_hidden() and await pg.locator('.top-acts [data-acao="chat"]').is_visible(),
                   "no computador, o balão fica nas ações do alto")
             await pg.click('.top-acts [data-acao="chat"]')
+            # 1.69.0 (o PADROES.md, «Conversa»: "o botão de conversar deve abrir na lateral e não em tela nova"): na lateral
+            # direita, da altura da tela, com o X dela para fechar
             caixa = await pg.locator("#chat").bounding_box()
-            check(caixa["x"] == 856 and caixa["width"] == 400 and caixa["y"] == 156 and caixa["height"] == 680, f"janela no canto de baixo, à direita ({caixa})")
-            topo = await pg.locator('.top-acts [data-acao="chat"]').bounding_box()
-            check(topo["y"] + topo["height"] < caixa["y"], "o balão do alto continua à vista para fechar")
+            vw, vh = await pg.evaluate("[innerWidth, innerHeight]")
+            check(abs(caixa["x"] + caixa["width"] - vw) <= 1 and caixa["width"] <= 480 and caixa["y"] <= 1 and abs(caixa["height"] - vh) <= 1, f"na lateral direita, da altura da tela ({caixa})")
+            check(await pg.locator("#chatFechar").is_visible(), "o X da Conversa fecha")
             check(await pg.locator("#chatFundo").is_hidden(), "sem fundo escuro")
             check(await pg.evaluate("document.activeElement.id") == "chatTxt", "o cursor já fica na caixa")
             await pg.click('#lado [data-lado="lista"]')
-            check(await pg.text_content("#screenTitle") == "Minha lista" and await pg.locator("#chat").is_visible(), "dá para usar a página com a conversa aberta")
+            check(await pg.text_content("#screenTitle") == "Agora" and await pg.locator("#chat").is_visible(), "dá para usar a página com a conversa aberta")
             await pg.fill("#chatTxt", "churrasco de novo")
             await pg.keyboard.press("Enter")
             await espera(pg, "() => document.querySelectorAll('.cm-acao').length >= 2")

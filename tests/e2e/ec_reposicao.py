@@ -186,8 +186,12 @@ async def tudo(p, inv):
         await pg.fill("#repNome", "Detergente")
         await pg.click("#jnX")
         check(await pg.is_visible("#sairJn"), "mudou: o X pergunta Salvar as mudanças?")
+        # o PADROES.md (o dono: "O voltar deve fechar a tela"): o Voltar com a pergunta aberta fecha a janela sem salvar
         await pg.go_back(); await pg.wait_for_timeout(300)
-        check(await pg.is_hidden("#sairJn") and await pg.is_visible("#janela"), "o Voltar com a pergunta aberta só fecha a pergunta")
+        check(await pg.is_hidden("#sairJn") and await pg.is_hidden("#janela") and not [r for r in app.config_salva()["reposicao"] if r["nome"] == "Detergente"],
+              "o Voltar com a pergunta aberta fecha a janela sem salvar")
+        await nova(pg)
+        await pg.fill("#repNome", "Detergente")
         await pg.go_back(); await pg.wait_for_timeout(300)
         check(await pg.is_visible("#sairJn") and await pg.is_visible("#janela"), "o Voltar na janela com mudança pergunta, e a janela fica")
         await pg.click("#sairDescartar"); await pg.wait_for_timeout(300)

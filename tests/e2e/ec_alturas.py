@@ -1,7 +1,7 @@
 # EconomIA 1.11.0: uma altura só, a mesma em todos os apps da família (50 px): botões, campos, caixas de seleção, botões
 # de escolha (as abas de Configurações, o Tema) e as escolhas em botões na Minha lista, em Casa, em Lojas e nas quatro
 # abas de Configurações (e no Roteiro), no celular (390 e 320 px) e no computador. Ficam de fora os botões só com ícone, os quadrinhos
-# da IA, os botões pequenos das linhas da lista (Comprei hoje, remover), os preços das lojas, os interruptores e as cores.
+# da IA, os botões pequenos das linhas da lista (Comprei hoje, remover), a linha da contagem (1.67.5), os preços das lojas, os interruptores e as cores.
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -10,7 +10,9 @@ from base_e2e import CEP, App, abrir_mais, categoria, check, pagina, resumo, sho
 
 H = 50
 CONTROLES = ".btn, .ghost.big, input.field, select.field, .seg, .pick, .mais-abas, .side-busca"
-MEDIR = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.getBoundingClientRect().width > 4 && !e.closest('.ler-tiles, .tabbar, #lado'))
+# 1.67.5 (o PADROES.md, «a linha da contagem»): na linha da contagem da Minha lista (.lista-barra), o modo de ver, o Comparar e
+# o Selecionar ficam sem caixa, na cor do app, como o Selecionar dos outros apps: fora da conta dos 50 px
+MEDIR = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.getBoundingClientRect().width > 4 && !e.closest('.ler-tiles, .tabbar, #lado, .lista-barra'))
   .map(e => [e.offsetHeight, (e.className || e.tagName) + ' ' + (e.textContent || e.placeholder || '').replace(/\\s+/g, ' ').trim().slice(0, 30)])"""
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00", "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)])],
            "lista": [{"produto": "Arroz 5 kg", "precos": {"merc-giassi": 24.9, "merc-fort": 22.9}}]}
@@ -55,11 +57,11 @@ async def main():
                     await pg.click('.tabbar [data-view="roteiro"]')
                     await pg.wait_for_timeout(300)
                     await conferir(pg, f"{largura} px › Roteiro")
-                # 1.21.1: Encarte ou print de preços, nas Ofertas: na largura do cartão no celular, 250 px no computador
+                # 1.21.1: Encarte ou print de preços, nas Ofertas: na largura do cartão no celular, 280 px no computador (o PADROES.md)
                 await pg.click('#lado [data-lado="ofertas"]' if pc else '.tabbar [data-view="ofertas"]')
                 await pg.wait_for_timeout(400)
                 w = await pg.evaluate("() => { const b = document.getElementById('encBtn'); return b && b.checkVisibility() ? [Math.round(b.getBoundingClientRect().width), Math.round(b.closest('.row-form').getBoundingClientRect().width), b.offsetHeight] : null; }")
-                check(w and w[2] == H and (w[0] == 250 if pc else abs(w[0] - w[1]) <= 1), f"{largura} px › Encarte ou print de preços na largura do cartão ({w})")
+                check(w and w[2] == H and (w[0] == 280 if pc else abs(w[0] - w[1]) <= 1), f"{largura} px › Encarte ou print de preços na largura do cartão ({w})")
                 for onde in ("casa", "lojas", "integracoes", "dados", "aparencia", "opcoes"):
                     await abrir_mais(pg, onde, computador=pc)
                     await pg.wait_for_timeout(400)

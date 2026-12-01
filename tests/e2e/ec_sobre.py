@@ -88,8 +88,10 @@ async def main():
                 check(len(linhas) == 5 and linhas[-1] == "Sobre CorrerIA Code, os apps e o GitHub.", f"{tag}: Sobre, CorrerIA Code, os apps e o GitHub., a última linha ({linhas})")
                 check(await pg.evaluate("document.querySelector('#maisMenu li:last-child .menu-row').id") == "sobreBtn", f"{tag}: o Sobre é a última linha")
                 check(await pg.evaluate("document.querySelector('#sobreBtn .h-ic svg').innerHTML") == INFO, f"{tag}: com o ícone de informação")
+                # o Mais é um cartão (o PADROES.md): a linha vai de uma borda à outra de dentro do cartão (sem o respiro dele)
                 rb, lb = await pg.evaluate("""() => [document.getElementById('sobreBtn'), document.querySelector('#maisMenu .menu-list')]
-                    .map((x) => { const b = x.getBoundingClientRect(); return {x: b.left, w: b.width, y: b.top, fim: b.bottom}; })""")
+                    .map((x, i) => { const b = x.getBoundingClientRect(), s = getComputedStyle(x), d = (p) => i ? parseFloat(s['padding' + p]) + parseFloat(s['border' + p + 'Width']) : 0;
+                      return {x: b.left + d('Left'), w: b.width - d('Left') - d('Right'), y: b.top, fim: b.bottom - d('Bottom')}; })""")
                 check(abs(rb["w"] - lb["w"]) <= 1 and abs(rb["x"] - lb["x"]) <= 1 and abs(rb["fim"] - lb["fim"]) <= 1, f"{tag}: a linha na largura do menu, embaixo de todas ({rb}, {lb})")
                 check(await pg.locator("#maisVolta").is_hidden(), f"{tag}: em Mais, sem o ‹ Mais")
                 await pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
@@ -153,7 +155,8 @@ async def main():
                 await abrir_sobre(pg)
                 await pg.click('#lado [data-lado="ofertas"]' if pc else '.tabbar [data-view="ofertas"]')
                 await espera(pg, "() => !(history.state && history.state.tela) && !document.getElementById('v-ofertas').hidden")
-                check(not await pg.locator(".cab .sync").is_hidden() and await pg.locator("#maisVolta").is_hidden(), f"{tag}: Ofertas, sem o ‹ Mais")
+                # sem a linha de status embaixo do título (o PADROES.md): só o ‹ Mais some
+                check(await pg.locator("#maisVolta").is_hidden(), f"{tag}: Ofertas, sem o ‹ Mais")
                 await ir_mais(pg, pc)
                 await em_mais(pg, f"{tag}: Mais de novo, depois de Ofertas")
                 if w == 390:

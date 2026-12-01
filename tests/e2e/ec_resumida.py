@@ -31,7 +31,9 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(300)
-            check(await pg.locator("#visLista button").all_inner_texts() == ["Completa", "Resumida"], "a escolha: Completa ou Resumida")
+            # 1.67.5: na linha da contagem, o modo de ver só com os ícones (o nome no aria-label)
+            vis = [await x.get_attribute("aria-label") for x in await pg.locator("#visLista button").all()]
+            check(vis == ["Completa", "Resumida"], f"a escolha: Completa ou Resumida ({vis})")
             check(await pg.get_attribute('#visLista [data-vis="completa"]', "aria-pressed") == "true", "começa na completa")
             check([x[0] for x in await linhas(pg)] == ["cartao"] * 3, "completa: os cartões de sempre")
             # Buscar de novo, no pé do cartão com preço; o sem preço tem o Buscar item

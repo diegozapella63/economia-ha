@@ -1,8 +1,8 @@
 # EconomIA 1.19.0, o padrão da família: os campos de texto aberto (o Colar mensagem) aumentam puxando o canto e guardam
 # o tamanho no aparelho (textareas.js, o mesmo arquivo dos outros apps; no add-on, embutido na página); aberto de novo,
 # o campo volta como ficou. A caixa da Conversa (que cresce sozinha) fica de fora. 390 px, escuro. E os botões das telas
-# de Mais (fora de Dados, que já era assim) na largura do cartão no celular, dois lado a lado dividindo a linha; 250 px
-# no computador; as linhas com um campo (o CEP, Nunca mostrar) ficam como estão. E a ação do meio da barra de baixo
+# de Mais (fora de Dados, que já era assim) na largura do cartão no celular, dois lado a lado dividindo a linha; 280 px
+# no computador; o Salvar do CEP na largura do cartão (1.67.5). E a ação do meio da barra de baixo
 # (Buscar) só com o ícone: o nome fica para o leitor de tela.
 import asyncio
 
@@ -64,20 +64,21 @@ async def main():
             await abrir_mais(pg, "casa")
             await pg.wait_for_timeout(400)
             cep = await pg.evaluate(LARG, "#ondeForm .row-form .btn")
-            check(cep and cep[0][0] < 120, f"a linha do CEP fica como está ({cep})")
+            # 1.67.5: em Casa › Onde, o Salvar ocupa a largura do cartão
+            check(cep and abs(cep[0][0] - cep[0][1]) <= 4, f"a linha do CEP: o Salvar na largura do cartão ({cep})")
             achar = await pg.evaluate(LARG, "#acharLojas")
             check(achar and abs(achar[0][0] - achar[0][1]) <= 2, f"Encontrar lojas na largura do cartão ({achar})")
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
-            # no computador, 250 px
+            # no computador, 280 px (o PADROES.md: os botões de ação com 280 px)
             b, pg = await pagina(p, largura=1280, altura=900, escuro=False, toque=False)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await abrir_mais(pg, "integracoes", computador=True)
             await pg.wait_for_timeout(500)
             w = await pg.evaluate(LARG, "#iaTestar, #shSalvar, #shTestar")
-            check(w and all(x == 250 for x, _ in w), f"no computador, 250 px ({w})")
+            check(w and all(x == 280 for x, _ in w), f"no computador, 280 px ({w})")
             await b.close()
 
 

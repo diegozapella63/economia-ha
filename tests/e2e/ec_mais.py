@@ -31,7 +31,9 @@ TELA = """() => { const vis = (el) => !!el && el.getClientRects().length > 0, ui
     telas: [...document.querySelectorAll('.wrap > .view')].filter(vis).map((v) => v.id),
     hist: (history.state && history.state.tela) || '', tela: ui.maisTela || '', aba: ui.maisAba || '', y: Math.round(scrollY),
     fora: document.documentElement.scrollWidth - innerWidth}; }"""
-LINHAS_JS = """() => { const lista = document.querySelector('#maisMenu .menu-list').getBoundingClientRect();
+# o Mais é um cartão (o PADROES.md): as linhas vão de uma borda à outra de dentro dele, sem o respiro
+LINHAS_JS = """() => { const ul = document.querySelector('#maisMenu .menu-list'), cs = getComputedStyle(ul), b0 = ul.getBoundingClientRect(),
+    d = (p) => parseFloat(cs['padding' + p]) + parseFloat(cs['border' + p + 'Width']), lista = {left: b0.left + d('Left'), width: b0.width - d('Left') - d('Right')};
   return [...document.querySelectorAll('#maisMenu .menu-row')].map((r) => { const b = r.getBoundingClientRect(), t = r.querySelector('.mb b'), s = r.querySelector('.mb > span');
     return {k: r.dataset.mais, t: t.textContent, s: s.textContent, ic: !!r.querySelector('.h-ic svg'), chev: !!r.querySelector('svg.chev'),
       x: b.left - lista.left, w: b.width - lista.width, y: b.top, fim: b.bottom, h: b.height,
@@ -63,7 +65,7 @@ async def abre(pg, k):
 async def na_tela(pg, k, titulo, paineis, txt):
     t = await tela(pg)
     check(t["titulo"] == titulo and t["volta"] and not t["menu"] and t["abas"] == (k == "config") and t["paineis"] == paineis
-          and t["linha"] and not t["pe"] and t["hist"] == k and t["tela"] == k and t["telas"] == ["v-mais"] and t["fora"] == 0,
+          and not t["linha"] and not t["pe"] and t["hist"] == k and t["tela"] == k and t["telas"] == ["v-mais"] and t["fora"] == 0,
           f"{txt}: a tela {titulo}, com o ‹ Mais no alto e só {paineis} ({t})")
     return t
 
@@ -106,11 +108,12 @@ async def main():
                 await na_tela(pg, "casa", "Casa", ["mp-casa"], f"{tag}: Casa")
                 check(await pg.evaluate("window.scrollY") == 0, f"{tag}: Casa abre no alto")
                 if pc:
+                    # a linha da busca (.sync) só aparece com as ofertas velhas (o PADROES.md: nenhuma linha de status embaixo do título)
                     cab = await pg.evaluate("""() => ['maisVolta', 'screenTitle'].map((id) => document.getElementById(id).getBoundingClientRect())
-                        .concat([document.querySelector('.cab .sync').getBoundingClientRect(), document.querySelector('.top-acts').getBoundingClientRect()])
+                        .concat([document.querySelector('.top-acts').getBoundingClientRect()])
                         .map((r) => ({x: r.left, y: r.top, fim: r.bottom, dir: r.right}))""")
-                    volta, h1, sync, acts = cab
-                    check(volta["fim"] <= h1["y"] + 1 and h1["fim"] <= sync["y"] + 1 and h1["dir"] <= acts["x"], f"{tag}: ‹ Mais, o título e a linha da busca um embaixo do outro, sem bater nas ações ({cab})")
+                    volta, h1, acts = cab
+                    check(volta["fim"] <= h1["y"] + 1 and h1["dir"] <= acts["x"], f"{tag}: ‹ Mais e o título um embaixo do outro, sem bater nas ações ({cab})")
                 await pg.screenshot(path=f"{SHOTS}/ecmais-casa-{'escuro' if escuro else 'claro'}-{w}.png")
                 await pg.click("#maisVolta")
                 await no_menu(pg, f"{tag}: ‹ Mais em Casa")
@@ -180,7 +183,7 @@ async def main():
             for ui, titulo, paineis, txt in (({"view": "mais", "maisTela": "", "maisAba": "lojas"}, "Lojas", ["mp-lojas"], "estava em Mais › Lojas"),
                                              ({"view": "mais", "maisTela": "", "maisAba": "dados"}, "Configurações", ["mp-dados"], "estava em Mais › Dados"),
                                              ({"view": "mais", "maisTela": "sobre", "maisAba": "casa"}, "Sobre", ["mp-sobre"], "estava em Mais › Sobre"),
-                                             ({"view": "lista", "maisAba": "casa"}, "Minha lista", [], "estava na Minha lista")):
+                                             ({"view": "lista", "maisAba": "casa"}, "Agora", [], "estava na Minha lista")):
                 await pg.evaluate("(u) => localStorage.setItem('ofertas-bairro:ui', JSON.stringify(u))", ui)
                 await pg.reload()
                 await espera(pg, f"() => document.getElementById('screenTitle').textContent === {json.dumps(titulo)}")
@@ -225,7 +228,7 @@ async def main():
             await pg.go_back()
             await espera(pg, "() => !(history.state && history.state.tela) && !document.getElementById('v-lista').hidden")
             t = await tela(pg)
-            check(t["titulo"] == "Minha lista" and t["telas"] == ["v-lista"] and not t["volta"], f"Preencher o perfil, o Voltar: volta para a Minha lista ({t})")
+            check(t["titulo"] == "Agora" and t["telas"] == ["v-lista"] and not t["volta"], f"Preencher o perfil, o Voltar: volta para a Minha lista ({t})")
             await pg.click('#comecar [data-ir="mais"]')
             await espera(pg, "() => history.state && history.state.tela === 'casa'")
             await pg.click("#maisVolta")

@@ -170,7 +170,8 @@ async def main():
             check((await termo.inner_text()).strip() == "Nunca “cerveja”", f"a palavra sugerida é a do produto ({await termo.inner_text()})")
             await termo.click()
             campo = pg.locator("#termoIn")
-            check(await campo.input_value() == "cerveja" and await pg.evaluate("document.activeElement.id") == "termoIn", "dá para trocar a palavra, com o teclado já nela")
+            # o PADROES.md, «Nada abre o teclado sozinho»: o campo vem com a palavra, e o teclado só abre no toque nele
+            check(await campo.input_value() == "cerveja" and await campo.is_editable(), "dá para trocar a palavra")
             await pg.locator("#deals .termo-form").screenshot(path=SHOTS + "/eco-nunca-palavra.png")
             await campo.fill("Heineken")
             await campo.press("Enter")
