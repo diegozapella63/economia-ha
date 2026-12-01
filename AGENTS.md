@@ -35,6 +35,7 @@ e CorrerIA (os apps no WhatsApp, no Claude e no Gemini: com a opção ligada, us
 tests/run.sh                                              # unitários e integração (550, ~1 min, só Python)
 tests/e2e/run.sh                                          # visuais (21 telas a 390 px; pip install playwright; python3 -m playwright install chromium)
 tests/run.sh --cobertura                                  # cobertura de linhas do servidor (98%; o GitHub exige 97%)
+python3 tools/cobertura_tela.py [ec_lista ...]            # cobertura da tela (linhas, caminhos e funções), pelos visuais
 python3 tools/montar_pagina.py --conferir                 # a página do add-on está em dia com a fonte?
 python3 tools/prints_readme.py                            # refaz as imagens do README (docs/*.png), com o exemplo embutido
 ```

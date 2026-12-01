@@ -18,8 +18,16 @@ Um clique ou uma leitura que não acha o que procura desiste em 8 s (o `set_defa
 
 Cobertura de linhas (sem dependências): `tests/run.sh --cobertura` (o mesmo que `TZ=America/Sao_Paulo python3
 tools/cobertura.py --linhas`) mostra o % de cada arquivo do servidor e as linhas que nenhum teste roda. Na 1.9.1: 98,1% do
-`server.py` e 98,9% do `voz.py`. A página (`economia/pagina/painel.html`) não tem cobertura medida: o Playwright em
-Python não dá a cobertura do JavaScript, e ela é conferida pelos visuais, tela a tela.
+`server.py` e 98,9% do `voz.py`.
+
+Cobertura da tela (o JavaScript da página montada, `economia/app/www/index.html`): `python3 tools/cobertura_tela.py`
+roda os visuais (o `tests/e2e/run.sh`, com os nomes dos scripts ou todos) com `COBERTURA_TELA=<pasta>` e mostra as
+linhas, os caminhos e as funções de cada script da página: o do `<head>`, os arquivos iguais aos dos outros apps que o
+`tools/montar_pagina.py` embute e o do `painel.html`; `--linhas` e `--funcoes` dizem o que nenhum teste percorre. A
+medida é a do `tests/cobertura_tela.py` (o V8 pelo CDP, igual nos apps em Python da família); como os visuais daqui
+usam a API assíncrona do Playwright, a ligação fica no `e2e/base_e2e.py` (`_cobertura_da_tela`, que também guarda o que
+a página rodou antes de um `goto` ou `reload`). Sem a variável, os visuais rodam como sempre. Os scripts que já rodaram
+com a variável: `python3 tools/cobertura_tela.py --juntar <pasta>`.
 
 Regras: nada de relógio real além do que o app já usa (o GitHub roda com `TZ=America/Sao_Paulo`), nada de `sleep` para
 esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), sempre portas livres.

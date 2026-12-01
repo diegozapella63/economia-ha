@@ -22,6 +22,95 @@ sys.path.insert(0, os.path.dirname(AQUI))  # tests/, para o apoio.py
 from apoio import APP, CEP, LojasFalsas, categoria, ean13, porta_livre, prod, servidor  # noqa: E402,F401
 from ha_falso import Erro, HAFalso, estado  # noqa: E402,F401
 
+
+def _cobertura_da_tela():
+    """Com COBERTURA_TELA=<pasta> (o tools/cobertura_tela.py põe), cada página que o teste abre mede o JavaScript dela.
+
+    O tests/cobertura_tela.py (igual nos apps em Python da família) liga a API síncrona do Playwright; os testes daqui
+    usam a assíncrona: a mesma medida (o V8 pelo CDP), com o _resumir e o formato dele, ligada aqui. Também guarda o
+    que a página já rodou antes de um goto ou de um reload (a página nova não traz a cobertura da anterior).
+    Sem a variável, nada disso roda."""
+    import cobertura_tela as ct
+    from playwright.async_api import Browser, BrowserContext, Page
+
+    abertas = {}  # id(página) -> (página, sessão CDP, {scriptId: script})
+
+    async def comecar(pg):
+        try:
+            cdp = await pg.context.new_cdp_session(pg)
+            scripts = {}
+            cdp.on("Debugger.scriptParsed", lambda e: scripts.__setitem__(e["scriptId"], e))
+            await cdp.send("Debugger.enable")
+            await cdp.send("Debugger.setSkipAllPauses", {"skip": True})
+            await cdp.send("Profiler.enable")
+            await cdp.send("Profiler.startPreciseCoverage", {"callCount": True, "detailed": True})
+            abertas[id(pg)] = (pg, cdp, scripts)
+        except Exception:  # noqa: BLE001 (sem o CDP, fica sem a medida)
+            pass
+
+    async def guardar(pg, fechando=True):
+        par = abertas.pop(id(pg), None) if fechando else abertas.get(id(pg))
+        if not par or pg.is_closed():
+            return
+        _, cdp, scripts = par
+        try:
+            cobertura = (await cdp.send("Profiler.takePreciseCoverage"))["result"]
+        except Exception:  # noqa: BLE001
+            return
+        saida = []
+        for s in cobertura:
+            info = scripts.get(s["scriptId"]) or {}
+            url = s.get("url") or info.get("url") or ""
+            if not url.startswith("http") or not info.get("hash"):
+                continue
+            h = info["hash"]
+            if h not in ct._FONTES:
+                try:
+                    fonte = (await cdp.send("Debugger.getScriptSource", {"scriptId": s["scriptId"]}))["scriptSource"]
+                except Exception:  # noqa: BLE001
+                    continue
+                caminho = os.path.join(ct._PASTA, "fontes", h + ".js")
+                with open(caminho + ".tmp", "w", encoding="utf-8", newline="", errors="surrogatepass") as f:
+                    f.write(fonte)
+                os.replace(caminho + ".tmp", caminho)
+                ct._FONTES.add(h)
+            saida.append({"url": url, "fonte": h, "linha0": info.get("startLine", 0), "coluna0": info.get("startColumn", 0),
+                          **ct._resumir(s["functions"])})
+        if not saida:
+            return
+        with ct._TRAVA:
+            ct._N[0] += 1
+            n = ct._N[0]
+        with open(os.path.join(ct._PASTA, f"{os.getpid()}-{n}.json"), "w", encoding="utf-8") as f:
+            json.dump(saida, f)
+
+    def nova(orig):
+        async def nova_pagina(self, *a, **kw):
+            pg = await orig(self, *a, **kw)
+            await comecar(pg)
+            return pg
+        return nova_pagina
+
+    def antes(orig, paginas, fechando=True):
+        async def f(self, *a, **kw):
+            for pg in paginas(self):
+                await guardar(pg, fechando)
+            return await orig(self, *a, **kw)
+        return f
+
+    Browser.new_page = nova(Browser.new_page)
+    BrowserContext.new_page = nova(BrowserContext.new_page)
+    Page.goto = antes(Page.goto, lambda pg: [pg], fechando=False)
+    Page.reload = antes(Page.reload, lambda pg: [pg], fechando=False)
+    Page.close = antes(Page.close, lambda pg: [pg])
+    BrowserContext.close = antes(BrowserContext.close, lambda ctx: list(ctx.pages))
+    Browser.close = antes(Browser.close, lambda nav: [pg for ctx in nav.contexts for pg in ctx.pages])
+
+
+if os.environ.get("COBERTURA_TELA"):
+    import cobertura_tela  # noqa: E402,F401 (o ligar() dele lê a variável)
+    _cobertura_da_tela()
+
 TMP = os.environ.get("E2E_TMP") or tempfile.mkdtemp(prefix="economia-e2e-")
 SHOTS = os.path.join(TMP, "shots")
 os.makedirs(SHOTS, exist_ok=True)
