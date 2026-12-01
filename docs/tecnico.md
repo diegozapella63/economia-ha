@@ -714,3 +714,16 @@ As duas ideias combinadas com o dono ("os descontos fixos por loja (cartão, cas
 - **Toda busca igual** (o PADROES.md; o dono: "o buscar deve ser aquele com fundo mais cinza"; "o padrão pode ser sempre procurar"): o `#ofBusca` e o `#lojaBusca` dentro de uma `.busca-lupa` (a lupa à esquerda, 12 px de canto, 50 px, o fundo do `.field`; o X é o do próprio campo, que a `.busca-rapida` esconde porque tem o dela); dentro de toda busca, só «Procurar», e o `aria-label` diz o quê.
 - **Campo obrigatório** (o dono: "o foco deve ir para o campo obrigatório quando rodado em desktop, no celular nunca"): o `recusar(campo, win)` (logo depois do `$`) põe o `aria-invalid` (o `input` tira, uma vez) e, no computador (`(hover: hover) and (pointer: fine)`), o foco com o `scrollIntoView`; no celular, só a rolagem, quando o campo está fora da tela. Usado no lugar do `.focus()` das recusas do `#addForm` (`#novoItem`), do `#listaForm` (`#listaNome`), do `#repForm` (`#repNome` e `#repCada`) e do `#codPor` (`#codNome`), todos com o `aria-required`. No CSS, o `.field[aria-required="true"]` com o `color-mix` de 55% do `--accent` com o `--line` e o `[aria-invalid="true"]` com o `--deal` (o vermelho do Apagar).
 - **Fora do Tab**: o `tabindex="-1"` no `#jnX`, no `#chatFechar`, no `.mem-del`, no `[data-rep-rm]`, no `[data-hist-rm]` e, pelo `dobrartudo.js` (igual em todos), em todo `.dobrar-tudo`; o `selectsheet.js` (igual em todos) com o `tabindex="-1"` no `.ss-x`. Teste: `tests/test_painel_campos.py`.
+
+## 1.78.0, o foco só com o teclado, o mouse sem pintar e o Abrir tudo do Agora
+
+- O `pagina/teclas.js` (igual em todos os apps) marca o jeito da última mexida no `data-foco` do `<html>` («teclado» com o
+  Tab e as setas, «ponteiro» no `pointerdown`). No fim do `<style>` do `painel.html`, o `html:not([data-foco="teclado"])
+  :focus-visible` sem o contorno (`!important`), o `:focus-visible` sem o `border-radius` (os cantos são os do elemento)
+  e o `outline-offset: -2px` nas linhas (`.menu-row`, a barra lateral, `.row`, `.hist-row`, `.item`, `.deal`). O
+  `selectsheet.js` (igual em todos) sem o `:hover`.
+- Saíram os `:hover` que pintavam: o `.tab`, o `.btn` (o `filter`), o `.hide-btn`, as `.mais-abas`, o `.sb-app`, o
+  `.sug-op` e o `.tsw`; ficam os da barra lateral (`.side-link`, `.side-item`).
+- No `#v-lista` (o Agora), a `.dobrar-linha.agora-dobrar` antes dos cartões, com o `.dobrar-tudo`
+  (`.panel.dobra > .sec-head`, `data-escopo="#v-lista"`, `data-min="1"`).
+- Teste: `tests/test_painel_foco.py`.
