@@ -93,6 +93,50 @@ async def main():
         check((await pg.text_content("#usoProv")).startswith("Gemini: consumo e cota no Google AI Studio"), "o site da IA em uso (Gemini)")
         check("Busca de ofertas 20" in await pg.text_content("#usoTipos"), "os tipos da semana")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
+        await b.close()
+
+        # ----- o que só o Home Assistant faz: no exemplo, cada botão diz o que faria lá -----
+        b, pg = await abrir(p)
+
+        async def avisa(clique, texto, onde="#toast"):
+            await pg.click(clique)
+            try:
+                await pg.wait_for_function("([o, t]) => { const e = document.querySelector(o); return !!e && !e.hidden && e.textContent.includes(t); }",
+                                           arg=[onde, texto], timeout=8000)
+                ok = True
+            except Exception:  # noqa: BLE001 (o check diz o que apareceu)
+                ok = False
+            check(ok, f"{clique}: «{texto}» ({await pg.text_content(onde)})")
+
+        await avisa("#buscar", "No Home Assistant, este botão busca as ofertas do seu CEP na hora.")
+        await avisa("#wish [data-buscaitem] >> nth=0", "No Home Assistant, este botão procura o preço só deste item.")
+        await pg.click("#codBtn")
+        await pg.fill("#codNum", "7891000100103")
+        await avisa("#codProcura", "No Home Assistant, o EconomIA procura o nome do produto; aqui, escreva o nome.", "#codMsg")
+        check(await pg.locator("#codRes").is_visible(), "o campo do nome para pôr na lista")
+        await pg.click('.tabbar [data-view="ofertas"]')
+        await avisa('#deals [data-act="comparar"] >> nth=0', "No Home Assistant, este botão procura o mesmo produto nas outras lojas.")
+        await abrir_mais(pg, "lojas")
+        await avisa("#acharLojas2", "No Home Assistant, este botão registra as lojas perto de casa pelo mapa.")
+        await abrir_mais(pg, "dados")
+        await avisa("#bkCriar", "No Home Assistant, este botão grava o backup na pasta share/economia.")
+        await avisa("#expXlsx", "No Home Assistant, este botão baixa o arquivo da sua lista.")
+        await pg.click("#bkVer")
+        await espera(pg, "() => !document.getElementById('janela').hidden")
+        check(await pg.text_content("#jnTitTxt") == "Backups" and "aparecem os backups da pasta share/economia" in await pg.text_content("#jnCorpo"),
+              "Ver backups abre a janela com o aviso do exemplo")
+        await pg.click("#jnX")
+        await pg.click("#verBtn")
+        await espera(pg, "() => !document.getElementById('janela').hidden && document.getElementById('jnTitTxt').textContent === 'Versões anteriores'")
+        check("No Home Assistant, aqui aparecem as cópias." in await pg.text_content("#jnCorpo"), "Ver versões abre a janela com o aviso do exemplo")
+        await pg.click("#jnX")
+        n = await pg.locator("#wish > li").count()
+        await pg.click("#zeroBtn")
+        await avisa("#zeroSim", "No Home Assistant, este botão apaga tudo (com uma cópia em Versões anteriores).")
+        check(await pg.locator("#zeroBtn").is_visible() and await pg.locator("#zeroConf").is_hidden(), "a confirmação fecha e nada é apagado")
+        check(pg.erros == [], f"sem erros na página ({pg.erros})")
+        await pg.click('.tabbar [data-view="lista"]')
+        check(await pg.locator("#wish > li").count() == n, "a lista continua igual")
 
         await b.close()
     resumo()
