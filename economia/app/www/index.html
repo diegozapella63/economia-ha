@@ -884,7 +884,8 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 .r-val{font-family:var(--font-display);font-stretch:75%;font-weight:750;font-size:1.15rem;text-align:right}
 .track{display:inline-flex;align-items:center;gap:9px;cursor:pointer;min-width:0}
 .row.has-track .r-sub{padding-left:26px}
-#lojaBusca{width:100%;margin-top:12px}
+#lojaBusca{width:100%}
+#lojaBuscaCx{margin-top:12px}
 .lojas-abas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:8px 0 4px}
 #lojasCats.com-abas > .group:first-child > h3{display:none}
 .lojas-abas button{padding:8px 4px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1112,6 +1113,18 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .busca-rapida input::-webkit-search-cancel-button{display:none}
 .busca-rapida .busca-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .busca-rapida .busca-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* 1.77.0 (o PADROES.md, «Toda busca igual»; o dono: "o buscar deve ser aquele com fundo mais cinza, isso vale para todos os
+   apps"): a busca das ofertas e a das lojas com o visual do Procurar das Configurações (o .busca-rapida): o fundo dos campos,
+   12 px de canto, 50 px e a lupa dentro, à esquerda; o X é o do próprio campo */
+.busca-lupa{position:relative;display:block;min-width:0}
+.busca-lupa>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.busca-lupa>input.field{display:block;width:100%;box-sizing:border-box;min-height:50px;border-radius:12px;padding-left:42px;font-size:16px}
+/* 1.77.0 (o PADROES.md, «Campo obrigatório»; o dono: "campos obrigatórios deve ter talvez uma borda diferente"): o campo
+   que o Salvar recusa vazio tem a borda na cor do app, misturada com a de sempre, com a mesma espessura; recusado
+   (aria-invalid), a borda vermelha, a do Apagar, até a pessoa escrever */
+.field[aria-required="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.field[aria-invalid="true"],.field[aria-invalid="true"]:focus{border-color:var(--deal)}
+.field[aria-invalid="true"]:focus-visible{outline-color:var(--deal)}
 .busca-nada{margin:0 0 14px}
 #memBusca{margin-top:14px}
 /* 1.68.0: «Salvar as mudanças?», por cima da janela */
@@ -1639,7 +1652,7 @@ input.field,select.field{min-height:var(--altura)}
       <section class="panel" aria-labelledby="h-ofertas">
         <div class="sec-head"><h2 id="h-ofertas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></span>Ofertas</h2></div>
         <p class="sec-meta" id="ofertasMeta"></p>
-        <div class="of-filtros"><input class="field" type="search" id="ofBusca" placeholder="Procurar nas ofertas" aria-label="Procurar nas ofertas" autocomplete="off" enterkeyhint="search"><select class="field" id="filters" aria-label="Loja"></select></div>
+        <div class="of-filtros"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="ofBusca" placeholder="Procurar" aria-label="Procurar nas ofertas" autocomplete="off" enterkeyhint="search"></div><select class="field" id="filters" aria-label="Loja"></select></div>
         <ul class="deals" id="deals"></ul>
         <div id="dealsInat"></div>
       </section>
@@ -1686,7 +1699,7 @@ input.field,select.field{min-height:var(--altura)}
       <p class="hint add-bloq" id="addBloq" hidden></p>
       <div id="addArea">
       <form class="row-form" id="addForm" novalidate>
-        <input class="field" id="novoItem" name="novoItem" data-sug="itens" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
+        <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
         <select class="field" id="novoSetor" aria-label="Onde comprar" hidden></select>
         <button class="btn nova" type="submit">Adicionar</button>
       </form>
@@ -1711,7 +1724,7 @@ input.field,select.field{min-height:var(--altura)}
         <p class="hint" id="codMsg" aria-live="polite"></p>
         <label class="linkbtn cod-gal" for="codArq" id="codGal" hidden>Escolher a foto</label>
         <div class="cod-res" id="codRes" hidden>
-          <label for="codNome">Nome do item na lista<input class="field" id="codNome" autocomplete="off"></label>
+          <label for="codNome">Nome do item na lista<input class="field" id="codNome" aria-required="true" autocomplete="off"></label>
           <button type="button" class="btn" id="codPor">Pôr na lista</button>
         </div>
       </div>
@@ -1870,10 +1883,10 @@ input.field,select.field{min-height:var(--altura)}
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
       <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
         <div class="jn-campo"><label class="jn-tit" for="repNome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
-          <input class="field" id="repNome" data-sug="repor" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" enterkeyhint="done">
+          <input class="field" id="repNome" data-sug="repor" aria-required="true" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" enterkeyhint="done">
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-          <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
+          <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
         <div class="row-form jn-acoes"><button type="button" class="ghost big" id="repCancelar">Cancelar</button><button class="btn" type="submit" id="repSalvar">Salvar</button></div>
       </form></div>
     </div>
@@ -1887,7 +1900,7 @@ input.field,select.field{min-height:var(--altura)}
         <p class="hint" id="lojasAcharMsg" aria-live="polite" hidden></p>
         <p class="hint so-ia" id="benTodasMsg" aria-live="polite" hidden></p>
         <p class="hint" id="clubeSemIA" hidden>IA desligada: o preço de clube só chega pela IA (busca, encarte ou print dos cupons).</p>
-        <input class="field" type="search" id="lojaBusca" placeholder="Procurar loja na lista" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search">
+        <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div>
         <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" id="soSemFonte"></div>
         <div class="seg lojas-abas" id="lojasAbas" role="group" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
@@ -1988,7 +2001,7 @@ input.field,select.field{min-height:var(--altura)}
         <textarea class="field" id="memTexto" rows="1" maxlength="240" placeholder="O café é sempre o da marca azul" aria-label="O que lembrar"></textarea>
       </div>
       <div class="row-form"><button type="button" class="btn nova" id="memSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar na memória</button></div>
-      <div class="busca-rapida" id="memBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="memBuscaIn" class="field" placeholder="Procurar na memória" aria-label="Procurar na memória" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="memBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="busca-rapida" id="memBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="memBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar na memória" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="memBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="hint busca-nada" id="memBuscaNada" hidden>Nenhuma frase com isso.</p>
       <ul class="mem-lista" id="memLista"></ul>
     </section>
@@ -2237,7 +2250,7 @@ input.field,select.field{min-height:var(--altura)}
 <!-- 1.66.0: a janela da família (os Backups e as Versões anteriores): embaixo no celular, no meio no computador -->
 <div class="jn-fundo" id="janela" data-noswipe hidden><section class="janela" role="dialog" aria-modal="true" aria-labelledby="jnTit">
   <header class="jn-cab"><h2 id="jnTit"><span class="h-ic" id="jnIc" aria-hidden="true"></span><span id="jnTitTxt"></span></h2>
-    <button type="button" class="chat-x" id="jnX" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <button type="button" class="chat-x" id="jnX" tabindex="-1" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="jn-corpo" id="jnCorpo"></div>
 </section></div>
 <div class="sair-fundo" id="sairJn" data-noswipe hidden><div class="sair-caixa" role="alertdialog" aria-modal="true" aria-labelledby="sairTit">
@@ -2250,7 +2263,7 @@ input.field,select.field{min-height:var(--altura)}
   <header class="chat-cab">
     <h2 id="chatTit">Conversa</h2>
     <button type="button" class="chat-nova" id="chatNova">Nova conversa</button>
-    <button type="button" class="chat-x" id="chatFechar" aria-label="Fechar a conversa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" class="chat-x" id="chatFechar" tabindex="-1" aria-label="Fechar a conversa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
   <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
   <div class="chat-sug" id="chatSug"></div>
@@ -2464,7 +2477,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     sheet.setAttribute("role", "dialog");
     sheet.setAttribute("aria-modal", "true");
     if (title) sheet.setAttribute("aria-label", title);
-    sheet.innerHTML = `<div class="ss-grab"></div><div class="ss-head"><span class="ss-ic" aria-hidden="true">${iconOf(sel)}</span><b></b><button type="button" class="ss-x" aria-label="Fechar">${ICON_X}</button></div><div class="ss-list" role="listbox"></div>`;
+    sheet.innerHTML = `<div class="ss-grab"></div><div class="ss-head"><span class="ss-ic" aria-hidden="true">${iconOf(sel)}</span><b></b><button type="button" class="ss-x" tabindex="-1" aria-label="Fechar">${ICON_X}</button></div><div class="ss-list" role="listbox"></div>`;
     sheet.querySelector(".ss-head b").textContent = title;
     const list = sheet.querySelector(".ss-list");
     let selectedBtn = null;
@@ -3268,7 +3281,8 @@ dialog.ss-wrap::backdrop{background:transparent}
    data-sem-dobrar fica como está.
    O arquivo põe o ícone e o nome: com algum aberto, «Fechar tudo»; com todos fechados, «Abrir tudo». Com menos de dois
    títulos à vista, o botão fica escondido (data-min="1": com um já aparece, como nos grupos de uma lista). O toque toca em cada título que precisa mudar, e o app fecha, abre e guarda no
-   aparelho como faria com o toque da pessoa. */
+   aparelho como faria com o toque da pessoa. O Tab não para nele (o dono: "o tab nunca deve focar nestes caras, em todos
+   os apps"): o arquivo põe tabindex="-1" em todo botão; o mouse e o dedo continuam iguais. */
 (function () {
   if (typeof window === "undefined" || window.dobrarTudo) return;
   const SVG = (d) => `<svg class="dt-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -3301,6 +3315,7 @@ dialog.ss-wrap::backdrop{background:transparent}
         const b = document.createElement("button");
         b.type = "button";
         b.className = "dobrar-tudo";
+        b.tabIndex = -1;
         b.hidden = true;
         b.setAttribute("data-cabecas", r.cabecas);
         b.setAttribute("data-escopo", "^" + r.janela);
@@ -3320,6 +3335,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       const nome = fechar ? "Fechar tudo" : "Abrir tudo";
       const esconder = hs.length < (Number(b.getAttribute("data-min")) || 2);
       if (b.hidden !== esconder) b.hidden = esconder;
+      if (b.getAttribute("tabindex") !== "-1") b.setAttribute("tabindex", "-1");
       if (b.getAttribute("data-estado") !== (fechar ? "fechar" : "abrir")) {
         b.setAttribute("data-estado", fechar ? "fechar" : "abrir");
         b.innerHTML = `${fechar ? FECHAR : ABRIR}<span class="dt-l">${nome}</span>`;
@@ -3392,6 +3408,24 @@ dialog.ss-wrap::backdrop{background:transparent}
   var TZ = 'America/Sao_Paulo';
   var brl = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
   function $(id){ return document.getElementById(id); }
+  /* 1.77.0 (o PADROES.md, «Campo obrigatório»; o dono: "o foco deve ir para o campo obrigatório quando rodado em desktop, no
+     celular nunca ir para o campo automático, pois isso iria disparar o teclado do celular"): o campo que o Salvar recusou
+     ganha a borda vermelha (aria-invalid, que sai assim que a pessoa escreve); no computador, o foco nele, já à vista; no
+     celular, nunca o foco (abriria o teclado): só a rolagem até ele, quando está fora da tela. Devolve "foco", "rolou" ou "". */
+  function recusar(campo, win){
+    win = win || window;
+    if (!campo) return '';
+    campo.setAttribute('aria-invalid', 'true');
+    campo.addEventListener('input', function(){ campo.removeAttribute('aria-invalid'); }, { once: true });
+    if (win.matchMedia && win.matchMedia('(hover: hover) and (pointer: fine)').matches){
+      campo.focus({ preventScroll: true });
+      campo.scrollIntoView({ block: 'center' });
+      return 'foco';
+    }
+    var r = campo.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > (win.innerHeight || 0)){ campo.scrollIntoView({ block: 'center' }); return 'rolou'; }
+    return '';
+  }
   // um texto de uma linha numa caixa que mostra tudo (textarea.grow, 1.20.0): o Enter não quebra a linha
   document.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches && e.target.matches('textarea.grow')) e.preventDefault(); });
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -3805,7 +3839,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.76.0';
+  var VERSAO = '1.77.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -4708,7 +4742,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       return '<li class="hist-row"><button type="button" class="hist-add" data-hist="' + i + '"><b>' + esc(x.produto) + '</b><small>' + esc(sub) + '</small></button>'
         + '<button type="button" class="hist-mais" data-hist="' + i + '" aria-label="Pôr ' + esc(x.produto) + ' na lista">+</button>'
         // 1.36.0: o tirar do histórico no mesmo padrão do +, com o ícone de tirar
-        + '<button type="button" class="hist-mais hist-tirar" data-hist-rm="' + i + '" aria-label="Tirar ' + esc(x.produto) + ' do histórico" title="Tirar do histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li>';
+        + '<button type="button" class="hist-mais hist-tirar" data-hist-rm="' + i + '" tabindex="-1" aria-label="Tirar ' + esc(x.produto) + ' do histórico" title="Tirar do histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li>';
     }).join('');
   }
   $('histBtn').addEventListener('click', function(){ HIST_ABERTO = !HIST_ABERTO; pintaHist(); });
@@ -4792,7 +4826,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     if (ed && (ed.novo || ed.renomear)){
       // 1.26.0: o nome, o ícone (opcional: tocar de novo tira) e, embaixo, Criar ou Salvar e Cancelar
       if (ed.icone === undefined) ed.icone = ed.renomear ? (listaObj(ed.renomear) || {}).icone || '' : '';
-      h = '<form class="lista-form" id="listaForm"><input class="field" id="listaNome" maxlength="30" autocomplete="off" placeholder="Ex.: Compra semanal" aria-label="Nome da lista" value="' + esc(ed.nome != null ? ed.nome : ed.renomear ? nomeLista(ed.renomear) : '') + '">'
+      h = '<form class="lista-form" id="listaForm"><input class="field" id="listaNome" maxlength="30" aria-required="true" autocomplete="off" placeholder="Ex.: Compra semanal" aria-label="Nome da lista" value="' + esc(ed.nome != null ? ed.nome : ed.renomear ? nomeLista(ed.renomear) : '') + '">'
         + iconesLista(ed.icone)
         + '<div class="row-form"><button class="btn" type="submit">' + (ed.novo ? 'Criar' : 'Salvar') + '</button><button type="button" class="ghost big" data-lx="1">Cancelar</button></div></form>';
     } else if (ed && ed.apagar){
@@ -4871,7 +4905,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     if (e.target.id !== 'listaForm') return;
     e.preventDefault();
     var nome = $('listaNome').value.trim().slice(0, 30), ed = LISTA_ED || {};
-    if (!nome){ $('listaNome').focus(); return; }
+    if (!nome){ recusar($('listaNome')); return; }
     if (estado.listas.some(function(l){ return norm(l.nome) === norm(nome) && l.id !== ed.renomear; })){ toast('Já tem uma lista ' + nome + '.'); return; }
     if (ed.renomear){
       estado.listas.forEach(function(l){ if (l.id === ed.renomear){ l.nome = nome; if (ed.icone) l.icone = ed.icone; else delete l.icone; } });
@@ -5779,7 +5813,7 @@ dialog.ss-wrap::backdrop{background:transparent}
       var t = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(x.em || '');
       var de = [t ? t[3] + '/' + t[2] + '/' + t[1] + ' ' + t[4] + ':' + t[5] : '', x.app, x.quem].filter(function(v){ return !!v; }).join(' · ');
       return '<li><span><b>' + esc(x.texto) + '</b><small>' + esc(de) + '</small></span>'
-        + '<button type="button" class="ghost mem-del" data-mem="' + esc(x.id) + '" aria-label="Apagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>';
+        + '<button type="button" class="ghost mem-del" data-mem="' + esc(x.id) + '" tabindex="-1" aria-label="Apagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>';
     }).join('');
     $('memBusca').hidden = ((MEM && MEM.lista) || []).length < 2;  // 1.68.0: a busca rápida, com duas frases ou mais
     aplicaBuscaMem();
@@ -6401,7 +6435,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   $('addForm').addEventListener('submit', function(e){
     e.preventDefault();
     var nome = $('novoItem').value.trim(), msg = $('addMsg');
-    if (nome.length < 3){ msg.className = 'hint err'; msg.textContent = 'Escreva o nome do produto, com tamanho ou dosagem se tiver.'; return; }
+    if (nome.length < 3){ msg.className = 'hint err'; msg.textContent = 'Escreva o nome do produto, com tamanho ou dosagem se tiver.'; recusar($('novoItem')); return; }
     if (!podePor()){ msg.className = 'hint err'; msg.textContent = porBloqueado(); return; }
     var jaTem = estado.lista.filter(function(i){ return norm(i.produto) === norm(nome); })[0];
     if (jaTem && listaAtual() && !naListaAtual(jaTem)){  // já está em outra lista ou em Nenhuma: entra na lista aberta
@@ -6557,7 +6591,7 @@ dialog.ss-wrap::backdrop{background:transparent}
   }
   $('codPor').addEventListener('click', function(){
     var nome = $('codNome').value.trim(), ean = COD.ean;
-    if (nome.length < 3){ codMsg('Escreva o nome do produto.', 'err'); $('codNome').focus(); return; }
+    if (nome.length < 3){ codMsg('Escreva o nome do produto.', 'err'); recusar($('codNome')); return; }
     var igual = estado.lista.filter(function(i){ return norm(i.produto) === norm(nome); })[0];
     if (igual){ igual.ean = ean; salvar('Código guardado em "' + igual.produto + '"'); }
     else if (entraNaLista(nome, $('novoSetor').value) === null){ codMsg(porBloqueado(), 'err'); return; }
@@ -7057,7 +7091,7 @@ dialog.ss-wrap::backdrop{background:transparent}
     $('repLista').innerHTML = todos.map(function(r){
       return '<li class="hist-row"><button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
         + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>'
-        + '<button type="button" class="hist-mais hist-tirar" data-rep-rm="' + r.id + '" aria-label="Apagar ' + esc(r.nome) + ' da reposição" title="Apagar">' + IC_X + '</button></li>';
+        + '<button type="button" class="hist-mais hist-tirar" data-rep-rm="' + r.id + '" tabindex="-1" aria-label="Apagar ' + esc(r.nome) + ' da reposição" title="Apagar">' + IC_X + '</button></li>';
     }).join('');
     $('repLista').hidden = !todos.length;
     // escolher de outro app: só com alguma chave ligada e algo para escolher
@@ -7214,8 +7248,8 @@ dialog.ss-wrap::backdrop{background:transparent}
   $('repForm').addEventListener('submit', function(e){
     e.preventDefault();
     var nome = $('repNome').value.replace(/\s+/g, ' ').trim().slice(0, 120), n = Math.round(Number(String($('repCada').value).replace(',', '.'))), un = $('repUn').value;
-    if (!nome){ toast('Escreva o item.'); $('repNome').focus(); return; }
-    if (!(n >= 1 && n <= 365)){ toast('A cada quanto? De 1 a 365.'); $('repCada').focus(); return; }
+    if (!nome){ toast('Escreva o item.'); recusar($('repNome')); return; }
+    if (!(n >= 1 && n <= 365)){ toast('A cada quanto? De 1 a 365.'); recusar($('repCada')); return; }
     var igual = estado.reposicao.filter(function(r){ return norm(r.nome) === norm(nome) && r.id !== REP_EDIT; })[0];
     if (igual){ toast('"' + igual.nome + '" já está na reposição'); return; }
     var r = REP_EDIT ? repDe(REP_EDIT) : null;

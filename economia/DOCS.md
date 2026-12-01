@@ -30,7 +30,7 @@ Como nos outros apps (InventarIA, GerencIA, ResolvIA e CronologIA), **Mais** é 
 - **Configurações**, em abas: **Integrações** (na ordem dos outros apps: CorrerIA; IA, com Usar IA e a IA de cada uso; Falar; Uso da IA; Shopee Afiliados, AliExpress Afiliados, Google Places, Brave Search, Mercado Livre, Instagram e Lista do Home Assistant; e Sensores no Home Assistant), **Dados** (Exportar, Backup na pasta share, Importar, Versões anteriores, Onde ficam os dados e Começar do zero), **Aparência** (tema, cor do app e Cor do dia) e **Opções** (as **Listas** e as etapas da busca que dá para desligar). A aba escolhida fica guardada.
 - **Sobre**, a última linha: CorrerIA Code, quem faz os apps, os apps da família, cada um com o link para o GitHub dele (o EconomIA marcado como **Este app**, com a versão), e **Meu GitHub**.
 
-No alto de **Configurações**, o campo **Procurar nas configurações** procura nos cartões de todas as abas enquanto você escreve; o X limpa e as abas voltam. Na **Memória da IA**, com duas frases ou mais, o campo procura nas frases.
+No alto de **Configurações**, o campo **Procurar** procura nos cartões de todas as abas enquanto você escreve; o X limpa e as abas voltam. Na **Memória da IA**, com duas frases ou mais, o campo procura nas frases.
 
 **Abrir tudo e Fechar tudo**: na linha do campo de busca das Configurações, à direita, um toque fecha todos os cartões abertos, de todas as abas (**Fechar tudo**), ou abre todos (**Abrir tudo**); o aparelho lembra, como no toque em cada um. Nas janelas com dois campos que fecham ou mais, o mesmo fica logo abaixo do título, à direita.
 
@@ -76,7 +76,9 @@ Arraste para o lado para trocar de aba: Agora ⇄ Roteiro ⇄ Ofertas ⇄ Mais. 
 
 As caixas de seleção (como a distância ou o espaço para estoque) têm a mesma altura e os mesmos cantos dos outros campos, com a seta do app, e abrem uma janela de baixo para cima com as opções; a atual vem marcada. O Voltar do celular, o **X** ou tocar fora fecham sem mudar nada. No computador, a janela abre no meio da tela, e dá para escolher com as setas e Enter.
 
-**Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla.
+**Atalhos no computador**: o **F2** abre o Adicionar; o **F4** toca no botão verde (o **Salvar**, o **Adicionar**) da janela aberta ou, sem janela, no do cartão onde você está. Passando o mouse no botão, ele mostra a tecla. O Tab passa pelos campos e botões, mas não pelo **Abrir tudo**, pelo **Fechar tudo**, pelo X das janelas e da Conversa (o **Esc** fecha) nem pelo botão que apaga uma linha.
+
+**Campo obrigatório**: o produto do Agora, o nome de uma lista, o item e o **A cada** da Reposição e o nome do item pelo código de barras têm a borda na cor do app. Adicionar ou salvar com ele vazio deixa a borda vermelha até você escrever; no computador, o cursor vai para ele; no celular, o teclado não abre sozinho.
 
 **No celular**: o teclado só abre quando você toca num campo. Gravando, o Voltar do celular só para de gravar; com o menu do clipe aberto na Conversa, ele fecha só o menu.
 

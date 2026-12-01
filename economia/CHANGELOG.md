@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.77.0
+
+- Toda busca tem o mesmo jeito, o do **Procurar** das Configurações: a lupa dentro, os mesmos cantos e o X no fim. Dentro dela está escrito só **Procurar** (nas Ofertas, nas Lojas, nas Configurações e na Memória da IA).
+- O que não pode ficar vazio tem a borda na cor do app: o produto do Agora, o nome de uma lista, o item e o **A cada** da Reposição e o nome do item pelo código de barras. Tocar em adicionar ou salvar sem ele deixa a borda vermelha até você escrever; no computador, o cursor vai para ele, e no celular o teclado não abre sozinho.
+- No computador, o Tab não para mais no **Abrir tudo** e no **Fechar tudo**, no X das janelas e da Conversa (o Esc fecha) nem no botão que apaga uma linha (a Memória da IA, a Reposição e o Histórico).
+
 ## 1.76.0
 
 - A IA e o CorrerIA leem os **itens da lista em oferta** agora nas lojas acompanhadas, com a loja, o preço, o de antes e até quando. Com isso, o CorrerIA 1.79.0 tem o quadro **Promoções**.
