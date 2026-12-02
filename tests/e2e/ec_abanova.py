@@ -41,6 +41,10 @@ async def main():
             elif url.startswith("http://ha.test/api/hassio_ingress/outro/"):
                 await route.fulfill(body="<!doctype html><iframe id='app' src='/api/hassio_ingress/tok/' style='width:1280px;height:900px;border:0'></iframe>",
                                     content_type="text/html")
+            elif url == "http://ha.test/b9_economia":  # o painel lá no alto, com outra página no meio
+                await route.fulfill(body="<!doctype html><iframe id='app' src='/x/meio/' style='width:1280px;height:900px;border:0'></iframe>", content_type="text/html")
+            elif url == "http://ha.test/x/meio/":
+                await route.fulfill(body="<!doctype html><iframe id='app' src='/api/hassio_ingress/tok/' style='width:1280px;height:900px;border:0'></iframe>", content_type="text/html")
             elif url.startswith(PAINEL):
                 await route.fulfill(body=HA, content_type="text/html")
             else:
@@ -85,6 +89,24 @@ async def main():
         nome = await fr.text_content(f'#lado [data-caminho="{cat}"]')
         check(ativa.strip() != "" and ativa.strip().split()[0] in nome, f"o caminho {cat} abre as Ofertas nessa categoria ({ativa.strip()} · {nome.strip()})")
 
+        # ----- o botão do meio fora de uma linha da barra: nada abre -----
+        await fr.click("#screenTitle", button="middle")
+        await pg.wait_for_timeout(300)
+        check(len(ctx.pages) == 1, "o botão do meio fora das linhas não abre aba")
+
+        # ----- com outra página no meio, o painel do app é o lá do alto -----
+        await pg.goto("http://ha.test/b9_economia")
+        fr = None
+        for _ in range(80):
+            fr = next((f for f in pg.frames if f.url.endswith("/tok/")), None)
+            if fr:
+                try:
+                    if await fr.evaluate("() => !!window.abaNova && !!document.getElementById('lado')"):
+                        break
+                except Exception:  # noqa: BLE001 (o quadro ainda carregando)
+                    pass
+            await pg.wait_for_timeout(100)
+        check(await fr.evaluate("() => window.abaNova.endereco('/ofertas')") == "http://ha.test/b9_economia/ofertas", "com uma página no meio, a aba nova é a do painel lá do alto")
         # ----- dentro de outro app (a página em volta é um ingress): nada abre -----
         await pg.goto("http://ha.test/api/hassio_ingress/outro/")
         await espera(pg, "() => { const f = document.getElementById('app'); return f && f.contentDocument && f.contentDocument.getElementById('lado'); }")
