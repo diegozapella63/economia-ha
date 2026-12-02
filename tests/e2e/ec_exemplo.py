@@ -14,7 +14,7 @@ URL = "http://exemplo.test/"
 
 async def abrir(p, **kw):
     """A página do add-on num endereço de mentira; tudo o que ela pede (api/*, fontes) volta 404."""
-    with open(PAGINA, encoding="utf-8") as f:
+    with open(PAGINA, "rb") as f:  # os bytes do arquivo, como o servidor manda (o mesmo script para a cobertura)
         html = f.read()
     b, pg = await pagina(p, **kw)
 
