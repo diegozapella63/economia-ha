@@ -69,7 +69,8 @@ async def main():
             await pg.click('#lado [data-lado="buscar"]')
             await espera(pg, "() => /Buscando…/.test(document.querySelector('#lado .side-busca').textContent)")
             check(await pg.is_disabled("#lado .side-busca"), "Buscando… na barra lateral, desligado")
-            await espera(pg, "() => /Buscando mercados \\(1 de 2\\)/.test(document.getElementById('buscaMsg').textContent)")
+            # antes dos mercados, as etapas sem a IA (os mercados da região, os sites, o mapa): aqui podem passar dos 8 s
+            await espera(pg, "() => /Buscando mercados \\(1 de 2\\)/.test(document.getElementById('buscaMsg').textContent)", 25000)
             check(True, "o andamento com a categoria e quantas faltam")
             await pg.screenshot(path=SHOTS + "/ecdk-buscando.png")
             solta.set()
