@@ -49,17 +49,16 @@ def scripts_da_pagina():
     """{código do script (normalizado): endereço} dos <script> da página montada."""
     with open(PAGINA, encoding="utf-8", newline="") as f:
         html = f.read()
-    iguais = {}
-    for n in IGUAIS:
-        with open(os.path.join(PASTA_FONTE, n), encoding="utf-8") as f:
-            iguais[_norm(f.read())] = "/" + n
+    with open(os.path.join(PASTA_FONTE, "painel.html"), encoding="utf-8") as f:
+        fonte = f.read()
+    # a ordem dos scripts na página montada: o do <head>, os arquivos iguais na ordem dos <script src> da fonte e o da
+    # página (pela ordem, e não pelo código: um arquivo igual mudado e ainda não montado continua com o nome dele)
+    ordem = ["/cabeca"] + ["/" + n for n in sorted(IGUAIS, key=lambda n: fonte.find('<script src="%s">' % n))] + ["/painel"]
     corpos = [m.group(2) for m in re.finditer(r"<script([^>]*)>(.*?)</script>", html, re.S) if "src=" not in m.group(1)
               and "application/json" not in m.group(1)]
-    out = {}
-    for i, c in enumerate(corpos):
-        k = _norm(c)
-        out[k] = iguais.get(k) or ("/cabeca" if i == 0 else "/painel")
-    return out
+    if len(corpos) != len(ordem):
+        raise SystemExit("A página montada não tem os scripts esperados: rode python3 tools/montar_pagina.py")
+    return {_norm(c): u for c, u in zip(corpos, ordem)}
 
 
 def _separar(pasta):
