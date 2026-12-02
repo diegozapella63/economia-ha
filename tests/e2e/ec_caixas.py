@@ -84,6 +84,13 @@ async def main():
         await pg.keyboard.press("Escape")
         await espera(pg, FECHADA)
         check(await pg.evaluate("() => document.getElementById('tDlg').open"), "o Esc fecha só a caixa: a janela de baixo continua aberta")
+        # o gesto de voltar do Android numa janela modal chega como «cancel»: fecha só a caixa
+        bx = await pg.locator("#tFruta").bounding_box()
+        await pg.mouse.click(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
+        await espera(pg, ABERTA)
+        await pg.evaluate("() => document.querySelector('.ss-wrap').dispatchEvent(new Event('cancel', {cancelable: true}))")
+        await espera(pg, FECHADA)
+        check(await pg.evaluate("() => document.getElementById('tDlg').open"), "o «cancel» da janela modal fecha só a caixa")
         await pg.evaluate("() => document.getElementById('tDlg').close()")
 
         # ----- as cores e o ícone que um app pode dar (window.__selectSheet.theme e .icon) -----
@@ -101,7 +108,59 @@ async def main():
         await pg.keyboard.press("Enter")
         await espera(pg, ABERTA)
         check(await pg.locator(".ss-ic svg").count() == 1, "o ícone do app que falha: fica o de uma lista")
+        # um app pode perguntar se a caixa está aberta e fechá-la (window.__selectSheet.isOpen e .close)
+        check(await pg.evaluate("() => window.__selectSheet.isOpen()"), "o app sabe que a caixa está aberta")
+        await pg.evaluate("() => window.__selectSheet.close()")
+        await espera(pg, FECHADA)
+        check(not await pg.evaluate("() => window.__selectSheet.isOpen()"), "e fecha a caixa")
+        # uma caixa sem fundo próprio: o claro ou o escuro vem do que está atrás dela (o fundo claro de um cartão)
+        await pg.evaluate("""() => { window.__selectSheet.icon = null; document.body.insertAdjacentHTML('beforeend', '<div id="tClaro" style="background:#ffffff;padding:8px">'
+            + '<label><span>Tamanho</span><select id="tTam" style="background:transparent"><option>P</option><option>M</option></select></label></div>'); }""")
+        await pg.locator("#tTam").evaluate("(s) => s.scrollIntoView({block: 'center'})")
+        bx = await pg.locator("#tTam").bounding_box()
+        await pg.mouse.click(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
+        await espera(pg, ABERTA)
+        fundo = await pg.evaluate("() => document.querySelector('.ss-wrap').style.getPropertyValue('--ss-line2')")
+        check(fundo == "rgba(0,0,0,.14)" and (await pg.text_content(".ss-head b")).strip() == "Tamanho",
+              f"atrás dela um cartão claro: a caixa no claro, com o título do rótulo ({fundo})")
         await pg.keyboard.press("Escape")
+        await espera(pg, FECHADA)
+        # ----- uma caixa que recebe o clique (um app com Shadow DOM sem a folha de estilo): o arquivo abre a dele mesmo -----
+        await pg.evaluate("""() => document.body.insertAdjacentHTML('afterbegin', '<div id="tSoltas" style="background:#fff;padding:8px">'
+            + '<select id="tSolta" style="pointer-events:auto" aria-labelledby="naoExiste"><option label="Pequeno">P</option><option label="Grande">G</option></select>'
+            + '<select id="tDesl" disabled><option>X</option></select></div>')""")
+        await pg.evaluate("() => { const s = document.getElementById('tSolta'); s.selectedIndex = -1; }")
+        await pg.click("#tSolta")
+        await espera(pg, ABERTA)
+        check(await pg.evaluate(OPCOES) == ["Pequeno", "Grande"], "as opções pelo rótulo delas (label)")
+        check(await pg.evaluate("() => document.activeElement.classList.contains('ss-x')"), "sem nenhuma escolhida, o foco fica no X")
+        await pg.click(".ss-opt >> nth=1")
+        await espera(pg, FECHADA)
+        check(await pg.input_value("#tSolta") == "G", "escolher Grande entra na caixa")
+        check(await pg.evaluate("() => { window.__selectSheet.open(document.getElementById('tDesl')); return window.__selectSheet.isOpen(); }") is False,
+              "uma caixa desligada não abre")
+        bx = await pg.locator("#tDesl").bounding_box()
+        await pg.mouse.click(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
+        await pg.wait_for_timeout(300)
+        check(await pg.evaluate(FECHADA), "nem pelo clique")
+        await pg.evaluate("() => document.getElementById('tSolta').dispatchEvent(new Event('click', {bubbles: true}))")
+        await pg.wait_for_timeout(300)
+        check(await pg.evaluate("() => window.__selectSheet.isOpen()"), "o clique do próprio app na caixa também abre")
+        await pg.keyboard.press("Escape")
+        await espera(pg, FECHADA)
+        check(pg.erros == [], f"sem erros na página ({pg.erros})")
+        await b.close()
+
+        # ----- no celular, a caixa que recebe o toque abre pelo toque -----
+        b, pg = await abrir(p)
+        await pg.evaluate("""() => document.body.insertAdjacentHTML('afterbegin', '<div style="background:#fff;padding:8px"><label><span>Cor</span>'
+            + '<select id="tToque" style="pointer-events:auto"><option>Azul</option><option>Verde</option></select></label></div>')""")
+        await pg.evaluate("() => window.scrollTo(0, 0)")
+        bx = await pg.locator("#tToque").bounding_box()
+        await pg.touchscreen.tap(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
+        await espera(pg, ABERTA)
+        check((await pg.text_content(".ss-head b")).strip() == "Cor", "o toque na caixa abre a janela do app, não a do celular")
+        await pg.click(".ss-x")
         await espera(pg, FECHADA)
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
