@@ -123,7 +123,7 @@ async def main():
         v0, x0, y0 = await pg.evaluate(POS)
         await pg.keyboard.press("ArrowDown")
         v1, x1, y1 = await pg.evaluate(POS)
-        check(y1 > y0 and abs(x1 - x0) < 30, f"nas cores, a seta para baixo vai à da linha de baixo, na mesma coluna ({v0} → {v1})")
+        check(v1 == "verde" and y1 > y0 and abs(x1 - x0) < 30, f"nas cores (4 por linha, o PADROES.md), a seta para baixo vai à da linha de baixo, na mesma coluna ({v0} → {v1})")
         await pg.keyboard.press("ArrowUp")
         v2, x2, y2 = await pg.evaluate(POS)
         check(y2 < y1 and abs(x2 - x1) < 30, f"e a seta para cima, à da linha de cima, na mesma coluna ({v1} → {v2})")

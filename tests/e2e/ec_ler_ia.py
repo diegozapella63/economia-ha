@@ -117,6 +117,8 @@ async def main():
             check(await pg.text_content("#encMsg") == "Diga de qual loja é o encarte.", "pede a loja")
             # 1.8.0: as lojas sugeridas no visual do app, logo abaixo do campo (nada de <datalist>, a lista do celular)
             check(await pg.evaluate("() => document.querySelectorAll('datalist, input[list]').length") == 0, "sem <datalist> na página")
+            # no celular o app não põe o foco no campo sozinho (o teclado abriria): as sugestões vêm no toque
+            await pg.locator("#encLoja").tap()
             await espera(pg, "() => document.querySelector('#encBox .sug-box')")
             sug = [t.strip() for t in await pg.locator("#encBox .sug-op").all_inner_texts()]
             check("Giassi" in sug and len(sug) <= 6, f"no campo, as lojas de mercado ({sug})")

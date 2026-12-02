@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.79.3
+
+- Correção: no Roteiro com o carro, quando a ANP não tem o preço do combustível, a tela ficava se desenhando sem parar e os botões fugiam do toque. Agora o app pergunta uma vez e pede o preço do litro.
+- As cores de Configurações › Aparência ficam em 4 por linha, como nos outros apps (eram 5 no celular e 10 no computador).
+
 ## 1.79.2
 
 - Correção: no celular, o teclado não abre mais sozinho logo depois que uma janela abre. Havia um instante em que o app ainda conseguia pôr o cursor num campo sem você tocar nele.

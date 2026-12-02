@@ -64,8 +64,16 @@ async def main():
             await pg.wait_for_timeout(400)
             check(not await pg.is_checked("#rotCarro") and await pg.is_hidden("#rotCarroOp"), "de início, sem o carro")
             sem = (await pg.text_content("#rotRes .rot-total .por")).replace("\xa0", " ")
+            # 1.79.3: a ANP sem preços (sem internet, como no GitHub): o Roteiro pergunta uma vez e para (antes, a cada
+            # desenho, de novo, e a tela se desenhava sem parar: os botões saíam debaixo do dedo)
+            pedidos = []
+            pg.on("request", lambda r: pedidos.append(r.url) if "api/combustivel" in r.url else None)
+            await pg.route("**/api/combustivel*", lambda r: r.fulfill(json={"produtos": [], "buscando": False}))
             await pg.click("#rotCarroRow")
             await espera(pg, "() => !document.getElementById('rotCarroOp').hidden")
+            await pg.wait_for_timeout(1500)
+            check(len(pedidos) == 1, f"sem os preços da ANP, o Roteiro pergunta uma vez só ({len(pedidos)})")
+            check("Sem o preço da ANP" in await pg.text_content("#rotLitroHint"), "e diz para escrever o preço do litro")
             check([t.strip() for t in await pg.locator("#rotComb button").all_inner_texts()] == ["Gasolina", "Etanol", "Diesel"], "os combustíveis")
             check(await pg.input_value("#rotKml") == "10", "10 km por litro de início")
             await pg.fill("#rotLitro", "6")

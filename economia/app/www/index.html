@@ -1048,8 +1048,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .seg.temas button[aria-checked="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.16),inset 0 0 0 1px var(--line)}
 .seg.temas button[aria-checked="true"] svg{color:var(--accent)}
 /* cor do app: etiquetas com nome */
-.tag-cores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -6px}
-@media (min-width:700px){.tag-cores{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.tag-cores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 -6px}  /* 4 por linha: as 12 em 3 linhas cheias (o PADROES.md) */
 .tsw{--sw-bg:var(--surface);position:relative;display:grid;justify-items:center;gap:4px;padding:8px 2px 7px;border:0;border-radius:10px;background:var(--sw-bg);min-width:0;-webkit-tap-highlight-color:transparent}
 .tsw svg{width:48px;height:36px;overflow:visible}
 .tsw .sw-fill{fill:var(--a);fill-rule:evenodd;stroke:color-mix(in srgb,var(--a) 80%,#000);stroke-width:1}
@@ -3882,7 +3881,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.79.2';
+  var VERSAO = '1.79.3';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6794,13 +6793,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return {km:k, v:Math.round(k / c.km_l * pl.v * 100) / 100};
   }
   // o preço do combustível para o Roteiro: o guardado; sem ele, pede a busca (a mesma do Mais › Casa)
-  var COMB_ROT = false;
+  var COMB_ROT = false, COMB_ROT_FIM = false;  // 1.79.3: a busca do Roteiro já respondeu (com ou sem preços)
   function carregaCombRot(){
-    if (COMB_ROT || (COMB && arr(COMB.produtos).length && !COMB.buscando)) return;
+    if (COMB_ROT || (COMB && !COMB.buscando && (arr(COMB.produtos).length || COMB_ROT_FIM))) return;
     if (MODO !== 'addon'){ COMB = COMB_EX; return; }
     COMB_ROT = true;
     fetch('api/combustivel?buscar=1', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
-      COMB = j; COMB_ROT = false;
+      COMB = j; COMB_ROT = false; COMB_ROT_FIM = !j.buscando;
       if (j.buscando) setTimeout(function(){ if (estado.roteiro.carro.ligado && ui.view === 'roteiro') carregaCombRot(); }, 3000);
       if (ui.view === 'roteiro') pintaRoteiro();
     }).catch(function(){ COMB_ROT = false; });
