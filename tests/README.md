@@ -179,5 +179,8 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   servida pelo próprio Chromium, sem servidor nem porta): sem conexão e com a resposta de erro, cada botão (Buscar, o
   código de barras, a Conversa, o encarte, os cupons, as integrações, a Memória da IA, os backups, as versões, o Apagar
   tudo, a cor) diz o que aconteceu em português, nada de «Failed to fetch» (1.79.1).
+- `e2e/ec_leituras.py`: com a mesma API de mentira, o que a IA leu (a mensagem colada, o encarte e os cupons do app, e
+  o erro da leitura), o Encontrar lojas que acompanha o teste e oferece o Buscar, e as janelas Backups e Versões anteriores
+  (o Restaurar, o Cancelar, o backup que não restaura e a versão que volta).
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.

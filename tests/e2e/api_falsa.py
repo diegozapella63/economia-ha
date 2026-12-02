@@ -2,7 +2,9 @@
 tela que conferem o que a pessoa vê quando o Home Assistant falha: sem conexão (o pedido cai) ou com a resposta de erro.
 
     b, pg, api = await abrir_addon(p, modo="cai")      # cada api/* (menos o api/estado) cai
-    api.respostas["api/testar-ia"] = (200, {...})        # uma resposta fixa para um caminho
+    api.respostas["api/testar-ia"] = (200, {...})        # uma resposta fixa para um caminho (None no lugar do 200: cai)
+    api.respostas["PUT api/integracoes"] = (500, {...})  # ou só para um método
+    api.respostas["api/ler-lista"] = em_ordem((200, {"status": "lendo"}), (200, {...}))  # uma resposta de cada vez
     api.pedidos                                          # [(método, caminho)] do que a página pediu
 
 O api/estado é o do exemplo embutido na página (a config e as ofertas de exemplo), como se viesse do add-on.
@@ -15,6 +17,15 @@ from base_e2e import AQUI, espera, pagina
 
 PAGINA = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "economia", "app", "www", "index.html")
 URL = "http://addon.test/"
+
+
+def em_ordem(*respostas):
+    """Uma resposta a cada pedido, na ordem; a última fica para os seguintes."""
+    fila = list(respostas)
+
+    def responder(_pedido):
+        return fila.pop(0) if len(fila) > 1 else fila[0]
+    return responder
 
 
 def exemplo():
@@ -41,9 +52,11 @@ class ApiFalsa:
                 await route.fulfill(body=f.read(), content_type="text/html")
             return
         self.pedidos.append((route.request.method, caminho))
-        for chave in (caminho, base):
+        metodo = route.request.method
+        for chave in (f"{metodo} {caminho}", f"{metodo} {base}", caminho, base):
             if chave in self.respostas:
-                st, corpo = self.respostas[chave]
+                r = self.respostas[chave]
+                st, corpo = r(route.request) if callable(r) else r
                 if st is None:
                     await route.abort()
                 else:
