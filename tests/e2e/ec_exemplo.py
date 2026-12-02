@@ -6,7 +6,7 @@ import os
 
 from playwright.async_api import async_playwright
 
-from base_e2e import AQUI, SHOTS, abrir_mais, check, espera, pagina, resumo
+from base_e2e import AQUI, SHOTS, abrir_mais, check, espera, pagina, png_codigo, resumo
 
 PAGINA = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "economia", "app", "www", "index.html")
 URL = "http://exemplo.test/"
@@ -212,6 +212,37 @@ async def main():
         await pg.click("#textoBtn")
         de_novo = (await pg.locator("#fotoTxt").bounding_box())["height"]
         check(abs(de_novo - alto) < 2, f"aberto de novo, o campo volta do tamanho que ficou ({round(de_novo)} px)")
+
+        # ----- o encarte e os cupons do app pelos prints: no exemplo, a leitura é de mentira -----
+        foto = {"name": "encarte.png", "mimeType": "image/png", "buffer": png_codigo("7891000100103", modulo=2, fundo=(300, 220))}
+        await pg.click('.tabbar [data-view="ofertas"]')
+        await pg.set_input_files("#encArq", foto)
+        await espera(pg, "() => !document.getElementById('encBox').hidden && document.querySelectorAll('#encPrev img').length === 1")
+        check(await pg.text_content("#encMsg") == "1 foto. Diga de qual loja é e toque em Ler com IA.", "o encarte: a foto e o que falta")
+        await pg.fill("#encLoja", "Koch")
+        await pg.click("#encLer")
+        await espera(pg, "() => document.getElementById('encMsg').textContent.startsWith('No Home Assistant')")
+        check(await pg.text_content("#encMsg") == "No Home Assistant, a IA lê o encarte do Koch e os preços entram nas ofertas e na sua lista.",
+              "Ler com IA no exemplo diz o que faria com o encarte")
+        await pg.click("#encFechar")
+        check(await pg.locator("#encPrev img").count() == 0 and await pg.input_value("#encLoja") == "", "Fechar tira a foto e a loja")
+
+        await abrir_mais(pg, "lojas")
+        await pg.set_input_files("#cupArq", [dict(foto, name="cupom1.png"), dict(foto, name="cupom2.png")])
+        await espera(pg, "() => document.querySelectorAll('#cupPrev img').length === 2")
+        check(await pg.text_content("#cupMsg") == "2 prints. Junte todos e toque em Digitalizar com IA.", "os cupons do app: dois prints")
+        await pg.click("#cupPrev .foto-rm >> nth=1")
+        check(await pg.locator("#cupPrev img").count() == 1 and (await pg.text_content("#cupMsg")).startswith("1 print."), "o × tira um print")
+        await pg.click("#cupLer")
+        await espera(pg, "() => document.querySelectorAll('#cupItens li').length === 2")
+        check((await pg.text_content("#cupMsg")).startswith("Achei 2 cupons.") and "No Home Assistant, a IA lê seus prints de verdade." in await pg.text_content("#cupMsg"),
+              "Digitalizar com IA no exemplo: dois cupons de mentira")
+        marcados = await pg.locator("#cupItens li input[type=checkbox]").evaluate_all("(cs) => cs.map((c) => c.checked)")
+        check(marcados == [True, True], f"as duas lojas reconhecidas pelo nome, marcadas ({marcados})")
+        await pg.click("#cupAdd")
+        await pg.wait_for_timeout(300)
+        meus = await pg.evaluate("() => JSON.parse(localStorage.getItem('ofertas-bairro:v3')).cupons_meus.map((c) => c.rede + ':' + c.beneficio + ':' + (c.codigo || ''))")
+        check("atacadao:R$ 10 acima de R$ 150:MEUATAC10" in meus and "raia:15% em Neutrogena:" in meus, f"Guardar guarda os dois cupons, com o código ({meus})")
 
         await b.close()
     resumo()
