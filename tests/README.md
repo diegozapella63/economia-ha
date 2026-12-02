@@ -182,5 +182,7 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
 - `e2e/ec_leituras.py`: com a mesma API de mentira, o que a IA leu (a mensagem colada, o encarte e os cupons do app, e
   o erro da leitura), o Encontrar lojas que acompanha o teste e oferece o Buscar, e as janelas Backups e Versões anteriores
   (o Restaurar, o Cancelar, o backup que não restaura e a versão que volta).
+- `e2e/ec_textareas.py`: os campos que aumentam puxando o canto (o `textareas.js`) dentro do Shadow DOM (e o que
+  cresce sozinho, de fora), sem como guardar (a navegação privada) e sem o `ResizeObserver`: a página segue sem erro.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.
