@@ -138,6 +138,23 @@ async def abrir_mais(pg, onde, computador=False):
         await pg.click("#aba-" + onde)
 
 
+# 1.79.2: o mesmo toque antes do fill de um Locator (o pg.fill, no pagina)
+from playwright.async_api import Locator as _Locator  # noqa: E402
+
+_loc_fill = _Locator.fill
+
+
+async def _fill_com_toque(self, valor, **kw):
+    try:
+        await self.dispatch_event("pointerdown", {"pointerType": "touch"}, timeout=kw.get("timeout"))
+    except Exception:
+        pass
+    return await _loc_fill(self, valor, **kw)
+
+
+_Locator.fill = _fill_com_toque
+
+
 async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=None, toque=True, agrupar="nenhum"):
     b = await p.chromium.launch(args=args or [])
     ctx = await b.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=2,
@@ -149,6 +166,17 @@ async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=
     if agrupar is not None:
         await ctx.add_init_script("try{var k='ofertas-bairro:ui',u=JSON.parse(localStorage.getItem(k))||{};if(!('agrupar' in u)){u.agrupar=%s;localStorage.setItem(k,JSON.stringify(u));}}catch(e){}" % json.dumps(agrupar))
     pg = await ctx.new_page()
+    # 1.79.2: no celular, o tecladoCalmo só deixa o app pôr o foco num campo depois do toque nele (nada abre o teclado
+    # sozinho); o pg.fill dos testes põe o foco sem tocar, então ele toca antes, como a pessoa faz
+    _fill = pg.fill
+
+    async def fill(seletor, valor, **kw):
+        try:
+            await pg.dispatch_event(seletor, "pointerdown", {"pointerType": "touch"}, timeout=kw.get("timeout"))
+        except Exception:
+            pass  # o campo que não está na tela: o fill de sempre diz por quê
+        return await _fill(seletor, valor, **kw)
+    pg.fill = fill
     pg.erros = []
     pg.on("pageerror", lambda e: pg.erros.append(str(e)))
     return b, pg
