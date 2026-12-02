@@ -180,6 +180,8 @@ async def main():
             # ----- 1.48.1: no celular (o teclado da tela), o Enter é uma linha nova e quem envia é o botão -----
             # (a tela do teste é a de um celular, com o dedo: vale o que o aparelho diz)
             antes = await pg.locator(".cm").count()
+            # 1.79.2: no celular, o foco num campo só vem do toque nele (o tecladoCalmo): a pessoa toca e escreve
+            await pg.click("#chatTxt")
             await pg.fill("#chatTxt", "linha um")
             await pg.press("#chatTxt", "Enter")
             await pg.wait_for_timeout(200)
