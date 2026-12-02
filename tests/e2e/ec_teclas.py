@@ -112,6 +112,33 @@ async def main():
         await pg.keyboard.press("Shift+Tab")
         check(await foco() == "tQ", "de um resultado, o Shift+Tab volta ao campo")
         await pg.keyboard.press("Escape")
+        if await pg.locator("#sairJn").is_visible():
+            await pg.click("#sairDescartar")
+        await espera(pg, "() => document.getElementById('janela').hidden")
+
+        # ----- as cores da Aparência, 4 por linha: para baixo e para cima, a da mesma coluna -----
+        await abrir_mais(pg, "aparencia", computador=True)
+        await pg.focus('#cores [data-v="vermelho"]')
+        POS = "() => { const r = document.activeElement.getBoundingClientRect(); return [document.activeElement.dataset.v, Math.round(r.left + r.width / 2), Math.round(r.top)]; }"
+        v0, x0, y0 = await pg.evaluate(POS)
+        await pg.keyboard.press("ArrowDown")
+        v1, x1, y1 = await pg.evaluate(POS)
+        check(y1 > y0 and abs(x1 - x0) < 30, f"nas cores, a seta para baixo vai à da linha de baixo, na mesma coluna ({v0} → {v1})")
+        await pg.keyboard.press("ArrowUp")
+        v2, x2, y2 = await pg.evaluate(POS)
+        check(y2 < y1 and abs(x2 - x1) < 30, f"e a seta para cima, à da linha de cima, na mesma coluna ({v1} → {v2})")
+
+        # ----- uma escolha em botões numa janela (o Desconto de uma loja) -----
+        await abrir_mais(pg, "lojas", computador=True)
+        await pg.click('[data-desc="panvel"]')
+        await espera(pg, "() => !document.getElementById('janela').hidden && !!document.getElementById('descPcts')")
+        await pg.focus("#descPcts button >> nth=0")
+        await pg.keyboard.press("ArrowDown")
+        check(await foco() == "descComo", "numa janela, sem linha embaixo, a seta para baixo vai ao campo seguinte")
+        await pg.keyboard.press("Shift+Tab")
+        check(await pg.evaluate("() => !!document.activeElement.closest('#descPcts')"), "o Shift+Tab volta à escolha do desconto (uma parada só)")
+        await pg.keyboard.press("Escape")
+        await espera(pg, "() => document.getElementById('janela').hidden")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
     resumo()
