@@ -172,5 +172,8 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
 - `e2e/ec_tema_luz.py`: o tema do Home Assistant quando ele não diz o modo (o `hatema.js`): o app decide pela luz do
   fundo do tema, usa o cartão dele ou o do padrão, acompanha a troca com o app aberto, volta ao padrão sem fundo e, dentro
   de outro app, lê o Home Assistant lá do alto (o `ec_tema_ha` confere o modo dito).
+- `e2e/ec_caixas.py`: as caixas de seleção (o `selectsheet.js`), além do `ec_selecao`: o toque, o Voltar que fecha só a caixa,
+  o fundo e o X, o teclado no computador (Alt+seta, F4, as setas, o Enter e o Esc), a caixa numa janela modal, os grupos, as
+  opções desligadas e escondidas, o título pelo `aria-labelledby` e as cores e o ícone que um app pode dar.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.
