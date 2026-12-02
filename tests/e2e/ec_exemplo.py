@@ -195,6 +195,24 @@ async def main():
         await avisa("#benTodas", "No Home Assistant, a IA procura os benefícios do clube de todas as lojas.")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
 
+        # ----- o campo de texto aumenta puxando o canto, e o tamanho fica guardado no aparelho (textareas.js) -----
+        await pg.click('.tabbar [data-view="lista"]')
+        await pg.click("#textoBtn")
+        await pg.locator("#fotoTxt").evaluate("(t) => t.scrollIntoView({block: 'center'})")
+        cx = await pg.locator("#fotoTxt").bounding_box()
+        await pg.mouse.move(cx["x"] + cx["width"] - 3, cx["y"] + cx["height"] - 3)
+        await pg.mouse.down()
+        await pg.mouse.move(cx["x"] + cx["width"] - 3, cx["y"] + cx["height"] + 77, steps=5)
+        await pg.mouse.up()
+        await espera(pg, "() => Object.keys(localStorage).some((k) => k.startsWith('textareas:') && k.endsWith(':fotoTxt'))")
+        alto = (await pg.locator("#fotoTxt").bounding_box())["height"]
+        check(alto > cx["height"] + 60, f"puxar o canto aumenta o campo ({round(cx['height'])} → {round(alto)} px)")
+        await pg.reload()
+        await espera(pg, "() => !document.getElementById('banner').hidden")
+        await pg.click("#textoBtn")
+        de_novo = (await pg.locator("#fotoTxt").bounding_box())["height"]
+        check(abs(de_novo - alto) < 2, f"aberto de novo, o campo volta do tamanho que ficou ({round(de_novo)} px)")
+
         await b.close()
     resumo()
 
