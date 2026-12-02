@@ -29,8 +29,43 @@ async def abrir(p, **kw):
     return b, pg
 
 
+CORES_DIA = ["vermelho", "coral", "laranja", "ouro", "verde", "menta", "turquesa", "azul", "indigo", "lilas", "rosa"]
+# o que o script do <head> pinta antes de a página existir (sem o #banner ainda): o tema e a cor guardados no aparelho
+GRAVA = """(ui) => { try { if (ui !== null) localStorage.setItem('ofertas-bairro:ui', ui); } catch (e) {}
+  window.__pinta = []; new MutationObserver((ms) => ms.forEach((m) => m.target === document.documentElement && window.__pinta.push([m.attributeName,
+    document.documentElement.getAttribute(m.attributeName), !!document.getElementById('banner')])))
+    .observe(document, {attributes: true, subtree: true, attributeFilter: ['data-theme', 'data-cor']}); }"""
+
+
+async def primeira_pintura(p, ui):
+    """O tema e a cor que o <head> põe antes do resto da página, com o ui guardado no aparelho (texto ou None)."""
+    b, pg = await pagina(p)
+    await pg.context.add_init_script(script="(" + GRAVA + ")(" + ("null" if ui is None else repr(ui)) + ")")
+    with open(PAGINA, "rb") as f:
+        html = f.read()
+    await pg.context.route(URL + "**", lambda r: r.fulfill(body=html, content_type="text/html") if r.request.url.rstrip("/") == URL.rstrip("/") else r.fulfill(status=404, body=""))
+    await pg.goto(URL)
+    await espera(pg, "() => !document.getElementById('banner').hidden")
+    antes = {a: v for a, v, depois in await pg.evaluate("window.__pinta") if not depois}
+    dia = await pg.evaluate("(() => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); })()")
+    await b.close()
+    return antes, CORES_DIA[dia % 11]
+
+
 async def main():
     async with async_playwright() as p:
+        # ----- o script do <head>: o tema e a cor do aparelho antes de a página desenhar (sem piscar) -----
+        antes, hoje = await primeira_pintura(p, '{"tema":"claro","cor":"amarelo","corDia":false}')
+        check(antes == {"data-theme": "light", "data-cor": "ouro"}, f"o tema claro e a cor de antes (amarelo vira ouro) já no começo ({antes})")
+        antes, hoje = await primeira_pintura(p, '{"tema":"escuro","cor":"bege","corDia":false}')
+        check(antes == {"data-theme": "dark", "data-cor": "verde"}, f"o tema escuro; uma cor fora da paleta vira o verde ({antes})")
+        antes, hoje = await primeira_pintura(p, '{"cor":"grafite","corDia":false}')
+        check(antes == {"data-cor": "grafite"}, f"o tema do sistema (nada marcado) e o grafite ({antes})")
+        antes, hoje = await primeira_pintura(p, None)
+        check(antes == {"data-cor": hoje}, f"sem nada guardado, a Cor do dia ({antes}, hoje {hoje})")
+        antes, hoje = await primeira_pintura(p, "{quebrado")
+        check(antes == {}, f"o que está guardado não se lê: o <head> não pinta nada e a página segue ({antes})")
+
         b, pg = await abrir(p)
         # ----- o exemplo no alto -----
         check((await pg.text_content("#banner")).startswith("Exemplo."), "sem o add-on, o aviso «Exemplo.» no alto")
