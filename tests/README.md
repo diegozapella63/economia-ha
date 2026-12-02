@@ -159,5 +159,9 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
 - `e2e/ec_teclas.py`: o teclado no computador (o `teclas.js`, igual em todos os apps), na página sozinha a 1280 px: o
   `data-foco`, o F2 e o F4 (no cartão e na janela, com a dica «Salvar (F4)»), as setas, o Home e o End nas escolhas em
   botões, o Tab preso na janela, o Esc e a busca com a lista de resultados (`data-resultados`).
+- `e2e/ec_abanova.py`: a aba nova pela barra lateral (o `abanova.js`, igual em todos os apps), dentro de um Home
+  Assistant de mentira (o painel `/a1b2c3d4_economia` com o app num iframe do ingress): o botão do meio e o Ctrl + clique
+  abrem a aba nova já na tela da linha (o caminho pelo `home-assistant/properties`, também uma categoria das Ofertas), o
+  clique comum fica no app e, dentro de outro app, nada abre.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.
