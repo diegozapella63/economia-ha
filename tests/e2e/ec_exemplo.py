@@ -138,6 +138,28 @@ async def main():
         await pg.click('.tabbar [data-view="lista"]')
         check(await pg.locator("#wish > li").count() == n, "a lista continua igual")
 
+        # ----- Integrações, Opções, Casa e Lojas no exemplo -----
+        await abrir_mais(pg, "integracoes")
+        for k, nome in (("sh", "a Shopee com o App ID e a senha"), ("al", "o AliExpress com o App Key e o App Secret"), ("g", "o Google Maps com a chave"),
+                        ("b", "o Brave com a chave"), ("ml", "o Mercado Livre com o seu app"), ("i", "o Instagram com a chave da Meta")):
+            check(await pg.text_content(f"#{k}St") == f"No Home Assistant, aqui você liga {nome}.", f"{k}: o que a integração liga no Home Assistant")
+            await avisa(f"#{k}Salvar", "Só no Home Assistant")
+        check(await pg.text_content("#vozSt") == "Pronto para ouvir · Transcreve com Home Assistant Cloud.", "o Falar do exemplo, pelo Home Assistant Cloud")
+        await pg.select_option("#iaVoz", "stt.google_generative_ai_stt")
+        await espera(pg, "() => document.getElementById('vozSt').textContent.includes('Google Generative AI STT')")
+        check(True, "escolher outra fala para texto muda o cartão")
+        await abrir_mais(pg, "opcoes")
+        check(await pg.text_content("#opDiretasSt") == "No Home Assistant, aqui aparece qual loja de cada mercado atende o seu CEP.", "a busca direta no exemplo")
+        await pg.click("#opRepCron")
+        await abrir_mais(pg, "casa")
+        await avisa("#acharLojas", "No Home Assistant, este botão registra as lojas perto de casa pelo mapa.")
+        await pg.click("#combBuscar")
+        await espera(pg, "() => document.querySelectorAll('#combustivel li').length > 0")
+        check("Joinville" in await pg.text_content("#combHint"), f"os postos do exemplo ({await pg.text_content('#combHint')})")
+        await abrir_mais(pg, "lojas")
+        await avisa("#benTodas", "No Home Assistant, a IA procura os benefícios do clube de todas as lojas.")
+        check(pg.erros == [], f"sem erros na página ({pg.erros})")
+
         await b.close()
     resumo()
 

@@ -153,6 +153,8 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   barras sem a busca direta, Lista do Home Assistant sem sincronizar, Instagram e Shopee, loja adicionada sem IA.
 - `e2e/ec_desktop.py`: no computador (1280 px): barra lateral, ações no alto e colunas lado a lado.
 - `e2e/ec_exemplo.py`: a página sozinha, sem o add-on (o modo exemplo, servida pelo próprio Chromium, sem servidor nem
-  porta): o aviso no alto, o Colar mensagem e o Falar que separam os itens sem a IA, a Conversa de exemplo e o Uso da IA.
+  porta): o aviso no alto, o Colar mensagem e o Falar que separam os itens sem a IA, a Conversa de exemplo, o Uso da IA,
+  o aviso de cada botão que só funciona no Home Assistant (Buscar, backups, versões, Apagar tudo, as integrações) e os
+  postos de combustível do exemplo.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.
