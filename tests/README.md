@@ -167,5 +167,7 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   Assistant de mentira (o painel `/a1b2c3d4_economia` com o app num iframe do ingress): o botão do meio e o Ctrl + clique
   abrem a aba nova já na tela da linha (o caminho pelo `home-assistant/properties`, também uma categoria das Ofertas), o
   clique comum fica no app e, dentro de outro app, nada abre.
+- `e2e/ec_dobrar.py`: o Abrir tudo e o Fechar tudo (o `dobrartudo.js`, igual em todos os apps), na página sozinha: nos
+  cartões do Agora (já com um, e o aparelho lembra) e nas Configurações, nos cartões das quatro abas; o Tab não para nele.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.
