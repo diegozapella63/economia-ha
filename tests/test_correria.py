@@ -777,6 +777,59 @@ class Ferramentas(Cenario):
         S.publicar_correria()
         self.assertTrue(any("CorrerIA: não consegui gravar" in m for m in self.log))
 
+    def arquivo(self):
+        with open(self.S.CORRERIA_ARQ, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_1_79_novos_e_tela(self):
+        """1.79.0 (o Adicionar do CorrerIA): o correria.json diz o que dá para criar aqui (`novos`) e o endereço da tela
+        (`tela`, o X-Ingress-Path), e é gravado de novo quando um dos dois muda."""
+        S = self.S
+        ITEM, REP = {"tipo": "item", "nome": "Item", "ic": "shopping-cart"}, {"tipo": "reposicao", "nome": "Reposição", "ic": "repeat"}
+        a = self.arquivo()
+        self.assertEqual(a["novos"], [ITEM, REP], "o item da lista de compras e a Nova reposição, na ordem da tela")
+        self.assertNotIn("tela", a, "o app nunca aberto desde que instalou: sem a chave")
+        self.assertIsNone(S.tela_lida())
+        # as listas prontas ligadas sem lista nenhuma: sem lista aberta, nada entra; o arquivo muda sozinho ao gravar
+        self.config(correria=True, opcoes={"listas": True}, listas=[])
+        self.assertEqual(self.arquivo()["novos"], [REP])
+        self.config(correria=True, opcoes={"listas": True}, listas=[{"id": "l1", "nome": "Compra semanal"}])
+        self.assertEqual(self.arquivo()["novos"], [ITEM, REP])
+        # gravar sem mudar o que dá para criar não grava o arquivo de novo
+        gravou = []
+        with unittest.mock.patch.object(S, "publicar_correria", side_effect=lambda cfg=None: gravou.append(cfg)):
+            self.config(correria=True, opcoes={"listas": True}, listas=[{"id": "l1", "nome": "Compra semanal"}, {"id": "l2", "nome": "Mensal"}])
+            self.assertEqual(gravou, [], "os mesmos novos: o arquivo fica")
+            self.config(opcoes={"listas": False}, correria=False)
+            self.assertEqual(len(gravou), 1, "desligado: o arquivo some")
+        # o endereço da tela: só o do ingress, sem a barra do fim, guardado com 600 e no arquivo
+        self.config(correria=True)
+        for ruim in (None, "", "/api/hassio_ingress/curto", "/outra/coisa/abcdefghij", "/api/hassio_ingress/abc def ghi1"):
+            S.anotar_tela(ruim)
+        self.assertIsNone(S.TELA["caminho"])
+        self.assertFalse(os.path.exists(S.TELA_ARQ))
+        S.anotar_tela("/api/hassio_ingress/Tok3n_de-Teste/")
+        self.assertEqual(self.arquivo()["tela"], "/api/hassio_ingress/Tok3n_de-Teste")
+        with open(S.TELA_ARQ, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "/api/hassio_ingress/Tok3n_de-Teste")
+        self.assertEqual(stat.S_IMODE(os.stat(S.TELA_ARQ).st_mode), 0o600)
+        self.assertEqual(S.tela_lida(), "/api/hassio_ingress/Tok3n_de-Teste", "depois de reiniciar, o mesmo endereço")
+        with unittest.mock.patch.object(S, "publicar_correria") as pub:
+            S.anotar_tela("/api/hassio_ingress/Tok3n_de-Teste")
+            pub.assert_not_called()
+            S.anotar_tela("/api/hassio_ingress/OutroToken99")
+            pub.assert_called_once_with()
+        self.assertEqual(S.tela_lida(), "/api/hassio_ingress/OutroToken99", "o token novo (uma instalação nova) fica guardado")
+        # um tela.txt mexido à mão: fica de fora
+        with open(S.TELA_ARQ, "w", encoding="utf-8") as f:
+            f.write("https://fora.exemplo/x")
+        self.assertIsNone(S.tela_lida())
+        # sem poder guardar o tela.txt: o endereço vai assim mesmo para o correria.json, e o log diz
+        S.TELA_ARQ = os.path.join(S.CORRERIA_ARQ, "tela.txt")  # dentro de um arquivo: não dá para gravar
+        S.anotar_tela("/api/hassio_ingress/TerceiroToken")
+        self.assertEqual(self.arquivo()["tela"], "/api/hassio_ingress/TerceiroToken")
+        self.assertTrue(any("não consegui guardar o endereço da tela" in m for m in self.log))
+
 
 class FerramentasPelaAPI(Servidor):
     def chave(self):
@@ -835,6 +888,12 @@ class FerramentasPelaAPI(Servidor):
         st, d = self.pede("PUT", "/api/config", dict(antes, mudou_por=None))
         self.assertEqual((st, d["mesclado"], [r["nome"] for r in d["config"]["reposicao"]]), (200, True, ["Filtro de água"]))
         self.assertNotIn("mudou_por", d["config"], "gravado pela página: o aviso some")
+        # 1.79.0: um pedido da tela pelo ingress (o cabeçalho X-Ingress-Path) põe o endereço dela no correria.json e no tela.txt
+        self.assertEqual(self.pede("GET", "/api/estado", cab={"X-Ingress-Path": "/api/hassio_ingress/TokenDaTela1"})[0], 200)
+        with open(os.path.join(self.pasta, "share", "correria.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["tela"], "/api/hassio_ingress/TokenDaTela1")
+        with open(os.path.join(self.pasta, "tela.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "/api/hassio_ingress/TokenDaTela1")
         # desligar: o arquivo some e a rota fecha
         self.config(correria=False)
         self.assertFalse(os.path.exists(os.path.join(self.pasta, "share", "correria.json")))

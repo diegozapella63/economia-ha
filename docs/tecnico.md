@@ -734,3 +734,35 @@ As duas ideias combinadas com o dono ("os descontos fixos por loja (cartão, cas
   `mudar_opcoes` já escrevia. Teste: `test_1_70_desconto_e_combustivel`.
 - O `tools/cobertura.py` liga o rastreador antes do `discover` dos testes (como o do CorrerIA): as linhas que rodam na
   importação dos módulos do app (os imports, as constantes, os `def` e as `class`) também contam.
+
+## 1.79.0, o Adicionar do CorrerIA
+
+O contrato é o mesmo nos 8 apps (o pedido do dono, no CorrerIA: o Adicionar ao lado do Tela cheia abre a janela de
+cadastro do próprio app num quadro).
+- O `correria.json` leva `novos` (`correria_novos(cfg)`: `[{tipo, nome, ic}]`, o `item` «Item» `shopping-cart` e a
+  `reposicao` «Reposição» `repeat`; o item só sem as listas prontas ligadas ou com uma lista, porque sem lista aberta nada
+  entra) e `tela` (o `X-Ingress-Path` de um pedido da tela: o `_permitido` chama o `anotar_tela`, que confere o formato
+  `/api/hassio_ingress/<token>` (`INGRESS_CAMINHO`), guarda em `/data/tela.txt` (600, `TELA_ARQ`; relido no começo pelo
+  `tela_lida`, em `TELA`) e chama o `publicar_correria` quando muda; sem saber ainda, sem a chave). O `gravar_config` chama
+  o `correria_conferir`, que grava o arquivo de novo só quando o ligado ou os `novos` mudaram (`CORRERIA_VISTO`); o
+  `publicar_correria` grava com a `_CORRERIA_TRAVA`.
+- A página com `?novo=<tipo>&janela=1` (`NOVO`; o script do `<head>` põe a classe `so-janela` no `<html>` antes de
+  desenhar): o CSS do `html.so-janela` esconde a barra lateral, o `.wrap` (menos o `.toast` e o `.cam`), a barra de baixo,
+  a Conversa e as barras do Selecionar e do Comparar; o `.jn-fundo` sem a sombra e a `.janela` na página toda, sem os
+  cantos. Nesse modo, o `history.pushState` e o `history.replaceState` não fazem nada (nem a janela, nem a câmera, nem o
+  Falar põem entrada: o Voltar é do CorrerIA), o `iniciar()` não chama o `sincronizaAgora` nem o `puxaEstado` de 45 s e
+  o `home-assistant/subscribe-properties` não vai para a página em volta.
+- `abreNovo` (no fim do `iniciar()`): `NOVO_ABRE[tipo]` abre a janela e devolve a função dos nomes que entraram desde
+  então: `abreItemJn` (o `#addBloq` e o `#addArea` do Agora na janela da família, «Novo item», com o `JN.foto` e o
+  `JN.salvar` do `#addForm`; o `JN.aoFechar` devolve os dois para antes do `#limparConf`; na janela, o Adicionar é o
+  verde) e `abreRepJn` (o `abreRep(null)`). Os avisos (`avisaNovo`, só ao `window.parent` e com a origem
+  `location.origin`): `pronto` depois de abrir; `salvo` com o `nome` (o `novoGravou`, chamado pelo `salvar` depois de
+  gravar: o que entrou desde que a janela abriu; vários, «N itens»), que fecha a janela; `fechou` quando a janela fecha sem
+  nada novo (o `JN.aoFechar`) ou quando a gravação falha com a janela já fechada (a Nova reposição fecha antes de gravar);
+  um tipo que não há: `fechou` com `erro: "tipo"`. A ordem `{novo: "fechar"}` (só do `window.parent` e da mesma origem):
+  com a pergunta aberta, fecha sem salvar; senão, o `pedeFechar` (a pergunta, se mudou algo).
+- O caminho `/novo/<tipo>` (o `abrirCaminho`, pelo `home-assistant/properties`): `/novo/item` é o `adicionarAgora` (o
+  F2: o Agora, com o foco no campo do produto novo); `/novo/reposicao`, Mais › Reposição com o `abreRep(null)`, com as
+  entradas no histórico de sempre.
+- Testes: `test_1_79_novos_e_tela` e o `X-Ingress-Path` do `test_rota` no `tests/test_correria.py`; `tests/e2e/ec_novo.py`
+  (o app num quadro de um Home Assistant de mentira, com o ingress e a página em volta do CorrerIA).

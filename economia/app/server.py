@@ -130,6 +130,7 @@ MEDIA = os.environ.get("OFERTAS_MEDIA", "/media")
 SHARE = os.environ.get("OFERTAS_SHARE", "/share/economia")  # a pasta que os outros apps da casa leem (o CorrerIA)
 CORRERIA_ARQ = os.path.join(SHARE, "correria.json")
 CORRERIA_CHAVE = os.path.join(DATA, "correria.key")
+TELA_ARQ = os.path.join(DATA, "tela.txt")  # 1.79.0: o endereço da tela no navegador (o X-Ingress-Path), para o CorrerIA
 INTEGRACAO_ARQ = os.path.join(SHARE, "integracao.json")  # 1.47.0: onde o InventarIA acha este app (Compras no EconomIA)
 INTEGRACAO_CHAVE = os.path.join(DATA, "integracao.key")
 MEDIA_URI = os.environ.get("OFERTAS_MEDIA_URI", "media-source://media_source/local")
@@ -415,6 +416,7 @@ def gravar_config(cfg, por=None):
         cfg["mudou_por"] = por
     cfg["atualizado_em"] = agora()
     gravar_json(CONFIG, cfg)
+    correria_conferir(cfg)
     return cfg
 
 
@@ -8386,24 +8388,92 @@ def reposicao_fontes(cfg=None):
     return out
 
 
+# ---------- 1.79.0: o Adicionar do CorrerIA (o dono: "ele deveria abrir a tela do próprio app") ----------
+# O correria.json diz o endereço da tela no navegador (`tela`: o X-Ingress-Path que o ingress manda a cada pedido da tela,
+# guardado em /data/tela.txt) e o que dá para criar aqui (`novos`); o CorrerIA abre <tela>/?novo=<tipo>&janela=1 num
+# quadro, e a página mostra só a janela de cadastro daquele tipo (veja "1.79.0, o Adicionar do CorrerIA" em docs/tecnico.md).
+INGRESS_CAMINHO = re.compile(r"/api/hassio_ingress/[A-Za-z0-9_-]{8,128}")
+_TELA_TRAVA = threading.Lock()
+
+
+def tela_lida():
+    """O endereço guardado da última vez (sem saber ainda, o app nunca aberto desde que instalou: None)."""
+    try:
+        with open(TELA_ARQ, encoding="utf-8") as f:
+            t = f.read().strip()
+    except OSError:
+        return None
+    return t if INGRESS_CAMINHO.fullmatch(t) else None
+
+
+TELA = {"caminho": tela_lida()}
+
+
+def anotar_tela(cabecalho):
+    """Um pedido da tela pelo ingress: o endereço dela no navegador. Mudou (o token do ingress muda numa instalação nova),
+    guarda em /data/tela.txt (600) e grava o correria.json de novo."""
+    p = str(cabecalho or "").strip().rstrip("/")
+    if not INGRESS_CAMINHO.fullmatch(p) or p == TELA["caminho"]:
+        return
+    with _TELA_TRAVA:
+        if p == TELA["caminho"]:
+            return
+        TELA["caminho"] = p
+        try:
+            os.makedirs(DATA, exist_ok=True)
+            tmp = TELA_ARQ + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(p)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, TELA_ARQ)
+        except OSError as e:
+            log(f"não consegui guardar o endereço da tela ({e})")
+    publicar_correria()
+
+
+def correria_novos(cfg):
+    """O que o Adicionar do CorrerIA cria aqui, na ordem da tela: o item da lista de compras (com as listas prontas
+    ligadas, só com uma lista: sem lista aberta, nada entra) e a Nova reposição de Mais › Reposição."""
+    listas = (cfg.get("opcoes") or {}).get("listas") is True
+    tem_lista = any(isinstance(x, dict) and x.get("id") and x.get("nome") for x in cfg.get("listas") or [])
+    novos = [{"tipo": "item", "nome": "Item", "ic": "shopping-cart"}] if not listas or tem_lista else []
+    return novos + [{"tipo": "reposicao", "nome": "Reposição", "ic": "repeat"}]
+
+
+CORRERIA_VISTO = {"como": None}  # o que o último correria.json gravado disse: (ligado, novos)
+_CORRERIA_TRAVA = threading.Lock()
+
+
+def correria_conferir(cfg):
+    """Depois de gravar a configuração: o correria.json de novo só se mudou o ligado ou o que dá para criar."""
+    if (correria_ligada(cfg), correria_novos(cfg)) != CORRERIA_VISTO["como"]:
+        publicar_correria(cfg)
+
+
 def publicar_correria(cfg=None):
     """Grava (ligado) ou apaga (desligado) share/economia/correria.json, só com permissão do dono e de uma vez."""
-    try:
-        if not correria_ligada(cfg):
-            if os.path.exists(CORRERIA_ARQ):
-                os.remove(CORRERIA_ARQ)
-            return
-        url, ip_url = correria_endereco()
-        corpo = {"app": "economia", "nome": "EconomIA", "assunto": CORRERIA_ASSUNTO, "versao": VERSAO,
-                 "url": url, "ip_url": ip_url, "chave": correria_chave(), "ferramentas": "/api/integracao/ferramentas", "gravado_em": agora()}
-        os.makedirs(SHARE, exist_ok=True)
-        tmp = CORRERIA_ARQ + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(corpo, f, ensure_ascii=False, indent=1)
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, CORRERIA_ARQ)
-    except OSError as e:
-        log(f"CorrerIA: não consegui gravar {CORRERIA_ARQ} ({e})")
+    cfg = ler_config() if cfg is None else cfg
+    with _CORRERIA_TRAVA:  # 1.79.0: a tela nova (um pedido da página) e a configuração gravada podem chegar juntas
+        CORRERIA_VISTO["como"] = (correria_ligada(cfg), correria_novos(cfg))
+        try:
+            if not correria_ligada(cfg):
+                if os.path.exists(CORRERIA_ARQ):
+                    os.remove(CORRERIA_ARQ)
+                return
+            url, ip_url = correria_endereco()
+            corpo = {"app": "economia", "nome": "EconomIA", "assunto": CORRERIA_ASSUNTO, "versao": VERSAO,
+                     "url": url, "ip_url": ip_url, "chave": correria_chave(), "ferramentas": "/api/integracao/ferramentas", "gravado_em": agora(),
+                     "novos": correria_novos(cfg)}
+            if TELA["caminho"]:  # sem saber ainda, sem a chave
+                corpo["tela"] = TELA["caminho"]
+            os.makedirs(SHARE, exist_ok=True)
+            tmp = CORRERIA_ARQ + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(corpo, f, ensure_ascii=False, indent=1)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, CORRERIA_ARQ)
+        except OSError as e:
+            log(f"CorrerIA: não consegui gravar {CORRERIA_ARQ} ({e})")
 
 
 # ---------- Compras no EconomIA (1.47.0): o InventarIA mostra, na ficha de um consumível, as compras dele daqui ----------
@@ -9859,6 +9929,7 @@ class Painel(BaseHTTPRequestHandler):
 
     def _permitido(self):
         if ALLOW_ALL or self.client_address[0] in INGRESS_IPS:
+            anotar_tela(self.headers.get("X-Ingress-Path"))  # 1.79.0: o endereço da tela, para o Adicionar do CorrerIA
             return True
         self._json(403, {"erro": "Acesso só pelo Home Assistant."})
         return False

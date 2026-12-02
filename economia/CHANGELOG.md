@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.79.0
+
+- O **Adicionar** do CorrerIA abre a janela de cadastro do EconomIA por cima do CorrerIA: o **Novo item** da lista de compras (com os atalhos do Agora: o Histórico, o Código de barras e as fotos) e a **Nova reposição**. É a mesma janela do app. Salvou, a janela fecha e o CorrerIA avisa. Com as listas prontas ligadas e nenhuma lista criada, só a Nova reposição aparece.
+- Para isso, o EconomIA diz ao CorrerIA o endereço da tela dele, que ele aprende quando você o abre. Se ainda não o abriu desde que instalou, o CorrerIA leva você ao EconomIA, já no Agora com o campo do produto novo (ou na Nova reposição).
+
 ## 1.78.2
 
 - Na **Conversa**, o **Tirar foto** do clipe abre a câmera e ela fica aberta. Antes, num celular rápido, a câmera podia abrir e fechar na hora.

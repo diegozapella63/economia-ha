@@ -100,7 +100,7 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   (de mentira), cada app com a sua chave (desligada, nada é lido) e a rota `/api/reposicao/fontes`.
 - `test_correria.py`: a CorrerIA pelas ferramentas: o arquivo em share (só ligado, modo 600, chave guardada), a rota com
   a chave (401, 404, 400), cada ferramenta com as regras da tela, o diário que junta a gravação da página e as lojas
-  desligadas em Online.
+  desligadas em Online; 1.79.0: os `novos` e o `tela` (o `X-Ingress-Path`, o `/data/tela.txt`) no arquivo.
 - `test_api_rotas.py`: cada rota no mesmo processo, com os casos de sucesso e de erro (corpo inválido ou grande, IA
   desligada, HA fora, busca ou teste já rodando) e o acesso só pelo ingress.
 
@@ -124,6 +124,10 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   menor preço, não achado, "Comparando…", o aviso no fim, depois de recarregar; 390 px e 320 px.
 - `e2e/ec_correria.py`: Integrações › CorrerIA: ligar (o arquivo), uma ferramenta grava e a página avisa "pela
   CorrerIA", o último uso, recarregar e desligar (o arquivo some e a rota fecha).
+- `e2e/ec_novo.py`: o Adicionar do CorrerIA (1.79.0): o app num quadro de um Home Assistant de mentira (o ingress com o
+  `X-Ingress-Path`), a página em volta no papel do CorrerIA: só a janela de cadastro, os avisos pronto, salvo e fechou, a
+  ordem fechar com e sem mudança, o Histórico, a Nova reposição, um tipo que não há, o `tela` no `correria.json`, nenhuma
+  entrada no histórico e o `/novo/<tipo>` no app de sempre.
 - `e2e/ec_roteiro.py`: o roteiro de compras por loja, distância e total.
 - `e2e/ec_buscar.py`: o Buscar com o andamento, a cota, o erro e os avisos.
 - `e2e/ec_ler_ia.py`: Ler com IA (mensagem, foto, cupons, encarte) e o Falar com microfone falso do Chromium; no encarte,

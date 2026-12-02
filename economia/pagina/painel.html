@@ -1,6 +1,6 @@
 <title>EconomIA</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<script>try{var u=JSON.parse(localStorage.getItem('ofertas-bairro:ui'))||{},t=u.tema||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');var V={amarelo:'ouro',roxo:'lilas',magenta:'rosa',cinza:'grafite'},c=V[u.cor]||u.cor,L=['vermelho','coral','laranja','ouro','verde','menta','turquesa','azul','indigo','lilas','rosa'];if(u.corDia!==false){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);c=L[(n%11+11)%11];}if(L.indexOf(c)<0&&c!=='grafite')c='verde';document.documentElement.setAttribute('data-cor',c);}catch(e){}</script>
+<script>if(/[?&]janela=1(&|$)/.test(location.search)&&/[?&]novo=/.test(location.search))document.documentElement.classList.add('so-janela');try{var u=JSON.parse(localStorage.getItem('ofertas-bairro:ui'))||{},t=u.tema||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');var V={amarelo:'ouro',roxo:'lilas',magenta:'rosa',cinza:'grafite'},c=V[u.cor]||u.cor,L=['vermelho','coral','laranja','ouro','verde','menta','turquesa','azul','indigo','lilas','rosa'];if(u.corDia!==false){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);c=L[(n%11+11)%11];}if(L.indexOf(c)<0&&c!=='grafite')c='verde';document.documentElement.setAttribute('data-cor',c);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -1133,6 +1133,14 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .jn-corpo .hint{margin:12px 0 0}
 html.com-janela{overflow:hidden}
 @media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}}
+/* 1.79.0 (o Adicionar do CorrerIA): com ?novo=<tipo>&janela=1, só a janela de cadastro; a página é a janela (o CorrerIA põe
+   a moldura): sem a barra de baixo, a barra lateral, o alto e a tela atrás; o fundo é o do cartão, sem a sombra escura */
+html.so-janela body{background:var(--surface)}
+html.so-janela #lado,html.so-janela .wrap > :not(.toast):not(.cam),html.so-janela #views,html.so-janela #selBar,html.so-janela #cmpBar,html.so-janela #chat,html.so-janela #chatFundo{display:none !important}
+html.so-janela .jn-fundo{background:none;align-items:stretch}
+html.so-janela .janela{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}
+html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.jn-corpo #addArea button.btn.nova{background:var(--acao,#1e8e3e)}
 .chat{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;height:min(88vh,760px);height:min(88dvh,760px);background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .chat-cab{display:flex;align-items:center;gap:6px;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line)}
 .chat-cab h2{flex:1;margin:0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.1}
@@ -2285,6 +2293,15 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
   var TZ = 'America/Sao_Paulo';
   var brl = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
   function $(id){ return document.getElementById(id); }
+  /* 1.79.0 (o dono, no CorrerIA: "não queria escrever as telas do zero no correria para inserir, ele deveria abrir a tela do
+     próprio app"): ?novo=<tipo>&janela=1 abre só a janela de cadastro daquele tipo, no quadro do CorrerIA (abreNovo). Nesse
+     modo, nenhuma entrada no histórico: quem cuida do Voltar é o CorrerIA, que tem a entrada dele. O pushState e o
+     replaceState não fazem nada, para a janela e para as sub-janelas (a câmera, o Falar). */
+  var NOVO = (function(){
+    var q = /[?&]janela=1(&|$)/.test(location.search) && /[?&]novo=([^&]*)/.exec(location.search);
+    return q ? {tipo:q[1].slice(0, 20), novos:null, fim:false} : null;
+  })();
+  if (NOVO) history.pushState = history.replaceState = function(){};
   /* 1.77.0 (o PADROES.md, «Campo obrigatório»; o dono: "o foco deve ir para o campo obrigatório quando rodado em desktop, no
      celular nunca ir para o campo automático, pois isso iria disparar o teclado do celular"): o campo que o Salvar recusou
      ganha a borda vermelha (aria-invalid, que sai assim que a pessoa escreve); no computador, o foco nele, já à vista; no
@@ -2543,19 +2560,21 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     if (MODO === 'addon'){
       return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(estado)})
         .then(function(r){
-          if (!r.ok){ toast('Não deu para salvar. Tente de novo.'); return; }
+          if (!r.ok){ toast('Não deu para salvar. Tente de novo.'); novoGravou(false); return; }
           return r.json().then(function(j){
             if (j && j.config){
-              if (j.mesclado){ estado = normaliza(j.config); tudo(); toast('Salvo, junto com o que chegou do Home Assistant'); return; }
+              if (j.mesclado){ estado = normaliza(j.config); tudo(); toast('Salvo, junto com o que chegou do Home Assistant'); novoGravou(true); return; }
               estado.rev = Number(j.config.rev) || estado.rev;
             }
             if (msg !== false) toast(msg || 'Salvo');  // false: sem aviso (a cor adotada na primeira vez)
+            novoGravou(true);
           });
         })
-        .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+        .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); novoGravou(false); });
     } else {
       var gravou = gravarLocal(KEY, estado);
       if (msg !== false) toast(gravou ? (msg || 'Salvo') : 'Salvo só até fechar a página');
+      novoGravou(true);
       return Promise.resolve();
     }
   }
@@ -7245,7 +7264,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
   // o mesmo em todos os apps), pelo painel do Home Assistant (/app/<slug>/<caminho>), que passa o resto do endereço por
   // mensagem (home-assistant/properties); a tela abre depois de os dados chegarem
   if (window.abaNova) window.abaNova.ligar(document);
-  if (window.parent !== window) {
+  if (window.parent !== window && !NOVO) {
     var haVisto = null;
     var abrirCaminho = function(p, vez){
       vez = vez || 0;
@@ -7253,6 +7272,9 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       var m = /^\/ofertas\/(.+)$/.exec(p);
       if (m){ var id = m[1]; try { id = decodeURIComponent(id); } catch (e) {} ui.aba = id; salvarUI(); filtro = 'todas'; irPara('ofertas'); pintaOfertasTela(); }
       else if (/^\/(agora|roteiro|ofertas|mais)$/.test(p)) irPara(p === '/agora' ? 'lista' : p.slice(1));
+      // 1.79.0: /novo/<tipo> (o Adicionar do CorrerIA, sem o endereço da tela): o app de sempre, com o cadastro aberto
+      else if (p === '/novo/item') adicionarAgora();
+      else if (p === '/novo/reposicao'){ irPara('mais', 'reposicao'); abreRep(null); }
     };
     window.addEventListener('message', function(e){
       if (e.source !== window.parent || !e.data || e.data.type !== 'home-assistant/properties') return;
@@ -7265,13 +7287,14 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
   }
   if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .cats, .rep-dur, [role=radiogroup], [role=group]',
     principal:'button.btn',
-    // F2 (o dono: "se eu apertar f2 ele abrir o adicionar"): o Agora, com o foco no campo do produto novo
-    adicionar:function(){
-      var t = document.querySelector('#views [data-view="lista"]');
-      if (ui.view !== 'lista' && t) t.click();
-      var i = $('novoItem');
-      if (i && !$('addArea').hidden){ i.focus(); i.scrollIntoView({block:'center'}); }
-    }});
+    adicionar:adicionarAgora});
+  // F2 (o dono: "se eu apertar f2 ele abrir o adicionar") e o /novo/item: o Agora, com o foco no campo do produto novo
+  function adicionarAgora(){
+    var t = document.querySelector('#views [data-view="lista"]');
+    if (ui.view !== 'lista' && t) t.click();
+    var i = $('novoItem');
+    if (i && !$('addArea').hidden){ i.focus(); i.scrollIntoView({block:'center'}); }
+  }
   function corpoJanela(html){ if (JN) $('jnCorpo').innerHTML = html; }
   function fechaJanela(peloVoltar){
     if (!JN) return;
@@ -7316,6 +7339,57 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       return;
     }
     if (JN && !histJn()) fechaJanela(true);
+  });
+  /* ----- 1.79.0: o Adicionar do CorrerIA (?novo=<tipo>&janela=1). A janela de cadastro sozinha (a página é a janela) e os
+     avisos à página em volta, só para o window.parent e com a origem desta: {novo: 'pronto', tipo} quando a janela está
+     desenhada, {novo: 'salvo', tipo, nome} depois de gravar e {novo: 'fechou', tipo} quando fecha sem salvar (um tipo que
+     o app não tem: {novo: 'fechou', tipo, erro: 'tipo'}). A ordem {novo: 'fechar'} da página em volta é o X (com a pergunta
+     já aberta, fecha sem salvar, como o Voltar). Cada tipo abre a janela e devolve a função que diz o que entrou desde
+     então (os nomes). ----- */
+  function abreItemJn(){  // o Adicionar item do Agora (o campo, os quadrinhos e o que eles abrem) na janela, como a Nova reposição
+    var antes = {}, casa = $('limparConf');
+    estado.lista.forEach(function(i){ if (naListaAtual(i)) antes[norm(i.produto)] = true; });
+    abreJanela('Novo item', 'h-lista', '', null);
+    $('jnCorpo').appendChild($('addBloq')); $('jnCorpo').appendChild($('addArea'));
+    JN.aoFechar = function(){ sugFechar(); casa.parentNode.insertBefore($('addBloq'), casa); casa.parentNode.insertBefore($('addArea'), casa); };
+    JN.foto = fotoJn(); JN.salvar = function(){ $('addForm').requestSubmit(); };
+    return function(){ return estado.lista.filter(function(i){ return naListaAtual(i) && !antes[norm(i.produto)]; }).map(function(i){ return i.produto; }); };
+  }
+  function abreRepJn(){
+    var antes = estado.reposicao.map(function(r){ return r.id; });
+    abreRep(null);
+    return function(){ return estado.reposicao.filter(function(r){ return antes.indexOf(r.id) < 0; }).map(function(r){ return r.nome; }); };
+  }
+  var NOVO_ABRE = {item:abreItemJn, reposicao:abreRepJn};
+  function avisaNovo(o){ if (window.parent !== window) window.parent.postMessage(o, location.origin); }
+  function fimNovo(ev, nomes){
+    if (NOVO.fim) return;
+    NOVO.fim = true;
+    var o = {novo:ev, tipo:NOVO.tipo};
+    if (nomes) o.nome = nomes.length === 1 ? nomes[0] : nomes.length + ' itens';
+    avisaNovo(o);
+    fechaJanela();
+  }
+  function abreNovo(){
+    if (!NOVO_ABRE.hasOwnProperty(NOVO.tipo)){ NOVO.fim = true; avisaNovo({novo:'fechou', tipo:NOVO.tipo, erro:'tipo'}); return; }
+    NOVO.novos = NOVO_ABRE[NOVO.tipo]();
+    var depois = JN.aoFechar;
+    // fechou sem nada novo: o X, o Cancelar, o Descartar, o Esc; a Nova reposição fecha antes de gravar e avisa no novoGravou
+    JN.aoFechar = function(){ depois(); if (!NOVO.novos().length) fimNovo('fechou'); };
+    avisaNovo({novo:'pronto', tipo:NOVO.tipo});
+  }
+  // depois de cada gravação (o salvar): o que entrou desde que a janela abriu foi salvo; sem gravar e com a janela já
+  // fechada (a Nova reposição), fecha sem salvar
+  function novoGravou(ok){
+    if (!NOVO || !NOVO.novos || NOVO.fim) return;
+    var n = NOVO.novos();
+    if (ok && n.length) fimNovo('salvo', n);
+    else if (!JN) fimNovo('fechou');
+  }
+  window.addEventListener('message', function(e){
+    if (!NOVO || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.novo !== 'fechar') return;
+    if (sairAberto()){ $('sairJn').hidden = true; JN.foto = null; fechaJanela(); }
+    else if (JN) pedeFechar();
   });
   var fmtDataAs = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
   function dataAs(iso){ var p = {}; fmtDataAs.formatToParts(new Date(iso)).forEach(function(x){ p[x.type] = x.value; }); return p.day + '/' + p.month + '/' + p.year + ' às ' + p.hour + ':' + p.minute; }
@@ -8015,9 +8089,12 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     if (MODO === 'addon'){
       testaIA('fotos');
       acompanhaBusca(true);
-      sincronizaAgora();
-      setInterval(function(){ if (!document.hidden) puxaEstado(); }, 45000);
+      if (!NOVO){  // 1.79.0: a janela do CorrerIA só cadastra (a lista que chega do Home Assistant não é o que a pessoa pôs)
+        sincronizaAgora();
+        setInterval(function(){ if (!document.hidden) puxaEstado(); }, 45000);
+      }
     }
+    if (NOVO) abreNovo();
   }
   function usarExemplo(){
     MODO = 'exemplo'; D = EX; exemplo = true; indexa();
