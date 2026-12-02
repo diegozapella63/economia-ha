@@ -28,11 +28,14 @@ def _cobertura_da_tela():
 
     O tests/cobertura_tela.py (igual nos apps em Python da família) liga a API síncrona do Playwright; os testes daqui
     usam a assíncrona: a mesma medida (o V8 pelo CDP), com o _resumir e o formato dele, ligada aqui. Também guarda o
-    que a página já rodou antes de um goto ou de um reload (a página nova não traz a cobertura da anterior).
-    Sem a variável, nada disso roda."""
+    que a página já rodou antes de trocar de documento (goto, reload, go_back, go_forward, set_content), como ele.
+    Quando o arquivo comum ligar também a assíncrona, esta sai do caminho. Sem a variável, nada disso roda."""
     import cobertura_tela as ct
     from playwright.async_api import Browser, BrowserContext, Page
 
+    with open(ct.__file__, encoding="utf-8") as f:
+        if "async_api" in f.read():  # o arquivo comum já liga a API assíncrona: fica só a dele
+            return
     abertas = {}  # id(página) -> (página, sessão CDP, {scriptId: script})
 
     async def comecar(pg):
@@ -100,8 +103,8 @@ def _cobertura_da_tela():
 
     Browser.new_page = nova(Browser.new_page)
     BrowserContext.new_page = nova(BrowserContext.new_page)
-    Page.goto = antes(Page.goto, lambda pg: [pg], fechando=False)
-    Page.reload = antes(Page.reload, lambda pg: [pg], fechando=False)
+    for m in ("goto", "reload", "go_back", "go_forward", "set_content"):  # trocar de documento: o V8 perde a conta de antes
+        setattr(Page, m, antes(getattr(Page, m), lambda pg: [pg], fechando=False))
     Page.close = antes(Page.close, lambda pg: [pg])
     BrowserContext.close = antes(BrowserContext.close, lambda ctx: list(ctx.pages))
     Browser.close = antes(Browser.close, lambda nav: [pg for ctx in nav.contexts for pg in ctx.pages])

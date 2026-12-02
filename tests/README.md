@@ -156,5 +156,8 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   porta): o aviso no alto, o Colar mensagem e o Falar que separam os itens sem a IA, a Conversa de exemplo, o Uso da IA,
   o aviso de cada botão que só funciona no Home Assistant (Buscar, backups, versões, Apagar tudo, as integrações) e os
   postos de combustível do exemplo.
+- `e2e/ec_teclas.py`: o teclado no computador (o `teclas.js`, igual em todos os apps), na página sozinha a 1280 px: o
+  `data-foco`, o F2 e o F4 (no cartão e na janela, com a dica «Salvar (F4)»), as setas, o Home e o End nas escolhas em
+  botões, o Tab preso na janela, o Esc e a busca com a lista de resultados (`data-resultados`).
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.

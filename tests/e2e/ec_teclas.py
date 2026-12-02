@@ -1,0 +1,121 @@
+# O teclado no computador (o pagina/teclas.js, igual em todos os apps; PADROES.md, «Teclado no computador» e «O contorno
+# do foco só com o teclado»), na página sozinha (o modo exemplo do ec_exemplo, sem servidor nem porta) a 1280 px, sem
+# toque: o data-foco, o F2 e o F4, as setas nas escolhas em botões, o Tab preso na janela, o Esc, a dica «Salvar (F4)» e
+# a busca com a lista de resultados (data-resultados).
+import asyncio
+
+from playwright.async_api import async_playwright
+
+from base_e2e import abrir_mais, check, espera, resumo
+from ec_exemplo import abrir
+
+FOCO = "() => { const a = document.activeElement; return a ? (a.id || (a.textContent || '').trim()) : null; }"
+TOAST = "() => { const t = document.getElementById('toast'); return t.hidden ? '' : t.textContent; }"
+
+
+async def main():
+    async with async_playwright() as p:
+        b, pg = await abrir(p, largura=1280, altura=900, toque=False)
+        foco = lambda: pg.evaluate(FOCO)  # noqa: E731
+
+        # ----- o contorno do foco: o teclado marca «teclado», o mouse «ponteiro» -----
+        await pg.keyboard.press("Tab")
+        check(await pg.evaluate("document.documentElement.dataset.foco") == "teclado", "o Tab marca o data-foco «teclado»")
+        await pg.click('#lado [data-lado="ofertas"]')
+        check(await pg.evaluate("document.documentElement.dataset.foco") == "ponteiro", "o clique marca «ponteiro»")
+
+        # ----- o F2: o Agora, com o foco no campo do produto novo -----
+        await pg.keyboard.press("F2")
+        await espera(pg, "() => document.activeElement && document.activeElement.id === 'novoItem'")
+        check(await pg.text_content("#screenTitle") == "Agora", "o F2 abre o Agora com o foco no produto novo")
+
+        # ----- as setas numa escolha em botões (as Paradas do Roteiro) -----
+        await pg.click('#lado [data-lado="roteiro"]')
+        await pg.focus("#rotParadas button >> nth=0")
+        await pg.keyboard.press("ArrowRight")
+        check(await foco() == "2", "a seta para o lado vai à opção do lado")
+        await pg.keyboard.press("End")
+        check(await foco() == "4", "o End vai à última")
+        await pg.keyboard.press("Home")
+        check(await foco() == "1", "o Home vai à primeira")
+        await pg.keyboard.press("ArrowLeft")
+        check(await foco() == "1", "na primeira, a seta para trás fica nela")
+        await pg.keyboard.press("ArrowDown")
+        check(await foco() == "1", "sem linha embaixo e fora de uma janela, a seta para baixo não sai da escolha")
+        await pg.keyboard.press("ArrowRight")
+        await pg.keyboard.press("ArrowRight")
+        await pg.keyboard.press("Space")
+        check(await pg.get_attribute("#rotParadas button >> nth=2", "aria-pressed") == "true", "o Espaço escolhe a opção com o foco (3 paradas)")
+
+        # ----- o F4 sem janela: o botão verde do cartão onde está o foco -----
+        await abrir_mais(pg, "casa", computador=True)
+        await pg.fill("#cep", "89216-120")
+        await pg.keyboard.press("F4")
+        await espera(pg, "() => document.getElementById('ondeMsg').textContent.startsWith('Salvo.')")
+        check(await pg.evaluate(TOAST) == "Endereço salvo", "o F4 no CEP toca no Salvar do cartão")
+
+        # ----- numa janela: o foco nela, o Tab preso, a dica do F4, o F4 e o Esc -----
+        await abrir_mais(pg, "reposicao", computador=True)
+        await pg.click("#repNova")
+        await espera(pg, "() => !document.getElementById('janela').hidden")
+        check(await foco() == "repNome", "a janela abre com o foco no nome (no computador)")
+        paradas = []
+        for _ in range(5):
+            await pg.keyboard.press("Tab")
+            paradas.append(await foco())
+        check(paradas == ["repCada", "repUn", "repCancelar", "repSalvar", "repNome"], f"o Tab anda só dentro da janela e volta ao começo ({paradas})")
+        await pg.keyboard.press("Shift+Tab")
+        check(await foco() == "repSalvar", "o Shift+Tab do primeiro vai ao último")
+        await pg.hover("#repSalvar")
+        check(await pg.get_attribute("#repSalvar", "title") == "Salvar (F4)", "passando o mouse, o Salvar diz a tecla")
+        await pg.focus("#repNome")
+        await pg.keyboard.press("F4")
+        await espera(pg, "() => document.getElementById('repNome').getAttribute('aria-invalid') === 'true'")
+        check(await pg.locator("#janela").is_visible(), "o F4 com o nome vazio: a borda vermelha e a janela continua")
+        await pg.fill("#repNome", "Filtro de água")
+        await pg.fill("#repCada", "3")
+        await pg.keyboard.press("F4")
+        await espera(pg, "() => document.getElementById('janela').hidden")
+        check("Filtro de água" in await pg.text_content("#repLista"), "o F4 salva e a reposição entra na lista")
+        await pg.click("#repNova")
+        await espera(pg, "() => !document.getElementById('janela').hidden")
+        await pg.keyboard.press("Escape")
+        await espera(pg, "() => document.getElementById('janela').hidden")
+        check(True, "o Esc fecha a janela")
+
+        # ----- a busca com a lista de resultados (data-resultados), como nos outros apps, numa janela -----
+        await pg.click("#repNova")
+        await espera(pg, "() => !document.getElementById('janela').hidden")
+        await pg.evaluate("""() => document.getElementById('jnCorpo').insertAdjacentHTML('afterbegin',
+            '<input type="search" id="tQ" aria-label="Procurar"><ul data-resultados><li><button type="button">Ana</button></li>'
+            + '<li><button type="button">Beto</button></li><li><button type="button">Caio</button></li></ul>')""")
+        await pg.focus("#tQ")
+        await pg.keyboard.press("ArrowDown")
+        check(await foco() == "Ana", "na busca, a seta para baixo vai ao primeiro resultado")
+        await pg.keyboard.press("ArrowDown")
+        check(await foco() == "Beto", "as setas descem nos resultados")
+        await pg.keyboard.press("End")
+        check(await foco() == "Caio", "o End vai ao último resultado")
+        await pg.keyboard.press("ArrowDown")
+        check(await foco() == "Caio", "no último, a seta para baixo fica nele")
+        await pg.keyboard.press("Home")
+        await pg.keyboard.press("ArrowUp")
+        check(await foco() == "tQ", "no primeiro, a seta para cima volta ao campo")
+        await pg.keyboard.press("ArrowDown")
+        await pg.keyboard.press("Tab")
+        check(await foco() == "repNome", "de um resultado, o Tab pula a lista")
+        await pg.focus("#tQ")
+        await pg.keyboard.press("Tab")
+        check(await foco() == "repNome", "do campo, o Tab também pula a lista")
+        await pg.focus("#tQ")
+        await pg.keyboard.press("ArrowDown")
+        await pg.keyboard.press("Shift+Tab")
+        check(await foco() == "tQ", "de um resultado, o Shift+Tab volta ao campo")
+        await pg.keyboard.press("Escape")
+        check(pg.erros == [], f"sem erros na página ({pg.erros})")
+        await b.close()
+    resumo()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

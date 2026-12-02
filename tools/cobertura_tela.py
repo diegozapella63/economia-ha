@@ -34,10 +34,11 @@ from montar_pagina import IGUAIS  # noqa: E402 (os arquivos que a página embute
 
 CABECA = "painel <head>"
 PAINEL = "painel.html"
-# (nome, padrão do endereço, arquivo): o endereço é o que o juntar() vê depois do _separar() (um por script)
-ALVOS = [(CABECA, r"^/cabeca$", os.path.join(PASTA_FONTE, "painel.html"))]
-ALVOS += [(n, "^/" + re.escape(n) + "$", os.path.join(PASTA_FONTE, n)) for n in IGUAIS]
-ALVOS += [(PAINEL, r"^/painel$", os.path.join(PASTA_FONTE, "painel.html"))]
+# (nome, padrão do endereço, arquivo): o endereço é o que o juntar() vê depois do _separar() (um por script); o arquivo
+# é a página montada, que tem o código de todos (o juntar() fica só com o que está nela, se ela mudou no meio)
+ALVOS = [(CABECA, r"^/cabeca$", PAGINA)]
+ALVOS += [(n, "^/" + re.escape(n) + "$", PAGINA) for n in IGUAIS]
+ALVOS += [(PAINEL, r"^/painel$", PAGINA)]
 
 
 def _norm(s):
