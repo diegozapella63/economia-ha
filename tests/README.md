@@ -169,5 +169,8 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
   clique comum fica no app e, dentro de outro app, nada abre.
 - `e2e/ec_dobrar.py`: o Abrir tudo e o Fechar tudo (o `dobrartudo.js`, igual em todos os apps), na página sozinha: nos
   cartões do Agora (já com um, e o aparelho lembra) e nas Configurações, nos cartões das quatro abas; o Tab não para nele.
+- `e2e/ec_tema_luz.py`: o tema do Home Assistant quando ele não diz o modo (o `hatema.js`): o app decide pela luz do
+  fundo do tema, usa o cartão dele ou o do padrão, acompanha a troca com o app aberto, volta ao padrão sem fundo e, dentro
+  de outro app, lê o Home Assistant lá do alto (o `ec_tema_ha` confere o modo dito).
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.
