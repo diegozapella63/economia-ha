@@ -119,7 +119,9 @@ async def main():
         # ----- as cores da Aparência, 4 por linha: para baixo e para cima, a da mesma coluna -----
         await abrir_mais(pg, "aparencia", computador=True)
         await pg.focus('#cores [data-v="vermelho"]')
-        POS = "() => { const r = document.activeElement.getBoundingClientRect(); return [document.activeElement.dataset.v, Math.round(r.left + r.width / 2), Math.round(r.top)]; }"
+        # a posição dentro do quadro das cores: o foco pode rolar a página entre uma medida e outra (o GitHub pegou)
+        POS = ("() => { const a = document.activeElement, r = a.getBoundingClientRect(), c = document.getElementById('cores').getBoundingClientRect();"
+               " return [a.dataset.v, Math.round(r.left - c.left + r.width / 2), Math.round(r.top - c.top)]; }")
         v0, x0, y0 = await pg.evaluate(POS)
         await pg.keyboard.press("ArrowDown")
         v1, x1, y1 = await pg.evaluate(POS)
