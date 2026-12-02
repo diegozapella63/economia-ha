@@ -55,6 +55,41 @@ async def main():
         await espera(pg, "() => document.getElementById('cfgDobrar').textContent.trim() === 'Fechar tudo'")
         todas = await pg.evaluate("() => ['integracoes', 'dados', 'aparencia', 'opcoes'].map((x) => { const mp = document.getElementById('mp-' + x); return [...mp.querySelectorAll('.panel > .set-head h2, .panel > .sec-head')].filter((h) => { for (let n = h; n && n !== mp; n = n.parentElement) if (n.hidden) return false; return true; }).map((h) => h.getAttribute('aria-expanded')); })")
         check(all(set(t) == {"true"} for t in todas), "o Abrir tudo abre os cartões das quatro abas")
+        # um app que desenha as outras abas depois (Lit) diz quando terminou (detail.espera): o botão espera
+        await pg.evaluate("""() => document.addEventListener('dobrartudo-todas', (e) => { window.__esperou = (window.__esperou || 0) + 1;
+            e.detail.espera = new Promise((ok) => setTimeout(ok, 60)); })""")
+        await cfg.click()
+        await espera(pg, "() => document.getElementById('cfgDobrar').textContent.trim() === 'Abrir tudo'")
+        check(await pg.evaluate("() => window.__esperou") == 2, "o botão espera o app desenhar as abas (e voltar)")
+        await cfg.click()
+        await espera(pg, "() => document.getElementById('cfgDobrar').textContent.trim() === 'Fechar tudo'")
+
+        # ----- numa janela com dois campos que fecham: a linha com o botão logo no alto -----
+        await abrir_mais(pg, "reposicao")
+        await pg.click("#repNova")
+        await espera(pg, "() => !document.getElementById('janela').hidden")
+        check(await pg.locator("#janela .dt-janela .dobrar-tudo").is_hidden(), "com um campo só que fecha, a janela fica sem o botão")
+        await pg.evaluate("""() => { const c = document.createElement('div'); c.className = 'jn-campo dobravel';
+            c.innerHTML = '<div class="jn-tit" role="button" aria-expanded="true">Observação</div>';
+            c.firstChild.addEventListener('click', (e) => { const t = e.currentTarget; t.setAttribute('aria-expanded', t.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
+            document.querySelector('#janela .jn-corpo').appendChild(c); }""")
+        bj = pg.locator("#janela .dt-janela .dobrar-tudo")
+        await espera(pg, "() => { const b = document.querySelector('#janela .dt-janela .dobrar-tudo'); return b && !b.hidden && b.textContent.trim() === 'Fechar tudo'; }")
+        check(await bj.is_visible(), "com dois, o Fechar tudo aparece no alto da janela")
+        await bj.click()
+        await espera(pg, "() => [...document.querySelectorAll('#janela .jn-campo.dobravel > [aria-expanded]')].every((h) => h.getAttribute('aria-expanded') === 'false')")
+        check((await bj.text_content()).strip() == "Abrir tudo", "fecha os dois campos da janela, e vira Abrir tudo")
+        await bj.click()
+        await espera(pg, "() => [...document.querySelectorAll('#janela .jn-campo.dobravel > [aria-expanded]')].every((h) => h.getAttribute('aria-expanded') === 'true')")
+        check(True, "o Abrir tudo abre os dois")
+        await pg.keyboard.press("Escape")
+        await espera(pg, "() => document.getElementById('janela').hidden")
+        # um botão que aponta para um lugar que não existe fica escondido
+        await pg.evaluate("""() => document.getElementById('v-lista').insertAdjacentHTML('afterbegin',
+            '<div class="dobrar-linha"><button type="button" class="dobrar-tudo" id="tNada" data-cabecas=".sec-head" data-escopo="#naoExiste"></button></div>')""")
+        await pg.click('.tabbar [data-view="lista"]')
+        await pg.wait_for_timeout(200)
+        check(await pg.locator("#tNada").is_hidden(), "um Abrir tudo sem nada para abrir fica escondido")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
     resumo()
