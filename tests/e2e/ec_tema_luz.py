@@ -64,6 +64,18 @@ async def main():
         await pg.evaluate("() => document.documentElement.style.removeProperty('--primary-background-color')")
         await espera(fr, "() => window.__haTema.doHA === null")
         check(await fr.evaluate(CORES) == ["#fafafa", "#ffffff", "#111111", "#1c1c1c"], "sem o fundo do tema, as cores do tema padrão")
+        # ----- o tema volta; trocar o claro e o escuro do aparelho, ou voltar ao app, lê de novo -----
+        await pg.evaluate("() => { const s = document.documentElement.style; s.setProperty('--primary-background-color', '#202833'); s.setProperty('--primary-background-color', '#1a1f26'); }")
+        await espera(fr, "() => window.__haTema.doHA === 'dark' && window.__haTema.cores.dark.bg === '#1a1f26'")
+        check(True, "duas trocas seguidas: vale a última")
+        await pg.evaluate("() => document.documentElement.style.setProperty('--primary-background-color', '#f4f4f4')")
+        await fr.evaluate("() => { window.__haTema.doHA = 'x'; }")
+        await pg.emulate_media(color_scheme="dark")
+        await espera(fr, "() => window.__haTema.doHA === 'light'")
+        check(True, "trocar o claro e o escuro do aparelho lê o tema de novo")
+        await fr.evaluate("() => { window.__haTema.doHA = 'x'; document.dispatchEvent(new Event('visibilitychange')); }")
+        await espera(fr, "() => window.__haTema.doHA === 'light'")
+        check(True, "voltar ao app (a aba à vista de novo) lê o tema de novo")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
 
