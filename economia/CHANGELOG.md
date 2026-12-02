@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.79.2
+
+- Correção: no celular, o teclado não abre mais sozinho logo depois que uma janela abre. Havia um instante em que o app ainda conseguia pôr o cursor num campo sem você tocar nele.
+
 ## 1.79.1
 
 - Sem conexão com o Home Assistant, a leitura dos cupons, das fotos e do encarte, o Criar backup, o Apagar tudo, a lista de versões e de backups e o Falar diziam «Failed to fetch», em inglês. Agora dizem «Sem conexão com o Home Assistant. Tente de novo.»
