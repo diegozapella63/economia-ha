@@ -175,5 +175,9 @@ esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), semp
 - `e2e/ec_caixas.py`: as caixas de seleção (o `selectsheet.js`), além do `ec_selecao`: o toque, o Voltar que fecha só a caixa,
   o fundo e o X, o teclado no computador (Alt+seta, F4, as setas, o Enter e o Esc), a caixa numa janela modal, os grupos, as
   opções desligadas e escondidas, o título pelo `aria-labelledby` e as cores e o ícone que um app pode dar.
+- `e2e/ec_sem_conexao.py`: quando o Home Assistant falha, com a API de mentira do `e2e/api_falsa.py` (a página do add-on
+  servida pelo próprio Chromium, sem servidor nem porta): sem conexão e com a resposta de erro, cada botão (Buscar, o
+  código de barras, a Conversa, o encarte, os cupons, as integrações, a Memória da IA, os backups, as versões, o Apagar
+  tudo, a cor) diz o que aconteceu em português, nada de «Failed to fetch» (1.79.1).
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.

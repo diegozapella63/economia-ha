@@ -2552,6 +2552,8 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       navigator.clipboard.writeText(inp.value).then(function(){ toast('Caminho copiado'); }, falhou);
     } catch (err) { falhou(); }
   });
+  // 1.79.1: o fetch que cai (sem conexão) dá um TypeError em inglês («Failed to fetch»): a pessoa vê o aviso de sempre
+  function erroMsg(e){ return !e || e instanceof TypeError || !e.message ? 'Sem conexão com o Home Assistant. Tente de novo.' : e.message; }
   function toast(msg){
     var t = $('toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, Math.min(9000, Math.max(2200, String(msg).length * 55)));
@@ -4475,7 +4477,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     fetch('api/ler-lista', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({imagens:fotosSel, texto:txt})})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para enviar. As fotos podem estar grandes demais.'); return j; }); })
       .then(function(j){ esperaLeitura(j.id, 0); })
-      .catch(function(e){ b.disabled = false; msg.className = 'hint err'; msg.textContent = e.message; });
+      .catch(function(e){ b.disabled = false; msg.className = 'hint err'; msg.textContent = erroMsg(e); });
   }
   // ===== Sugestões no visual do app, no lugar da lista do celular (<datalist>, que no Android abre fora do padrão): o campo
   // com data-sug="<nome>" mostra logo abaixo até 6 sugestões de SUG_FONTES[nome]() que combinam com o que foi digitado
@@ -4613,7 +4615,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     fetch('api/ler-encarte', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({imagens:encSel, loja:loja, categoria:cat})})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para enviar. As fotos podem estar grandes demais.'); return j; }); })
       .then(function(j){ esperaEnc(j.id, 0); })
-      .catch(function(err){ b.disabled = false; msg.className = 'hint err'; msg.textContent = err.message; });
+      .catch(function(err){ b.disabled = false; msg.className = 'hint err'; msg.textContent = erroMsg(err); });
   });
 
   // ===== Falar: o microfone grava PCM cru, 16 kHz, 16 bits, mono (o que a fala para texto do Home Assistant recebe).
@@ -4887,7 +4889,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       return fetch('api/ler-lista', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({texto:r.texto, origem:'fala'})})
         .then(function(x){ return x.json().catch(function(){ return {}; }).then(function(j){ if (!x.ok) throw new Error(j.erro || 'Não deu para enviar.'); return j; }); })
         .then(function(j){ esperaLeitura(j.id, 0); });
-    }).catch(function(err){ vozRec = 'off'; pintaGrav(); msg.className = 'hint err'; msg.textContent = err.message; });
+    }).catch(function(err){ vozRec = 'off'; pintaGrav(); msg.className = 'hint err'; msg.textContent = erroMsg(err); });
   }
   $('vozMic').addEventListener('click', function(){ if (vozRec === 'on') terminaFala(); else if (vozRec === 'off') comecaFala(); });
   $('falarBtn').addEventListener('click', function(){ abreFoto('voz'); comecaFala(); });
@@ -5136,7 +5138,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       CHAT.msgs = CHAT.msgs.slice(-CHAT_MAX); guardaChat(); pintaChat();
     }).catch(function(err){
       CHAT.esperando = false;
-      CHAT.msgs.push({de:'erro', texto:err.message}); pintaChat();
+      CHAT.msgs.push({de:'erro', texto:erroMsg(err)}); pintaChat();
     });
   }
   $('chatForm').addEventListener('submit', function(e){ e.preventDefault(); enviaChat($('chatTxt').value); });
@@ -5299,7 +5301,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       var t = $('chatTxt'), dito = String(r.texto || '').trim();
       if (!dito){ vozChatMsg('Não entendi. Tente de novo.', true); return; }
       t.value = (t.value.trim() ? t.value.trim() + ' ' : '') + dito; ajustaTxt(); pintaEnvio(); t.focus();
-    }).catch(function(err){ CHAT.voz = 'off'; pintaMicChat(); vozChatMsg(err.message, true); });
+    }).catch(function(err){ CHAT.voz = 'off'; pintaMicChat(); vozChatMsg(erroMsg(err), true); });
   }
   $('chatMic').addEventListener('click', function(){ if (CHAT.voz === 'on') terminaVozChat(); else if (CHAT.voz === 'off') comecaVozChat(); });
   $('chatMicX').addEventListener('click', function(){ if (CHAT.voz === 'on'){ paraVozChat(); $('chatTxt').focus(); } });
@@ -6834,7 +6836,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     fetch('api/ler-lista', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({imagens:cupFotos, tipo:'cupons'})})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para enviar. Os prints podem estar grandes demais.'); return j; }); })
       .then(function(j){ aguardaLeitura(j.id, 0, function(res){ b.disabled = false; mostraCupLidos(res.cupons); }, function(err){ b.disabled = false; msg.className = 'hint err'; msg.textContent = err; }); })
-      .catch(function(e){ b.disabled = false; msg.className = 'hint err'; msg.textContent = e.message; });
+      .catch(function(e){ b.disabled = false; msg.className = 'hint err'; msg.textContent = erroMsg(e); });
   });
   $('cupAdd').addEventListener('click', function(){
     var lidos = JSON.parse($('cupItens').dataset.lidos || '[]'), novos = 0;
@@ -7422,7 +7424,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
       .then(function(j){ estado = normaliza(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); })
-      .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:err.message, err:true})); });
+      .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:erroMsg(err), err:true})); });
   }
   $('verBtn').addEventListener('click', function(){
     verConf = null;
@@ -7464,7 +7466,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     fetch('api/backup/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
       .then(function(j){ estado = normaliza(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado. Uma cópia de antes ficou em Versões anteriores.'); recarrega(true); })
-      .catch(function(err){ bkConf = null; corpoJanela(htmlBackups({t:err.message, err:true})); });
+      .catch(function(err){ bkConf = null; corpoJanela(htmlBackups({t:erroMsg(err), err:true})); });
   }
   $('bkVer').addEventListener('click', function(){
     bkConf = null;
@@ -7479,7 +7481,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     fetch('api/backup', {method:'POST'})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para criar o backup.'); return j; }); })
       .then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); toast('Backup criado em share/economia'); })
-      .catch(function(err){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = err.message; })
+      .catch(function(err){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = erroMsg(err); })
       .then(function(){ b.disabled = !!(BACKUPS && BACKUPS.disponivel === false); });
   });
 
@@ -7501,7 +7503,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
         estado = normaliza(j.config); D = EX; exemplo = true; COMP = {}; indexa(); fim(); pintaSync(); tudo();
         toast('Tudo apagado. Uma cópia ficou em Versões anteriores.');
       })
-      .catch(function(err){ fim(); $('zeroMsg').className = 'hint err'; $('zeroMsg').textContent = err.message; });
+      .catch(function(err){ fim(); $('zeroMsg').className = 'hint err'; $('zeroMsg').textContent = erroMsg(err); });
   });
 
   // IA do Home Assistant
@@ -7732,7 +7734,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       fetch('api/importar/planilha', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({xlsx:b64})})
         .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui ler a planilha.'); return j; }); })
         .then(function(dado){ return guardarVersao('importar').then(function(){ importa(dado); }); })
-        .catch(function(err){ msg.className = 'hint err'; msg.textContent = err.message; });
+        .catch(function(err){ msg.className = 'hint err'; msg.textContent = erroMsg(err); });
     };
     leitor.readAsDataURL(f);
   }

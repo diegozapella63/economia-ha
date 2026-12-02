@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.79.1
+
+- Sem conexão com o Home Assistant, a leitura dos cupons, das fotos e do encarte, o Criar backup, o Apagar tudo, a lista de versões e de backups e o Falar diziam «Failed to fetch», em inglês. Agora dizem «Sem conexão com o Home Assistant. Tente de novo.»
+
 ## 1.79.0
 
 - O **Adicionar** do CorrerIA abre a janela de cadastro do EconomIA por cima do CorrerIA: o **Novo item** da lista de compras (com os atalhos do Agora: o Histórico, o Código de barras e as fotos) e a **Nova reposição**. É a mesma janela do app. Salvou, a janela fecha e o CorrerIA avisa. Com as listas prontas ligadas e nenhuma lista criada, só a Nova reposição aparece.
