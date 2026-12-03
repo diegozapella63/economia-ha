@@ -1271,7 +1271,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   body{padding-left:var(--side-w)}
   #lado{display:flex;flex-direction:column;gap:2px;position:fixed;inset:0 auto 0 0;z-index:30;width:var(--side-w);padding:22px 14px 18px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg)}
   .tabbar{display:none}
-  .wrap{max-width:1120px;padding:28px 40px 72px}
+  .wrap{max-width:none;padding:28px 40px 72px} /* 1.84.0 (o dono: "quero que a tela inteira se adeque a tela do notebook, igual o correria faz"; "os outros ficam presos e sobram os lados"): a tela na largura toda, como a Conversa do CorrerIA */
   .eyebrow .brand,.eyebrow .eb-sep{display:none}
   header.cab{display:grid;grid-template-columns:minmax(0,max-content) minmax(330px,1fr);column-gap:20px;align-items:start}
   .cab-topo{grid-column:1;grid-row:1}
