@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.82.0
+
+- Na Minha lista, o **Selecionar** volta para a direita da linha da contagem, como era. No Selecionar, a marca de cada item continua na ponta esquerda da linha, o lugar dela em todos os apps.
+
 ## 1.81.0
 
 - Na Minha lista, o **Selecionar** fica na ponta esquerda da linha da contagem, e quantos itens há, à direita, como em todos os apps.
