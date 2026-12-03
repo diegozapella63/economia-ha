@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.83.0
+
+- No computador, os botões do alto (Conversar, Falar, Ler com IA…) ficam à direita do título e se ajustam à largura da janela e ao zoom: sem lugar, passam para a linha de baixo e ficam só com o ícone. Um título comprido quebra a linha em vez de ficar embaixo dos botões.
+
 ## 1.82.0
 
 - Na Minha lista, o **Selecionar** volta para a direita da linha da contagem, como era. No Selecionar, a marca de cada item continua na ponta esquerda da linha, o lugar dela em todos os apps.

@@ -1273,16 +1273,19 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   .tabbar{display:none}
   .wrap{max-width:1120px;padding:28px 40px 72px}
   .eyebrow .brand,.eyebrow .eb-sep{display:none}
-  header.cab{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:start}
+  header.cab{display:grid;grid-template-columns:minmax(0,max-content) minmax(330px,1fr);column-gap:20px;align-items:start}
   .cab-topo{grid-column:1;grid-row:1}
   .cab h1{grid-column:1;grid-row:2;font-size:46px}
   .cab .sync{grid-column:1;grid-row:3}
   .cab .uplink{grid-column:1;grid-row:2;justify-self:start}
   .na-tela .cab h1{grid-row:3}
   .na-tela .cab .sync{grid-row:4}
-  .na-tela .top-acts{grid-row:1 / span 3}
+  .na-tela .top-acts{grid-row:1 / span 4}
   .cab-topo .mic-top{display:none!important}
-  .top-acts{display:flex;grid-column:2;grid-row:1 / span 2;align-items:center;gap:8px}
+  /* 1.83.0 (o dono: "deixar o cabeçalho dos outros apps igual do correria, onde ele se adequa ao tamanho da tela, do zoom"): os
+     botões à direita quebram a linha e, sem espaço (a janela estreita, o zoom), ficam só com o ícone; a coluna deles tem o
+     mínimo dos botões só com o ícone, e o título longo quebra em vez de ficar embaixo deles */
+  .top-acts{display:flex;grid-column:2;grid-row:1 / span 3;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;align-items:center;gap:8px;min-width:0;container-type:inline-size}
   .top-acts .mic-top{margin:0;width:40px;height:40px}
   /* 1.69.0 (o PADROES.md; o dono: "em tela grande os botões lá de cima com labels"): o Conversar e o Falar com o nome */
   .top-acts .mic-top{display:inline-flex;align-items:center;gap:8px;width:auto;height:44px;padding:0 16px 0 12px;border-radius:10px;font-size:14px;font-weight:600}
@@ -1290,6 +1293,11 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   .top-acts .mic-top .top-lbl{display:inline}
   .top-acts .btn,.top-acts .ghost.big{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px}
   .top-acts .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  @container (max-width:440px){
+    .top-acts .mic-top{width:44px;padding:0;border-radius:50%;justify-content:center}
+    .top-acts .mic-top .top-lbl,.top-acts .lbl-ia{display:none}
+    .top-acts .ghost.big[data-acao="ler"]{width:var(--altura,50px);padding:0;justify-content:center}
+  }
   /* 1.69.0 (o PADROES.md, «Tela grande»): no computador também, cada seção é um cartão */
   .cols,.cols.even{column-gap:40px;row-gap:36px}
   .col{gap:36px}
@@ -1613,7 +1621,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
     <div class="cab-topo"><p class="eyebrow" id="hello"><button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora"><svg class="app-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h20v22.5l-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2z" fill="var(--accent)"/><rect x="3" y="2.5" width="26" height="4" rx="2" fill="currentColor"/><path d="M9 10.5h7M9 13.5h5" stroke="var(--on-accent)" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 10.5h2.5M19.5 13.5h3.5" stroke="var(--on-accent)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 16.6h14" stroke="var(--on-accent)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 1.3"/><text x="16" y="24.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="10.5" fill="var(--on-accent)">%</text></svg>Econom<span>IA</span></button></p><button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button></div>
     <div class="top-acts">
       <button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button>
-      <button type="button" class="ghost big so-ia" data-acao="ler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Ler com IA</button>
+      <button type="button" class="ghost big so-ia" data-acao="ler" aria-label="Ler com IA" title="Ler com IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="lbl-ia">Ler com IA</span></button>
       <button type="button" class="btn nova" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button>
     </div>
     <button type="button" class="uplink" id="maisVolta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Mais</button>
