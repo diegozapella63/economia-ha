@@ -531,9 +531,10 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .seg.vis-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:0 0 12px}
 /* 1.36.0: Comparar com IA: o botão ao lado de Completa/Resumida; marcando as opções, a barra acima da de baixo */
 .lista-barra{display:flex;align-items:center;gap:6px;margin:0 0 12px;min-width:0}
-/* 1.67.5 (o PADROES.md: a linha da contagem): à esquerda quantos, em 15 px e cinza; à direita o modo, o Comparar e o
-   Selecionar, sem caixa, na cor do app */
-.lista-n{flex:1 1 auto;min-width:0;font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 1.67.5 (o PADROES.md: a linha da contagem): o Selecionar, o Comparar e o modo sem caixa, na cor do app; quantos em 15 px
+   e cinza. 1.81.0 (o dono: "padronizar tudo na esquerda, em todos os apps"): o Selecionar na ponta esquerda e quantos à direita */
+.lista-n{flex:1 1 auto;min-width:0;font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.lista-barra > .sel-btn{margin-left:-6px}
 .lista-n:empty{visibility:hidden}
 .lista-barra > .ghost.big{flex:none;min-height:40px;padding:0 6px;border:0;background:none;color:var(--accent-ink,var(--accent));font-size:15px;font-weight:600;gap:6px}
 .lista-barra > .ghost.big svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1760,7 +1761,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
       </div>
       <p class="sec-meta" id="wishDica">Pode escrever só o produto, como "Lysoform": o app compara os tamanhos pelo preço por quilo ou litro.</p>
       <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>
-      <div class="lista-barra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
+      <div class="lista-barra"><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><span class="lista-n num" id="listaN"></span></div>
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
     </section>
@@ -3887,7 +3888,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.80.0';
+  var VERSAO = '1.81.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {

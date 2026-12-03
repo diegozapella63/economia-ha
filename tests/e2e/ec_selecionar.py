@@ -46,6 +46,12 @@ async def main():
                 await pg.goto(app.url)
                 await espera(pg, "() => document.querySelectorAll('#wish > li.item').length >= 2")
                 check(await pg.locator("#selBtn").is_visible(), f"{tag}: o Selecionar na barra da lista")
+                # 1.81.0 (o dono: "padronizar tudo na esquerda, em todos os apps"): o Selecionar na ponta esquerda, quantos à direita
+                pos = await pg.evaluate("""() => { const r = e => document.querySelector(e).getBoundingClientRect();
+                    const b = r('.lista-barra'), s = r('#selBtn'), n = r('#listaN');
+                    const t = document.createRange(); t.selectNodeContents(document.querySelector('#listaN')); const tx = t.getBoundingClientRect();
+                    return {sel: s.left - b.left, n: n.left - s.right, fim: b.right - tx.right}; }""")
+                check(pos["sel"] < 8 and pos["n"] >= 0 and pos["fim"] < 24, f"{tag}: o Selecionar à esquerda e quantos à direita ({pos})")
                 await pg.click("#selBtn")
                 await espera(pg, "() => document.documentElement.classList.contains('selecionando')")
                 linhas = pg.locator("#wish > li.sel")

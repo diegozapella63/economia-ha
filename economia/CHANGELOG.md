@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.81.0
+
+- Na Minha lista, o **Selecionar** fica na ponta esquerda da linha da contagem, e quantos itens há, à direita, como em todos os apps.
+
 ## 1.80.0
 
 - Tocar no ícone ou no nome do app, no alto ou na barra lateral, leva ao **Agora**.
