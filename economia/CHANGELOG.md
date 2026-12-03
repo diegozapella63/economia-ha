@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.80.0
+
+- Tocar no ícone ou no nome do app, no alto ou na barra lateral, leva ao **Agora**.
+- As escolhas em botões (o Agrupar por, o Tema, os filtros, as lojas e os dias) têm a borda; a marcada fica cheia na cor do app.
+- As grades de escolhas vão até a borda do campo.
+
 ## 1.79.3
 
 - Correção: no Roteiro com o carro, quando a ANP não tem o preço do combustível, a tela ficava se desenhando sem parar e os botões fugiam do toque. Agora o app pergunta uma vez e pede o preço do litro.

@@ -1,0 +1,64 @@
+"""1.80.0, dois padrões da família (o PADROES.md), lidos no código da página (economia/pagina/painel.html):
+
+- «Escolhas em botões» (o dono: "colocar os botões no modelo padrão… esse jeito sem borda não fica bom"; "Em todo lugar"):
+  a barra .seg é feita de botões com a borda, a marcada cheia na cor do app; as grades de escolhas esticam até a borda.
+- «O alto das telas» (o dono: "quando eu clicar no ícone (vale para todos apps) ir para a janela inicial"): o ícone e o
+  nome do app, no alto e na barra lateral, são o botão que leva ao Agora.
+"""
+import os
+import re
+import unittest
+
+PAINEL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "economia", "pagina", "painel.html")
+with open(PAINEL, encoding="utf-8") as f:
+    P = f.read()
+
+
+def regra(sel):
+    """A primeira regra com exatamente este seletor, no começo de uma linha ou logo depois de outra regra."""
+    m = re.search(r"(?:^|(?<=\}))" + re.escape(sel) + r"\{([^{}]*)\}", P, re.M)
+    assert m, sel
+    return m.group(1)
+
+
+class Escolhas(unittest.TestCase):
+    def test_a_barra_sem_fundo_cinza(self):
+        seg = regra(".seg")
+        self.assertNotIn("background", seg)
+        self.assertNotIn("padding", seg)
+        self.assertIn("gap:8px", seg)
+
+    def test_cada_botao_com_borda_e_o_marcado_na_cor_do_app(self):
+        self.assertIn("border:1px solid var(--line)", regra(".seg button"))
+        for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]',
+                    '.filters button[aria-pressed="true"]', '.sel-alt .chips button[aria-pressed="true"]'):
+            r = regra(sel)
+            self.assertIn("background:var(--accent)", r, sel)
+            self.assertIn("color:var(--on-accent)", r, sel)
+            self.assertNotIn("box-shadow", r, sel)
+        self.assertFalse('.seg.vis-lista button[aria-pressed="true"]{background:var(--surface)' in P)
+        self.assertFalse('.seg.temas button[aria-checked="true"]{background:color-mix' in P)
+
+    def test_as_grades_esticam_ate_a_borda(self):
+        self.assertIn("repeat(auto-fit,", regra(".picks"))
+        self.assertIn("repeat(auto-fit,", regra(".filters"))
+
+
+class Marca(unittest.TestCase):
+    def test_o_alto_e_a_barra_lateral_levam_ao_agora(self):
+        attrs = 'tabindex="-1" aria-label="Ir para o Agora" title="Agora"'
+        self.assertEqual(P.count('<button type="button" class="brand marca" data-acao="agora" ' + attrs + '>'), 2, "no alto da página e no nome desenhado de novo (o #hello)")
+        self.assertIn("'<button type=\"button\" class=\"side-brand marca\" data-lado=\"lista\" " + attrs + ">'", P)
+        self.assertIn("else if (a === 'agora'){ irPara('lista');", P)
+        self.assertFalse('<span class="brand">' in P)
+        self.assertFalse('<div class="side-brand">' in P)
+
+    def test_o_botao_nao_muda_o_desenho(self):
+        r = regra("button.marca")
+        self.assertIn("background:none", r)
+        self.assertIn("border:0", r)
+        self.assertNotIn("font", r)
+
+
+if __name__ == "__main__":
+    unittest.main()
