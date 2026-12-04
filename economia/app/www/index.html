@@ -1357,6 +1357,9 @@ body.com-cam{overflow:hidden}
 .btn,.ghost.big,.side-busca,.cm-acao,.pick{min-height:var(--altura)}
 .btn,.ghost.big{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 @media (min-width:1000px){.top-acts .btn,.top-acts .ghost.big{min-height:var(--altura)}}
+/* 1.84.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no computador, o Conversar e o Falar com os 50 px
+   do Adicionar; sem o nome, o círculo também com 50; o nome de todos com a mesma letra (14 px, peso 600) */
+@media (min-width:1000px){.top-acts .mic-top{height:var(--altura);min-width:var(--altura)}.top-acts .btn,.top-acts .ghost.big{font-size:14px;font-weight:600}}
 input.field,select.field{min-height:var(--altura)}
 .seg{min-height:var(--altura);align-items:stretch}
 .seg button{padding-top:0;padding-bottom:0}
@@ -3895,7 +3898,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.84.0';
+  var VERSAO = '1.84.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {

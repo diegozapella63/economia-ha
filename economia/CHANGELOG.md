@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.84.1
+
+- No computador, os botões do alto (Conversar, Falar, Ler com IA, Adicionar item) têm todos a mesma altura e o nome com a mesma letra. Sem lugar para o nome, o botão redondo fica do mesmo tamanho.
+
 ## 1.84.0
 
 - No computador, as telas usam a largura toda da janela, como no CorrerIA: os lados não sobram mais vazios. As janelas continuam do tamanho delas.

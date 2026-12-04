@@ -17,6 +17,15 @@ class TestLarguraToda(unittest.TestCase):
                 self.assertIn(".wrap{max-width:none;padding:28px 40px 72px}", html)
                 self.assertNotIn(".wrap{max-width:1120px", html)
 
+    def test_os_botoes_do_alto_com_a_mesma_altura(self):
+        """1.84.1 (o dono: "os botoes tem tamanhos diferentes (altura diferente)"): 50 px, também redondos."""
+        regra = "@media (min-width:1000px){.top-acts .mic-top{height:var(--altura);min-width:var(--altura)}.top-acts .btn,.top-acts .ghost.big{font-size:14px;font-weight:600}}"
+        for arq in ARQUIVOS:
+            html = re.sub(r"\s+", " ", (RAIZ / arq).read_text(encoding="utf-8"))
+            with self.subTest(arq=arq):
+                i = html.rindex(regra)
+                self.assertNotRegex(html[i + len(regra):], r"\.mic-top[^{]*\{[^}]*height:4\d")
+
 
 if __name__ == "__main__":
     unittest.main()
