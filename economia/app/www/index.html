@@ -1434,6 +1434,8 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
 #listaAlto.alto-lista{margin-bottom:0}
 .lista-barra{margin:-6px 0}
 .wish-grid > .wish-grp:not(:first-child){margin-top:6px}
+/* 1.87.0 (o dono, com o print da tela de uma lista do ResolvIA: "Gostei dessa linha abaixo do título principal lá em cima… coloca esse divisor do título em todos os apps"; o PADROES.md, «O alto das telas»): embaixo do título, a linha de 6 px, com os cantos redondos, no cinza dos campos, na largura toda */
+header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-top:14px;border-radius:3px;background:var(--line)}
 </style>
 
 <script type="application/json" id="dados">
@@ -3911,7 +3913,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.86.0';
+  var VERSAO = '1.87.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
