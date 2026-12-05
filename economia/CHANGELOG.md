@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.84.2
+
+- As abas das Configurações têm a barra das abas do CorrerIA: o mesmo fundo cinza, a mesma borda e a aba escolhida um tom acima, sem contorno e sem o ícone na cor do app.
+
 ## 1.84.1
 
 - No computador, os botões do alto (Conversar, Falar, Ler com IA, Adicionar item) têm todos a mesma altura e o nome com a mesma letra. Sem lugar para o nome, o botão redondo fica do mesmo tamanho.

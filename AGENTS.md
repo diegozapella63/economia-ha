@@ -242,3 +242,5 @@ errado) ficaram de fora: não proponha de novo.
 1.84.0 (o dono: "quero que a tela inteira se adeque a tela do notebook, igual o correria faz"; "os outros ficam presos e sobram os lados"): no `pagina/painel.html`, a `.wrap` do computador com `max-width: none` (era 1120 px; a `www/index.html` sai do `tools/montar_pagina.py`); o PADROES.md diz isso em «A largura toda». Teste: `tests/test_largura_toda.py`.
 
 1.84.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no `pagina/painel.html`, o `.top-acts .mic-top` com a `--altura` (`height`, `min-width`: redondo também) e o `.top-acts .btn` e o `.ghost.big` com 14 px e peso 600, a partir de 1000 px. Teste: `tests/test_largura_toda.py`.
+
+1.84.2 (o dono: "Padronizar em todos os apps da tela de config o padrão ali do correria"; o PADROES.md, «Abas»): o `.mais-abas` com o fundo do CorrerIA (`color-mix` de 95% do `--surface` com o `--ink`, a borda de 91%; o `.abas-fim` no mesmo fundo), 50 px, o botão com `0 10px` (≤400 px, `0 6px` e 14,5 px; ≤360 px, sem vão, `0 4px` e 13,5 px) e a escolhida sem o contorno de dentro e sem o ícone na cor do app; no escuro, 84% do `--surface`.
