@@ -831,6 +831,7 @@ li.escolhida{border-color:var(--accent) !important}
 .jn-campo.fechado > :not(.jn-tit){display:none}
 .jn-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .jn-acoes > *{width:auto;min-width:0}
+.jn-acoes > :only-child{grid-column:1 / -1} /* 1.87.2: o Salvar sozinho na largura da janela (sem o Cancelar: o X, o fundo e o Voltar fecham) */
 .rep-cada > input.field{flex:0 0 4.6em;width:4.6em;text-align:center}
 .rep-cada > select.field{flex:1 1 auto;min-width:0}
 .rep-lista{list-style:none;margin:0;padding:0}
@@ -1913,7 +1914,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
-        <div class="row-form jn-acoes"><button type="button" class="ghost big" id="repCancelar">Cancelar</button><button class="btn" type="submit" id="repSalvar">Salvar</button></div>
+        <div class="row-form jn-acoes"><button class="btn" type="submit" id="repSalvar">Salvar</button></div>
       </form></div>
     </div>
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
@@ -6196,7 +6197,6 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
     fechaJanela();
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
-  $('repCancelar').addEventListener('click', function(){ pedeFechar(); });
   $('repLista').addEventListener('click', function(e){
     var rm = e.target.closest('[data-rep-rm]'), ed = e.target.closest('[data-rep]');
     if (rm){
