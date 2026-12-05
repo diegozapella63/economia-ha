@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.85.0
+
+- **Agora**, agrupado por Onde comprar ou Loja: o **Abrir tudo** e o **Fechar tudo** na linha da contagem, ao lado do **Selecionar**, abrem e fecham todos os grupos de uma vez. No celular, ele aparece só com o ícone.
+
 ## 1.84.2
 
 - As abas das Configurações têm a barra das abas do CorrerIA: o mesmo fundo cinza, a mesma borda e a aba escolhida um tom acima, sem contorno e sem o ícone na cor do app.
