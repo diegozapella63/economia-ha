@@ -168,6 +168,14 @@ que gravar com a revisão velha junta pelo `aplicar_diario`. O último uso fica 
 
 ### Conversa com a IA
 
+1.89.0 (o dono: "pode enviar vários arquivos de uma vez"; "se eu coloco uma foto mesmo assim puder mandar um áudio junto?"):
+o `CHAT_MAX_ARQ` e o `MAX_ARQ_CHAT` do servidor com 6, fotos e PDFs juntos (saiu o «Envie um PDF por vez» do `poeArqs` e do
+`arquivos_chat`); o `escolheArqChat` com o `multiple` nas Fotos e no Arquivo (fora do app do Android, `haAndroid`); o
+`CHAT.fonte` guarda de onde veio o último, e o `[data-chat-mais]` do `pintaArqs` (**Adicionar mais**) abre o mesmo; a câmera
+da Conversa (`abreCam('chat')`) fica aberta: o `CAM.n`, a dica com quantas e o `#codCamPronto`, e fecha sozinha na sexta;
+com arquivo e a caixa vazia, o `pintaEnvio` mostra o `#chatMic` (`.chat-falar2`, «Falar: junto com os arquivos») ao lado do
+`#chatEnv`, e o que se fala vai para a caixa, como sempre; com arquivo, o `#chatQ` (o ✨) some.
+
 1.45.0: ouvindo (`CHAT.voz === 'on'`), o `pintaMicChat` esconde o clipe e mostra o `#chatMicX` (Cancelar), que chama o
 `paraVozChat` (o gravador é cancelado e nada vai para a caixa). No Uso da IA, `provedoresIA(ids)` devolve todos os
 provedores das IAs em uso (pelo id e pelo nome) e o `#usoProv` ganha uma linha de cada (`NOTAS`): o Gemini no Google AI

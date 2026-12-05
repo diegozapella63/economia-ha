@@ -56,7 +56,7 @@ async def main():
               T.pintaArqs(); const rm = document.querySelector('#chatArqs [data-chat-arq-rm="0"]'); if (rm) rm.click(); r.push(C.arqs.length, T.CHAT_MAX_ARQ);
               C.arqs = []; T.pintaArqs(); return r; }""")
             check(a[0][0] == "Escolha uma foto ou um PDF." and a[1][0] == "Arquivo grande demais (até 15 MB).", f"o que não é foto; o PDF grande ({a[:2]})")
-            check(a[3] == ["Nota.PDF:true"] and a[5] == ["Foto 1.jpg:false"], f"o PDF; a foto sem nome tira o PDF ({a[3]}, {a[5]})")
+            check(a[3] == ["Nota.PDF:true"] and a[5] == ["Nota.PDF:true", "Foto 2.jpg:false"], f"o PDF; 1.89.0: a foto sem nome fica junto do PDF ({a[3]}, {a[5]})")
             check(a[6][0] == "Não deu para abrir esta foto. Use JPG ou PNG.", f"a foto que não abre ({a[6]})")
             check(a[7][0] == f"Até {a[9]} arquivos por mensagem." and a[8] == a[9] - 1, f"o limite de fotos; tirar uma ({a[7:]})")
 

@@ -23,7 +23,7 @@ CARTAO = """() => { const c = document.getElementById('listaAlto'), s = getCompu
   const ic = c.querySelector('.agrupar-l svg').getBoundingClientRect(), resp = parseFloat(p.paddingTop), bw = parseFloat(s.borderTopWidth);
   return {cara: s.backgroundColor === p.backgroundColor && s.borderTopWidth === p.borderTopWidth && s.borderTopStyle === p.borderTopStyle && s.borderTopColor === p.borderTopColor && s.borderTopLeftRadius === p.borderTopLeftRadius,
           dentro: dentro, respiro: Math.abs(ic.top - r.top - bw - resp) < 1.5 && Math.abs(ic.left - r.left - bw - resp) < 1.5, alto: Math.round(r.height)}; }"""
-GRUPOS = "() => [...document.querySelectorAll('#wish > li.wish-grp')].map(g => { const n = []; let li = g.nextElementSibling; while (li && !li.classList.contains('wish-grp')) { n.push(li.querySelector('.i-prod').textContent); li = li.nextElementSibling; } return [g.querySelector('b').textContent, g.querySelector('.grp-n').textContent, n]; })"
+GRUPOS = "() => [...document.querySelectorAll('#wish > li.wish-grp')].map(g => [g.querySelector('b').textContent, g.querySelector('.grp-n').textContent, [...g.querySelectorAll(':scope > .grp-itens > li .i-prod')].map(p => p.textContent)])"  # 1.88.0: os itens dentro do cartão do grupo
 
 
 async def main():
@@ -64,6 +64,9 @@ async def main():
                 check([g[0] for g in gs] == ["Fort", "Farmácia Sol", "Giassi", "Sem preço ainda"] and sorted(gs[0][2]) == ["Arroz 5 kg", "Feijão preto 1 kg"] and gs[2][2] == ["Café torrado em grãos"],
                       f"{w}: Loja: a sua escolha vale, o mais cheio primeiro e sem preço no fim ({gs})")
                 check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{w}: nada passa da largura")
+                # 1.88.0: cada grupo é um cartão, com o título dentro
+                check(await pg.evaluate("(g => { const c = getComputedStyle(g); return c.borderTopStyle !== 'none' && parseFloat(c.borderTopLeftRadius) > 0 && !!g.querySelector(':scope > .grp-h') && !!g.querySelector(':scope > .grp-itens'); })(document.querySelector('#wish > li.wish-grp'))"),
+                      f"{w}: cada grupo é um cartão, com o título e os itens dentro")
                 await shot(pg, f"agrupar-loja-{w}")
                 # um grupo fecha pelo nome
                 await pg.locator("#wish > li.wish-grp .grp-h").first.click()

@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.89.0
+
+- **Conversa: várias de uma vez**: escolha várias fotos e vários arquivos de uma vez, até 6, fotos e PDFs juntos. A câmera fica aberta para tirar outra; **Pronto** fecha. **Adicionar mais**, embaixo dos arquivos, abre o mesmo de novo.
+- **Falar junto com a foto**: com um arquivo e a caixa vazia, o microfone fica ao lado do **Enviar**; o que você fala vai para a caixa e segue junto com os arquivos.
+- No app do Home Assistant no Android, a galeria entrega um arquivo por vez: escolha um e toque em **Adicionar mais**.
+
 ## 1.88.0
 
 - Na **Agora**, com o **Agrupar por** em Onde comprar ou Loja, cada grupo é um cartão, com o nome e os itens dentro, separados por uma linha fina. Fechado, fica só o título. No computador, os itens do grupo ficam em colunas, com a linha entre elas.

@@ -1233,6 +1233,8 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 .chat-op:active{background:var(--bg)}
 .chat-op svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chat-arqs{margin:0 12px 8px;display:grid;gap:6px}
+.chat-mais{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px dashed var(--line);border-radius:12px;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chat-mais svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .chat-arq{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 6px;border:1px solid var(--line);border-radius:12px;font-size:14px}
 .chat-arq img,.chat-arq .chat-pdf{width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;display:grid;place-items:center;color:var(--accent)}
 .chat-arq .chat-pdf svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1361,6 +1363,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 .cam-x{justify-self:start;width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer}
 .cam-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .cam-disparo{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.28);cursor:pointer}
+.cam-pronto{justify-self:end;min-height:50px;padding:0 18px;border:0;border-radius:12px;background:var(--acao,#1e8e3e);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .cam-gal{justify-self:end;display:inline-flex;align-items:center;min-height:50px;padding:0 14px;border:1px solid rgba(255,255,255,.45);border-radius:12px;color:#fff;font-weight:600;cursor:pointer}
 body.com-cam{overflow:hidden}
 /* uma altura só, a mesma em todos os apps da família (50 px): botões, campos, caixas de seleção, botões de escolha (as
@@ -2276,6 +2279,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
       <button type="button" class="cam-x" id="codCamX" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <button type="button" class="cam-disparo" id="codCamFoto" aria-label="Tirar a foto"></button>
       <label class="cam-gal" for="codArq" id="codCamGal">Escolher foto</label>
+      <button type="button" class="cam-pronto" id="codCamPronto" hidden>Pronto</button>
     </div>
   </div>
 </div>
@@ -3923,7 +3927,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.88.0';
+  var VERSAO = '1.89.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6094,9 +6098,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   // ===== Conversa com a IA: sobre a tela aberta ou qualquer assunto. A IA só sugere; cada ação acontece com um toque =====
   var KEY_CHAT = 'ofertas-bairro:chat', CHAT_MAX = 40, CHAT_TURNOS = 12, CHAT_VOZ_MAX_S = 60;
-  var CHAT = {aberto:false, esperando:false, msgs:[], grav:null, gravT:null, voz:'off', arqs:[], envArqs:[], menu:false, rapidas:false, ed:null};
+  var CHAT = {aberto:false, esperando:false, msgs:[], grav:null, gravT:null, voz:'off', arqs:[], fonte:'', envArqs:[], menu:false, rapidas:false, ed:null};
   // 1.38.0: Perguntas prontas: as da tela até a pessoa editar (Editar perguntas, guardadas no aparelho); o ✨ abre a qualquer momento
-  var KEY_PERG = 'ofertas-bairro:perguntas', CHAT_MAX_ARQ = 4;
+  var KEY_PERG = 'ofertas-bairro:perguntas', CHAT_MAX_ARQ = 6;  // 1.89.0: até 6, fotos e PDFs juntos
   var SVG_BRILHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4L2.4 12.5a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/><path d="M20 3v4M22 5h-4"/></svg>';
   var SVG_LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   var SVG_CLIPE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 1 1 5.7 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8-8"/></svg>';
@@ -6181,7 +6185,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var box = $('chatSug'), andando = CHAT.msgs.length > 0, mostra = !CHAT.esperando && (!andando || CHAT.rapidas || !!CHAT.ed);
     box.hidden = !mostra; box.classList.toggle('aberta', mostra && andando);
     var q = $('chatQ'), aberto = andando && (CHAT.rapidas || !!CHAT.ed);
-    q.hidden = !andando; q.classList.toggle('on', aberto); q.setAttribute('aria-expanded', String(aberto));
+    q.hidden = !andando || !!CHAT.arqs.length; q.classList.toggle('on', aberto); q.setAttribute('aria-expanded', String(aberto));
     if (!mostra){ box.innerHTML = ''; return; }
     var ed = CHAT.ed;
     if (ed){
@@ -6208,13 +6212,20 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     box.hidden = !CHAT.arqs.length;
     box.innerHTML = CHAT.arqs.map(function(a, i){
       return '<div class="chat-arq">' + (a.pdf ? '<span class="chat-pdf">' + SVG_PDF + '</span>' : '<img src="' + a.b64 + '" alt="">') + '<span class="chat-arq-n">' + esc(a.nome) + '</span>'
-        + '<button type="button" data-chat-arq-rm="' + i + '" aria-label="Tirar ' + esc(a.nome) + '">' + SVG_X + '</button></div>';
-    }).join('');
+        + '<button type="button" data-chat-arq-rm="' + i + '" aria-label="Tirar ' + esc(a.nome) + '" tabindex="-1">' + SVG_X + '</button></div>';
+    }).join('')
+      // 1.89.0 (o dono: "pode enviar vários arquivos de uma vez"): o Adicionar mais abre o mesmo de antes
+      + (CHAT.arqs.length < CHAT_MAX_ARQ && CHAT.voz === 'off' ? '<button type="button" class="chat-mais" data-chat-mais>' + SVG_MAIS + '<span>Adicionar mais</span></button>' : '');
   }
   // o botão redondo da direita: com a caixa vazia, o microfone (gravando, o Pronto); com texto ou arquivo, o Enviar
+  // 1.89.0 (o dono: "se eu coloco uma foto mesmo assim puder mandar um áudio junto?"): com arquivo e a caixa vazia, o Falar
+  // ao lado do Enviar; o que se fala vai para a caixa e segue com os arquivos
   function pintaEnvio(){
-    var vazio = !$('chatTxt').value.trim() && !CHAT.arqs.length, mic = vozPronta() && (vazio || CHAT.voz !== 'off');
-    $('chatMic').hidden = !mic; $('chatEnv').hidden = mic;
+    var vazio = !$('chatTxt').value.trim() && !CHAT.arqs.length, mic = vozPronta() && (vazio || CHAT.voz !== 'off'),
+        junto = vozPronta() && CHAT.voz === 'off' && !!CHAT.arqs.length && !$('chatTxt').value.trim();
+    $('chatMic').hidden = !(mic || junto); $('chatEnv').hidden = mic && !junto;
+    $('chatMic').classList.toggle('chat-falar2', junto);
+    if (CHAT.voz === 'off') $('chatMic').setAttribute('aria-label', junto ? 'Falar: junto com os arquivos' : 'Falar');
     $('chatEnv').disabled = CHAT.esperando || vazio;
   }
   function ajustaTxt(){ var t = $('chatTxt'); t.style.height = '44px'; t.style.height = Math.min(132, Math.max(44, t.scrollHeight + 2)) + 'px'; }
@@ -6337,7 +6348,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('chatMenu').addEventListener('click', function(e){
     var b = e.target.closest('[data-chat-op]'); if (!b) return;
     var op = b.dataset.chatOp;
-    CHAT.menu = false; pintaArqs();
+    CHAT.menu = false; CHAT.fonte = op; pintaArqs();
     // 1.55.0: Tirar foto é a câmera do app (o app do Home Assistant no Android ignora o capture e abria a galeria)
     // 1.78.2: a câmera abre depois que a entrada do menu do clipe saiu do histórico; antes, a entrada da câmera (cam) entrava
     // antes desse Voltar terminar, ele caía na de antes e o popstate fechava a câmera na hora
@@ -6348,25 +6359,26 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = op === 'arquivo' ? 'image/*,application/pdf' : 'image/*'; inp.style.display = 'none';
     if (op === 'camera') inp.setAttribute('capture', 'environment');
-    if (op === 'fotos') inp.multiple = !haAndroid();  // o app do Android perde as escolhidas com multiple: uma de cada vez lá
+    if (op !== 'camera') inp.multiple = !haAndroid();  // o app do Android perde as escolhidas com multiple: uma de cada vez lá
     inp.addEventListener('change', function(){ var l = [].slice.call(inp.files || []); inp.remove(); if (l.length) poeArqs(l); });
     document.body.appendChild(inp); inp.click();
   }
   function poeArqs(l){
-    var f = l.shift(); if (!f){ pintaArqs(); pintaEnvio(); return; }
+    var f = l.shift(); if (!f){ pintaArqs(); pintaEnvio(); pintaSug(); return; }
     var pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
     if (!pdf && f.type && !/^image\//.test(f.type)){ toast('Escolha uma foto ou um PDF.'); return poeArqs(l); }
     if (pdf && f.size > 15 * 1024 * 1024){ toast('Arquivo grande demais (até 15 MB).'); return poeArqs(l); }
-    if (!pdf && CHAT.arqs.length >= CHAT_MAX_ARQ && !CHAT.arqs.some(function(a){ return a.pdf; })){ toast('Até ' + CHAT_MAX_ARQ + ' arquivos por mensagem.'); pintaArqs(); pintaEnvio(); return; }
+    if (CHAT.arqs.length >= CHAT_MAX_ARQ){ toast('Até ' + CHAT_MAX_ARQ + ' arquivos por mensagem.'); pintaArqs(); pintaEnvio(); return; }
     var feito = function(b64){
-      if (pdf || CHAT.arqs.some(function(a){ return a.pdf; })) CHAT.arqs = [];  // um PDF vai sozinho
       CHAT.arqs.push({nome:f.name || (pdf ? 'arquivo.pdf' : 'Foto ' + (CHAT.arqs.length + 1) + '.jpg'), pdf:pdf, b64:b64});
       poeArqs(l);
     };
     if (pdf){ var r = new FileReader(); r.onload = function(){ feito(String(r.result).replace(/^data:[^;,]*/, 'data:application/pdf')); }; r.onerror = function(){ toast('Não deu para abrir o arquivo.'); poeArqs(l); }; r.readAsDataURL(f); }
     else reduz(f).then(feito, function(){ toast('Não deu para abrir esta foto. Use JPG ou PNG.'); poeArqs(l); });
   }
-  $('chatArqs').addEventListener('click', function(e){ var b = e.target.closest('[data-chat-arq-rm]'); if (!b) return; CHAT.arqs.splice(Number(b.dataset.chatArqRm), 1); pintaArqs(); pintaEnvio(); });
+  $('chatArqs').addEventListener('click', function(e){
+    if (e.target.closest('[data-chat-mais]')){ var op = CHAT.fonte || 'fotos'; if (op === 'camera' && camPode()) abreCam('chat'); else escolheArqChat(op); return; }
+    var b = e.target.closest('[data-chat-arq-rm]'); if (!b) return; CHAT.arqs.splice(Number(b.dataset.chatArqRm), 1); pintaArqs(); pintaEnvio(); pintaSug(); });
   $('chatQ').addEventListener('click', function(){ CHAT.rapidas = !(CHAT.rapidas || CHAT.ed); CHAT.ed = null; CHAT.menu = false; pintaSug(); pintaArqs(); });
   function perguntaNova(){
     var ed = CHAT.ed, t = ed && String(ed.rascunho || '').trim(); if (!t) return;
@@ -6449,7 +6461,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     pintaEnvio();
     var b = $('chatMic'), on = CHAT.voz === 'on';
     b.classList.toggle('on', on); b.disabled = CHAT.voz === 'starting' || CHAT.voz === 'enviando';
-    b.setAttribute('aria-label', on ? 'Pronto: transcrever o que falei' : 'Falar');
+    b.setAttribute('aria-label', on ? 'Pronto: transcrever o que falei' : CHAT.arqs.length ? 'Falar: junto com os arquivos' : 'Falar');
     $('chatMicN').textContent = on ? 'Pronto' : 'Falar';
     // 1.45.0: ouvindo, o clipe dá lugar ao Cancelar (o microfone para e nada vai para a caixa)
     $('chatMicX').hidden = !on; $('chatClip').hidden = on;
@@ -6610,7 +6622,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       $('codCamUI').setAttribute('aria-label', chat ? 'Tirar foto' : 'Foto do código de barras');
       $('codCamUI').classList.toggle('livre', chat);
       $('codCamDica').textContent = chat ? 'Enquadre e toque no botão.' : 'Aponte para o código de barras, de perto e reto.';
-      $('codCamGal').hidden = chat;
+      $('codCamGal').hidden = chat; $('codCamPronto').hidden = true; CAM.n = 0; CAM.antes = CHAT.arqs.length;
       $('codCamUI').hidden = false; document.body.classList.add('com-cam');
       try { history.pushState(Object.assign({}, history.state || {}, {cam:true}), ''); } catch(e){ /* ok */ }
       var det = null;
@@ -6638,15 +6650,23 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!peloVoltar){ try { if (history.state && history.state.cam) history.back(); } catch(e){ /* ok */ } }
   }
   $('codCamX').addEventListener('click', function(){ fechaCam(); });
+  $('codCamPronto').addEventListener('click', function(){ fechaCam(); });
   $('codCamFoto').addEventListener('click', function(){
     var v = $('codVideo'), W = v.videoWidth, H = v.videoHeight;
     if (!W || !H) return;
     var chat = CAM && CAM.modo === 'chat';
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(v, 0, 0, W, H);
-    fechaCam();
+    // 1.89.0: na Conversa a câmera fica aberta para a próxima foto; o Pronto fecha (ou a sexta)
+    if (chat){
+      CAM.n++;
+      var nome = 'Foto ' + (CAM.antes + CAM.n) + '.jpg';
+      $('codCamDica').textContent = CAM.n + (CAM.n === 1 ? ' foto' : ' fotos') + '. Tire outra ou toque em Pronto.';
+      $('codCamPronto').hidden = false;
+      if (CAM.antes + CAM.n >= CHAT_MAX_ARQ) fechaCam();  // a sexta: a foto ainda está sendo lida, e a conta não espera
+    } else fechaCam();
     cv.toBlob(function(bl){
       if (!bl) return;
-      if (chat){ var f; try { f = new File([bl], 'Foto.jpg', {type:'image/jpeg'}); } catch(e){ f = bl; } poeArqs([f]); return; }
+      if (chat){ var f; try { f = new File([bl], nome, {type:'image/jpeg'}); } catch(e){ f = bl; } poeArqs([f]); return; }
       leFotoCodigo(bl);
     }, 'image/jpeg', 0.92);
   });

@@ -85,8 +85,17 @@ async def main():
               for (let i = 0; i < 20 && !v.videoWidth; i++) await dorme(100);
               const r = [document.getElementById('codCamUI').classList.contains('livre'), document.getElementById('codCamGal').hidden];
               document.getElementById('codCamFoto').click(); await dorme(600);
+              // 1.89.0: a câmera fica aberta para a próxima foto, com quantas; o Pronto fecha
+              r.push(!!T.CAM, document.getElementById('codCamDica').textContent, !document.getElementById('codCamPronto').hidden);
+              document.getElementById('codCamPronto').click(); await dorme(100);
               r.push(T.CAM, T.CHAT.arqs.map((a) => a.nome)); T.CHAT.arqs = []; T.pintaArqs(); return r; }""")
-            check(r == [True, True, None, ["Foto.jpg"]], f"a foto da Conversa ({r})")
+            check(r == [True, True, True, "1 foto. Tire outra ou toque em Pronto.", True, None, ["Foto 1.jpg"]], f"a foto da Conversa ({r})")
+            # 1.89.0: a sexta foto fecha a câmera sozinha (a conta não espera a foto ser lida)
+            r = await pg.evaluate("""async () => { const T = ECO_T; T.CHAT.arqs = [1, 2, 3, 4].map((i) => ({nome: 'F' + i, pdf: false, b64: 'x'}));
+              T.abreCam('chat'); const v = document.getElementById('codVideo'); for (let i = 0; i < 20 && !v.videoWidth; i++) await dorme(100);
+              const b = document.getElementById('codCamFoto'); b.click(); const a = !!T.CAM; b.click(); await dorme(600);
+              const r = [a, T.CAM, T.CHAT.arqs.map((x) => x.nome).slice(4)]; T.CHAT.arqs = []; T.pintaArqs(); return r; }""")
+            check(r == [True, None, ["Foto 5.jpg", "Foto 6.jpg"]], f"a sexta foto fecha a câmera ({r})")
             # a foto do código pela câmera: vai para o leitor
             r = await pg.evaluate("""async () => { const T = ECO_T, l0 = T.leFotoCodigo; let lido = null; T.leFotoCodigo = (bl) => { lido = bl && bl.type; };
               DET = []; T.abreCam('codigo'); const v = document.getElementById('codVideo'); for (let i = 0; i < 20 && !v.videoWidth; i++) await dorme(100);

@@ -158,19 +158,32 @@ async def main():
             await espera(pg, "() => document.querySelector('#codVideo').videoWidth > 0")
             await pg.click("#codCamFoto")
             await espera(pg, "() => document.querySelectorAll('#chatArqs .chat-arq').length === 1")
-            check(await pg.locator("#codCamUI").is_hidden(), "a foto vai para a conversa e a câmera fecha")
+            # 1.89.0: a câmera fica aberta para a próxima foto; o Pronto fecha
+            check(await pg.locator("#codCamUI").is_visible() and await pg.text_content("#codCamDica") == "1 foto. Tire outra ou toque em Pronto.", "a foto vai para a conversa; a câmera fica, com quantas")
+            await pg.click("#codCamPronto")
+            await espera(pg, "() => document.querySelector('#codCamUI').hidden")
+            # 1.89.0 (o dono: "se eu coloco uma foto mesmo assim puder mandar um áudio junto?"): o Falar ao lado do Enviar
+            check(await pg.locator("#chatMic.chat-falar2").is_visible() and await pg.locator("#chatEnv").is_visible() and await pg.get_attribute("#chatMic", "aria-label") == "Falar: junto com os arquivos",
+                  "com arquivo e a caixa vazia: o Falar ao lado do Enviar")
+            check(await pg.locator("#chatArqs [data-chat-mais]").is_visible() and await pg.locator("#chatQ").is_hidden(), "o Adicionar mais; com arquivo, sem as perguntas prontas")
             await pg.click("#chatClip")
             async with pg.expect_file_chooser() as fc:
                 await pg.click('#chatMenu [data-chat-op="arquivo"]')
-            await (await fc.value).set_files(files=[{"name": "encarte.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 encarte"}])
-            await espera(pg, "() => document.querySelectorAll('#chatArqs .chat-arq').length === 1")
-            check(await pg.locator("#chatMenu").is_hidden() and await pg.locator("#chatEnv").is_visible(), "escolher fecha o menu; com arquivo, o Enviar")
+            esc = await fc.value
+            check(esc.is_multiple(), "1.89.0: Escolher arquivo, vários de uma vez")
+            await esc.set_files(files=[{"name": "encarte.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 encarte"}])
+            await espera(pg, "() => document.querySelectorAll('#chatArqs .chat-arq').length === 2")
+            check(await pg.locator("#chatMenu").is_hidden() and await pg.locator("#chatEnv").is_visible(), "escolher fecha o menu; o PDF junto com a foto")
+            async with pg.expect_file_chooser() as fc:
+                await pg.click("#chatArqs [data-chat-mais]")
+            check(await (await fc.value).element.get_attribute("accept") == "image/*,application/pdf", "o Adicionar mais abre os arquivos de novo")
+            await (await fc.value).set_files(files=[])
             await pg.fill("#chatTxt", "o que vale a pena aqui?")
             await pg.click("#chatEnv")
             await espera(pg, "() => document.querySelectorAll('.cm.ia:not(.pensando)').length === 2")
             corpo = ha.chamadas_ia[-1]
-            check(len(corpo.get("attachments") or []) == 1 and corpo["attachments"][0]["media_content_type"] == "application/pdf", "o PDF foi junto para a IA")
-            check(await pg.locator(".cm.eu .cm-arq").last.text_content() == "encarte.pdf" and await pg.locator("#chatArqs").is_hidden(), "o nome na pergunta; a caixa limpa")
+            check([x["media_content_type"] for x in corpo.get("attachments") or []] == ["image/jpeg", "application/pdf"], "a foto e o PDF foram juntos para a IA")
+            check(await pg.locator(".cm.eu .cm-arq").last.text_content() == "encarte.pdf" and await pg.locator("#chatArqs").is_hidden(), "os nomes na pergunta; a caixa limpa")
             c = ha.chamadas_ia[-1]
             check(c["task_name"] == "EconomIA: conversa" and c.get("entity_id") == "ai_task.claude", "com o PDF, vai para a tarefa de IA Para ler fotos e PDFs")
             t = c["instructions"]
@@ -271,7 +284,7 @@ async def main():
             await pg.reload()
             await pg.wait_for_timeout(1200)
             await pg.locator('.cab-topo [data-acao="chat"]').click()
-            check(await pg.locator(".cm.eu").count() == 5 and await pg.locator(".cm-acao:disabled").count() == 3 and await pg.locator(".cm.eu .cm-arq").count() == 1, "depois de recarregar, a conversa, o nome do arquivo e o que foi feito continuam")
+            check(await pg.locator(".cm.eu").count() == 5 and await pg.locator(".cm-acao:disabled").count() == 3 and await pg.locator(".cm.eu .cm-arq").count() == 2, "depois de recarregar, a conversa, o nome dos arquivos e o que foi feito continuam")
             # ----- 1.45.0: ouvindo, dá para cancelar (o clipe dá lugar ao Cancelar): nada vai para a caixa -----
             check(await pg.locator("#chatMicX").is_hidden() and await pg.locator("#chatClip").is_visible(), "sem ouvir: o clipe, sem o Cancelar")
             await pg.click("#chatMic")

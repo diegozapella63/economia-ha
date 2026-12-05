@@ -7983,12 +7983,12 @@ def acoes_validas(acoes, cfg):
     return out[:MAX_ACOES_CHAT]
 
 
-MAX_ARQ_CHAT = 4  # 1.38.0: o clipe da Conversa (Tirar foto, Escolher fotos, Escolher arquivo)
+MAX_ARQ_CHAT = 6  # 1.38.0: o clipe da Conversa (Tirar foto, Escolher fotos, Escolher arquivo); 1.89.0: até 6, fotos e PDFs juntos
 TIPOS_ARQ_CHAT = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 
 
 def arquivos_chat(dado):
-    """As fotos ou o PDF da última mensagem: [(bytes, tipo, nome)]; até 4 fotos ou um PDF, até 15 MB cada."""
+    """As fotos e os PDFs da última mensagem: [(bytes, tipo, nome)]; até 6, até 15 MB cada."""
     lista = dado.get("anexos") if isinstance(dado.get("anexos"), list) else []
     if len(lista) > MAX_ARQ_CHAT:
         raise ErroBusca(f"No máximo {MAX_ARQ_CHAT} arquivos de cada vez.")
@@ -8006,8 +8006,6 @@ def arquivos_chat(dado):
         tipo = m.group(1)
         nome = " ".join(str(a.get("nome") or "").split())[:80] or ("arquivo.pdf" if tipo == "application/pdf" else "foto.jpg")
         out.append((bruto, tipo, nome))
-    if len(out) > 1 and any(t == "application/pdf" for _, t, _ in out):
-        raise ErroBusca("Envie um PDF por vez.")
     return out
 
 

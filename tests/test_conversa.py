@@ -240,8 +240,9 @@ class Conversa(Cenario):
         self.assertNotIn("attachments", ha.chamadas_ia[-1])
         self.assertIn("Pessoa: [mandou nota.jpg] o que é isto?\nEconomIA: Uma nota.\nPessoa: e agora?", ha.chamadas_ia[-1]["instructions"])
         # o que não serve
-        for anexos, msg in (([{"b64": "data:text/plain;base64,eA=="}], "não abriu"), ([{"b64": jpg}] * 5, "No máximo 4"),
-                            ([{"b64": jpg}, {"b64": pdf}], "um PDF por vez")):
+        # 1.89.0 (o dono: "pode enviar vários arquivos de uma vez"): os PDFs junto com as fotos, até 6
+        self.assertEqual(len(S.arquivos_chat({"anexos": [{"b64": jpg}] * 4 + [{"b64": pdf}] * 2})), 6)
+        for anexos, msg in (([{"b64": "data:text/plain;base64,eA=="}], "não abriu"), ([{"b64": jpg}] * 7, "No máximo 6")):
             with self.subTest(msg=msg), self.assertRaisesRegex(Exception, msg):
                 S.conversar({"mensagens": [{"de": "eu", "texto": "oi"}], "anexos": anexos})
 
