@@ -60,14 +60,14 @@ async def main():
         await espera(pg, "() => !document.getElementById('janela').hidden")
         check(await foco() == "repNome", "a janela abre com o foco no nome (no computador)")
         paradas = []
-        for _ in range(5):
+        for _ in range(4):
             await pg.keyboard.press("Tab")
             paradas.append(await foco())
-        check(paradas == ["repCada", "repUn", "repCancelar", "repSalvar", "repNome"], f"o Tab anda só dentro da janela e volta ao começo ({paradas})")
+        check(paradas == ["repCada", "repUn", "repSalvar", "repNome"], f"o Tab anda só dentro da janela e volta ao começo ({paradas})")
         await pg.keyboard.press("Shift+Tab")
         check(await foco() == "repSalvar", "o Shift+Tab do primeiro vai ao último")
         await pg.hover("#repSalvar")
-        check(await pg.get_attribute("#repSalvar", "title") == "Salvar (F4)", "passando o mouse, o Salvar diz a tecla")
+        check(await pg.get_attribute("#repSalvar", "title") == "Adicionar (F4)", "passando o mouse, o Adicionar diz a tecla (1.87.3)")
         await pg.focus("#repNome")
         await pg.keyboard.press("F4")
         await espera(pg, "() => document.getElementById('repNome').getAttribute('aria-invalid') === 'true'")

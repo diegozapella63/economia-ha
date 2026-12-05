@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.87.3
+
+- O botão verde da **Nova reposição** e da lista nova diz **Adicionar**; numa reposição que já existe e ao renomear a lista, **Salvar**.
+
 ## 1.87.2
 
 - A janela **Nova reposição** não tem mais o **Cancelar** embaixo: o X, o toque fora e o Voltar do celular fecham, e o Salvar fica na largura da janela. As confirmações continuam com ele.

@@ -92,8 +92,9 @@ async def main():
             r = await pg.evaluate("""async () => { const T = ECO_T, ul = document.getElementById('repLista');
               const b = document.createElement('button'); b.dataset.repRm = 'nao-existe'; ul.appendChild(b); const m = await aviso(async () => b.click());
               const e = document.createElement('button'); e.dataset.rep = T.estado.reposicao[0].id; ul.appendChild(e); e.click(); const t = document.getElementById('jnTit').textContent;
-              T.fechaJanela(true); return [m, t]; }""")
-            check(r[0] == "" and "Editar reposição" in r[1], f"tirar um que sumiu; editar ({r})")
+              const s = document.getElementById('repSalvar'), sv = [s.textContent.trim(), s.querySelectorAll('svg').length];
+              T.fechaJanela(true); return [m, t, sv]; }""")
+            check(r[0] == "" and "Editar reposição" in r[1] and r[2] == ["Salvar", 1], f"tirar um que sumiu; editar, com o Salvar (1.87.3) ({r})")
 
             # -- o Hora de repor
             r = await pg.evaluate("""async () => { const T = ECO_T, ul = document.getElementById('repAgoraLista'), r = [], id = (n) => T.estado.reposicao.find((x) => x.nome === n).id;

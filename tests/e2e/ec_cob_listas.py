@@ -86,7 +86,9 @@ async def main():
               T.LISTA_ED = {novo: true}; T.pintaListas(); await toca('[data-lx]'); return T.LISTA_ED; }""")
             check(r is None, f"o Cancelar ({r})")
             # a lista nova com um nome sem letras: o id «lista-…»
-            r = await pg.evaluate("""async () => { const T = ECO_T; await toca('[data-lnova]'); const m = await envia('!!!');
+            r = await pg.evaluate("""async () => { const T = ECO_T; await toca('[data-lnova]'); return document.querySelector('#listaForm [type=submit]').textContent.trim(); }""")
+            check(r == "Adicionar", f"a lista nova com o Adicionar (1.87.3) ({r})")
+            r = await pg.evaluate("""async () => { const T = ECO_T; const m = await envia('!!!');
               const l = T.estado.listas[T.estado.listas.length - 1]; return [m, l.id.indexOf('lista-') === 0, T.ui.listaAtual === l.id]; }""")
             check(r == ["Lista !!! criada", True, True], f"a lista sem letras no nome ({r})")
             # o submit sem o LISTA_ED (a janela foi desenhada de novo)

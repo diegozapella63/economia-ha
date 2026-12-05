@@ -183,9 +183,9 @@ async def main():
             check(await avisos(pg) == [{"novo": "pronto", "tipo": "reposicao"}], "a reposição: o pronto")
             so = await fr.evaluate(JANELA_SO)
             check(so["janela"] and so["titulo"] == "Nova reposição" and not so["alto"] and not so["barra"], f"só a janela Nova reposição ({so['titulo']})")
-            await fr.click("#repCancelar")
+            await fr.click("#jnX")  # 1.87.2: sem o Cancelar
             await espera_aviso(pg, 2)
-            check((await avisos(pg))[1:] == [{"novo": "fechou", "tipo": "reposicao"}], "o Cancelar sem mudança: fechou")
+            check((await avisos(pg))[1:] == [{"novo": "fechou", "tipo": "reposicao"}], "o X sem mudança: fechou")
             fr = await quadro(pg, "?novo=reposicao&janela=1")
             await fr.fill("#repNome", "Filtro de água")
             await fr.fill("#repCada", "6")

@@ -1914,7 +1914,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
-        <div class="row-form jn-acoes"><button class="btn" type="submit" id="repSalvar">Salvar</button></div>
+        <div class="row-form jn-acoes"><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
       </form></div>
     </div>
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
@@ -3754,11 +3754,11 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
       + (estado.listas.length < 20 ? '<button type="button" class="pick lista-nova" data-lnova="1">+ Nova</button>' : '');
     var ed = LISTA_ED, h = '';
     if (ed && (ed.novo || ed.renomear)){
-      // 1.26.0: o nome, o ícone (opcional: tocar de novo tira) e, embaixo, Criar ou Salvar e Cancelar
+      // 1.26.0: o nome, o ícone (opcional: tocar de novo tira) e, embaixo, Adicionar (1.87.3) ou Salvar e Cancelar
       if (ed.icone === undefined) ed.icone = ed.renomear ? (listaObj(ed.renomear) || {}).icone || '' : '';
       h = '<form class="lista-form" id="listaForm"><input class="field" id="listaNome" maxlength="30" aria-required="true" autocomplete="off" placeholder="Ex.: Compra semanal" aria-label="Nome da lista" value="' + esc(ed.nome != null ? ed.nome : ed.renomear ? nomeLista(ed.renomear) : '') + '">'
         + iconesLista(ed.icone)
-        + '<div class="row-form"><button class="btn" type="submit">' + (ed.novo ? 'Criar' : 'Salvar') + '</button><button type="button" class="ghost big" data-lx="1">Cancelar</button></div></form>';
+        + '<div class="row-form"><button class="btn" type="submit">' + (ed.novo ? 'Adicionar' : 'Salvar') + '</button><button type="button" class="ghost big" data-lx="1">Cancelar</button></div></form>';
     } else if (ed && ed.apagar){
       h = '<div class="confirma"><p>Apagar a lista ' + esc(nomeLista(ed.apagar)) + '? Os itens não são apagados.</p><div class="row-form"><button type="button" class="btn perigo" data-lapagar="' + esc(ed.apagar) + '">Apagar</button><button type="button" class="ghost big" data-lx="1">Cancelar</button></div></div>';
     } else if (ed && ed.mover != null){
@@ -6121,6 +6121,9 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
   function repEditar(r){
     REP_EDIT = r ? r.id : null; REP_ORIGEM = r && r.origem ? r.origem : '';
     $('repNome').value = r ? r.nome : ''; $('repCada').value = r ? r.cada : 30; $('repUn').value = r ? r.unidade : 'dia';
+    // 1.87.3 (o dono: "os botões verdes de gravar, devem mostrar Adicionar, se de fato estou adicionando, se não deve mostrar
+    // SALVAR"): a Nova reposição com o Adicionar; a que já existe, com o Salvar
+    $('repSalvar').innerHTML = bIc(r ? 'check' : 'plus') + (r ? 'Salvar' : 'Adicionar');
     pintaReposicao(); pintaCada();
   }
   // 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a Nova reposição e o toque num item abrem o formulário na janela

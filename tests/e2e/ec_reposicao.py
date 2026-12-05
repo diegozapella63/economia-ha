@@ -135,9 +135,10 @@ async def tudo(p, inv):
         await nova(pg)
         check((await pg.locator("#jnTitTxt").inner_text()).strip() == "Nova reposição" and await pg.locator("#jnIc svg").count() == 1, "a janela Nova reposição, com o ícone")
         check(await pg.locator("#repFonte").is_hidden(), "sem as chaves de Opções, nada de escolher de outro app")
-        bt = await pg.evaluate("() => ['repCancelar', 'repSalvar'].map((i) => { const x = document.getElementById(i), r = x.getBoundingClientRect(); return [x.textContent.trim(), !!x.querySelector('svg'), Math.round(r.width), Math.round(r.height), Math.round(r.top)]; })")
-        check([x[0] for x in bt] == ["Cancelar", "Salvar"] and bt[0][1] and bt[1][1] and abs(bt[0][2] - bt[1][2]) <= 1 and bt[0][3:] == bt[1][3:] and bt[0][3] == 50,
-              f"Cancelar e Salvar lado a lado, iguais, com o ícone e 50 px ({bt})")
+        # 1.87.2: sem o Cancelar; 1.87.3 (o dono: "os botões verdes de gravar, devem mostrar Adicionar, se de fato estou
+        # adicionando"): a nova com o Adicionar, com o ícone e 50 px
+        bt = await pg.evaluate("() => { const x = document.getElementById('repSalvar'), r = x.getBoundingClientRect(); return [x.textContent.trim(), x.querySelectorAll('svg').length, Math.round(r.height), !!document.getElementById('repCancelar')]; }")
+        check(bt == ["Adicionar", 1, 50, False], f"a Nova reposição com o Adicionar, um ícone e 50 px ({bt})")
         tit = await pg.evaluate("() => [...document.querySelectorAll('#repForm .jn-tit')].map((t) => { const c = getComputedStyle(t), i = t.querySelector('svg').getBoundingClientRect(); return [t.childNodes[1].textContent.trim(), c.fontSize, c.fontWeight, Math.round(i.width)]; })")
         check(tit == [["Item", "14px", "500", 18], ["A cada", "14px", "500", 18]], f"os títulos dos campos no padrão da família: 14 px, peso 500, o ícone de 18 px ({tit})")
         # o A cada fecha pelo título, com o escolhido ao lado; o Item (o nome) não fecha
@@ -256,9 +257,10 @@ async def tudo(p, inv):
         await espera(pg, JANELA)
         check(await pg.input_value("#repNome") == "Vitamina D" and await pg.input_value("#repCada") == "2" and await pg.input_value("#repUn") == "mes"
               and (await pg.locator("#jnTitTxt").inner_text()).strip() == "Editar reposição", "tocar no item abre a janela Editar reposição")
-        await pg.click("#repCancelar")
+        check((await pg.locator("#repSalvar").inner_text()).strip() == "Salvar", "a que já existe com o Salvar (1.87.3)")
+        await pg.click("#jnX")  # 1.87.2: sem o Cancelar, o X fecha
         await fechada(pg)
-        check(await pg.input_value("#repNome") == "" and await pg.evaluate("() => !(history.state && history.state.janela)"), "Cancelar fecha a janela, sem mudar nada")
+        check(await pg.input_value("#repNome") == "" and await pg.evaluate("() => !(history.state && history.state.janela)"), "o X fecha a janela, sem mudar nada")
         await pg.click(f'#repLista [data-rep="{vit["id"]}"]')
         await espera(pg, JANELA)
         await pg.fill("#repCada", "3")
@@ -318,7 +320,7 @@ async def outras(p, inv):
             cab = await pg.evaluate("() => { const a = document.getElementById('repCada').getBoundingClientRect(), u = document.getElementById('repUn').getBoundingClientRect(), n = document.getElementById('repNome').getBoundingClientRect(); return [Math.round(a.height), Math.round(u.height), Math.round(n.height), Math.round(a.top), Math.round(u.top), u.right <= n.right + 1]; }")
             check(cab[0] == cab[1] == cab[2] and cab[3] == cab[4] and cab[5], f"{tag}: A cada e a unidade na mesma linha, da altura do campo ({cab})")
             await pg.screenshot(path=f"{SHOTS}/ec-reposicao-nova-{largura}.png")
-            await pg.click("#repCancelar")
+            await pg.click("#jnX")
             await fechada(pg)
             await abrir_mais(pg, "opcoes", pc)
             await espera(pg, "() => document.getElementById('opRepCronSt').textContent !== ''")
