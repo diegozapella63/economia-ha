@@ -1426,6 +1426,14 @@ input.field,select.field{min-height:var(--altura)}
 /* 1.78.0 (o PADROES.md, «O contorno do foco só com o teclado»; o dono: "percebi que o foco em vários campos fica muito estranho"): o contorno só com o teclado (o data-foco="teclado" que o teclas.js põe no <html>), na cor do app, 2 px, com os cantos do próprio elemento; nas linhas de lista, por dentro; com o mouse e o dedo, e no foco que o app põe de volta depois de desenhar a tela, nada (o campo de texto fica com a borda dele) */
 .menu-row:focus-visible,.side-link:focus-visible,.side-item:focus-visible,.row:focus-visible,.hist-row:focus-visible,.item:focus-visible,.deal:focus-visible{outline-offset:-2px}
 html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :has(> input:focus-visible){outline:none!important}
+/* 1.86.0 (o dono: "Espaçamentos devem ser padrões… veja o espaçamento do card filtrar e agrupar e dos botões de selecionar e
+   fechar"; o PADROES.md, «Espaçamentos»): entre dois blocos de uma tela, 18 px (o gap da .view); a linha sem cartão (a do
+   Abrir tudo sozinha, a da contagem com o Selecionar) com 8 px em cima e embaixo. */
+.view > .busca-linha,.view > .busca-rapida,.view > .busca-nada{margin-bottom:0}
+.view > .dobrar-linha{margin:-10px 0}
+#listaAlto.alto-lista{margin-bottom:0}
+.lista-barra{margin:-6px 0}
+.wish-grid > .wish-grp:not(:first-child){margin-top:6px}
 </style>
 
 <script type="application/json" id="dados">
@@ -3903,7 +3911,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.85.0';
+  var VERSAO = '1.86.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
