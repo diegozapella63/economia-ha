@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.88.0
+
+- Na **Agora**, com o **Agrupar por** em Onde comprar ou Loja, cada grupo é um cartão, com o nome e os itens dentro, separados por uma linha fina. Fechado, fica só o título. No computador, os itens do grupo ficam em colunas, com a linha entre elas.
+
 ## 1.87.3
 
 - O botão verde da **Nova reposição** e da lista nova diz **Adicionar**; numa reposição que já existe e ao renomear a lista, **Salvar**.

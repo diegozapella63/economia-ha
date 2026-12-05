@@ -571,8 +571,15 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .seg.agrupar-seg button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg.agrupar-seg button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:400px){.seg.agrupar-seg button svg{display:none}}
-.wish-grid > .wish-grp{grid-column:1/-1;list-style:none}
-.wish-grp .grp-h{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 0;padding:0 2px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* 1.88.0: o grupo é um cartão (o fundo, a borda e os cantos do .panel) com o título e os itens dentro; os itens perdem a
+   borda deles e ficam separados pela linha fina (em cima de cada um e, em mais de uma coluna, à esquerda); a linha de cima
+   do último item vai até o fim do cartão, também sobre a coluna vazia */
+.wish-grid > .wish-grp{grid-column:1/-1;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.wish-grp .grp-itens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));border-top:1px solid var(--line);overflow:clip}
+.wish-grp .grp-itens > .item{position:relative;border:0;border-radius:0;box-shadow:-1px -1px 0 var(--line)}
+.wish-grp .grp-itens > .item:last-child::after{content:"";position:absolute;top:-1px;left:100%;width:100vw;height:1px;background:var(--line);pointer-events:none}
+.wish-grp .grp-itens > .empty{grid-column:1/-1}
+.wish-grp .grp-h{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px 14px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wish-grp .grp-ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent)}
 .wish-grp .grp-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .wish-grp .grp-h b{flex:1;min-width:0;font-family:var(--font-display);font-size:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3916,7 +3923,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.87.3';
+  var VERSAO = '1.88.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5096,8 +5103,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var como = agruparLista(itens), fech = ui.gruposLista || {};
     $('wish').innerHTML = !como ? itens.map(cartao).join('') : gruposLista(itens, como).map(function(g){
       var id = como + ':' + g.k, off = !!fech[id];
-      return '<li class="wish-grp"><button type="button" class="grp-h" tabindex="-1" data-grupo="' + esc(id) + '" aria-expanded="' + !off + '"><span class="grp-ic">' + icAg(g.ic) + '</span><b>' + esc(g.nome) + '</b><span class="grp-n">' + (g.itens.length === 1 ? '1 item' : g.itens.length + ' itens') + '</span></button></li>'
-        + (off ? '' : g.itens.map(cartao).join(''));
+      // 1.88.0 (o PADROES.md, «Cada grupo é um cartão, com o título dentro»): o grupo é um cartão com o título e os itens
+      // dele numa lista de dentro (.grp-itens), separados pela linha fina
+      return '<li class="wish-grp' + (off ? ' fechado' : '') + '"><button type="button" class="grp-h" tabindex="-1" data-grupo="' + esc(id) + '" aria-expanded="' + !off + '"><span class="grp-ic">' + icAg(g.ic) + '</span><b>' + esc(g.nome) + '</b><span class="grp-n">' + (g.itens.length === 1 ? '1 item' : g.itens.length + ' itens') + '</span></button>'
+        + (off ? '' : '<ul class="grp-itens">' + g.itens.map(cartao).join('') + '</ul>') + '</li>';
     }).join('');
     pintaCmp();
   }
@@ -5313,7 +5322,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   });
   // segurar o dedo num item (no celular, o contextmenu) começa o Selecionar com ele marcado
   $('wish').addEventListener('contextmenu', function(e){
-    var li = e.target.closest && e.target.closest('#wish > li[data-k]');
+    var li = e.target.closest && e.target.closest('#wish li[data-k]');
     if (!li || SELL || CMP) return;
     e.preventDefault();
     try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){ /* sem vibração */ }
