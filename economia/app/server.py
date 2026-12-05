@@ -8148,7 +8148,7 @@ FERRAMENTAS_CORRERIA = [
     # IA da lista (foto de uma lista escrita, de um bilhete, de um print), pelo CorrerIA. `anexo` diz ao CorrerIA que esta
     # ferramenta recebe o arquivo (ele manda em `anexo`, fora dos argumentos). Nada entra na lista: a IA de lá propõe.
     {"nome": "ler_arquivo", "titulo": "Ler foto da lista", "grava": False, "apaga": False, "anexo": ["image/jpeg", "image/png", "image/webp"],
-     "descricao": "Lê com a IA do EconomIA a foto ou a imagem que a pessoa acabou de mandar na conversa (uma lista de compras "
+     "descricao": "Lê com a IA do EconomIA as fotos ou as imagens que a pessoa acabou de mandar na conversa, todas juntas (uma lista de compras "
                   "escrita à mão, um bilhete, um print de mensagem, a prateleira ou a despensa) e devolve os itens de compra que há nela, "
                   "dizendo os que já estão na lista. Não põe nada na lista: depois, use economia_por_na_lista com os que a pessoa "
                   "quiser. Com nota true, lê uma nota ou cupom de compra (a loja, o dia, o total e o preço de cada item). Só serve logo "
@@ -9764,36 +9764,45 @@ def _ferr_editar_lista(a, cfg, of):
 # 1.62.0 (o dono, à nota de compra numa foto só: "faz primeiro o lote 1"): a foto de uma nota ou cupom de compra, lida pela IA
 # daqui: a loja, o dia, o total e o preço de cada item. Nada fica guardado: a CorrerIA lança o gasto no GerencIA e anota os
 # itens da lista com o comprei (preco_pago). Sem CPF, nome ou endereço: o pedido manda deixar de fora e a saída não tem campo.
-def instrucoes_nota(dica=""):
-    return ("A imagem em anexo é uma nota ou cupom de compra (NFC-e, cupom fiscal ou recibo de loja). Leia só o que está escrito nela, "
-            "sem inventar. Devolva JSON: {\"loja\": o nome da loja, \"data\": \"AAAA-MM-DD\" ou \"\", \"total\": o total pago (número), "
+def instrucoes_nota(dica="", n=1):
+    return (("A imagem em anexo é uma nota ou cupom de compra (NFC-e, cupom fiscal ou recibo de loja). Leia só o que está escrito nela, "
+             if n == 1 else
+             f"As {n} imagens em anexo são partes de uma nota ou cupom de compra (NFC-e, cupom fiscal ou recibo de loja), ou de mais de uma: "
+             "leia todas e junte os itens, sem repetir o que aparece em duas; o total é a soma das notas, e a loja fica vazia se forem "
+             "lojas diferentes. Leia só o que está escrito nelas, ")
+            + "sem inventar. Devolva JSON: {\"loja\": o nome da loja, \"data\": \"AAAA-MM-DD\" ou \"\", \"total\": o total pago (número), "
             "\"itens\": [{\"produto\": o nome do produto por extenso quando der para entender a abreviação, \"quantidade\": número, "
             "\"preco\": o total daquele item (número)}]}. Não devolva CPF, nome de pessoa, endereço nem número de cartão. "
             "Se a imagem não é uma nota de compra, devolva {\"itens\": []}."
             + (f" A pessoa disse: {dica}" if dica else ""))
 
 
-def ler_nota_correria(bruto, mime, dica=""):
+def ler_nota_correria(fotos, dica=""):
+    """A nota de compra pelas fotos [(bruto, mime)] (1.90.0: todas as da mensagem, que podem ser partes da mesma nota)."""
     pasta = os.path.join(MEDIA, "economia")
-    ext = "png" if mime == "image/png" else "webp" if mime == "image/webp" else "jpg"
-    nome = f"nota-{os.urandom(4).hex()}.{ext}"
-    arq = os.path.join(pasta, nome)
+    arqs, anexos = [], []
     try:
         try:
             os.makedirs(pasta, exist_ok=True)
-            with open(arq, "wb") as f:
-                f.write(bruto)
+            for bruto, mime in fotos:
+                ext = "png" if mime == "image/png" else "webp" if mime == "image/webp" else "jpg"
+                nome = f"nota-{os.urandom(4).hex()}.{ext}"
+                arqs.append(os.path.join(pasta, nome))
+                with open(arqs[-1], "wb") as f:
+                    f.write(bruto)
+                anexos.append({"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": mime})
         except OSError as e:
             raise ErroFerramenta("O EconomIA não consegue usar a pasta de mídia do Home Assistant. Diga isso à pessoa.") from e
         try:
-            r = chamar_ai_task("EconomIA: ler nota", instrucoes_nota(dica), [{"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": mime}], uso="fotos")
+            r = chamar_ai_task("EconomIA: ler nota", instrucoes_nota(dica, len(fotos)), anexos, uso="fotos")
         except ErroBusca as e:
             raise ErroFerramenta(f"O EconomIA não conseguiu ler a foto: {e} Diga isso à pessoa, sem inventar o que há nela.") from None
     finally:
-        try:
-            os.remove(arq)
-        except OSError:
-            pass
+        for arq in arqs:
+            try:
+                os.remove(arq)
+            except OSError:
+                pass
     r = r if isinstance(r, dict) else {}
     itens = []
     for it in r.get("itens") if isinstance(r.get("itens"), list) else []:
@@ -9817,28 +9826,47 @@ def ler_nota_correria(bruto, mime, dica=""):
               "com o nome da lista, preco_pago, loja e a data da nota; os outros não entram. O gasto (o total) vai para o app de finanças, se houver.")
 
 
-def ler_arquivo_correria(a, anexo):
+MAX_FOTOS_CORRERIA = 6
+
+
+def fotos_correria(anexo, anexos=None):
+    """As fotos que o CorrerIA mandou (1.90.0: anexos, todas da mensagem; ou só o anexo), [(bruto, mime)], até 6; o PDF fica de
+    fora. (o dono: "Veja se tem outros apps assim que só vai deixar uma foto tem que ajustar todos")"""
+    lista = [x for x in (anexos if isinstance(anexos, list) and anexos else [anexo]) if isinstance(x, dict)][:MAX_FOTOS_CORRERIA]
+    fotos, outros = [], 0
+    for x in lista:
+        b64 = x.get("b64") if isinstance(x.get("b64"), str) else ""
+        b64 = b64.split(",", 1)[1] if b64.startswith("data:") and "," in b64 else b64
+        if not b64:
+            continue
+        mime = str(x.get("tipo") or "").lower()
+        if mime not in ("image/jpeg", "image/png", "image/webp"):
+            outros += 1
+            continue
+        try:
+            bruto = base64.b64decode(b64, validate=False)
+        except ValueError:
+            bruto = b""
+        if not 0 < len(bruto) <= 6 * 1024 * 1024:
+            raise ErroFerramenta(("A foto" if len(lista) == 1 else "Uma das fotos") + " não abriu ou é grande demais (até 6 MB). Peça uma foto menor.")
+        fotos.append((bruto, mime))
+    if not fotos:
+        raise ErroFerramenta("O EconomIA lê foto ou imagem (JPG, PNG ou WebP); PDF, não. Diga isso à pessoa." if outros else
+                             "Falta a foto: peça para a pessoa mandar a foto na conversa e tente de novo.")
+    return fotos
+
+
+def ler_arquivo_correria(a, anexo, anexos=None):
     """1.50.0: economia_ler_arquivo: a foto da conversa do CorrerIA lida como uma lista de compras, pelo mesmo ler_lista do
-    Ler com IA da página (os mesmos limites: JPG, PNG ou WebP, até 6 MB). Devolve o texto; nada entra na lista."""
-    b64 = anexo.get("b64") if isinstance(anexo, dict) and isinstance(anexo.get("b64"), str) else ""
-    mime = str(anexo.get("tipo") or "").lower() if isinstance(anexo, dict) else ""
-    b64 = b64.split(",", 1)[1] if b64.startswith("data:") and "," in b64 else b64
-    if not b64:
-        raise ErroFerramenta("Falta a foto: peça para a pessoa mandar a foto na conversa e tente de novo.")
-    if mime not in ("image/jpeg", "image/png", "image/webp"):
-        raise ErroFerramenta("O EconomIA lê foto ou imagem (JPG, PNG ou WebP); PDF, não. Diga isso à pessoa.")
-    try:
-        bruto = base64.b64decode(b64, validate=False)
-    except ValueError:
-        bruto = b""
-    if not 0 < len(bruto) <= 6 * 1024 * 1024:
-        raise ErroFerramenta("A foto não abriu ou é grande demais (até 6 MB). Peça uma foto menor.")
+    Ler com IA da página (os mesmos limites: JPG, PNG ou WebP, até 6 MB). Devolve o texto; nada entra na lista. 1.90.0: todas
+    as fotos da mensagem, lidas juntas."""
+    fotos = fotos_correria(anexo, anexos)
     if a.get("nota") is True:
-        return ler_nota_correria(bruto, mime, str(a.get("dica") or "").strip()[:500])
+        return ler_nota_correria(fotos, str(a.get("dica") or "").strip()[:500])
     job = "correria-" + os.urandom(4).hex()
     LEITURAS[job] = {"status": "lendo", "itens": [], "erro": None}
     try:
-        ler_lista(job, [(bruto, mime)], str(a.get("dica") or "").strip()[:500])
+        ler_lista(job, fotos, str(a.get("dica") or "").strip()[:500])
         r = LEITURAS[job]
     finally:
         LEITURAS.pop(job, None)
@@ -9851,16 +9879,17 @@ def ler_arquivo_correria(a, anexo):
     for it in itens:
         extra = "; ".join(x for x in (it.get("quantidade"), it.get("obs")) if x)
         linhas.append(f"- {it['produto']}" + (f" ({extra})" if extra else "") + (" [já está na lista]" if it.get("ja_na_lista") else ""))
-    return (f"Na foto (lida pela IA do EconomIA) {'há 1 item' if len(itens) == 1 else f'há {len(itens)} itens'}:\n" + "\n".join(linhas)
+    onde = "Na foto (lida" if len(fotos) == 1 else f"Nas {len(fotos)} fotos (lidas"
+    return (f"{onde} pela IA do EconomIA) {'há 1 item' if len(itens) == 1 else f'há {len(itens)} itens'}:\n" + "\n".join(linhas)
             + "\nNada foi posto na lista. Mostre à pessoa e use economia_por_na_lista com os que ela quiser.")
 
 
-def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None):
+def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=None):
     """Uma ferramenta chamada pelo CorrerIA. As de gravar mudam a lista com a revisão nova e entram no diário, para a
     página que estava aberta com a revisão velha juntar ao gravar (como a lista do Home Assistant)."""
     a = argumentos if isinstance(argumentos, dict) else {}
     if nome == "ler_arquivo":
-        return ler_arquivo_correria(a, anexo)
+        return ler_arquivo_correria(a, anexo, anexos)
     if nome == "fazer_backup":  # 1.64.0: o Backup de Mais › Configurações › Dados
         try:
             criar_backup()
@@ -9961,7 +9990,7 @@ class Painel(BaseHTTPRequestHandler):
             return self._json(401, {"erro": "Chave inválida ou CorrerIA desligado no EconomIA."})
         if self.command == "GET":
             return self._json(200, {"instrucoes": CORRERIA_INSTRUCOES, "ferramentas": FERRAMENTAS_CORRERIA})
-        dado = self._corpo(limite=12 * 1024 * 1024)  # 1.50.0: com a foto de ler_arquivo (até 6 MB, em base64)
+        dado = self._corpo(limite=60 * 1024 * 1024)  # 1.50.0: com a foto de ler_arquivo (1.90.0: até 6 fotos de 6 MB, em base64)
         if dado is None:
             return None
         if not isinstance(dado, dict):
@@ -9971,7 +10000,8 @@ class Painel(BaseHTTPRequestHandler):
             return self._json(404, {"erro": f"Ferramenta desconhecida: {nome[:40]}. Vale: " + ", ".join(FERR_IMPL) + "."})
         cliente = str(dado.get("cliente") or self.headers.get("X-App") or "CorrerIA")[:40]
         try:
-            texto = usar_ferramenta(nome, dado.get("argumentos"), cliente, anexo=dado.get("anexo"))
+            texto = usar_ferramenta(nome, dado.get("argumentos"), cliente, anexo=dado.get("anexo"),
+                                    anexos=dado.get("anexos") if isinstance(dado.get("anexos"), list) else None)
         except ErroFerramenta as e:
             return self._json(400, {"erro": str(e)})
         if nome != "agora":  # 1.65.0: o Agora do CorrerIA pede a cada minuto: não conta como uso

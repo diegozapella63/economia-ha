@@ -372,7 +372,7 @@ O **Adicionar** do CorrerIA (o botão ao lado do Tela cheia) mostra o que dá pa
 
 Também dá para ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a casa, as listas prontas, os encartes, a Reposição pelos outros apps e os sensores), **esconder uma oferta** ou mostrar de novo, pôr ou tirar uma palavra do **Nunca mostrar**, ligar o **preço de clube** de uma loja, pôr ou tirar o **desconto fixo** de uma loja, ligar o **combustível no roteiro** (o consumo, o combustível e o preço do litro), **escolher a loja** de um item (ou voltar ao mais barato), apagar um cupom guardado, tirar um item da Reposição, renomear, recomeçar ou apagar uma **lista pronta** e **fazer um backup**.
 
-**Ler a foto da lista** (1.50.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma lista de compras, de um bilhete ou um print e peça para pôr na lista. A IA do EconomIA lê e o CorrerIA mostra os itens que achou para você escolher.
+**Ler a foto da lista** (1.50.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma lista de compras, de um bilhete ou um print e peça para pôr na lista. A IA do EconomIA lê e o CorrerIA mostra os itens que achou para você escolher. Várias fotos na mesma mensagem (até 6) são lidas juntas, também as partes de uma nota comprida.
 
 ## Dados
 

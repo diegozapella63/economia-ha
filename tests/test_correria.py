@@ -79,6 +79,28 @@ class Ferramentas(Cenario):
                 S.usar_ferramenta("ler_arquivo", {}, "CorrerIA", anexo=anexo)
             self.assertIn(parte, str(cm.exception))
 
+    def test_1_90_ler_arquivo_com_varias_fotos(self):
+        """1.90.0 (o dono: "Veja se tem outros apps assim que só vai deixar uma foto tem que ajustar todos"): todas as fotos da
+        mensagem vão juntas para a IA, a lista e a nota; o PDF fica de fora."""
+        import base64
+        S = self.S
+        foto = {"tipo": "image/jpeg", "nome": "a.jpg", "b64": base64.b64encode(b"\xff\xd8" + b"x" * 50).decode()}
+        pdf = {"tipo": "application/pdf", "nome": "b.pdf", "b64": base64.b64encode(b"%PDF").decode()}
+        anexos = [foto, pdf, dict(foto, tipo="image/png"), dict(foto, b64="")]
+        with unittest.mock.patch.object(S, "chamar_ai_task", return_value={"itens": [{"produto": "Arroz"}]}) as ia:
+            txt = S.usar_ferramenta("ler_arquivo", {}, "CorrerIA", anexo=foto, anexos=anexos)
+        self.assertEqual(len(ia.call_args[0][2]), 2, "as duas fotos, sem o PDF")
+        self.assertTrue(txt.startswith("Nas 2 fotos (lidas pela IA do EconomIA) há 1 item:"), txt)
+        with unittest.mock.patch.object(S, "chamar_ai_task", return_value={"itens": [{"produto": "Arroz", "preco": 10}]}) as ia:
+            S.usar_ferramenta("ler_arquivo", {"nota": True}, "CorrerIA", anexo=foto, anexos=[foto] * 8)
+        self.assertEqual(len(ia.call_args[0][2]), 6, "até 6")
+        self.assertIn("As 6 imagens em anexo são partes de uma nota", ia.call_args[0][1])
+        self.assertFalse([f for f in os.listdir(os.path.join(S.MEDIA, "economia")) if f.startswith("nota-")], "as fotos saem da pasta de mídia")
+        for anexos, parte in (([pdf, pdf], "PDF, não"), ([foto, dict(foto, b64=base64.b64encode(b"x" * (6 * 1024 * 1024 + 1)).decode())], "Uma das fotos")):
+            with self.assertRaises(S.ErroFerramenta) as cm:
+                S.usar_ferramenta("ler_arquivo", {}, "CorrerIA", anexo=foto, anexos=anexos)
+            self.assertIn(parte, str(cm.exception))
+
     def test_ler_arquivo_a_nota_de_compra(self):
         """1.62.0: a foto de uma nota de compra: a loja, o dia, o total e o preço de cada item, com os que estão na lista."""
         import base64

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.90.0
+
+- Pelo CorrerIA, a IA do EconomIA lê todas as fotos que você manda numa mensagem, não só uma: uma lista em duas fotos, ou uma nota de compra comprida em partes.
+
 ## 1.89.0
 
 - **Conversa: várias de uma vez**: escolha várias fotos e vários arquivos de uma vez, até 6, fotos e PDFs juntos. A câmera fica aberta para tirar outra; **Pronto** fecha. **Adicionar mais**, embaixo dos arquivos, abre o mesmo de novo.
