@@ -4017,7 +4017,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.91.0';
+  var VERSAO = '1.92.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6466,6 +6466,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (pdf){ var r = new FileReader(); r.onload = function(){ feito(String(r.result).replace(/^data:[^;,]*/, 'data:application/pdf')); }; r.onerror = function(){ toast('Não deu para abrir o arquivo.'); poeArqs(l); }; r.readAsDataURL(f); }
     else reduz(f).then(feito, function(){ toast('Não deu para abrir esta foto. Use JPG ou PNG.'); poeArqs(l); });
   }
+  // 1.92.0 (o dono: "nas conversas não tem como o CTRL V anexar a foto que está no clipboard?"): o Ctrl+V com uma foto ou um
+  // PDF na área de transferência anexa como o clipe, até os 6; o texto colado continua indo para a caixa
+  document.addEventListener('paste', function(e){
+    if (!CHAT.aberto || CHAT.esperando || CHAT.voz !== 'off') return;
+    var l = [].slice.call((e.clipboardData && e.clipboardData.files) || []).filter(function(f){ return /^image\//.test(f.type) || f.type === 'application/pdf'; });
+    if (!l.length) return;
+    e.preventDefault();
+    if (!CHAT.fonte) CHAT.fonte = 'arquivo';
+    poeArqs(l);
+  });
   $('chatArqs').addEventListener('click', function(e){
     if (e.target.closest('[data-chat-mais]')){ var op = CHAT.fonte || 'fotos'; if (op === 'camera' && camPode()) abreCam('chat'); else escolheArqChat(op); return; }
     var b = e.target.closest('[data-chat-arq-rm]'); if (!b) return; CHAT.arqs.splice(Number(b.dataset.chatArqRm), 1); pintaArqs(); pintaEnvio(); pintaSug(); });

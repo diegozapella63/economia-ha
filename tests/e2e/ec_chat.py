@@ -190,6 +190,25 @@ async def main():
             check("Tela aberta no app: Agora." in t and "- Café Pilão 500 g; mais barato no Giassi por R$ 19,90" in t and "Picanha kg, no Giassi" in t,
                   "a IA recebe a tela, a lista com os preços e as ofertas")
             check(ha.pedidos_de("/services/conversation/process") == [], "nunca um assistente de conversa")
+            # ----- 1.92.0 (o dono: "nas conversas não tem como o CTRL V anexar a foto que está no clipboard?") -----
+            colar = """async tipos => {
+              const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8);
+              const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg'));
+              const dt = new DataTransfer();
+              for (const t of tipos) {
+                if (t === 'texto') dt.setData('text/plain', 'oi');
+                else dt.items.add(t === 'pdf' ? new File(['%PDF-1.4 x'], 'nota.pdf', {type: 'application/pdf'}) : new File([jpg], 'image.jpg', {type: 'image/jpeg'}));
+              }
+              const ev = new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true});
+              document.getElementById('chatTxt').dispatchEvent(ev);
+              return ev.defaultPrevented;
+            }"""
+            check(not await pg.evaluate(colar, ["texto"]) and await pg.locator("#chatArqs .chat-arq").count() == 0, "colar só texto: vai para a caixa")
+            check(await pg.evaluate(colar, ["foto", "pdf"]), "colar uma foto e um PDF: o app pega")
+            await espera(pg, "() => document.querySelectorAll('#chatArqs .chat-arq').length === 2")
+            check(await pg.locator("#chatArqs .chat-arq .chat-pdf").count() == 1 and await pg.locator("#chatArqs [data-chat-mais]").is_visible(), "a foto e o PDF colados, com o Adicionar mais")
+            while await pg.locator("#chatArqs [data-chat-arq-rm]").count():
+                await pg.click("#chatArqs [data-chat-arq-rm] >> nth=0")
             # ----- 1.48.1: no celular (o teclado da tela), o Enter é uma linha nova e quem envia é o botão -----
             # (a tela do teste é a de um celular, com o dedo: vale o que o aparelho diz)
             antes = await pg.locator(".cm").count()

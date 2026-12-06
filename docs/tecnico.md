@@ -176,6 +176,11 @@ da Conversa (`abreCam('chat')`) fica aberta: o `CAM.n`, a dica com quantas e o `
 com arquivo e a caixa vazia, o `pintaEnvio` mostra o `#chatMic` (`.chat-falar2`, «Falar: junto com os arquivos») ao lado do
 `#chatEnv`, e o que se fala vai para a caixa, como sempre; com arquivo, o `#chatQ` (o ✨) some.
 
+1.92.0 (o dono: "nas conversas não tem como o CTRL V anexar a foto que está no clipboard?"): o `paste` do documento, com a
+Conversa aberta (`CHAT.aberto`), sem esperar a IA nem gravar, manda as fotos e os PDFs da área de transferência ao `poeArqs`
+(o mesmo do clipe, até o `CHAT_MAX_ARQ`; sem fonte antes, o `CHAT.fonte` vira `arquivo`, para o Adicionar mais); sem arquivo,
+o texto colado segue para a caixa. Teste: o colar no `tests/e2e/ec_chat.py`.
+
 1.45.0: ouvindo (`CHAT.voz === 'on'`), o `pintaMicChat` esconde o clipe e mostra o `#chatMicX` (Cancelar), que chama o
 `paraVozChat` (o gravador é cancelado e nada vai para a caixa). No Uso da IA, `provedoresIA(ids)` devolve todos os
 provedores das IAs em uso (pelo id e pelo nome) e o `#usoProv` ganha uma linha de cada (`NOTAS`): o Gemini no Google AI

@@ -5229,6 +5229,16 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
     if (pdf){ var r = new FileReader(); r.onload = function(){ feito(String(r.result).replace(/^data:[^;,]*/, 'data:application/pdf')); }; r.onerror = function(){ toast('Não deu para abrir o arquivo.'); poeArqs(l); }; r.readAsDataURL(f); }
     else reduz(f).then(feito, function(){ toast('Não deu para abrir esta foto. Use JPG ou PNG.'); poeArqs(l); });
   }
+  // 1.92.0 (o dono: "nas conversas não tem como o CTRL V anexar a foto que está no clipboard?"): o Ctrl+V com uma foto ou um
+  // PDF na área de transferência anexa como o clipe, até os 6; o texto colado continua indo para a caixa
+  document.addEventListener('paste', function(e){
+    if (!CHAT.aberto || CHAT.esperando || CHAT.voz !== 'off') return;
+    var l = [].slice.call((e.clipboardData && e.clipboardData.files) || []).filter(function(f){ return /^image\//.test(f.type) || f.type === 'application/pdf'; });
+    if (!l.length) return;
+    e.preventDefault();
+    if (!CHAT.fonte) CHAT.fonte = 'arquivo';
+    poeArqs(l);
+  });
   $('chatArqs').addEventListener('click', function(e){
     if (e.target.closest('[data-chat-mais]')){ var op = CHAT.fonte || 'fotos'; if (op === 'camera' && camPode()) abreCam('chat'); else escolheArqChat(op); return; }
     var b = e.target.closest('[data-chat-arq-rm]'); if (!b) return; CHAT.arqs.splice(Number(b.dataset.chatArqRm), 1); pintaArqs(); pintaEnvio(); pintaSug(); });
