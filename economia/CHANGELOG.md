@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.93.0
+
+- **O texto dos botões nunca é cortado**: com a letra do celular maior ou a tela estreita, os botões da fileira perdem o ícone; se o nome ainda não cabe, ele vai para a linha de baixo e, se preciso, a letra diminui um pouco.
+- **Temas «de vidro»**: com um tema do Home Assistant em que o cartão é meio transparente, as janelas ficam sólidas e não deixam mais ver a tela de trás.
+- **Mais › Lojas**: o tipo de loja (Farmácias, Mercados, Pet shops, Online) virou abas, iguais às das Configurações.
+- Nas janelas, a linha do **Abrir tudo** logo embaixo do título não fica mais dobrada com a linha do título.
+
 ## 1.92.0
 
 - **Colar na Conversa**: no computador, o Ctrl+V com uma foto ou um PDF copiado anexa na Conversa, como o clipe (até 6). Um texto copiado continua indo para a caixa.

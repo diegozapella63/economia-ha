@@ -228,6 +228,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .dobrar-linha[hidden]{display:none}
 /* 1.73.0: nas janelas, no alto (o dobrartudo.js põe) */
 .jn-corpo > .dobrar-linha.dt-janela{margin:0 0 8px}
+/* 1.93.0 (o dono: "E essas linhas duplicadas no topo da tela?"): logo embaixo do título, a borda dele já separa */
+.jn-corpo > .dobrar-linha.dt-janela:first-child::before{background:transparent}
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
@@ -891,9 +893,10 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 .row.has-track .r-sub{padding-left:26px}
 #lojaBusca{width:100%}
 #lojaBuscaCx{margin-top:12px}
-.lojas-abas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:8px 0 4px}
+/* 1.93.0 (o dono: "são abas, deveria estar no padrão de abas igual das configs. Vale para todos os apps"): o tipo de loja
+   em abas, as mesmas das Configurações (a barra cinza com a escolhida um tom acima); aqui sem ficar presa no alto */
+.mais-abas.lojas-abas{position:static;margin:8px 0 4px;box-shadow:none}
 #lojasCats.com-abas > .group:first-child > h3{display:none}
-.lojas-abas button{padding:8px 4px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lojas-filtro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 4px}
 .lojas-filtro label{font-size:15px;font-weight:600;cursor:pointer}
 .lojas-filtro .n{color:var(--muted);font-weight:500}
@@ -1939,7 +1942,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
         <p class="hint" id="clubeSemIA" hidden>IA desligada: o preço de clube só chega pela IA (busca, encarte ou print dos cupons).</p>
         <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div>
         <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" id="soSemFonte"></div>
-        <div class="seg lojas-abas" id="lojasAbas" role="group" aria-label="Tipo de loja"></div>
+        <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
         <div class="so-ia online-opcoes" id="onlineOpcoes" hidden>
           <label class="set-line"><input type="checkbox" class="switch" id="onEntrega"><span>Mercados da região que entregam no seu CEP</span></label>
@@ -2329,6 +2332,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
 <script src="teclas.js"></script>
 <script src="abanova.js"></script>
 <script src="dobrartudo.js"></script>
+<script src="semcorte.js"></script>
 <script>
 (function(){
   'use strict';
@@ -6507,7 +6511,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
       ativas.push({id:'online', nome:'Online', redes:[], lojas:[], ofertas:[], cupons:[], lista:[]});
     // abas por tipo de loja; procurando pelo nome, vale a lista inteira
     var aba = ativas.some(function(c){ return c.id === ui.lojasAba; }) ? ui.lojasAba : (ativas[0] || {}).id;
-    $('lojasAbas').innerHTML = ativas.map(function(c){ return '<button type="button" data-loja-aba="' + c.id + '" aria-pressed="' + (c.id === aba && !TERMO_LOJA) + '">' + esc(c.nome) + '</button>'; }).join('');
+    $('lojasAbas').innerHTML = ativas.map(function(c){ return '<button type="button" role="tab" data-loja-aba="' + c.id + '" aria-selected="' + (c.id === aba && !TERMO_LOJA) + '">' + esc(c.nome) + '</button>'; }).join('');
     $('lojasAbas').hidden = ativas.length < 2;
     var todasAtivas = ativas;
     if (!TERMO_LOJA) ativas = ativas.filter(function(c){ return c.id === aba; });
@@ -7340,6 +7344,9 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
   // o mesmo em todos os apps), pelo painel do Home Assistant (/app/<slug>/<caminho>), que passa o resto do endereço por
   // mensagem (home-assistant/properties); a tela abre depois de os dados chegarem
   if (window.abaNova) window.abaNova.ligar(document);
+  // 1.93.0 (o dono: "os textos nunca devem cortar nos botões, em todos os apps"): sem o ícone, a linha de baixo, a letra menor
+  // (o semcorte.js, o mesmo em todos os apps)
+  if (window.semCorte) window.semCorte.observar(document, { botoes: '.seg > button, .btn, .ghost.big, .pick, .filters > button, .chip' });
   if (window.parent !== window && !NOVO) {
     var haVisto = null;
     var abrirCaminho = function(p, vez){

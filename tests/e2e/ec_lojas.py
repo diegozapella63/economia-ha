@@ -62,7 +62,7 @@ async def main():
             await pg.click('#lojasAbas [data-loja-aba="mercados"]')
             await pg.wait_for_timeout(300)
             check(await nomes(pg) == ["Giassi", "Angeloni", "Fort Atacadista"], f"aba Mercados, da mais perto para a mais longe ({await nomes(pg)})")
-            check(await pg.get_attribute('#lojasAbas [data-loja-aba="mercados"]', "aria-pressed") == "true", "aba marcada")
+            check(await pg.get_attribute('#lojasAbas [data-loja-aba="mercados"]', "aria-selected") == "true", "aba marcada")
             await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecj-mercados.png")
             # loja sem localização: em Online
             await pg.click('#lojasAbas [data-loja-aba="petshops"]')
@@ -115,7 +115,7 @@ async def main():
             await pg.fill("#lojaBusca", "nis")
             await pg.wait_for_timeout(400)
             check(await nomes(pg) == ["Farmácias Nissei"], f"procurar 'nis' acha a Nissei em outra aba ({await nomes(pg)})")
-            check(all(await pg.locator("#lojasAbas button").evaluate_all("bs => bs.map(b => b.getAttribute('aria-pressed') === 'false')")), "procurando, nenhuma aba fica marcada")
+            check(all(await pg.locator("#lojasAbas button").evaluate_all("bs => bs.map(b => b.getAttribute('aria-selected') === 'false')")), "procurando, nenhuma aba fica marcada")
             await pg.fill("#lojaBusca", "")
             await pg.wait_for_timeout(300)
             # Só sem fonte de preço

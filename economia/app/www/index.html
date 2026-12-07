@@ -239,6 +239,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .dobrar-linha[hidden]{display:none}
 /* 1.73.0: nas janelas, no alto (o dobrartudo.js põe) */
 .jn-corpo > .dobrar-linha.dt-janela{margin:0 0 8px}
+/* 1.93.0 (o dono: "E essas linhas duplicadas no topo da tela?"): logo embaixo do título, a borda dele já separa */
+.jn-corpo > .dobrar-linha.dt-janela:first-child::before{background:transparent}
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
@@ -902,9 +904,10 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 .row.has-track .r-sub{padding-left:26px}
 #lojaBusca{width:100%}
 #lojaBuscaCx{margin-top:12px}
-.lojas-abas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:8px 0 4px}
+/* 1.93.0 (o dono: "são abas, deveria estar no padrão de abas igual das configs. Vale para todos os apps"): o tipo de loja
+   em abas, as mesmas das Configurações (a barra cinza com a escolhida um tom acima); aqui sem ficar presa no alto */
+.mais-abas.lojas-abas{position:static;margin:8px 0 4px;box-shadow:none}
 #lojasCats.com-abas > .group:first-child > h3{display:none}
-.lojas-abas button{padding:8px 4px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lojas-filtro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 4px}
 .lojas-filtro label{font-size:15px;font-weight:600;cursor:pointer}
 .lojas-filtro .n{color:var(--muted);font-weight:500}
@@ -1950,7 +1953,7 @@ header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-to
         <p class="hint" id="clubeSemIA" hidden>IA desligada: o preço de clube só chega pela IA (busca, encarte ou print dos cupons).</p>
         <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div>
         <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" id="soSemFonte"></div>
-        <div class="seg lojas-abas" id="lojasAbas" role="group" aria-label="Tipo de loja"></div>
+        <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
         <div class="so-ia online-opcoes" id="onlineOpcoes" hidden>
           <label class="set-line"><input type="checkbox" class="switch" id="onEntrega"><span>Mercados da região que entregam no seu CEP</span></label>
@@ -2810,7 +2813,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      --ha-bg-dark,  --ha-card-dark    os do tema escuro
    As do modo em que o Home Assistant está agora vêm dele (--primary-background-color e --card-background-color, como ele
    pinta a tela, inclusive de um tema da pessoa); as do outro modo, e fora do Home Assistant (a prévia, os testes), são
-   as do tema padrão dele. Quando o tema ou o modo do Home Assistant muda, as cores mudam junto.
+   as do tema padrão dele. Quando o tema ou o modo do Home Assistant muda, as cores mudam junto. As cores saem sem
+   transparência: um cartão rgba vira a cor dele pintada sobre o fundo (as janelas não deixam ver a tela de trás).
 
    window.__haTema: { aplicar(), cores, doHA } (cores: o que está publicado; doHA: o modo lido do Home Assistant, ou
    null). Sem dependências: vai como <script> antes do app (ou importado pelo build dos apps em Lit). */
@@ -2846,6 +2850,32 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return (0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]) / 255 < 0.5;
   }
 
+  /* a cor sem transparência (o dono, com o print de uma janela em que a tela de trás aparecia: "Os menus de adicionar
+     ficam muito feios no celular, pq?"): num tema "de vidro" o cartão é meio transparente (rgba), e as janelas dos apps,
+     pintadas com ele, deixavam ver o que estava atrás. Aqui a cor é a que se vê: ela pintada por cima de embaixo (o
+     fundo, já sem transparência). Uma cor que o navegador não entende fica como veio. */
+  function opaca(cor, embaixo) {
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = cv.height = 1;
+      var c = cv.getContext("2d");
+      if (!c) return cor;
+      c.fillStyle = "#010203";
+      c.fillStyle = cor;
+      var lida = String(c.fillStyle);
+      if (lida.charAt(0) === "#") return cor; // sem transparência: fica como veio
+      if (lida === "#010203" || !/^rgba?\(/.test(lida)) return cor; // o navegador não entendeu
+      c.fillStyle = embaixo;
+      c.fillRect(0, 0, 1, 1);
+      c.fillStyle = cor;
+      c.fillRect(0, 0, 1, 1);
+      var p = c.getImageData(0, 0, 1, 1).data;
+      return "#" + [p[0], p[1], p[2]].map(function (n) { return (n < 16 ? "0" : "") + n.toString(16); }).join("");
+    } catch (e) {
+      return cor;
+    }
+  }
+
   function lerHA() {
     var h = ha();
     if (!h) return null;
@@ -2856,7 +2886,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (!bg) return null;
       var t = h.el.hass && h.el.hass.themes;
       var dark = t && typeof t.darkMode === "boolean" ? t.darkMode : escura(bg);
-      return { modo: dark ? "dark" : "light", bg: bg, card: card || PADRAO[dark ? "dark" : "light"].card };
+      var base = PADRAO[dark ? "dark" : "light"];
+      bg = opaca(bg, base.bg);
+      return { modo: dark ? "dark" : "light", bg: bg, card: card ? opaca(card, bg) : base.card };
     } catch (e) {
       return null;
     }
@@ -3567,6 +3599,206 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 })();
 </script>
 <script>
+/* semcorte.js: igual em todos os apps (tools/iguais.py; o PADROES.md, «O texto de um botão nunca é cortado»).
+   O dono, com os prints do Lançamentos e do Recebimento cortados no celular: "os textos nunca devem cortar nos botões,
+   em todos os apps, coloca no padrão". Numa fileira de botões (os do mesmo pai) em que um nome não cabe:
+     1. os botões da fileira perdem o ícone, todos juntos (ficam iguais);
+     2. se ainda não cabe, o nome vai para a linha de baixo, entre as palavras;
+     3. se ainda não cabe (uma palavra sozinha), a letra da fileira diminui aos poucos, até 80%;
+     4. e, se nem assim, a palavra quebra: nunca o «…» nem a letra comida pela borda.
+   Quando a largura muda (a tela girou, o zoom), confere tudo do começo: o botão que voltou a caber volta ao de sempre.
+   Quando a tela muda (o app desenhou de novo), só sobe: o botão novo de uma fileira ajudada fica igual aos outros, e a
+   fileira que ainda corta passa ao passo seguinte. Assim nada fica indo e voltando.
+
+   Uso: semCorte.observar(raiz, { botoes }) com a raiz do app (o document ou o shadowRoot); botoes são os seletores dos
+   botões a conferir (de início, o SELETOR). semCorte.conferir(raiz) confere tudo na hora (os testes) e devolve quantas
+   fileiras precisaram de ajuda. Um elemento com data-sc-fora (o botão ou o que está em volta) fica de fora. */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || window.semCorte) return;
+  var SELETOR = ".seg > button, .btn, .chip, .pick, .pk, .escolha";
+  var MIN = 0.8, PASSO = 0.05;
+  var CLASSES = ["sc-sem-ic", "sc-quebra", "sc-parte"];
+  var CSS = ".sc-sem-ic > svg, .sc-sem-ic > .ic { display: none !important; }\n"
+    + ".sc-quebra { white-space: normal !important; height: auto !important; text-overflow: clip !important; line-height: 1.15 !important; }\n"
+    + ".sc-quebra * { white-space: normal !important; text-overflow: clip !important; }\n"
+    + ".sc-parte, .sc-parte * { overflow-wrap: anywhere !important; word-break: break-word !important; }\n";
+  var ests = new WeakMap(); // a raiz → { botoes, pedido, tudo, mo, folha, tag, largura } (também a conferida sem observar)
+  var raizes = new WeakSet(); // as raízes observadas
+  var estado = new WeakMap(); // o botão → { n: o passo (1 a 4), k: a letra, letra: a de antes, antes: o estilo de antes }
+
+  function temTexto(b) { return !!(b.textContent || "").trim(); }
+
+  // o nome passa da borda do botão (ou de uma parte dele que corta, como o «…»)?
+  function corta(b) {
+    if (!b.getClientRects().length) return false; // escondido
+    if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2) return true;
+    var dentro = b.querySelectorAll("*");
+    for (var i = 0; i < dentro.length; i++) {
+      var e = dentro[i];
+      if (e.closest("svg") || e.closest("[data-sc-fora]")) continue;
+      var cw = e.clientWidth;
+      if (cw && e.scrollWidth > cw + 1) return true;
+    }
+    return false;
+  }
+
+  function guardar(b, e) {
+    if (!e.antes) e.antes = ["font-size", "min-height"].map(function (k) { return [k, b.style.getPropertyValue(k), b.style.getPropertyPriority(k)]; });
+  }
+
+  // o botão volta ao de sempre
+  function limpar(b) {
+    var e = estado.get(b);
+    if (!e) return;
+    CLASSES.forEach(function (c) { if (b.classList.contains(c)) b.classList.remove(c); });
+    if (e.antes) e.antes.forEach(function (a) {
+      if (a[1]) b.style.setProperty(a[0], a[1], a[2]);
+      else b.style.removeProperty(a[0]);
+    });
+    estado.delete(b);
+  }
+
+  // põe o botão no passo n (com a letra k no passo 3 em diante): só o que falta
+  function por(b, n, k) {
+    var e = estado.get(b);
+    if (!e) {
+      e = { n: 0, k: 1, letra: 0, antes: null };
+      estado.set(b, e);
+    }
+    if (n >= 1 && !b.classList.contains("sc-sem-ic")) b.classList.add("sc-sem-ic");
+    if (n >= 2 && !b.classList.contains("sc-quebra")) {
+      guardar(b, e);
+      var h = b.offsetHeight;
+      if (h) b.style.setProperty("min-height", h + "px", "important");
+      b.classList.add("sc-quebra");
+    }
+    if (n >= 3 && e.k !== k) {
+      guardar(b, e);
+      if (!e.letra) e.letra = parseFloat(getComputedStyle(b).fontSize) || 0;
+      if (e.letra) b.style.setProperty("font-size", (e.letra * k).toFixed(2) + "px", "important");
+      e.k = k;
+    }
+    if (n >= 4 && !b.classList.contains("sc-parte")) b.classList.add("sc-parte");
+    if (n > e.n) e.n = n;
+  }
+
+  function aplicar(f, n, k) { f.forEach(function (b) { por(b, n, k); }); }
+  function algum(f) { return f.some(corta); }
+
+  // a fileira sobe de passo até nenhum botão cortar (ou até o último)
+  function subir(f, n, k) {
+    aplicar(f, n, k);
+    while (n < 4 && algum(f)) {
+      if (n < 3) n++;
+      else if (k - PASSO >= MIN - 1e-9) k = Math.round((k - PASSO) * 100) / 100;
+      else n = 4;
+      if (n === 3 && k === 1) k = 1 - PASSO;
+      aplicar(f, n, k);
+    }
+  }
+
+  function estDe(raiz) {
+    var est = ests.get(raiz);
+    if (!est) {
+      est = { botoes: SELETOR, pedido: false, tudo: true, mo: null, folha: null, tag: null, largura: -1 };
+      ests.set(raiz, est);
+    }
+    return est;
+  }
+
+  function estilo(raiz, est) {
+    if (raiz.nodeType !== 9 && "adoptedStyleSheets" in raiz && typeof CSSStyleSheet === "function") {
+      if (est.folha && raiz.adoptedStyleSheets.indexOf(est.folha) >= 0) return;
+      try {
+        var f = est.folha || new CSSStyleSheet();
+        if (!est.folha) f.replaceSync(CSS);
+        est.folha = f;
+        raiz.adoptedStyleSheets = raiz.adoptedStyleSheets.concat([f]);
+        return;
+      } catch (e) {
+        est.folha = null; // sem as folhas de estilo de construir: a <style> de sempre
+      }
+    }
+    var onde = raiz.nodeType === 9 ? raiz.head || raiz.documentElement : raiz;
+    if (est.tag && est.tag.parentNode === onde) return;
+    var doc = raiz.nodeType === 9 ? raiz : raiz.ownerDocument || document;
+    est.tag = doc.createElement("style");
+    est.tag.setAttribute("data-semcorte", "");
+    est.tag.textContent = CSS;
+    onde.appendChild(est.tag);
+  }
+
+  /* confere a raiz. tudo: do começo (a largura mudou); sem ele, só sobe. Devolve quantas fileiras estão ajudadas. */
+  function conferir(raiz, tudo) {
+    if (tudo === undefined) tudo = true;
+    var est = estDe(raiz);
+    estilo(raiz, est);
+    var fileiras = new Map(); // os botões com o mesmo pai
+    Array.prototype.forEach.call(raiz.querySelectorAll(est.botoes), function (b) {
+      if (b.closest("[data-sc-fora]") || !temTexto(b)) return limpar(b);
+      if (tudo) limpar(b);
+      var p = b.parentNode;
+      if (!fileiras.has(p)) fileiras.set(p, []);
+      fileiras.get(p).push(b);
+    });
+    var ajudadas = 0;
+    fileiras.forEach(function (f) {
+      var n = 0, k = 1;
+      f.forEach(function (b) {
+        var e = estado.get(b);
+        if (e && e.n > n) n = e.n;
+        if (e && e.k < k) k = e.k;
+      });
+      if (n) subir(f, n, k);
+      else if (algum(f)) subir(f, 1, 1);
+      else return;
+      ajudadas++;
+    });
+    if (est.mo) est.mo.takeRecords(); // o que mudou aqui não pede outra conferida
+    return ajudadas;
+  }
+
+  function observar(raiz, opc) {
+    if (!raiz || raizes.has(raiz)) return;
+    var est = estDe(raiz);
+    if (opc && opc.botoes) est.botoes = opc.botoes;
+    raizes.add(raiz);
+    var quadro = window.requestAnimationFrame ? function (f) { window.requestAnimationFrame(f); } : function (f) { setTimeout(f, 16); };
+    function agendar(tudo) {
+      if (tudo) est.tudo = true;
+      if (est.pedido) return;
+      est.pedido = true;
+      quadro(function () {
+        var t = est.tudo;
+        est.pedido = false;
+        est.tudo = false;
+        conferir(raiz, t);
+      });
+    }
+    if (typeof MutationObserver === "function") {
+      est.mo = new MutationObserver(function () { agendar(false); });
+      est.mo.observe(raiz, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open", "aria-pressed", "aria-expanded"] });
+    }
+    var alvo = raiz.host || raiz.documentElement;
+    if (typeof ResizeObserver === "function" && alvo) {
+      new ResizeObserver(function (es) {
+        var w = Math.round(es[0].contentRect.width);
+        if (w !== est.largura) {
+          est.largura = w;
+          agendar(true);
+        }
+      }).observe(alvo);
+    }
+    var doc = raiz.nodeType === 9 ? raiz : raiz.ownerDocument;
+    if (doc && doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { agendar(true); }, function () {});
+    agendar(true);
+  }
+
+  window.semCorte = { observar: observar, conferir: conferir, corta: corta, SELETOR: SELETOR };
+})();
+</script>
+<script>
 (function(){
   'use strict';
   var EX = JSON.parse(document.getElementById('dados').textContent);
@@ -4017,7 +4249,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.92.0';
+  var VERSAO = '1.93.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -7744,7 +7976,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       ativas.push({id:'online', nome:'Online', redes:[], lojas:[], ofertas:[], cupons:[], lista:[]});
     // abas por tipo de loja; procurando pelo nome, vale a lista inteira
     var aba = ativas.some(function(c){ return c.id === ui.lojasAba; }) ? ui.lojasAba : (ativas[0] || {}).id;
-    $('lojasAbas').innerHTML = ativas.map(function(c){ return '<button type="button" data-loja-aba="' + c.id + '" aria-pressed="' + (c.id === aba && !TERMO_LOJA) + '">' + esc(c.nome) + '</button>'; }).join('');
+    $('lojasAbas').innerHTML = ativas.map(function(c){ return '<button type="button" role="tab" data-loja-aba="' + c.id + '" aria-selected="' + (c.id === aba && !TERMO_LOJA) + '">' + esc(c.nome) + '</button>'; }).join('');
     $('lojasAbas').hidden = ativas.length < 2;
     var todasAtivas = ativas;
     if (!TERMO_LOJA) ativas = ativas.filter(function(c){ return c.id === aba; });
@@ -8577,6 +8809,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // o mesmo em todos os apps), pelo painel do Home Assistant (/app/<slug>/<caminho>), que passa o resto do endereço por
   // mensagem (home-assistant/properties); a tela abre depois de os dados chegarem
   if (window.abaNova) window.abaNova.ligar(document);
+  // 1.93.0 (o dono: "os textos nunca devem cortar nos botões, em todos os apps"): sem o ícone, a linha de baixo, a letra menor
+  // (o semcorte.js, o mesmo em todos os apps)
+  if (window.semCorte) window.semCorte.observar(document, { botoes: '.seg > button, .btn, .ghost.big, .pick, .filters > button, .chip' });
   if (window.parent !== window && !NOVO) {
     var haVisto = null;
     var abrirCaminho = function(p, vez){
