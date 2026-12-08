@@ -119,11 +119,20 @@ class Compras(Cenario):
         self.assertEqual(self.S.DIARIO[-1]["tipo"], "repor")
         self.assertEqual([self.S._dias_em_cada(d) for d in (7, 14, 15, 30, 365, 730, 3650, 3651, 0, -3, "x", True, None)],
                          [(1, "semanas"), (2, "semanas"), (15, "dias"), (1, "meses"), (365, "dias"), (24, "meses"), (122, "meses"), None, None, None, None, None, None])
-        for ruim, diz in (({"nome": "Creme", "acao": "apagar"}, "acao vale lista ou repor"), ({"nome": "Creme", "acao": "repor"}, "mande dias"),
+        for ruim, diz in (({"nome": "Creme", "acao": "apagar"}, "acao vale lista, repor, tirar_lista ou tirar_repor"), ({"nome": "Creme", "acao": "repor"}, "mande dias"),
                           ({"nome": "", "acao": "lista"}, "")):
             with self.assertRaises(self.S.ErroFerramenta) as e:
                 self.S.compras_fazer(ruim)
             self.assertIn(diz, str(e.exception))
+        # 1.94.0: tirar da lista e tirar da Reposição pela ficha do consumível
+        r = self.S.compras_fazer({"nome": "Creme de mãos", "acao": "tirar_lista"})
+        self.assertFalse(r["na_lista"])
+        self.assertIn("Tirei Creme de mãos da lista", r["texto"])
+        self.assertIn("não está na lista", self.S.compras_fazer({"nome": "Creme de mãos", "acao": "tirar_lista"})["texto"])
+        r = self.S.compras_fazer({"nome": "Creme de mãos", "acao": "tirar_repor"})
+        self.assertIsNone(r["reposicao"])
+        self.assertIn("Tirado da Reposição", r["texto"])
+        self.assertIn("não está na Reposição", self.S.compras_fazer({"nome": "Creme de mãos", "acao": "tirar_repor"})["texto"])
 
 
 class InventarioFalso:

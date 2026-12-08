@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.94.0
+
+- **Integração com o InventarIA**: a ficha de um consumível agora também pode tirar o item da lista de compras e tirar da reposição automática.
+- Nas janelas com campos dobráveis, uma linha fina separa o campo fixo (como o nome do item) dos campos que retraem.
+
 ## 1.93.0
 
 - **O texto dos botões nunca é cortado**: com a letra do celular maior ou a tela estreita, os botões da fileira perdem o ícone; se o nome ainda não cabe, ele vai para a linha de baixo e, se preciso, a letra diminui um pouco.

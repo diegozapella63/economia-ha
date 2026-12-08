@@ -841,6 +841,9 @@ li.escolhida{border-color:var(--accent) !important}
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
 .jn-campo{display:flex;flex-direction:column;gap:8px;min-width:0}
+/* 1.94.0 (padrão do GerencIA): a linha fina separando o campo que nunca retrai (como o Item) dos campos dobráveis */
+.jn-campo:not(.dobravel):has(+ .jn-campo.dobravel){border-bottom:1px solid var(--line);padding-bottom:14px}
+.jn-campo.dobravel + .jn-campo:not(.dobravel){border-top:1px solid var(--line);padding-top:14px}
 .jn-tit{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:500;color:var(--muted);-webkit-tap-highlight-color:transparent}
 .jn-tit > svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .jn-campo.dobravel > .jn-tit{cursor:pointer;user-select:none}
@@ -4249,7 +4252,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.93.0';
+  var VERSAO = '1.94.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {

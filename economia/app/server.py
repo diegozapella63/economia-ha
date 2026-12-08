@@ -8596,12 +8596,13 @@ def _dias_em_cada(dias):
 
 
 def compras_fazer(dado):
-    """O Pôr na lista e o Repor da ficha do consumível: as mesmas regras das ferramentas (`_ferr_por`, `_ferr_repor`), com
-    a revisão nova e o diário, para a página aberta juntar ao gravar."""
+    """O Pôr na lista, o Tirar da lista, o Repor e o Tirar da Reposição da ficha do consumível: as mesmas regras das
+    ferramentas (`_ferr_por`, `_ferr_tirar`, `_ferr_repor`, `_ferr_tirar_rep`), com a revisão nova e o diário, para a página
+    aberta juntar ao gravar."""
     nome = _texto_arg(dado, "nome")
     acao = str(dado.get("acao") or "")
-    if acao not in ("lista", "repor"):
-        raise ErroFerramenta("acao vale lista ou repor.")
+    if acao not in ("lista", "repor", "tirar_lista", "tirar_repor"):
+        raise ErroFerramenta("acao vale lista, repor, tirar_lista ou tirar_repor.")
     cada = _dias_em_cada(dado.get("dias")) if acao == "repor" else None
     if acao == "repor" and not cada:
         raise ErroFerramenta("Para repor, mande dias (a duração do consumível), de 1 a 3650.")
@@ -8616,6 +8617,16 @@ def compras_fazer(dado):
             if dado.get("lista"):
                 a["lista"] = " ".join(str(dado.get("lista")).split())[:60]
             texto, mudanca = _ferr_por(a, cfg, of)
+        elif acao == "tirar_lista":
+            if na is None:
+                texto, mudanca = f"{nome} não está na lista.", None
+            else:
+                texto, mudanca = _ferr_tirar({"produto": nome_item(na)}, cfg, of)
+        elif acao == "tirar_repor":
+            if r is None:
+                texto, mudanca = f"{nome} não está na Reposição.", None
+            else:
+                texto, mudanca = _ferr_tirar_rep({"item": r["nome"]}, cfg, of)
         else:
             alvo = r["nome"] if r else alvo
             texto, mudanca = _ferr_repor({"item": alvo, "a_cada": cada[0], "unidade": cada[1]}, cfg, of)
@@ -8632,7 +8643,7 @@ def compras_fazer(dado):
             DIARIO.append(dict(mudanca, rev=rev))
             del DIARIO[:-300]
             log(f"InventarIA: {acao} {mudanca['produto']}")
-    if mudanca and mudanca["tipo"] != "repor" and sync_ligado(cfg):
+    if mudanca and acao not in ("repor", "tirar_repor") and sync_ligado(cfg):
         _sincronizar_logo()
     return dict(compras_de(nome), texto=texto)
 
