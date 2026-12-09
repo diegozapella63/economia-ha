@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.94.9
+- Adicionado landmark `<main>` na página principal e ajustado contraste WCAG AA (≥ 4,5:1) nos botões de ação verde e laranja.
+
 ## 1.94.8
 - Botão flutuante «Voltar ao topo» consciente da rolagem (CSS `scroll-state` com fallback `IntersectionObserver` e recuperação de foco) e barra sutil de progresso de rolagem / elevação do cabeçalho em CSS puro (`animation-timeline: scroll()`).
 
