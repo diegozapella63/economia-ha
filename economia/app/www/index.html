@@ -1456,7 +1456,7 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
 /* 1.87.0 (o dono, com o print da tela de uma lista do ResolvIA: "Gostei dessa linha abaixo do título principal lá em cima… coloca esse divisor do título em todos os apps"; o PADROES.md, «O alto das telas»): embaixo do título, a linha de 6 px, com os cantos redondos, no cinza dos campos, na largura toda */
 header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-top:14px;border-radius:3px;background:var(--line)}
 :root{interpolate-size:allow-keywords}
-@media (prefers-reduced-motion:no-preference){details::details-content{transition:block-size .2s ease,content-visibility .2s allow-discrete;overflow-y:clip}details:not([open])::details-content{block-size:0}details[open]::details-content{block-size:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:140ms}}
+@media (prefers-reduced-motion:no-preference){::view-transition-old(root),::view-transition-new(root){animation-duration:140ms}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}}
 :is(input,textarea,select):user-invalid{border-color:var(--err,#e5484d)}
 @media (forced-colors:active){:focus-visible{outline:2px solid Highlight !important;outline-offset:2px}.btn,.card,.chip,dialog{border:1px solid ButtonBorder}.tab.on,.chip.on,.btn.pri{border:2px solid Highlight}}
