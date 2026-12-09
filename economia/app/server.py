@@ -69,6 +69,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.sax.saxutils import escape as xml_esc
 import shutil
@@ -203,11 +204,18 @@ def ler_json(path, padrao=None):
         return padrao
 
 
-def gravar_json(path, dado):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(dado, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+_GRAVANDO = threading.Lock()
+
+
+def gravar_json(path, dado, modo=None):
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+    with _GRAVANDO:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modo or 0o644)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(dado, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
     if path == OFERTAS:  # 1.58.0: o preço de hoje de cada item da lista entra no histórico de preços
         try:
             anotar_precos(of=dado)
@@ -3581,11 +3589,7 @@ def segredos():
 
 
 def grava_segredos(d):
-    gravar_json(SEGREDOS, d)
-    try:
-        os.chmod(SEGREDOS, 0o600)
-    except OSError:
-        pass
+    gravar_json(SEGREDOS, d, modo=0o600)
 
 
 def shopee_chaves():
@@ -9959,9 +9963,16 @@ def _sincronizar_ja():
         log(SYNC["erro"])
 
 
+_gzip = lru_cache(maxsize=64)(lambda corpo: gzip.compress(corpo, compresslevel=6))
+
+
 # ---------- HTTP ----------
 class Painel(BaseHTTPRequestHandler):
     server_version = "EconomIA/" + VERSAO
+    timeout = 15
+
+    def do_HEAD(self):
+        self.do_GET()
 
     def log_message(self, fmt, *args):
         pass
@@ -9981,7 +9992,7 @@ class Painel(BaseHTTPRequestHandler):
             cab["Content-Security-Policy"] = "connect-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'"
         if (len(corpo) >= 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
                 and tipo.startswith(("text/", "application/javascript", "application/json", "image/svg+xml"))):
-            corpo = gzip.compress(corpo, compresslevel=6)
+            corpo = _gzip(corpo) if "ETag" in cab else gzip.compress(corpo, compresslevel=6)
             cab["Content-Encoding"] = "gzip"
             cab["Vary"] = "Accept-Encoding"
         self.send_response(codigo)
@@ -9996,8 +10007,13 @@ class Painel(BaseHTTPRequestHandler):
     def _json(self, codigo, dado):
         self._enviar(codigo, json.dumps(dado, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
-    def _corpo(self, limite=MAX_BODY):
-        tamanho = int(self.headers.get("Content-Length") or 0)
+    def _corpo(self, limite=MAX_BODY, opcional=False):
+        try:
+            tamanho = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            tamanho = -1
+        if tamanho == 0 and opcional:
+            return {}
         if tamanho <= 0 or tamanho > limite:
             self._json(413, {"erro": "Conteúdo vazio ou grande demais."})
             return None
@@ -10066,7 +10082,7 @@ class Painel(BaseHTTPRequestHandler):
                 corpo = f.read()
             etag = f'W/"{len(corpo):x}-{zlib.crc32(corpo):x}"'
             if self.headers.get("If-None-Match") == etag:
-                return self._enviar(304, b"", "text/html; charset=utf-8", "no-cache", {"ETag": etag})
+                return self._enviar(304, b"", "text/html; charset=utf-8", "no-cache", {"ETag": etag, "Vary": "Accept-Encoding"})
             self._enviar(200, corpo, "text/html; charset=utf-8", "no-cache", {"ETag": etag})
         elif re.fullmatch(r"/fonts/[A-Za-z0-9-]+\.(woff2?|txt)", rota):
             caminho = os.path.join(WWW, rota.lstrip("/"))
@@ -10078,7 +10094,7 @@ class Painel(BaseHTTPRequestHandler):
             tipo = {"woff": "font/woff", "woff2": "font/woff2"}.get(ext, "text/plain; charset=utf-8")
             etag = f'W/"{len(corpo):x}-{zlib.crc32(corpo):x}"'
             if self.headers.get("If-None-Match") == etag:
-                return self._enviar(304, b"", tipo, "public, max-age=31536000, immutable", {"ETag": etag})
+                return self._enviar(304, b"", tipo, "public, max-age=31536000, immutable", {"ETag": etag, "Vary": "Accept-Encoding"})
             self._enviar(200, corpo, tipo, "public, max-age=31536000, immutable", {"ETag": etag})
         elif rota == "/api/estado":
             self._json(200, {
@@ -10414,7 +10430,9 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": "Escolha as fotos do encarte e diga de qual loja é."})
             return self._json(202, {"id": job})
         if urllib.parse.urlsplit(self.path).path == "/api/versoes/guardar":
-            dado = self._corpo() or {}
+            dado = self._corpo(opcional=True)
+            if dado is None:
+                return
             try:
                 return self._json(200, {"nome": guardar_versao(str(dado.get("motivo") or "auto"), forcar=True)})
             except OSError as e:
@@ -10426,7 +10444,9 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": str(e)})
             return self._json(200, {"ok": True, "disponivel": True, "backups": listar_backups()})
         if urllib.parse.urlsplit(self.path).path == "/api/backup/restaurar":
-            dado = self._corpo() or {}
+            dado = self._corpo()
+            if dado is None:
+                return
             try:
                 novo = restaurar_backup(dado.get("nome"))
                 if sync_ligado(novo):
@@ -10435,7 +10455,9 @@ class Painel(BaseHTTPRequestHandler):
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/cor":
-            dado = self._corpo() or {}
+            dado = self._corpo()
+            if dado is None:
+                return
             return self._json(200, {"ok": True, "rev": gravar_cor(dado.get("cor"), dado.get("cor_dia"))})
         if urllib.parse.urlsplit(self.path).path == "/api/zerar":
             novo = zerar()
@@ -10443,13 +10465,17 @@ class Painel(BaseHTTPRequestHandler):
                 _sincronizar_logo()
             return self._json(200, {"ok": True, "config": novo})
         if urllib.parse.urlsplit(self.path).path == "/api/importar/planilha":
-            dado = self._corpo(limite=MAX_BODY * 4) or {}
+            dado = self._corpo(limite=MAX_BODY * 4)
+            if dado is None:
+                return
             try:
                 return self._json(200, ler_planilha(base64.b64decode(str(dado.get("xlsx") or ""), validate=False)))
             except (ErroBusca, ValueError) as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/versoes/restaurar":
-            dado = self._corpo() or {}
+            dado = self._corpo()
+            if dado is None:
+                return
             try:
                 novo = restaurar_versao(dado.get("nome"))
                 if sync_ligado(novo):  # a lista volta também para a do Home Assistant
@@ -10458,7 +10484,9 @@ class Painel(BaseHTTPRequestHandler):
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/testar-ia":
-            dado = self._corpo() or {}
+            dado = self._corpo(opcional=True)
+            if dado is None:
+                return
             try:
                 return self._json(200, testar_ia("fotos" if dado.get("uso") == "fotos" else "busca"))
             except ErroBusca as e:
@@ -10525,13 +10553,18 @@ class Painel(BaseHTTPRequestHandler):
         self._json(202, {"ok": True})
 
 
+class _Servidor(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
     log("chave do Home Assistant: " + ("encontrada" if token_ha() else "AUSENTE (a busca e a lista do HA não vão funcionar)"))
     threading.Thread(target=laco_sincronizacao, daemon=True).start()
     publicar_correria()  # o endereço e a versão de agora (ou apaga o arquivo, se desligado)
     publicar_integracao()  # 1.47.0: o do InventarIA (Compras no EconomIA), com a chave dele ligada em Opções › Reposição
-    servidor = ThreadingHTTPServer(("0.0.0.0", PORT), Painel)
+    servidor = _Servidor(("0.0.0.0", PORT), Painel)
     log(f"painel no ar na porta {PORT}; dados em {DATA}")
     servidor.serve_forever()
 

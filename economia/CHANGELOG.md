@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.94.12
+- Servidor HTTP mais resiliente: escrita atômica serializada com fsync e permissões 0600 sem janela em segredos, fila de conexões ampliada, timeout por conexão, suporte a HEAD, cache de gzip e correção de resposta dupla em rotas POST.
+
 ## 1.94.11
 - Revisão de código (Bloco 1 — Frontend): limpeza de listeners (`tecladoComputador` teardown), botão «Voltar ao topo» escopado no Shadow DOM / abaixo de folhas abertas, `closedby` respeitando `cancel`/guarda de alterações não salvas, endurecimento XSS em `limparHtml`, limiar linear de contraste corrigido (`0.179`), correção de seletores de abas/cabeçalho e grade de 2 colunas no desktop.
 
