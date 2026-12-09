@@ -64,13 +64,14 @@ async def main():
 
             # -- o Importar: só datas juntadas, vários; o arquivo vazio; a planilha
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], msg = () => document.getElementById('impMsg').textContent;
+              R['PUT api/config'] = {ok: true, j: {config: {rev: 1}}};
               T.importa([{produto: 'Arroz de Exemplo', compras: ['2026-10-15']}]); r.push(msg());
               T.importa({lista: ['Café de Exemplo', 'Pão de Exemplo', {produto: 'Arroz de Exemplo', compras: ['2026-10-20', '2026-10-25']}]}); r.push(msg());
               const inp = document.getElementById('impArq'); inp.dispatchEvent(new Event('change'));
               const xl = (n) => { const dt = new DataTransfer(); dt.items.add(new File(['PK'], n, {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); inp.files = dt.files; inp.dispatchEvent(new Event('change')); };
               R['POST api/importar/planilha'] = {ok: false, j: {}}; xl('lista.xlsx'); await dorme(150); r.push(msg());
               R['POST api/importar/planilha'] = {ok: true, j: {lista: [{produto: 'Feijão de Exemplo'}]}}; xl('lista.xlsx'); await dorme(400); r.push(msg());
-              delete R['POST api/importar/planilha'];
+              delete R['POST api/importar/planilha']; delete R['PUT api/config'];
               const m0 = T.MODO; T.MODO = 'exemplo'; xl('lista.xlsx'); r.push(msg()); T.MODO = m0; return r; }""")
             check(r[0] == "0 itens novos entraram na lista, e 1 data de compra foi juntada.", f"só uma data juntada ({r[0]})")
             check(r[1] == "2 itens novos entraram na lista, e 2 datas de compra foram juntadas.", f"vários ({r[1]})")
