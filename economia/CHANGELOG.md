@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.94.1
+
+- Telas mais leves nas listas de ofertas e histórico, sem clarão ao abrir no tema escuro e sem deslocar a página no computador.
+- Busca por código e caixas de seleção mais seguras no teclado do celular, além de limpeza interna para o navegador moderno.
+
 ## 1.94.0
 
 - **Integração com o InventarIA**: a ficha de um consumível agora também pode tirar o item da lista de compras e tirar da reposição automática.
