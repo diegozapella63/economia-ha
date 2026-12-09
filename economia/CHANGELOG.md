@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.94.2
+
+- Respostas do servidor mais rápidas e seguras (compressão gzip, cache com ETag/304 e cabeçalhos de segurança).
+- Miniaturas com dimensões fixas, conferência de origem nas mensagens, transições suaves, validação de formulários e suporte a alto contraste.
+
 ## 1.94.1
 
 - Telas mais leves nas listas de ofertas e histórico, sem clarão ao abrir no tema escuro e sem deslocar a página no computador.

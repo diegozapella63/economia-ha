@@ -63,16 +63,30 @@ class Rotas(Cenario):
 
 class Pagina(Rotas):
     def test_pagina_e_index(self):
+        import gzip as _gzip
         for c in ("/", "/index.html"):
             st, html = self.pede("GET", c)
             self.assertEqual(st, 200)
             self.assertIn(b"<title>EconomIA</title>", html)
             self.assertEqual(self.cab["Cache-Control"], "no-cache")
+            self.assertEqual(self.cab["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(self.cab["Referrer-Policy"], "same-origin")
+            self.assertEqual(self.cab["Cross-Origin-Resource-Policy"], "same-origin")
+            self.assertIn("frame-ancestors 'self'", self.cab.get("Content-Security-Policy", ""))
+            self.assertIn("geolocation=()", self.cab.get("Permissions-Policy", ""))
+        etag = self.cab["ETag"]
+        self.assertTrue(etag)
+        st304, _ = self.pede("GET", "/", cab={"If-None-Match": etag})
+        self.assertEqual(st304, 304)
+        stgz, raw = self.pede("GET", "/", cab={"Accept-Encoding": "gzip"})
+        self.assertEqual((stgz, self.cab.get("Content-Encoding"), self.cab.get("Vary")), (200, "gzip", "Accept-Encoding"))
+        self.assertIn(b"<title>EconomIA</title>", _gzip.decompress(raw))
 
     def test_fontes(self):
         st, d = self.pede("GET", "/fonts/barlow-condensed-700.woff")
         self.assertEqual((st, self.cab["Content-Type"], d[:4]), (200, "font/woff", b"wOFF"))
         self.assertIn("immutable", self.cab["Cache-Control"])
+        self.assertEqual(self.pede("GET", "/fonts/barlow-condensed-700.woff", cab={"If-None-Match": self.cab["ETag"]})[0], 304)
         self.assertEqual(self.pede("GET", "/fonts/nao-existe.woff")[0], 404)
         st, d = self.pede("GET", "/fonts/OFL.txt")
         self.assertEqual(st, 200, "a licença das fontes (nome com maiúsculas) também abre")

@@ -63,6 +63,7 @@ import secrets
 import socket
 import threading
 import time
+import zlib
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -9972,14 +9973,28 @@ class Painel(BaseHTTPRequestHandler):
         self._json(403, {"erro": "Acesso só pelo Home Assistant."})
         return False
 
-    def _json(self, codigo, dado):
-        corpo = json.dumps(dado, ensure_ascii=False).encode("utf-8")
+    def _enviar(self, codigo, corpo, tipo, cache="no-store", extra=None):
+        cab = {"Cache-Control": cache, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin",
+               "Permissions-Policy": "geolocation=(), payment=(), usb=(), camera=(self), microphone=(self)",
+               "Cross-Origin-Resource-Policy": "same-origin", **(extra or {})}
+        if tipo.startswith("text/html") and "Content-Security-Policy" not in cab:
+            cab["Content-Security-Policy"] = "frame-ancestors 'self'; object-src 'none'; base-uri 'none'"
+        if (len(corpo) >= 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+                and tipo.startswith(("text/", "application/javascript", "application/json", "image/svg+xml"))):
+            corpo = gzip.compress(corpo, compresslevel=6)
+            cab["Content-Encoding"] = "gzip"
+            cab["Vary"] = "Accept-Encoding"
         self.send_response(codigo)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Type", tipo)
+        for k, v in cab.items():
+            self.send_header(k, v)
         self.send_header("Content-Length", str(len(corpo)))
         self.end_headers()
-        self.wfile.write(corpo)
+        if self.command != "HEAD":
+            self.wfile.write(corpo)
+
+    def _json(self, codigo, dado):
+        self._enviar(codigo, json.dumps(dado, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def _corpo(self, limite=MAX_BODY):
         tamanho = int(self.headers.get("Content-Length") or 0)
@@ -10049,12 +10064,10 @@ class Painel(BaseHTTPRequestHandler):
         if rota in ("/", "/index.html"):
             with open(os.path.join(WWW, "index.html"), "rb") as f:
                 corpo = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Content-Length", str(len(corpo)))
-            self.end_headers()
-            self.wfile.write(corpo)
+            etag = f'W/"{len(corpo):x}-{zlib.crc32(corpo):x}"'
+            if self.headers.get("If-None-Match") == etag:
+                return self._enviar(304, b"", "text/html; charset=utf-8", "no-cache", {"ETag": etag})
+            self._enviar(200, corpo, "text/html; charset=utf-8", "no-cache", {"ETag": etag})
         elif re.fullmatch(r"/fonts/[A-Za-z0-9-]+\.(woff2?|txt)", rota):
             caminho = os.path.join(WWW, rota.lstrip("/"))
             if not os.path.isfile(caminho):
@@ -10062,12 +10075,11 @@ class Painel(BaseHTTPRequestHandler):
             with open(caminho, "rb") as f:
                 corpo = f.read()
             ext = rota.rsplit(".", 1)[1]
-            self.send_response(200)
-            self.send_header("Content-Type", {"woff": "font/woff", "woff2": "font/woff2"}.get(ext, "text/plain; charset=utf-8"))
-            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
-            self.send_header("Content-Length", str(len(corpo)))
-            self.end_headers()
-            self.wfile.write(corpo)
+            tipo = {"woff": "font/woff", "woff2": "font/woff2"}.get(ext, "text/plain; charset=utf-8")
+            etag = f'W/"{len(corpo):x}-{zlib.crc32(corpo):x}"'
+            if self.headers.get("If-None-Match") == etag:
+                return self._enviar(304, b"", tipo, "public, max-age=31536000, immutable", {"ETag": etag})
+            self._enviar(200, corpo, tipo, "public, max-age=31536000, immutable", {"ETag": etag})
         elif rota == "/api/estado":
             self._json(200, {
                 "config": ler_json(CONFIG),
