@@ -1451,7 +1451,7 @@ h1,h2,h3,.dlg-h h2{text-wrap:balance}
 p,.lead,.help,.hint{text-wrap:pretty}
 :is(.badge,.cnt){text-box:trim-both cap alphabetic}
 .view > :is(.card,.panel){container-type:inline-size;container-name:card}
-@supports (container-type:scroll-state){.tabs-wrap{container-type:scroll-state;container-name:sticky-bar}@container sticky-bar scroll-state(stuck:top){.more-tabs,.tabs{box-shadow:0 6px 18px color-mix(in srgb,#000 18%,transparent)}}}
+@supports (container-type:scroll-state){.abas-wrap{container-type:scroll-state;container-name:sticky-bar}@container sticky-bar scroll-state(stuck:top){.mais-abas,.abas{box-shadow:0 6px 18px color-mix(in srgb,#000 18%,transparent)}}}
 @media (prefers-reduced-motion:no-preference){:root{interpolate-size:allow-keywords}@keyframes vt-slide-to-left{to{transform:translateX(-14%);opacity:0}}@keyframes vt-slide-from-right{from{transform:translateX(14%);opacity:0}}@keyframes vt-slide-to-right{to{transform:translateX(14%);opacity:0}}@keyframes vt-slide-from-left{from{transform:translateX(-14%);opacity:0}}::view-transition-group(root){animation-timing-function:cubic-bezier(0.22,1,0.36,1)}::view-transition-old(root),::view-transition-new(root){animation-duration:160ms}html:active-view-transition-type(forward)::view-transition-old(root){animation-name:vt-slide-to-left}html:active-view-transition-type(forward)::view-transition-new(root){animation-name:vt-slide-from-right}html:active-view-transition-type(backward)::view-transition-old(root){animation-name:vt-slide-to-right}html:active-view-transition-type(backward)::view-transition-new(root){animation-name:vt-slide-from-left}#toast{transition:opacity .16s ease-out,translate .16s ease-out}@starting-style{#toast{opacity:0;translate:0 8px}}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important}}
 :is(input,textarea,select):user-invalid{border-color:var(--err,#e5484d)}
@@ -1484,7 +1484,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .vt-item{view-transition-class:vt-item}
 @media (prefers-reduced-motion:no-preference){::view-transition{pointer-events:none}::view-transition-group(.vt-item){animation-duration:.22s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}@keyframes vt-enter{from{opacity:0;transform:scale(.96)}}@keyframes vt-exit{to{opacity:0;transform:scale(.96)}}::view-transition-new(.vt-item):only-child{animation:vt-enter .2s ease both}::view-transition-old(.vt-item):only-child{animation:vt-exit .16s ease both}}
 [data-auto-contrast]{--ac-bg:var(--c,var(--verde,#1e8e3e));background-color:var(--ac-bg);color:#fff}
-@supports (color:color(from red xyz x y z)) and (opacity:sign(1)){[data-auto-contrast]{--ac-l:calc(sign(.45 - y));color:color(from var(--ac-bg) xyz var(--ac-l) var(--ac-l) var(--ac-l))}}
+@supports (color:color(from red xyz x y z)) and (opacity:sign(1)){[data-auto-contrast]{--ac-l:calc(sign(0.179 - y));color:color(from var(--ac-bg) xyz var(--ac-l) var(--ac-l) var(--ac-l))}}
 @supports (color:contrast-color(red)){[data-auto-contrast]{color:contrast-color(var(--ac-bg))}}
 @property --fade-start{syntax:"<length>";inherits:false;initial-value:0px}
 @property --fade-end{syntax:"<length>";inherits:false;initial-value:0px}
@@ -1492,7 +1492,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 @supports (animation-timeline:scroll()){@keyframes sf-x{0%{--fade-start:0px;--fade-end:24px}10%,90%{--fade-start:24px;--fade-end:24px}100%{--fade-start:24px;--fade-end:0px}}.scroll-fade-x{animation:sf-x linear both;animation-timeline:scroll(self inline)}}
 .scroll-shadow-y{overflow-y:auto;position:relative}
 @supports (container-type:scroll-state){.scroll-shadow-y{container-type:scroll-state}.scroll-shadow-y::before,.scroll-shadow-y::after{content:"";display:block;position:sticky;left:0;right:0;height:14px;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s}.scroll-shadow-y::before{top:0;margin-bottom:-14px;background:linear-gradient(to bottom,rgba(0,0,0,.14),transparent)}.scroll-shadow-y::after{bottom:0;margin-top:-14px;background:linear-gradient(to top,rgba(0,0,0,.14),transparent)}@container scroll-state(scrollable:top){.scroll-shadow-y::before{opacity:1}}@container scroll-state(scrollable:bottom){.scroll-shadow-y::after{opacity:1}}}
-@media (prefers-reduced-motion:no-preference){@supports ((animation-timeline:scroll()) and (animation-range:0% 100%)){@keyframes hdr-scroll{from{box-shadow:none}to{box-shadow:0 4px 18px rgba(0,0,0,.12)}}:is(header,.topbar,.top){animation:hdr-scroll auto linear both;animation-timeline:scroll(block root);animation-range:0px 96px}}}
 </style>
 
 <script type="application/json" id="dados">
