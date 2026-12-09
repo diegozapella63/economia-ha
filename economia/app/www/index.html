@@ -1490,6 +1490,19 @@ input[type="checkbox"][switch]:focus-visible{outline:3px solid var(--accent);out
 .erro-campo::before{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--err,#e5484d);color:#fff;font-weight:700;font-size:11px;flex:none}
 :is(input,select,textarea):user-invalid ~ .erro-campo{display:flex}
 @media (prefers-reduced-motion:no-preference){@supports ((animation-timeline:view()) and (animation-range:entry)){@keyframes panel-reveal{from{opacity:.45}to{opacity:1}}section.panel{animation:panel-reveal auto linear both;animation-timeline:view();animation-range:entry 0% entry 20%}}}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
+.vt-item{view-transition-class:vt-item}
+@media (prefers-reduced-motion:no-preference){::view-transition{pointer-events:none}::view-transition-group(.vt-item){animation-duration:.22s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}@keyframes vt-enter{from{opacity:0;transform:scale(.96)}}@keyframes vt-exit{to{opacity:0;transform:scale(.96)}}::view-transition-new(.vt-item):only-child{animation:vt-enter .2s ease both}::view-transition-old(.vt-item):only-child{animation:vt-exit .16s ease both}}
+[data-auto-contrast]{--ac-bg:var(--c,var(--verde,#1e8e3e));background-color:var(--ac-bg);color:#fff}
+@supports (color:color(from red xyz x y z)) and (opacity:sign(1)){[data-auto-contrast]{--ac-l:calc(sign(.45 - y));color:color(from var(--ac-bg) xyz var(--ac-l) var(--ac-l) var(--ac-l))}}
+@supports (color:contrast-color(red)){[data-auto-contrast]{color:contrast-color(var(--ac-bg))}}
+@property --fade-start{syntax:"<length>";inherits:false;initial-value:0px}
+@property --fade-end{syntax:"<length>";inherits:false;initial-value:0px}
+.scroll-fade-x{overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(to right,transparent,#000 var(--fade-start),#000 calc(100% - var(--fade-end)),transparent)}
+@supports (animation-timeline:scroll()){@keyframes sf-x{0%{--fade-start:0px;--fade-end:24px}10%,90%{--fade-start:24px;--fade-end:24px}100%{--fade-start:24px;--fade-end:0px}}.scroll-fade-x{animation:sf-x linear both;animation-timeline:scroll(self inline)}}
+.scroll-shadow-y{overflow-y:auto;position:relative}
+@supports (container-type:scroll-state){.scroll-shadow-y{container-type:scroll-state}.scroll-shadow-y::before,.scroll-shadow-y::after{content:"";display:block;position:sticky;left:0;right:0;height:14px;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s}.scroll-shadow-y::before{top:0;margin-bottom:-14px;background:linear-gradient(to bottom,rgba(0,0,0,.14),transparent)}.scroll-shadow-y::after{bottom:0;margin-top:-14px;background:linear-gradient(to top,rgba(0,0,0,.14),transparent)}@container scroll-state(scrollable:top){.scroll-shadow-y::before{opacity:1}}@container scroll-state(scrollable:bottom){.scroll-shadow-y::after{opacity:1}}}
 </style>
 
 <script type="application/json" id="dados">
@@ -3506,6 +3519,31 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     bindRoot("input", (e) => {
       if (ehBusca(e.target)) requestAnimationFrame(() => realcarBusca(o.raiz(), e.target.value));
     }, true);
+
+    // Modern Web Guidance — declarative-dialog-popover-control: fallback leve de commandfor/command sem CDN externo
+    bindRoot("click", (e) => {
+      if (typeof HTMLButtonElement !== "undefined" && "commandForElement" in HTMLButtonElement.prototype) return;
+      const btn = e.target?.closest?.("button[commandfor][command]");
+      if (!btn || btn.disabled) return;
+      const id = btn.getAttribute("commandfor"), cmd = btn.getAttribute("command");
+      const alvo = o.raiz()?.querySelector?.(`#${id}`) || document.getElementById?.(id);
+      if (!alvo) return;
+      if (cmd === "show-modal" && !alvo.open) alvo.showModal?.();
+      else if (cmd === "close" && alvo.open) alvo.close?.();
+      else if (cmd === "toggle-popover") alvo.togglePopover?.();
+      else if (cmd === "show-popover") alvo.showPopover?.();
+      else if (cmd === "hide-popover") alvo.hidePopover?.();
+    }, false);
+
+    // Modern Web Guidance — light-dismiss-a-dialog: fallback de closedby="any" para navegadores sem suporte nativo
+    bindRoot("click", (e) => {
+      if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) return;
+      const dlg = e.target;
+      if (!dlg || dlg.localName !== "dialog" || !dlg.open || dlg.getAttribute("closedby") !== "any") return;
+      const rect = dlg.getBoundingClientRect();
+      const dentro = rect.top <= e.clientY && e.clientY <= rect.top + rect.height && rect.left <= e.clientX && e.clientX <= rect.left + rect.width;
+      if (!dentro) dlg.close?.();
+    }, false);
   };
 
   function withScopedTransition(scopeEl, fn) {
@@ -3620,9 +3658,54 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     };
   }
 
+  // Modern Web Guidance — move-dom-element-without-losing-state: moveBefore com fallback em insertBefore
+  function moverSemPerderEstado(pai, no, ref = null) {
+    if (!pai || !no) return no;
+    if (typeof pai.moveBefore === "function") {
+      try { pai.moveBefore(no, ref); return no; } catch {}
+    }
+    return pai.insertBefore(no, ref);
+  }
+
+  // Modern Web Guidance — capture-location-agnostic-data: datas sem desvio de fuso via Temporal (fallback puro sem CDN)
+  const pad2 = (n) => String(n).padStart(2, "0");
+  function dataSemFuso(ymd) {
+    if (typeof Temporal !== "undefined" && Temporal.PlainDate) return Temporal.PlainDate.from(ymd);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ""));
+    if (!m) throw new RangeError("Data inválida");
+    const year = +m[1], month = +m[2], day = +m[3];
+    const maxD = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (month < 1 || month > 12 || day < 1 || day > maxD) throw new RangeError("Data inválida");
+    return { year, month, day, toString: () => `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}` };
+  }
+  function somarMesesSemFuso(ymd, meses = 1) {
+    if (typeof Temporal !== "undefined" && Temporal.PlainDate) {
+      return Temporal.PlainDate.from(ymd).add({ months: meses }, { overflow: "constrain" }).toString();
+    }
+    const d = dataSemFuso(ymd);
+    const total = d.year * 12 + (d.month - 1) + Number(meses || 0);
+    const y = Math.floor(total / 12);
+    const m = ((total % 12) + 12) % 12 + 1;
+    const maxD = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return `${String(y).padStart(4, "0")}-${pad2(m)}-${pad2(Math.min(d.day, maxD))}`;
+  }
+  function mesAnoComparar(a, b) {
+    if (typeof Temporal !== "undefined" && Temporal.PlainYearMonth) {
+      return Temporal.PlainYearMonth.compare(Temporal.PlainYearMonth.from(a), Temporal.PlainYearMonth.from(b));
+    }
+    const pa = /^(\d{4})-(\d{2})$/.exec(String(a || ""));
+    const pb = /^(\d{4})-(\d{2})$/.exec(String(b || ""));
+    if (!pa || !pb) throw new RangeError("Ano/mês inválido");
+    return (+pa[1] - +pb[1]) || (+pa[2] - +pb[2]);
+  }
+
   window.safeSetHTML = safeSetHTML;
   window.agendarTarefa = agendarTarefa;
   window.aoFimDaRolagem = aoFimDaRolagem;
+  window.moverSemPerderEstado = moverSemPerderEstado;
+  window.dataSemFuso = dataSemFuso;
+  window.somarMesesSemFuso = somarMesesSemFuso;
+  window.mesAnoComparar = mesAnoComparar;
 })();
 </script>
 <script>
@@ -4517,7 +4600,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.94.6';
+  var VERSAO = '1.94.7';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
