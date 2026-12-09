@@ -1444,12 +1444,11 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
 .wish-grid > .wish-grp:not(:first-child){margin-top:6px}
 /* 1.87.0 (o dono, com o print da tela de uma lista do ResolvIA: "Gostei dessa linha abaixo do título principal lá em cima… coloca esse divisor do título em todos os apps"; o PADROES.md, «O alto das telas»): embaixo do título, a linha de 6 px, com os cantos redondos, no cinza dos campos, na largura toda */
 header.cab::after{content:"";display:block;grid-column:1/-1;height:6px;margin-top:14px;border-radius:3px;background:var(--line)}
-html{scroll-padding-top:72px;accent-color:var(--accent,#0D7356)}
-@media (min-width:720px){html{scrollbar-gutter:stable}}
-:is(section,.card,.panel,[id],input,select,textarea){scroll-margin-top:76px}
+html{accent-color:var(--accent,#0D7356)}
+:is(input,select,textarea):focus-visible{scroll-margin-top:20px}
 h1,h2,h3,.dlg-h h2{text-wrap:balance}
 p,.lead,.help,.hint{text-wrap:pretty}
-:is(.chip,.pill,.badge,.cnt){text-box:trim-both cap alphabetic}
+:is(.badge,.cnt){text-box:trim-both cap alphabetic}
 .view > :is(.card,.panel){container-type:inline-size;container-name:card}
 @supports (container-type:scroll-state){.tabs-wrap{container-type:scroll-state;container-name:sticky-bar}@container sticky-bar scroll-state(stuck:top){.more-tabs,.tabs{box-shadow:0 6px 18px color-mix(in srgb,#000 18%,transparent)}}}
 @media (prefers-reduced-motion:no-preference){:root{interpolate-size:allow-keywords}@keyframes vt-slide-to-left{to{transform:translateX(-14%);opacity:0}}@keyframes vt-slide-from-right{from{transform:translateX(14%);opacity:0}}@keyframes vt-slide-to-right{to{transform:translateX(14%);opacity:0}}@keyframes vt-slide-from-left{from{transform:translateX(-14%);opacity:0}}::view-transition-group(root){animation-timing-function:cubic-bezier(0.22,1,0.36,1)}::view-transition-old(root),::view-transition-new(root){animation-duration:160ms}html:active-view-transition-type(forward)::view-transition-old(root){animation-name:vt-slide-to-left}html:active-view-transition-type(forward)::view-transition-new(root){animation-name:vt-slide-from-right}html:active-view-transition-type(backward)::view-transition-old(root){animation-name:vt-slide-to-right}html:active-view-transition-type(backward)::view-transition-new(root){animation-name:vt-slide-from-left}#toast{transition:opacity .16s ease-out,translate .16s ease-out}@starting-style{#toast{opacity:0;translate:0 8px}}}
