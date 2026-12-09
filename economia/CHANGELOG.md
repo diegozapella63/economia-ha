@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.94.10
+- Mantém as cores fixas `#1e8e3e` e `#d9480f` do `PADROES.md` nos botões principais para preservar a detecção do atalho `F4` (`teclas.js`).
+
 ## 1.94.9
 - Adicionado landmark `<main>` na página principal e ajustado contraste WCAG AA (≥ 4,5:1) nos botões de ação verde e laranja.
 
