@@ -1492,6 +1492,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 @supports (animation-timeline:scroll()){@keyframes sf-x{0%{--fade-start:0px;--fade-end:24px}10%,90%{--fade-start:24px;--fade-end:24px}100%{--fade-start:24px;--fade-end:0px}}.scroll-fade-x{animation:sf-x linear both;animation-timeline:scroll(self inline)}}
 .scroll-shadow-y{overflow-y:auto;position:relative}
 @supports (container-type:scroll-state){.scroll-shadow-y{container-type:scroll-state}.scroll-shadow-y::before,.scroll-shadow-y::after{content:"";display:block;position:sticky;left:0;right:0;height:14px;pointer-events:none;z-index:2;opacity:0;transition:opacity .2s}.scroll-shadow-y::before{top:0;margin-bottom:-14px;background:linear-gradient(to bottom,rgba(0,0,0,.14),transparent)}.scroll-shadow-y::after{bottom:0;margin-top:-14px;background:linear-gradient(to top,rgba(0,0,0,.14),transparent)}@container scroll-state(scrollable:top){.scroll-shadow-y::before{opacity:1}}@container scroll-state(scrollable:bottom){.scroll-shadow-y::after{opacity:1}}}
+@media (prefers-reduced-motion:no-preference){@supports ((animation-timeline:scroll()) and (animation-range:0% 100%)){@keyframes hdr-scroll{from{box-shadow:none}to{box-shadow:0 4px 18px rgba(0,0,0,.12)}}:is(header,.topbar,.top){animation:hdr-scroll auto linear both;animation-timeline:scroll(block root);animation-range:0px 96px}}}
 </style>
 
 <script type="application/json" id="dados">
