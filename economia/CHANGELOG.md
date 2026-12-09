@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.94.6
+
+- Adiciona sanitizador safeSetHTML (Sanitizer API + política Trusted Types) e trava connect-src 'self' na CSP.
+- Adiciona agendamento por prioridade (scheduler.postTask), scrollend, field-sizing: content em textareas e estilo padrão de erros inline.
+
 ## 1.94.5
 
 - Adota atributo nativo switch (com role=switch) nos toggles de configuração.
