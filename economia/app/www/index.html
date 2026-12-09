@@ -1480,6 +1480,13 @@ p,.lead,.help,.hint{text-wrap:pretty}
 @keyframes skel-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton[aria-busy="true"] .skel-bar,.skeleton[aria-busy="true"] .skel-kpi{animation:none;background:var(--skeleton-tone)}}
 @media (forced-colors:active){:focus-visible{outline:2px solid Highlight !important;outline-offset:2px}.btn,.card,.chip,dialog,[popover].pop-menu{border:1px solid ButtonBorder}.tab.on,.chip.on,.btn.pri{border:2px solid Highlight}.skeleton[aria-busy="true"]{--skeleton-tone:GrayText;--skeleton-highlight:GrayText}.skeleton[aria-busy="true"] :is(.skel-bar,.skel-kpi){forced-color-adjust:none}}
+::highlight(busca-rapida){background-color:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;text-decoration:underline 2px var(--accent);text-underline-offset:2px}
+input[type="checkbox"][switch]{accent-color:var(--accent)}
+input[type="checkbox"][switch]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.g-svg,.chart-box svg{content-visibility:auto;contain-intrinsic-size:auto none auto 200px}
+[data-offscreen="true"],[data-offscreen="true"] *{animation-play-state:paused !important}
+.panel,.card{view-transition-scope:all}
+@media (prefers-reduced-motion:no-preference){@supports ((animation-timeline:view()) and (animation-range:entry)){@keyframes panel-reveal{from{opacity:.45}to{opacity:1}}section.panel{animation:panel-reveal auto linear both;animation-timeline:view();animation-range:entry 0% entry 20%}}}
 </style>
 
 <script type="application/json" id="dados">
@@ -1846,8 +1853,8 @@ p,.lead,.help,.hint{text-wrap:pretty}
         <div class="group"><h3>Paradas, no máximo</h3><div class="seg" id="rotParadas" role="group" aria-label="Paradas, no máximo"></div></div>
         <div class="group"><h3>O que comprar</h3><div class="seg" id="rotEscopo" role="group" aria-label="O que comprar"></div></div>
         <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
-        <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
-        <label class="set-line" id="rotCarroRow"><input type="checkbox" class="switch" id="rotCarro"><span>Somar o combustível da ida e volta de carro</span></label>
+        <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" role="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
+        <label class="set-line" id="rotCarroRow"><input type="checkbox" class="switch" role="switch" id="rotCarro"><span>Somar o combustível da ida e volta de carro</span></label>
         <div class="sub-op" id="rotCarroOp" hidden><div class="sub-box rot-carro">
           <div class="group"><h3>Combustível</h3><div class="seg" id="rotComb" role="group" aria-label="Combustível"></div></div>
           <div class="rot-carro-campos">
@@ -1982,11 +1989,11 @@ p,.lead,.help,.hint{text-wrap:pretty}
         <p class="hint so-ia" id="benTodasMsg" aria-live="polite" hidden></p>
         <p class="hint" id="clubeSemIA" hidden>IA desligada: o preço de clube só chega pela IA (busca, encarte ou print dos cupons).</p>
         <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div>
-        <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" id="soSemFonte"></div>
+        <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" role="switch" id="soSemFonte"></div>
         <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
         <div class="so-ia online-opcoes" id="onlineOpcoes" hidden>
-          <label class="set-line"><input type="checkbox" class="switch" id="onEntrega"><span>Mercados da região que entregam no seu CEP</span></label>
+          <label class="set-line"><input type="checkbox" class="switch" role="switch" id="onEntrega"><span>Mercados da região que entregam no seu CEP</span></label>
           <div class="group" id="entregaKmG" hidden><h3><label for="entregaKm">Distância dos mercados que entregam</label></h3>
             <select class="field" id="entregaKm"></select><p class="hint" id="entregaMsg" aria-live="polite"></p></div>
         </div>
@@ -2048,14 +2055,14 @@ p,.lead,.help,.hint{text-wrap:pretty}
       <div class="set-head"><h2 id="h-correria"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>CorrerIA</h2><p class="sec-meta">O CorrerIA junta os apps da casa no WhatsApp e em qualquer IA com MCP.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="correria">Ligar a CorrerIA</label></h3><p class="sec-meta" id="correriaTxt"></p></div>
-        <input type="checkbox" class="switch" id="correria">
+        <input type="checkbox" class="switch" role="switch" id="correria">
       </div>
     </section>
     <section class="panel settings" aria-labelledby="h-ia">
       <div class="set-head"><h2 id="h-ia"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>IA</h2><p class="sec-meta">Usa a IA configurada no Home Assistant. Para pesquisar na internet, ela precisa de busca na web; para ler fotos, de imagens.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="usarIA">Usar IA</label></h3><p class="sec-meta" id="usarIATxt"></p></div>
-        <input type="checkbox" class="switch" id="usarIA">
+        <input type="checkbox" class="switch" role="switch" id="usarIA">
       </div>
       <div id="iaDet" class="sub-op"><div class="sub-box">
       <div class="set-row">
@@ -2177,18 +2184,18 @@ p,.lead,.help,.hint{text-wrap:pretty}
       </div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="syncNovos">Itens novos daqui vão para lá</label></h3></div>
-        <input type="checkbox" class="switch" id="syncNovos">
+        <input type="checkbox" class="switch" role="switch" id="syncNovos">
       </div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="syncAcabando">Itens acabando entram sozinhos</label></h3><p class="sec-meta">Pelo seu ritmo de compra.</p></div>
-        <input type="checkbox" class="switch" id="syncAcabando">
+        <input type="checkbox" class="switch" role="switch" id="syncAcabando">
       </div>
     </section>
     <section class="panel settings so-ia" aria-labelledby="h-sens">
       <div class="set-head"><h2 id="h-sens"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Sensores no Home Assistant</h2><p class="sec-meta">Para usar em painéis e automações do Home Assistant.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="sensores">Criar sensores</label></h3><p class="sec-meta" id="sensoresTxt"></p></div>
-        <input type="checkbox" class="switch" id="sensores">
+        <input type="checkbox" class="switch" role="switch" id="sensores">
       </div>
       <div class="sub-op" id="sensLista" hidden><div class="sub-box sensor-list">
         <div class="sensor-row so-ia"><code>sensor.economia_ia_hoje</code><span>chamadas de IA hoje, com erros, cota e tokens estimados</span></div>
@@ -2258,35 +2265,35 @@ p,.lead,.help,.hint{text-wrap:pretty}
       <div class="set-head"><h2 id="h-opbusca"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>Busca de preços</h2><p class="sec-meta">A ordem da busca está no fim de Mais › Lojas.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="opDiretas">Busca direta nas lojas</label></h3><p class="sec-meta">Preço direto do site das lojas que permitem, sem IA.</p><p class="ia-st" id="opDiretasSt"></p></div>
-        <input type="checkbox" class="switch" id="opDiretas">
+        <input type="checkbox" class="switch" role="switch" id="opDiretas">
         <details class="fonte-det" id="opDiretasLojas" hidden><summary></summary><ul></ul></details>
       </div>
       <div class="set-row so-ia">
         <div><h3 class="set-t"><label for="opFolhetos">Folhetos dos sites de encartes</label></h3><p class="sec-meta"><a class="site" href="https://www.kimbino.com.br/" target="_blank" rel="noopener noreferrer">Kimbino</a>, <a class="site" href="https://www.portafolhetos.com.br/" target="_blank" rel="noopener noreferrer">Portafolhetos</a>, <a class="site" href="https://seusfolhetos.com.br/" target="_blank" rel="noopener noreferrer">Seus Folhetos</a> e <a class="site" href="https://www.catalogosofertas.com.br/" target="_blank" rel="noopener noreferrer">Catálogos Ofertas</a>, lidos uma vez pela IA.</p></div>
-        <input type="checkbox" class="switch" id="opFolhetos">
+        <input type="checkbox" class="switch" role="switch" id="opFolhetos">
       </div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="opListas">Listas</label></h3><p class="sec-meta">Listas prontas, como Compra semanal e Compra mensal, no alto do Agora. O Roteiro escolhe quais entram.</p></div>
-        <input type="checkbox" class="switch" id="opListas">
+        <input type="checkbox" class="switch" role="switch" id="opListas">
       </div>
       <div class="set-row so-ia">
         <div><h3 class="set-t"><label for="opItens">Procurar de novo os itens sem preço</label></h3><p class="sec-meta">Uma última pergunta só sobre o que ficou sem preço.</p></div>
-        <input type="checkbox" class="switch" id="opItens">
+        <input type="checkbox" class="switch" role="switch" id="opItens">
       </div>
       <div class="set-row so-ia">
         <div><h3 class="set-t"><label for="opEncartes">Ler o encarte das lojas sem preço</label></h3><p class="sec-meta">A IA lê o encarte do site das lojas sem preço (até 2 por busca).</p></div>
-        <input type="checkbox" class="switch" id="opEncartes">
+        <input type="checkbox" class="switch" role="switch" id="opEncartes">
       </div>
     </section>
       <section class="panel settings" aria-labelledby="h-oprep">
       <div class="set-head"><h2 id="h-oprep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Reposição</h2><p class="sec-meta">Escolher em Mais › Reposição um item de outro app.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="opRepCron">Remédios do CronologIA</label></h3><p class="ia-st" id="opRepCronSt"></p></div>
-        <input type="checkbox" class="switch" id="opRepCron">
+        <input type="checkbox" class="switch" role="switch" id="opRepCron">
       </div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="opRepInv">Consumíveis do InventarIA</label></h3><p class="ia-st" id="opRepInvSt"></p></div>
-        <input type="checkbox" class="switch" id="opRepInv">
+        <input type="checkbox" class="switch" role="switch" id="opRepInv">
       </div>
     </section>
       <section class="panel settings" id="opAtalho" aria-labelledby="h-opatalho" hidden>
@@ -3392,7 +3399,151 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       },
       true,
     );
+
+    // Modern Web Guidance — accessible-error-announcement: sincroniza aria-invalid, aria-describedby (data-error) e região aria-live="polite" com :user-invalid
+    const CAMPO = "input, select, textarea";
+    const flagged = new WeakSet();
+    const announced = new WeakSet();
+    let announcer = null;
+    let announceTimer = 0;
+    let announcedField = null;
+    const isUserInvalid = (el) => {
+      try { return !!el && !!el.matches && el.matches(":user-invalid"); } catch { return false; }
+    };
+    const linkError = (el, shown) => {
+      const errorId = el.getAttribute && el.getAttribute("data-error");
+      if (!errorId) return;
+      const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== errorId);
+      if (shown) ids.push(errorId);
+      if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+      else el.removeAttribute("aria-describedby");
+    };
+    const getAnnouncer = () => {
+      if (announcer && announcer.isConnected) return announcer;
+      if (!document.body) return null;
+      announcer = document.createElement("div");
+      announcer.setAttribute("aria-live", "polite");
+      announcer.setAttribute("data-erro-anuncio", "");
+      announcer.setAttribute("style", "position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;margin:-1px;padding:0;border:0;white-space:nowrap");
+      document.body.appendChild(announcer);
+      return announcer;
+    };
+    const announceError = (el) => {
+      const errorId = el.getAttribute && el.getAttribute("data-error");
+      if (!errorId) return;
+      const r = o.raiz();
+      const err = (r && r.querySelector && r.querySelector(`#${errorId}`)) || (document.getElementById && document.getElementById(errorId));
+      const box = err && getAnnouncer();
+      if (!box) return;
+      const txt = (err.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt) return;
+      clearTimeout(announceTimer);
+      box.textContent = "";
+      announcedField = el;
+      announceTimer = setTimeout(() => { box.textContent = txt; }, 500);
+    };
+    const syncAria = (el, announce = false) => {
+      if (!el || !el.matches || !el.matches(CAMPO)) return;
+      if (isUserInvalid(el)) {
+        if (announce && !announced.has(el)) {
+          announceError(el);
+          announced.add(el);
+        }
+        el.setAttribute("aria-invalid", "true");
+        linkError(el, true);
+        flagged.add(el);
+      } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+        el.setAttribute("aria-invalid", "false");
+        linkError(el, false);
+        flagged.delete(el);
+        announced.delete(el);
+        if (announcedField === el) {
+          clearTimeout(announceTimer);
+          if (announcer) announcer.textContent = "";
+          announcedField = null;
+        }
+      }
+    };
+    const initAria = () => {
+      const r = o.raiz();
+      if (r && r.querySelectorAll) for (const el of r.querySelectorAll(CAMPO)) syncAria(el);
+    };
+    initAria();
+    const bindRoot = (ev, fn, cap = true) => {
+      window.addEventListener(ev, fn, cap);
+      const r = o.raiz();
+      if (r && r !== document && r.addEventListener) r.addEventListener(ev, fn, cap);
+    };
+    bindRoot("blur", (e) => syncAria(e.target, true), true);
+    bindRoot("change", (e) => syncAria(e.target, true), true);
+    bindRoot("input", (e) => { if (e.target && e.target.hasAttribute && e.target.hasAttribute("aria-invalid")) syncAria(e.target); }, true);
+    bindRoot("invalid", (e) => { if (e.target) { announced.add(e.target); syncAria(e.target); } }, true);
+    bindRoot("reset", (e) => {
+      const els = e.target && e.target.querySelectorAll ? [...e.target.querySelectorAll(CAMPO)] : [];
+      setTimeout(() => els.forEach((el) => syncAria(el)), 0);
+    }, true);
+
+    // Modern Web Guidance — efficient-background-processing: pausa trabalho visual fora da tela ou com aba oculta
+    const onCvState = (e) => {
+      const t = e.target;
+      if (t && t.setAttribute) t.setAttribute("data-offscreen", e.skipped ? "true" : "false");
+    };
+    bindRoot("contentvisibilityautostatechange", onCvState, true);
+    const syncVis = () => {
+      if (document.documentElement) document.documentElement.setAttribute("data-oculto", document.hidden ? "true" : "false");
+    };
+    syncVis();
+    document.addEventListener("visibilitychange", syncVis);
+
+    // Modern Web Guidance — highlight-text-ranges: realça termos de busca sem mutar o DOM (CSS Custom Highlight API)
+    bindRoot("input", (e) => {
+      if (ehBusca(e.target)) requestAnimationFrame(() => realcarBusca(o.raiz(), e.target.value));
+    }, true);
   };
+
+  function withScopedTransition(scopeEl, fn) {
+    if (scopeEl && typeof scopeEl.startViewTransition === "function"
+        && !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      const t = scopeEl.startViewTransition(fn);
+      if (t && t.ready && typeof t.ready.catch === "function") t.ready.catch(() => {});
+      return t;
+    }
+    return fn();
+  }
+
+  function realcarBusca(raiz, termo, nome = "busca-rapida") {
+    if (typeof CSS === "undefined" || !CSS.highlights || typeof Highlight === "undefined" || typeof Range === "undefined") return 0;
+    CSS.highlights.delete(nome);
+    const q = String(termo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    if (!q || !raiz || !document.createTreeWalker) return 0;
+    const walker = document.createTreeWalker(raiz, 4);
+    const ranges = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const pai = n.parentElement;
+      if (!pai || pai.closest("script, style, input, textarea, .busca-rapida, .busca, .search-box, [data-busca-fora]")) continue;
+      const raw = n.nodeValue || "";
+      if (!raw.trim()) continue;
+      const norm = [], idx = [];
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        for (let k = 0; k < ch.length; k++) { norm.push(ch[k]); idx.push(i); }
+      }
+      const hay = norm.join("");
+      let pos = hay.indexOf(q);
+      while (pos !== -1) {
+        const r = new Range();
+        r.setStart(n, idx[pos]);
+        r.setEnd(n, idx[pos + q.length - 1] + 1);
+        ranges.push(r);
+        pos = hay.indexOf(q, pos + q.length);
+      }
+    }
+    if (ranges.length) CSS.highlights.set(nome, new Highlight(...ranges));
+    return ranges.length;
+  }
+
+  window.withScopedTransition = withScopedTransition;
+  window.realcarBusca = realcarBusca;
 })();
 </script>
 <script>
@@ -4287,7 +4438,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.94.4';
+  var VERSAO = '1.94.5';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
