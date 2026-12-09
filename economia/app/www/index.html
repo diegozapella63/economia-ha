@@ -6,6 +6,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
 <title>EconomIA</title>
 <meta name="color-scheme" content="light dark">
+<meta name="text-scale" content="scale">
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>if(/[?&]janela=1(&|$)/.test(location.search)&&/[?&]novo=/.test(location.search))document.documentElement.classList.add('so-janela');try{var u=JSON.parse(localStorage.getItem('ofertas-bairro:ui'))||{},t=u.tema||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');var V={amarelo:'ouro',roxo:'lilas',magenta:'rosa',cinza:'grafite'},c=V[u.cor]||u.cor,L=['vermelho','coral','laranja','ouro','verde','menta','turquesa','azul','indigo','lilas','rosa'];if(u.corDia!==false){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);c=L[(n%11+11)%11];}if(L.indexOf(c)<0&&c!=='grafite')c='verde';document.documentElement.setAttribute('data-cor',c);}catch(e){}</script>
 <style>
@@ -4286,7 +4287,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.94.3';
+  var VERSAO = '1.94.4';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6348,7 +6349,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       MEM = MEM || {lista:[{id:'m1', texto:'O café é sempre o da marca azul', em:'2026-11-02T09:30:00-0300', app:'EconomIA', quem:'Ana'}], max:60};
       pintaMemoria(); return;
     }
-    fetch('api/memoria-ia', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ MEM = j; pintaMemoria(); }).catch(function(){});
+    fetch('api/memoria-ia', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ MEM = j; pintaMemoria(); }).catch(function(){});
   }
   function mudaMemoria(corpo, ok){
     if (MODO !== 'addon'){
@@ -6372,7 +6373,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var u = ops.filter(function(o){ return o.id === estado.ia.voz; })[0] || ops[0];
       VOZ_ST = {pronta:true, nome:u.nome, opcoes:ops, escolha:estado.ia.voz, selecionada:u.id === estado.ia.voz ? u.id : ''}; pintaVoz(); return;
     }
-    fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
+    fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
       .catch(function(){ VOZ_ST = {pronta:false, motivo:'Não consegui falar com o add-on.'}; pintaVoz(); });
   }
   function pintaGrav(){
@@ -7538,7 +7539,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function carregaRepFontes(){
     if (MODO !== 'addon'){ pintaReposicao(); pintaRepOpcoes(); return; }
-    fetch('api/reposicao/fontes', {cache:'no-store'}).then(function(r){ return r.json(); })
+    fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); })
       .then(function(j){ REP_F = j && typeof j === 'object' ? j : {}; pintaReposicao(); pintaRepOpcoes(); })
       .catch(function(){ REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); });
   }

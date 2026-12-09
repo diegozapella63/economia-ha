@@ -1,5 +1,6 @@
 <title>EconomIA</title>
 <meta name="color-scheme" content="light dark">
+<meta name="text-scale" content="scale">
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>if(/[?&]janela=1(&|$)/.test(location.search)&&/[?&]novo=/.test(location.search))document.documentElement.classList.add('so-janela');try{var u=JSON.parse(localStorage.getItem('ofertas-bairro:ui'))||{},t=u.tema||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');var V={amarelo:'ouro',roxo:'lilas',magenta:'rosa',cinza:'grafite'},c=V[u.cor]||u.cor,L=['vermelho','coral','laranja','ouro','verde','menta','turquesa','azul','indigo','lilas','rosa'];if(u.corDia!==false){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);c=L[(n%11+11)%11];}if(L.indexOf(c)<0&&c!=='grafite')c='verde';document.documentElement.setAttribute('data-cor',c);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4875,7 +4876,7 @@ p,.lead,.help,.hint{text-wrap:pretty}
       MEM = MEM || {lista:[{id:'m1', texto:'O café é sempre o da marca azul', em:'2026-11-02T09:30:00-0300', app:'EconomIA', quem:'Ana'}], max:60};
       pintaMemoria(); return;
     }
-    fetch('api/memoria-ia', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ MEM = j; pintaMemoria(); }).catch(function(){});
+    fetch('api/memoria-ia', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ MEM = j; pintaMemoria(); }).catch(function(){});
   }
   function mudaMemoria(corpo, ok){
     if (MODO !== 'addon'){
@@ -4899,7 +4900,7 @@ p,.lead,.help,.hint{text-wrap:pretty}
       var u = ops.filter(function(o){ return o.id === estado.ia.voz; })[0] || ops[0];
       VOZ_ST = {pronta:true, nome:u.nome, opcoes:ops, escolha:estado.ia.voz, selecionada:u.id === estado.ia.voz ? u.id : ''}; pintaVoz(); return;
     }
-    fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
+    fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
       .catch(function(){ VOZ_ST = {pronta:false, motivo:'Não consegui falar com o add-on.'}; pintaVoz(); });
   }
   function pintaGrav(){
@@ -6065,7 +6066,7 @@ p,.lead,.help,.hint{text-wrap:pretty}
   }
   function carregaRepFontes(){
     if (MODO !== 'addon'){ pintaReposicao(); pintaRepOpcoes(); return; }
-    fetch('api/reposicao/fontes', {cache:'no-store'}).then(function(r){ return r.json(); })
+    fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); })
       .then(function(j){ REP_F = j && typeof j === 'object' ? j : {}; pintaReposicao(); pintaRepOpcoes(); })
       .catch(function(){ REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); });
   }
