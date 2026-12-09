@@ -15,6 +15,8 @@ e CorrerIA (os apps no WhatsApp, no Claude e no Gemini: com a opção ligada, us
 
 - `economia/app/server.py`: o servidor, **só biblioteca padrão do Python** (sem pip, sem dependências). Serve a página
   pelo ingress, faz as buscas, guarda tudo em `/data`. `voz.py`: o Falar (fala para texto do Home Assistant).
+  `seguranca.py`: os cabeçalhos de segurança de toda resposta e a CSP da página (só rodam os scripts do próprio app),
+  **o mesmo arquivo dos outros apps em Python** (o `tools/iguais.py` confere).
 - `economia/app/itens_comuns.txt`: a lista pronta das sugestões ao digitar um item (itens comuns e as marcas mais
   vendidas com o produto delas), **gerada** por `tools/itens_comuns.py` (as linhas de produtos de cada fabricante ficam em
   `tools/itens_marcas.py`): mude lá e rode `python3 tools/itens_comuns.py`.
@@ -268,4 +270,31 @@ errado) ficaram de fora: não proponha de novo.
 1.92.0 (o dono: "nas conversas não tem como o CTRL V anexar a fopto que está no clipboard?"; o PADROES.md, em **Conversa**): o `paste` do documento, com a Conversa aberta (`CHAT.aberto`), sem esperar a IA nem gravar, manda as fotos e os PDFs da área de transferência ao `poeArqs` (o mesmo do clipe, até o `CHAT_MAX_ARQ`; sem fonte antes, o `CHAT.fonte` vira `arquivo`, para o Adicionar mais); sem arquivo, o texto colado segue para a caixa. Teste: o colar no `tests/e2e/ec_chat.py`.
 
 1.93.0 (o dono, com os prints do Lançamentos e do Recebimento do GerencIA: "os textos nunca devem cortar nos botões, em todos os apps, coloca no padrão"; com o print de uma janela que deixava ver a tela de trás: "Os menus de adicionar ficam muito feios no celular, pq?"; com o de uma janela: "E essas linhas duplicadas no topo da tela?"; com o print do Caixa do GerencIA: "são abas, deveria estar no padrão de abas igual das configs. Vale para todos os apos"): o `pagina/semcorte.js` (igual em todos os apps; no `IGUAIS` do `tools/montar_pagina.py`) com o `semCorte.observar(document, {botoes: ".seg > button, .btn, .ghost.big, .pick, .filters > button, .chip"})` depois do `abaNova`: numa fileira (os botões do mesmo pai) em que um nome corta, o `sc-sem-ic` (sem o ícone), o `sc-quebra` (a linha de baixo), a letra em passos de 5% até 80% e o `sc-parte` (a palavra quebra); a largura mudou, confere do começo; a tela mudou, só sobe. O `hatema.js` (igual em todos) com o `opaca(cor, embaixo)`: o fundo e o cartão do tema sem transparência. O `.jn-corpo > .dobrar-linha.dt-janela:first-child::before` transparente. O `#lojasAbas` é o `.mais-abas.lojas-abas` (`role="tablist"`, cada botão `role="tab"` com o `aria-selected`; sem ficar preso no alto). O PADROES.md ganhou «O texto de um botão nunca é cortado» e as cores sem transparência. Testes: `tests/e2e/ec_semcorte.py` e o `ec_lojas`.
-- `1.94.12` ("Pode fazer o 1 e 2 agora em todos os apps"; "Depois faz do 3 ao 5"): modernização web com base no Modern Web Guidance — proteção IME no `selectsheet.js` e campos de busca, `<meta name="color-scheme">`, `scrollbar-gutter: stable`, contenção de rolagem em `<dialog>`/backdrop (`closedby="any"` e `@starting-style` onde há `<dialog>`), `content-visibility: auto` nas listas longas, imagens com `decoding="async"`/`fetchpriority`, limpeza JS (`replaceChildren`, `toSorted`/`toReversed`/`findLast`, `structuredClone`, `URLSearchParams`, `Promise.withResolvers`, `Object.groupBy`) e política de navegadores no `PADROES.md`.
+
+1.94.0: o `compras_fazer` aceita `tirar_lista` e `tirar_repor` (a ficha do consumível no InventarIA tira da lista e da reposição); nas janelas, a linha fina entre os campos fixos e os dobráveis (`.jn-campo`, o padrão do GerencIA).
+
+1.94.1 (o dono: "Pode fazer o 1 e 2 agora em todos os apps"; "Depois faz do 3 ao 5"): padrões web modernos: a guarda de IME (`isComposing`, 229) no `selectsheet.js` e nos campos de busca, `<meta name="color-scheme">`, `scrollbar-gutter: stable`, `closedby="any"` e `@starting-style` nos `<dialog>`, `content-visibility: auto` nas listas longas, `decoding="async"` e `fetchpriority` nas imagens, a limpeza do JS (`replaceChildren`, `toSorted`, `structuredClone`, `Object.groupBy`, `Promise.withResolvers`) e o item 9 do PADROES.md (os navegadores).
+
+1.94.2: cabeçalhos de segurança, gzip e ETag/304 no servidor (`_gzip`), a origem conferida nas mensagens (`postMessage`), `width` e `height` nas imagens, `:user-invalid` e `forced-colors` no CSS. A animação do `details::details-content` entrou aqui e saiu na versão seguinte (escondia o conteúdo).
+
+1.94.3: `text-wrap: balance` nos títulos, `accent-color`, `text-box` e o `beforematch` no `dobrartudo.js`; o `[popover].pop-menu`, o `@container` e as transições de tela entraram sem uso.
+
+1.94.4: `<meta name="text-scale" content="scale">` no index.html e `priority: "low"` nos pedidos de segundo plano.
+
+1.94.5: no `teclas.js`, o realce da busca (`realcarBusca`, CSS Custom Highlight), o anunciador do `:user-invalid` (`syncAria`), a pausa das animações fora da tela (`data-offscreen`) e o `withScopedTransition` (sem uso); no CSS, o `panel-reveal`. O atributo `switch` nas chaves.
+
+1.94.6: no `teclas.js`, `safeSetHTML` (com a política de Trusted Types), `agendarTarefa` e `aoFimDaRolagem`, nunca chamados; `connect-src` na CSP; `field-sizing: content` no `textareas.js`. A CSP ainda sem `script-src`.
+
+1.94.7: no `teclas.js`, `moverSemPerderEstado`, `dataSemFuso`, `somarMesesSemFuso`, `mesAnoComparar` e o substituto do `commandfor`, sem uso; o substituto do `closedby="any"` (o toque fora fecha onde o navegador ainda não faz); no CSS, `dialog:modal`, `.vt-item`, `[data-auto-contrast]`, `.scroll-fade-x` e `.scroll-shadow-y`.
+
+1.94.8: `iniciarRolagemUI` no `teclas.js`: o botão `.mwg-topo` (Voltar ao topo, 42 px) e a barra `.mwg-prog` (`animation-timeline: scroll()`).
+
+1.94.9: o `<main>` na página e o verde e o laranja dos botões mais escuros (#187a34 e #c23e0a).
+
+1.94.10: o verde e o laranja voltam a #1e8e3e e #d9480f: o F4 do `teclas.js` reconhece o botão Salvar por essas cores.
+
+1.94.11: o `tecladoComputador` devolve a função que desliga o que ligou (`on`), o `.mwg-topo` com `z-index` 25 (atrás das janelas) e o substituto do `closedby` que respeita o `cancel` (a pergunta de salvar). A sombra da barra de abas quando ela gruda no alto (`.abas-wrap`).
+
+1.94.12: no servidor, `HEAD`, tempo limite por conexão, fila maior, o gzip guardado, `Vary` no 304 e o `Content-Length` conferido. O `gravar_json` com trava (`_GRAVANDO`), `fsync` e 600 sem janela; o `_corpo` sem resposta dupla.
+
+1.94.13 (o dono: "pode fazer os ajustes do 1 ao 10"; "mas enfim, pode ajustar tudo"; sobre o botão e a barra da rolagem, "Manter e ajustar"): as correções da auditoria de 9/12. A CSP completa no `seguranca.py` (igual nos 5 em Python, no `tools/iguais.py`, com o hash dos scripts da página); `HEAD` só nos estáticos (405 nas `/api`); a gravação com trava por arquivo (`_trava_do_arquivo`), o `.tmp` apagado no erro e o `fsync` da pasta (`_firmar_pasta`). No `teclas.js`, o **Ir para o começo** (44 px, foco no título, a regra no PADROES.md) e o realce com espera de 150 ms, fora da barra lateral (`FORA`). Saem o `:user-invalid`, o `panel-reveal`, o `container-type` dos cartões, o `role="status"` dos esqueletos e o código sem uso (`safeSetHTML`, `agendarTarefa`, `aoFimDaRolagem`, `moverSemPerderEstado`, as datas sem fuso e o CSS parado). O `Object.groupBy` virou um laço (num WebView antigo a tela ficava em branco). O `_descartar` lê e joga fora o corpo grande demais antes do 413. O `_corpo` dá 400 para o corpo vazio.

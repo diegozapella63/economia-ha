@@ -73,6 +73,9 @@ class Pagina(Rotas):
             self.assertEqual(self.cab["Referrer-Policy"], "same-origin")
             self.assertEqual(self.cab["Cross-Origin-Resource-Policy"], "same-origin")
             self.assertIn("frame-ancestors 'self'", self.cab.get("Content-Security-Policy", ""))
+            # a página tem os scripts escritos nela: rodam pelo hash, nunca pelo 'unsafe-inline' (seguranca.py)
+            self.assertIn("script-src 'self' 'sha256-", self.cab.get("Content-Security-Policy", ""))
+            self.assertNotIn("'unsafe-inline' ", self.cab["Content-Security-Policy"].split("style-src")[0])
             self.assertIn("geolocation=()", self.cab.get("Permissions-Policy", ""))
         etag = self.cab["ETag"]
         self.assertTrue(etag)
@@ -214,7 +217,7 @@ class Config(Rotas):
         self.espera(lambda: "sensor.economia_ia_hoje" not in self.ha.estados, msg="o sensor não saiu")
 
     def test_corpo_vazio_invalido_ou_grande(self):
-        self.assertEqual(self.pede("PUT", "/api/config", bruto=b"")[0], 413)
+        self.assertEqual(self.pede("PUT", "/api/config", bruto=b""), (400, {"erro": "O pedido veio vazio."}))
         self.assertEqual(self.pede("PUT", "/api/config", bruto=b"[1]"), (400, {"erro": "Conteúdo inválido."}))
         self.assertEqual(self.pede("PUT", "/api/config", bruto="ç".encode("latin-1")), (400, {"erro": "Conteúdo inválido."}))
         self.assertEqual(self.so_tamanho("PUT", "/api/config", 2 * 1024 * 1024 + 1)[0], 413)
@@ -303,7 +306,7 @@ class Integracoes(Rotas):
         S.ml_conectar = lambda t: None
         S.testar_ml = lambda: {"ok": True, "msg": "Conectado."}
         self.assertEqual(self.pede("POST", "/api/integracoes/ml/conectar", {"codigo": "code=TG-1"}), (200, {"ok": True, "msg": "Conectado."}))
-        self.assertEqual(self.pede("POST", "/api/integracoes/ml/conectar", bruto=b"")[0], 413)
+        self.assertEqual(self.pede("POST", "/api/integracoes/ml/conectar", bruto=b""), (400, {"erro": "O pedido veio vazio."}))
 
     def test_testar_cada_servico(self):
         S = self.S
@@ -472,7 +475,7 @@ class Buscar(Rotas):
         pedidos = []
         S.buscar_itens = lambda itens: (pedidos.append(itens), S.BUSCA.update(rodando=False))
         self.assertEqual(self.pede("POST", "/api/buscar-itens", {"itens": ["nada"]}), (400, {"erro": "Esse item não está na lista."}))
-        self.assertEqual(self.pede("POST", "/api/buscar-itens", bruto=b"")[0], 413)
+        self.assertEqual(self.pede("POST", "/api/buscar-itens", bruto=b""), (400, {"erro": "O pedido veio vazio."}))
         self.config(lista=[{"produto": f"Item {i}"} for i in range(12)])
         self.assertEqual(self.pede("POST", "/api/buscar-itens", {"itens": [f"item {i}" for i in range(12)] + ["Item 0"]})[0], 202)
         self.espera(lambda: pedidos)
@@ -487,7 +490,7 @@ class Buscar(Rotas):
         self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-1"}), sumiu)
         self.assertEqual(self.pede("POST", "/api/comparar", {"id": 3}), sumiu)
         self.assertEqual(self.pede("POST", "/api/comparar", bruto=b"[1]")[0], 400)
-        self.assertEqual(self.pede("POST", "/api/comparar", bruto=b"")[0], 413)
+        self.assertEqual(self.pede("POST", "/api/comparar", bruto=b""), (400, {"erro": "O pedido veio vazio."}))
         S.gravar_json(S.OFERTAS, {"categorias": [{"id": "mercados", "redes": [{"id": "merc-a", "nome": "A"}], "ofertas": [
             {"id": "o-1", "rede": "merc-a", "produto": "Café 500 g", "preco_oferta": 20}, {"id": "o-2", "rede": "merc-a", "produto": "Sem preço"}]}]})
         self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-2"}), sumiu, "oferta sem preço não se compara")

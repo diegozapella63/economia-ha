@@ -77,6 +77,7 @@ import zipfile
 
 import anp
 import memoria_ia
+import seguranca
 import voz
 
 DATA = os.environ.get("OFERTAS_DATA", "/data")
@@ -204,18 +205,51 @@ def ler_json(path, padrao=None):
         return padrao
 
 
-_GRAVANDO = threading.Lock()
+_TRAVAS_ARQ = {}
+_TRAVAS_ARQ_GUARDA = threading.Lock()
+
+
+def _trava_do_arquivo(caminho):
+    """Uma gravação de cada vez por arquivo; arquivos diferentes gravam juntos."""
+    with _TRAVAS_ARQ_GUARDA:
+        return _TRAVAS_ARQ.setdefault(os.path.abspath(caminho), threading.RLock())
+
+
+def _sem_temporario(tmp):
+    try:
+        os.remove(tmp)
+    except OSError:
+        pass
+
+
+def _firmar_pasta(pasta):
+    """Grava no cartão a troca de nome feita na pasta: sem isso, faltar luz logo depois pode desfazer a troca."""
+    try:
+        fd = os.open(pasta, os.O_RDONLY)
+    except OSError:  # o Windows não abre uma pasta assim
+        return
+    try:
+        os.fsync(fd)
+    except OSError:  # nem todo sistema de arquivos deixa
+        pass
+    finally:
+        os.close(fd)
 
 
 def gravar_json(path, dado, modo=None):
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with _GRAVANDO:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modo or 0o644)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(dado, f, ensure_ascii=False, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
+    with _trava_do_arquivo(path):
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modo or 0o644)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(dado, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            _sem_temporario(tmp)
+            raise
+    _firmar_pasta(os.path.dirname(path) or ".")
     if path == OFERTAS:  # 1.58.0: o preço de hoje de cada item da lista entra no histórico de preços
         try:
             anotar_precos(of=dado)
@@ -9972,6 +10006,10 @@ class Painel(BaseHTTPRequestHandler):
     timeout = 15
 
     def do_HEAD(self):
+        # HEAD só nos arquivos da tela: numa rota da API, o GET inteiro rodaria à toa (montaria um relatório, um ZIP)
+        if urllib.parse.urlsplit(self.path).path.startswith("/api/"):
+            return self._enviar(405, json.dumps({"erro": "Use GET nesta rota."}, ensure_ascii=False).encode("utf-8"),
+                                "application/json; charset=utf-8", extra={"Allow": "GET, POST"})
         self.do_GET()
 
     def log_message(self, fmt, *args):
@@ -9985,16 +10023,15 @@ class Painel(BaseHTTPRequestHandler):
         return False
 
     def _enviar(self, codigo, corpo, tipo, cache="no-store", extra=None):
-        cab = {"Cache-Control": cache, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin",
-               "Permissions-Policy": "geolocation=(), payment=(), usb=(), camera=(self), microphone=(self)",
-               "Cross-Origin-Resource-Policy": "same-origin", **(extra or {})}
+        cab = {"Cache-Control": cache, **seguranca.CABECALHOS, **(extra or {})}
         if tipo.startswith("text/html") and "Content-Security-Policy" not in cab:
-            cab["Content-Security-Policy"] = "connect-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'"
-        if (len(corpo) >= 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
-                and tipo.startswith(("text/", "application/javascript", "application/json", "image/svg+xml"))):
-            corpo = _gzip(corpo) if "ETag" in cab else gzip.compress(corpo, compresslevel=6)
-            cab["Content-Encoding"] = "gzip"
-            cab["Vary"] = "Accept-Encoding"
+            cab["Content-Security-Policy"] = seguranca.csp(corpo)
+        if tipo.startswith(("text/", "application/javascript", "application/json", "image/svg+xml")):
+            cab.setdefault("Vary", "Accept-Encoding")  # a resposta muda com o Accept-Encoding, comprimida ou não
+            if len(corpo) >= 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "").lower():
+                # o arquivo da tela (com ETag) fica guardado no nível 6; o que muda a cada pedido vai no 1, rápido no Raspberry Pi
+                corpo = _gzip(corpo) if "ETag" in cab else gzip.compress(corpo, compresslevel=1)
+                cab["Content-Encoding"] = "gzip"
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
         for k, v in cab.items():
@@ -10007,6 +10044,28 @@ class Painel(BaseHTTPRequestHandler):
     def _json(self, codigo, dado):
         self._enviar(codigo, json.dumps(dado, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+    ESPERA_DESCARTE = 2  # segundos por pedaço do corpo que se joga fora
+
+    def _descartar(self, tamanho, teto=64 * 1024 * 1024):
+        """Lê e joga fora o corpo grande demais: o celular recebe a resposta em vez da conexão caída. Quem só diz o
+        tamanho e não manda o corpo espera no máximo ESPERA_DESCARTE segundos; depois, a conexão fecha."""
+        if tamanho > teto:  # mais que isso, só fechando a conexão
+            self.close_connection = True
+            return
+        antes = self.connection.gettimeout()
+        self.connection.settimeout(self.ESPERA_DESCARTE)
+        try:
+            resta = tamanho
+            while resta > 0:
+                bloco = self.rfile.read(min(65536, resta))
+                if not bloco:
+                    break
+                resta -= len(bloco)
+        except OSError:  # o corpo não veio a tempo (o TimeoutError é um OSError)
+            self.close_connection = True
+        finally:
+            self.connection.settimeout(antes)
+
     def _corpo(self, limite=MAX_BODY, opcional=False):
         try:
             tamanho = int(self.headers.get("Content-Length") or 0)
@@ -10014,8 +10073,15 @@ class Painel(BaseHTTPRequestHandler):
             tamanho = -1
         if tamanho == 0 and opcional:
             return {}
-        if tamanho <= 0 or tamanho > limite:
-            self._json(413, {"erro": "Conteúdo vazio ou grande demais."})
+        if tamanho < 0:
+            self._json(400, {"erro": "Tamanho do pedido inválido."})
+            return None
+        if tamanho == 0:
+            self._json(400, {"erro": "O pedido veio vazio."})
+            return None
+        if tamanho > limite:
+            self._descartar(tamanho)
+            self._json(413, {"erro": "O pedido é grande demais."})
             return None
         try:
             dado = json.loads(self.rfile.read(tamanho).decode("utf-8"))
