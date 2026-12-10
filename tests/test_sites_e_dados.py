@@ -6,6 +6,7 @@ import json
 import os
 import time
 import unittest
+import unittest.mock
 import zipfile
 
 from apoio import LojasFalsas, limpa, servidor
@@ -202,6 +203,78 @@ class Dados19(Base):
         self.assertFalse(os.path.exists(S.OFERTAS))
         v = S.listar_versoes()
         self.assertEqual((v[0]["motivo"], v[0]["itens"]), ("antes de começar do zero", 1), "uma versão antes, que traz tudo de volta")
+
+    def test_a_versao_antes_do_zero_traz_de_volta_tudo_o_que_ele_apaga(self):
+        """A revisão (PADROES.md: a cópia antes de começar do zero leva tudo o que o app apaga, e restaurar traz de volta): o
+        resultado da busca, as comparações, o histórico de preços e o «Você pagou» vão na versão e voltam com ela."""
+        S = self.S
+        S.gravar_config({"cep": "1", "lista": [{"produto": "Café"}]})
+        dados = {"ofertas.json": {"gerado_em": "ontem", "categorias": []}, "comparacoes.json": {"c1": {"ok": True}},
+                 "precos_dia.json": {"cafe": {"nome": "Café", "dias": {"2026-11-01": [19.9, "Giassi"]}}},
+                 "pagos.json": {"cafe": [["2026-11-01", 18.5, "Giassi"]]}}
+        for arq, d in dados.items():  # o ofertas.json primeiro: ele anota o histórico de preços, que vem depois
+            S.gravar_json(os.path.join(S.DATA, arq), d)
+        S.guardar_versao("auto", forcar=True)
+        auto = S.listar_versoes()[0]["nome"]
+        self.assertNotIn("_dados", S.ler_json(os.path.join(S.VERSOES, auto)), "a automática continua só com a configuração")
+        S.zerar()
+        self.assertEqual([a for a in dados if os.path.exists(os.path.join(S.DATA, a))], [])
+        antes_zero = S.listar_versoes()[0]
+        self.assertEqual((antes_zero["motivo"], antes_zero["itens"]), ("antes de começar do zero", 1))
+        novo = S.restaurar_versao(antes_zero["nome"])
+        self.assertEqual(novo["lista"], [{"produto": "Café"}])
+        self.assertNotIn("_dados", novo)
+        self.assertNotIn("_dados", S.ler_config(), "os dados voltam para os arquivos deles, não para o config.json")
+        for arq, d in dados.items():
+            self.assertEqual(S.ler_json(os.path.join(S.DATA, arq)), d, arq)
+        # a de antes de restaurar (feita depois do zero, sem os arquivos) volta como era: sem eles
+        antes_rest = next(v["nome"] for v in S.listar_versoes() if v["nome"].endswith("-restaurar.json"))
+        S.restaurar_versao(antes_rest)
+        self.assertEqual([a for a in dados if os.path.exists(os.path.join(S.DATA, a))], [])
+        self.assertEqual(S.ler_config().get("lista"), None)
+        self.assertFalse([f for f in os.listdir(S.DATA) if f.endswith(".tmp")])
+        # sem poder gravar um dos arquivos: o erro vai para a tela, em português
+        S.gravar_json(S.OFERTAS, {"gerado_em": "de novo", "categorias": []})
+        S.zerar()
+        antes_zero = next(v["nome"] for v in S.listar_versoes() if v["nome"].endswith("-zerar.json"))
+        real = os.replace
+
+        def falha(a, b, *k):
+            if str(b).endswith("ofertas.json"):
+                raise OSError("disco cheio")
+            return real(a, b, *k)
+        with unittest.mock.patch.object(S.os, "replace", side_effect=falha):
+            with self.assertRaisesRegex(S.ErroBusca, "^Não deu para restaurar: disco cheio$"):
+                S.restaurar_versao(antes_zero)
+
+    def test_restaurar_backup_grava_cada_arquivo_inteiro_e_tira_o_que_ele_nao_tem(self):
+        """A revisão: o restaurar do backup grava como o resto do app (num arquivo à parte e troca), e o que o backup não
+        tem (o histórico de preços de depois dele) sai; a versão de antes de restaurar guarda tudo."""
+        S = self.S
+        S.gravar_config({"cep": "1", "lista": [{"produto": "Café"}]})
+        S.gravar_json(S.OFERTAS, {"gerado_em": "no backup", "categorias": []})
+        nome = S.criar_backup()
+        for arq in ("comparacoes.json", "precos_dia.json", "pagos.json"):
+            S.gravar_json(os.path.join(S.DATA, arq), {"depois": True})
+        S.gravar_json(S.OFERTAS, {"gerado_em": "hoje", "categorias": []})
+        real = os.replace
+
+        def falha(a, b, *k):
+            if str(b).endswith("ofertas.json"):
+                raise OSError("disco cheio")
+            return real(a, b, *k)
+        with unittest.mock.patch.object(S.os, "replace", side_effect=falha):
+            with self.assertRaisesRegex(S.ErroBusca, "disco cheio"):
+                S.restaurar_backup(nome)
+        self.assertEqual(S.ler_json(S.OFERTAS)["gerado_em"], "hoje", "o arquivo de antes fica inteiro")
+        self.assertFalse([f for f in os.listdir(S.DATA) if f.endswith(".tmp")], "o arquivo à parte não fica")
+        S.restaurar_backup(nome)
+        self.assertEqual(S.ler_json(S.OFERTAS)["gerado_em"], "no backup")
+        self.assertEqual([a for a in ("comparacoes.json", "precos_dia.json", "pagos.json") if os.path.exists(os.path.join(S.DATA, a))], [],
+                         "o que o backup não tem sai")
+        antes = next(v["nome"] for v in S.listar_versoes() if v["nome"].endswith("-restaurar.json"))
+        S.restaurar_versao(antes)
+        self.assertEqual(S.ler_json(S.PAGOS), {"depois": True}, "a versão de antes de restaurar traz de volta")
 
     def test_cor_da_casa_so_mexe_na_cor(self):
         S = self.S

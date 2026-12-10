@@ -153,11 +153,23 @@ class Conversa(Cenario):
         ha.responde_conversa("conversation.gemini", '```json\n{"lista": []}\n```')
         self.assertEqual(S.chamar_ai_task("EconomIA: mercados", "procure"), {"lista": []})
         p = ha.pedidos_de("/services/conversation/process")[-1]
-        self.assertEqual(p[3], {"text": "procure", "agent_id": "conversation.gemini"})
+        # a revisão: o assistente (que pode mexer na casa) também recebe a guarda na frente, como a tarefa de IA
+        self.assertEqual(p[3], {"text": S.IA_SO_MATERIAL + "\n\nprocure", "agent_id": "conversation.gemini"})
+        import tempfile
+        from unittest import mock
+        arq = os.path.join(tempfile.mkdtemp(), "familia", "memoria_ia.json")
+        S.memoria_ia._GUARDADO.clear()
+        self.addCleanup(S.memoria_ia._GUARDADO.clear)
+        with mock.patch.object(S, "MEMORIA_ARQ", arq):
+            S.memoria_ia.lembrar("Café é sempre o Pilão", "ResolvIA", arquivo=arq)
+            S.chamar_ai_task("EconomIA: mercados", "procure")
+            bloco = S.lembrancas_da_casa()
+        self.assertEqual(ha.pedidos_de("/services/conversation/process")[-1][3]["text"], S.IA_SO_MATERIAL + "\n\n" + bloco + "\n\nprocure",
+                         "e a Memória da IA logo depois")
         self.assertEqual(ha.chamadas_ia, [], "assistente de conversa não usa ai_task")
         with self.assertRaisesRegex(S.ErroBusca, "não lê imagens"):
             S.chamar_ai_task("EconomIA: ler lista", "i", [{"media_content_id": "m", "media_content_type": "image/jpeg"}])
-        self.assertEqual(len(ha.pedidos_de("/services/conversation/process")), 1, "nem pergunta")
+        self.assertEqual(len(ha.pedidos_de("/services/conversation/process")), 2, "nem pergunta")
 
     def test_erro_e_cota_na_conversa(self):
         S, ha = self.S, self.ha

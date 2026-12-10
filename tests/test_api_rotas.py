@@ -172,6 +172,82 @@ class Config(Rotas):
         st, d = self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": []})
         self.assertEqual((d["mesclado"], d["config"]["lista"]), (False, []))
 
+    def test_revisao_velha_que_o_diario_nao_cobre_da_409(self):
+        """A revisão completa: o celular aberto desde ontem não grava por cima do que o computador pôs (antes: «Salvo» e
+        os itens do computador sumiam). 409 com a configuração de agora; a mesma página (X-Pagina), com o Salvar de antes
+        ainda a caminho, grava; a cor, o restaurar e o Começar do zero não entram no diário; depois de reiniciar, 409."""
+        S = self.S
+        pc, cel = {"X-Pagina": "pc-ana"}, {"X-Pagina": "celular-beto"}
+        rev = S.ler_config()["rev"]
+        st, d = self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [{"produto": "Arroz"}]}, cab=pc)
+        self.assertEqual((st, d["config"]["rev"]), (200, rev + 1))
+        st, d = self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [{"produto": "Arroz"}, {"produto": "Feijão"}]}, cab=pc)
+        self.assertEqual((st, d["mesclado"], d["config"]["rev"]), (200, False, rev + 2), "a mesma página, dois Salvar seguidos: grava")
+        st, d = self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [{"produto": "Leite integral"}]}, cab=cel)
+        self.assertEqual((st, d["erro"]), (409, "A lista mudou em outro aparelho. Confira e tente de novo."))
+        self.assertEqual([i["produto"] for i in d["config"]["lista"]], ["Arroz", "Feijão"], "volta o que está gravado, para a página mostrar")
+        self.assertEqual([i["produto"] for i in S.ler_config()["lista"]], ["Arroz", "Feijão"], "nada foi gravado por cima")
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": []})[0], 409, "sem dizer a página: também")
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": -10 ** 12, "cep": CEP, "lista": []}, cab=pc)[0], 409, "muito para trás: nem confere")
+        # a cor da casa (outro aparelho) não entra no diário; a da mesma página, sim
+        rev = S.ler_config()["rev"]
+        S.gravar_cor("azul", False)
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": []}, cab=cel)[0], 409)
+        rev = S.ler_config()["rev"]
+        self.assertEqual(self.pede("POST", "/api/cor", {"cor": "verde", "cor_dia": False}, cab=cel)[1]["rev"], rev + 1)
+        st, d = self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [], "cor": "verde", "cor_dia": False}, cab=cel)
+        self.assertEqual((st, d["config"]["cor"]), (200, "verde"))
+        # Começar do zero em outro aparelho
+        rev = S.ler_config()["rev"]
+        S.zerar()
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [{"produto": "Café"}]}, cab=pc)[0], 409)
+        # depois de reiniciar: o diário e as páginas de antes ficam na memória do processo que acabou
+        rev = S.ler_config()["rev"]
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": []}, cab=pc)[0], 200)
+        S.DIARIO.clear()
+        S._REV_PAGINA.clear()
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [{"produto": "Café"}]}, cab=pc)[0], 409)
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": "abc", "cep": CEP}), (400, {"erro": "Revisão inválida."}))
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": [1], "cep": CEP})[0], 400)
+        # a página: manda o X-Pagina no Salvar e na cor, e no 409 mostra o que está gravado
+        with open(os.path.join(os.path.dirname(S.__file__), "..", "pagina", "painel.html"), encoding="utf-8") as f:
+            pagina = f.read()
+        self.assertIn("fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}", pagina)
+        self.assertIn("fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}", pagina)
+        self.assertIn("if (r.status === 409) return r.json().then(function(j){", pagina)
+        self.assertIn("if (j && j.config){ estado = normaliza(j.config); tudo(); }", pagina)
+
+    def test_ferramenta_que_quebra_responde(self):
+        """A revisão: um erro que não é ErroFerramenta (um tipo inesperado num argumento) fechava a conexão sem resposta."""
+        S = self.S
+        self.config(lista=[{"produto": "Café"}], correria=True)
+        cab = {"Authorization": "Bearer " + S.correria_chave(), "X-App": "CorrerIA"}
+        with mock.patch.dict(S.FERR_IMPL, {"lista": lambda a, cfg, of: 1 / 0}):
+            st, d = self.pede("POST", "/api/integracao/ferramentas", {"nome": "lista"}, cab=cab)
+        self.assertEqual((st, d), (500, {"erro": "O EconomIA falhou ao fazer isso (ZeroDivisionError). Tente de novo; se repetir, veja o Registro do app."}))
+        self.assertTrue(any("ferramenta lista" in m and "division by zero" in m for m in self.log))
+        # mudar_opcoes com uma lista dentro da lista: antes, TypeError (unhashable) e a conexão fechava
+        st, d = self.pede("POST", "/api/integracao/ferramentas", {"nome": "mudar_opcoes", "argumentos": {"tipos": [["mercados"]]}}, cab=cab)
+        self.assertEqual((st, d["erro"]), (400, "tipos: pelo menos um de mercados, farmacias, petshops e online."))
+
+    def test_o_diario_cortado_nao_cobre_a_revisao_que_perdeu_entradas(self):
+        """O diário guarda as últimas DIARIO_MAX mudanças: a revisão que perdeu uma parte delas não é juntada pela metade."""
+        S = self.S
+        S.DIARIO_MAX = 3
+        S._no_diario([{"tipo": "novo", "produto": "A"}], 10)
+        S._no_diario([{"tipo": "novo", "produto": "B"}, {"tipo": "novo", "produto": "C"}], 11)
+        self.assertEqual(S._DIARIO_CORTE["rev"], 0)
+        S._no_diario([{"tipo": "novo", "produto": "D"}, {"tipo": "novo", "produto": "E"}], 12)
+        self.assertEqual([d["produto"] for d in S.DIARIO], ["C", "D", "E"])
+        self.assertEqual(S._DIARIO_CORTE["rev"], 11, "a 11 perdeu o B")
+        self.assertTrue(S._sem_juntar(10, 12, ""), "a 11 não está inteira no diário")
+        self.assertFalse(S._sem_juntar(11, 12, ""))
+        S._REV_PAGINA.clear()
+        for r in range(20, 25):
+            S._da_pagina(r, "pc-ana")
+        S._da_pagina(26, "")
+        self.assertEqual(S._REV_PAGINA, {22: "pc-ana", 23: "pc-ana", 24: "pc-ana"}, "ficam as últimas; sem o X-Pagina, nada")
+
     def test_guarda_versao_e_falha_da_versao_nao_impede(self):
         S = self.S
         self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP})
@@ -205,15 +281,15 @@ class Config(Rotas):
             self.S.BUSCA["rodando"] = False
 
     def test_ligar_sensores_publica_no_ha(self):
-        st, d = self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": True})
+        st, d = self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": True})
         self.espera(lambda: "sensor.economia_ia_hoje" in self.ha.estados, msg="o sensor não apareceu")
         # 1.66.0: com o Usar IA desligado, o sensor da IA sai e os da lista ficam
-        self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": True, "usar_ia": False})
+        self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": True, "usar_ia": False})
         self.espera(lambda: "sensor.economia_ia_hoje" not in self.ha.estados, msg="sem a IA, o sensor da IA não saiu")
         self.assertIn("sensor.economia_melhor_loja", self.ha.estados, "os da lista ficam")
-        self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": True, "usar_ia": True})
+        self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": True, "usar_ia": True})
         self.espera(lambda: "sensor.economia_ia_hoje" in self.ha.estados, msg="com a IA de novo, o sensor não voltou")
-        self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "sensores": False})
+        self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": False})
         self.espera(lambda: "sensor.economia_ia_hoje" not in self.ha.estados, msg="o sensor não saiu")
 
     def test_corpo_vazio_invalido_ou_grande(self):
@@ -339,6 +415,11 @@ class HomeAssistant(Rotas):
         self.S.HA_API = "http://127.0.0.1:9/api"
         st, d = self.pede("POST", "/api/sincronizar-lista")
         self.assertEqual((st, d["sync"]["erro"]), (200, "Não consegui falar com o Home Assistant."))
+        # a revisão: outro erro (uma resposta estranha do HA) também responde, em vez de fechar a conexão
+        self.S.sincronizar_lista = lambda: (_ for _ in ()).throw(KeyError("uid"))
+        st, d = self.pede("POST", "/api/sincronizar-lista")
+        self.assertEqual((st, d["sync"]["erro"]), (200, "Erro na sincronização: 'uid'"))
+        self.assertIn("Erro na sincronização: 'uid'", self.log)
 
     def test_testar_ia(self):
         self.ha.responde_ia("teste", {"busca": True, "fonte": "https://x.com/y"})
@@ -358,6 +439,7 @@ class HomeAssistant(Rotas):
         self.assertEqual((st["pronta"], st["nome"], [o["id"] for o in st["opcoes"]]), (True, "Faster Whisper", ["stt.faster_whisper"]))
         self.assertEqual(self.so_tamanho("POST", "/api/voz", 0), (413, {"erro": "Fale até 2 minutos de cada vez."}))
         self.assertEqual(self.so_tamanho("POST", "/api/voz", S.voz.MAX_BYTES + 5000)[0], 413)
+        self.assertEqual(self.so_tamanho("POST", "/api/voz", "abc"), (400, {"erro": "Tamanho do pedido inválido."}), "a revisão: antes, a conexão fechava")
         S.voz_texto = lambda pcm: {"texto": f"{len(pcm)} bytes", "nome": "x"}
         self.assertEqual(self.pede("POST", "/api/voz", bruto=b"\0" * 1000)[1], {"texto": "1000 bytes", "nome": "x"})
         S.voz_texto = lambda pcm: (_ for _ in ()).throw(S.ErroBusca("Não ouvi nada."))

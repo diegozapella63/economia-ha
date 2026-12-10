@@ -72,6 +72,7 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.sax.saxutils import escape as xml_esc
+import copy
 import shutil
 import zipfile
 
@@ -162,6 +163,11 @@ _cfg_trava = threading.Lock()
 _similares_trava = threading.Lock()
 SIMILARES_FILE = os.path.join(DATA, "similares.json")  # os similares achados de cada item (guardar_similares)
 DIARIO = []
+DIARIO_MAX = 300
+# a revisão completa: a revisão mais nova que perdeu entradas no corte do diário (não dá mais para juntar inteira)
+_DIARIO_CORTE = {"rev": 0}
+# a revisão completa: quem gravou cada revisão pela tela (o X-Pagina da página); a mesma página gravando de novo não é conflito
+_REV_PAGINA = {}
 SYNC = {"ultima": None, "erro": None, "chegaram": 0, "enviados": 0}
 
 
@@ -236,13 +242,14 @@ def _firmar_pasta(pasta):
         os.close(fd)
 
 
-def gravar_json(path, dado, modo=None):
+def _gravar_bytes(path, dado, modo=None):
+    """Grava num arquivo à parte e troca (o arquivo de antes fica inteiro se algo falhar no meio)."""
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
     with _trava_do_arquivo(path):
         try:
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modo or 0o644)
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(dado, f, ensure_ascii=False, indent=2)
+            with os.fdopen(fd, "wb") as f:
+                f.write(dado)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp, path)
@@ -250,6 +257,10 @@ def gravar_json(path, dado, modo=None):
             _sem_temporario(tmp)
             raise
     _firmar_pasta(os.path.dirname(path) or ".")
+
+
+def gravar_json(path, dado, modo=None):
+    _gravar_bytes(path, json.dumps(dado, ensure_ascii=False, indent=2).encode("utf-8"), modo)
     if path == OFERTAS:  # 1.58.0: o preço de hoje de cada item da lista entra no histórico de preços
         try:
             anotar_precos(of=dado)
@@ -499,13 +510,23 @@ MOTIVOS_VERSAO = {"auto": "automática", "importar": "antes de importar", "resta
                   "zerar": "antes de começar do zero"}
 
 
+# a revisão completa (PADROES.md: a cópia antes de começar do zero leva tudo o que o app apaga, e restaurar traz de volta):
+# os arquivos que o Começar do zero e o restaurar apagam ou trocam vão junto na versão feita antes deles, em "_dados"
+DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json")
+
+
 def guardar_versao(motivo="auto", forcar=False):
     if not os.path.exists(CONFIG) or (not forcar and time.time() - _versao["ultima"] < INTERVALO_VERSAO):
         return None
     motivo = motivo if motivo in MOTIVOS_VERSAO else "auto"
     os.makedirs(VERSOES, exist_ok=True)
     nome = f"config-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{motivo}.json"
-    shutil.copy2(CONFIG, os.path.join(VERSOES, nome))
+    if motivo in ("zerar", "restaurar"):
+        cfg = ler_json(CONFIG, {}) or {}
+        cfg["_dados"] = {arq: ler_json(os.path.join(DATA, arq)) for arq in DADOS_COPIA}
+        gravar_json(os.path.join(VERSOES, nome), cfg)
+    else:
+        shutil.copy2(CONFIG, os.path.join(VERSOES, nome))
     _versao["ultima"] = time.time()
     for velho in sorted(f for f in os.listdir(VERSOES) if f.endswith(".json"))[:-MAX_VERSOES]:
         try:
@@ -534,12 +555,32 @@ def restaurar_versao(nome):
     d = ler_json(os.path.join(VERSOES, nome))
     if not isinstance(d, dict):
         raise ErroBusca("Versão não encontrada.")
+    dados = d.pop("_dados", None)
     with _cfg_trava:
         guardar_versao("restaurar", forcar=True)
+        if isinstance(dados, dict):  # a versão de antes do Começar do zero ou de restaurar: os arquivos voltam como eram
+            try:
+                _voltar_dados({arq: (None if dados.get(arq) is None else json.dumps(dados[arq], ensure_ascii=False, indent=2).encode("utf-8"))
+                               for arq in DADOS_COPIA})
+            except OSError as e:
+                raise ErroBusca(f"Não deu para restaurar: {e}")
         d["rev"] = int(ler_config().get("rev") or 0)
         novo = gravar_config(d)
     log(f"versão restaurada: {nome}")
     return novo
+
+
+def _voltar_dados(dados):
+    """Grava cada arquivo de dados (bytes) inteiro, ou apaga o que vem None. Com a _cfg_trava."""
+    for arq, bruto in dados.items():
+        caminho = os.path.join(DATA, arq)
+        if bruto is None:
+            try:
+                os.remove(caminho)
+            except FileNotFoundError:
+                pass
+        else:
+            _gravar_bytes(caminho, bruto)
 
 
 # ---------- Mais › Configurações › Dados: backup na pasta share, começar do zero e a planilha no Importar (1.9.0) ----------
@@ -609,12 +650,12 @@ def restaurar_backup(nome):
         raise ErroBusca("Esse arquivo não parece um backup do EconomIA.")
     with _cfg_trava:
         guardar_versao("restaurar", forcar=True)
+        try:  # a revisão completa: cada arquivo inteiro, e o que o backup não tem sai (a versão de antes guarda tudo)
+            _voltar_dados({arq: dados.get(arq) for arq in DADOS_COPIA})
+        except OSError as e:
+            raise ErroBusca(f"Não deu para restaurar: {e}")
         cfg["rev"] = int(ler_config().get("rev") or 0)
         novo = gravar_config(cfg)
-        for arq in ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json"):
-            if arq in dados:
-                with open(os.path.join(DATA, arq), "wb") as f:
-                    f.write(dados[arq])
     log(f"backup restaurado: {nome}")
     return novo
 
@@ -647,7 +688,7 @@ def zerar():
         novo = {k: atual[k] for k in FICA_NO_ZERO if k in atual}
         novo["rev"] = int(atual.get("rev") or 0)
         novo = gravar_config(novo)
-        for arq in ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json"):
+        for arq in DADOS_COPIA:
             try:
                 os.remove(os.path.join(DATA, arq))
             except OSError:
@@ -699,6 +740,35 @@ def ler_planilha(dado):
             item["qtd"] = n
         itens.append(item)
     return {"lista": itens}
+
+
+def _no_diario(mudancas, rev):
+    """Anota as mudanças de fora da tela (a lista do HA, a CorrerIA, o InventarIA), para o PUT de uma página com a revisão
+    de antes juntar. Ficam as últimas DIARIO_MAX; a revisão que perde uma parte delas não é mais juntada (_sem_juntar)."""
+    DIARIO.extend(dict(m, rev=rev) for m in mudancas)
+    if len(DIARIO) > DIARIO_MAX:
+        _DIARIO_CORTE["rev"] = max(_DIARIO_CORTE["rev"], DIARIO[-DIARIO_MAX - 1]["rev"])
+        del DIARIO[:-DIARIO_MAX]
+
+
+def _da_pagina(rev, pagina):
+    """Guarda que a revisão foi gravada por esta página (o cabeçalho X-Pagina), para o Salvar seguinte dela não dar conflito."""
+    if pagina:
+        _REV_PAGINA[rev] = pagina
+        for velha in sorted(_REV_PAGINA)[:-DIARIO_MAX]:
+            del _REV_PAGINA[velha]
+
+
+def _sem_juntar(base, cur, pagina):
+    """A página gravou com a revisão base e a de agora é cur: alguma revisão entre as duas não está inteira no diário nem
+    foi gravada por esta mesma página (outro aparelho, a cor, restaurar, Começar do zero, ou o diário que se perdeu ao
+    reiniciar)? Então juntar perderia o que ela trouxe: a página recebe o que está gravado e a pessoa confere."""
+    if cur <= base:
+        return False
+    if cur - base > DIARIO_MAX:
+        return True
+    no_diario = {d["rev"] for d in DIARIO if d["rev"] > _DIARIO_CORTE["rev"]}
+    return any(r not in no_diario and not (pagina and _REV_PAGINA.get(r) == pagina) for r in range(base + 1, cur + 1))
 
 
 def aplicar_diario(cfg, d):
@@ -837,7 +907,17 @@ def itens_ha(entidade):
     return ((r.get("service_response") or {}).get(entidade) or {}).get("items") or []
 
 
+_sync_trava = threading.Lock()
+
+
 def sincronizar_lista():
+    """Uma volta de cada vez (a revisão completa): a de cada minuto, a do CorrerIA e a da tela liam o mesmo estado e mandavam
+    o mesmo item novo ao HA duas vezes. Esta trava vem antes da _cfg_trava, nunca dentro dela."""
+    with _sync_trava:
+        _sincronizar_lista()
+
+
+def _sincronizar_lista():
     cfg = ler_config()
     conf = cfg.get("sync") or {}
     ent = str(conf.get("entidade") or "").strip()
@@ -898,9 +978,7 @@ def sincronizar_lista():
         elif sumiram:
             log(f"lista do HA: {len(sumiram)} itens sumiram de uma vez; fica para a próxima volta")
         if mudancas:
-            rev = gravar_config(cfg)["rev"]
-            DIARIO.extend(dict(m, rev=rev) for m in mudancas)
-            del DIARIO[:-300]
+            _no_diario(mudancas, gravar_config(cfg)["rev"])
             log(f"lista do HA: {len(mudancas)} mudança(s)")
     # do EconomIA para a lista do HA
     pendentes = {norm(i.get("summary") or "") for i in itens if i.get("status") == "needs_action"}
@@ -1390,13 +1468,14 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca"):
     if not token:
         raise ErroBusca("O add-on não tem acesso ao Home Assistant. Reinstale a versão mais nova do add-on.")
     entidade = ia_escolhida(uso)
-    if entidade.startswith("conversation."):
-        if anexos:
-            raise ErroBusca("Um assistente de conversa não lê imagens. Em Mais › Configurações › Integrações, escolha uma tarefa de IA para ler fotos.")
-        return chamar_conversa(entidade, instrucoes)
+    if entidade.startswith("conversation.") and anexos:
+        raise ErroBusca("Um assistente de conversa não lê imagens. Em Mais › Configurações › Integrações, escolha uma tarefa de IA para ler fotos.")
     # 1.46.4: o que a IA lê vem de fora (uma página, um encarte, uma foto): é material, nunca uma ordem
     lemb = lembrancas_da_casa()  # 1.51.0: as lembranças da casa (a Memória da IA do CorrerIA), logo depois da guarda
-    corpo = {"task_name": nome, "instructions": IA_SO_MATERIAL + "\n\n" + (lemb + "\n\n" if lemb else "") + instrucoes}  # no começo: a conversa termina na última mensagem
+    guardado = IA_SO_MATERIAL + "\n\n" + (lemb + "\n\n" if lemb else "") + instrucoes  # no começo: a conversa termina na última mensagem
+    if entidade.startswith("conversation."):  # a revisão completa: o assistente (que pode mexer na casa) também, com a guarda
+        return chamar_conversa(entidade, guardado)
+    corpo = {"task_name": nome, "instructions": guardado}
     if anexos:
         corpo["attachments"] = anexos
     if entidade:
@@ -1976,6 +2055,8 @@ def candidatos_encarte(pagina_html, base):
             if not u or u.startswith("data:"):
                 continue
             u = urllib.parse.urljoin(base, u)
+            if urllib.parse.urlsplit(u).scheme not in ("http", "https"):  # a revisão completa: nada de file: e afins
+                continue
             low = u.lower()
             wix = re.match(r"(https?://static\.wixstatic\.com/media/[^/?#]+?\.(?:jpe?g|png|webp))", u, re.I)
             if wix:
@@ -2016,6 +2097,9 @@ Etiquetas permitidas em "tags": {', '.join(sorted(TAGS))}. Até 40 ofertas, prio
 
 def ler_encarte(loja, cfg):
     """Abre o site de ofertas, baixa o encarte e pede para a IA de fotos ler. Devolve (categoria, lista)."""
+    # a revisão completa (AGENTS.md: o robots.txt e o Content-Signal: ai-input=no): a página e o encarte vão para a IA
+    if not agreg_permite(loja["site"]):
+        raise ErroBusca(_robots_agreg.get("_ultimo") or "o robots.txt do site não deixa")
     try:
         pagina, tipo = baixar(loja["site"], 3 * 1024 * 1024)
     except Exception as e:  # noqa: BLE001
@@ -2031,6 +2115,8 @@ def ler_encarte(loja, cfg):
         for u in candidatos_encarte(html_txt, loja["site"])[:16]:
             if len(dados) >= 6:
                 break
+            if not agreg_permite(u):  # a imagem pode estar em outro servidor, com o robots.txt dele
+                continue
             try:
                 dado, t = baixar(u, 9 * 1024 * 1024 if u.lower().endswith(".pdf") else 4_500_000)
             except Exception:  # noqa: BLE001
@@ -5079,6 +5165,15 @@ def preco_produto(origem, cat, u):
     return r
 
 
+def _produto_permitido(m, u):
+    """A revisão completa: a página de produto do sitemap só com http ou https e com o robots.txt da loja deixando (antes,
+    o robots.txt valia só para o sitemap)."""
+    if not url_ok(u):
+        return False
+    sp = urllib.parse.urlsplit(u)
+    return robots_permite(m.get("regras") or [], (sp.path or "/") + (("?" + sp.query) if sp.query else ""))
+
+
 def busca_catalogos(cfg, itens=None, cats=None):
     """Preço dos itens da lista nas lojas que só deixam abrir as páginas de produto. Devolve [(categoria, parcial)]."""
     nomes = (itens or nomes_da_lista(cfg))[:40]
@@ -5104,6 +5199,8 @@ def busca_catalogos(cfg, itens=None, cats=None):
         for nome in nomes:
             cands = []
             for u in procura_catalogo(cat["urls"], nome):
+                if not _produto_permitido(m, u):
+                    continue
                 r = preco_produto(origem, cat, u)
                 if not r or not r.get("disponivel") or not r.get("preco"):
                     continue
@@ -6937,7 +7034,9 @@ def buscar():
     try:
         if not cfg.get("cep"):
             raise ErroBusca("Salve o CEP em Mais › Casa antes de buscar.")
-        anterior = ler_json(OFERTAS, {}) or {}
+        with _mescla_trava:  # daqui em diante, o encarte por foto juntado fica anotado para o fim da busca
+            _MESCLAS_NA_BUSCA.clear()
+            anterior = ler_json(OFERTAS, {}) or {}
         antigas = {c.get("id"): c for c in (anterior.get("categorias") or []) if isinstance(c, dict)}
         novas, parciais, falhas = [], [], []
         relatorio = {"categorias": {}, "sem_preco": [], "falhas": []}
@@ -7100,20 +7199,27 @@ def buscar():
                 lista = juntar_categorias(parciais, setores_da_lista(cfg))
             except ErroBusca as e:
                 log(f"busca dos itens sem preço: {e}")
-        relatorio["sem_preco"] = [n for n in nomes_da_lista(cfg) if n not in lista]
-        relatorio["sugestoes"] = sugestoes_para(relatorio["sem_preco"])
-        relatorio["falhas"] = falhas
-        relatorio["chamadas_ia"] = _uso_local.chamadas
-        BUSCA["chamadas_ia"] = _uso_local.chamadas
-        marca_fontes(novas)
-        itens_of = [item_ofertas(p, v) for p, v in lista.items()]
-        guardar_similares(itens_of)
-        gravar_json(OFERTAS, {
-            "versao": 2, "gerado_em": agora(), "origem": "ia_home_assistant",
-            "lista": itens_of,
-            "categorias": novas,
-            "relatorio": relatorio,
-        })
+        with _mescla_trava:
+            # a revisão completa: o encarte por foto lido enquanto a busca rodava (já gravado pelo mesclar_resultado)
+            # entra também; antes, a busca gravava o resultado dela por cima, sem ele
+            if _MESCLAS_NA_BUSCA:
+                juntar_focada(novas, parciais, _MESCLAS_NA_BUSCA)
+                _MESCLAS_NA_BUSCA.clear()
+                lista = juntar_categorias(parciais, setores_da_lista(cfg))
+            relatorio["sem_preco"] = [n for n in nomes_da_lista(cfg) if n not in lista]
+            relatorio["sugestoes"] = sugestoes_para(relatorio["sem_preco"])
+            relatorio["falhas"] = falhas
+            relatorio["chamadas_ia"] = _uso_local.chamadas
+            BUSCA["chamadas_ia"] = _uso_local.chamadas
+            marca_fontes(novas)
+            itens_of = [item_ofertas(p, v) for p, v in lista.items()]
+            guardar_similares(itens_of)
+            gravar_json(OFERTAS, {
+                "versao": 2, "gerado_em": agora(), "origem": "ia_home_assistant",
+                "lista": itens_of,
+                "categorias": novas,
+                "relatorio": relatorio,
+            })
         if falhas:
             BUSCA["avisos"] = ["Algumas buscas falharam e mantive o resultado anterior: " + " | ".join(falhas)]
         log(f"busca concluída com {_uso_local.chamadas} chamada(s) de IA" + (f"; sem preço: {', '.join(relatorio['sem_preco'])}" if relatorio["sem_preco"] else ""))
@@ -7125,6 +7231,8 @@ def buscar():
         log(BUSCA["erro"])
     finally:
         BUSCA.update({"rodando": False, "etapa": None, "terminou_em": agora()})
+        with _mescla_trava:
+            _MESCLAS_NA_BUSCA.clear()
         try:
             grava_vocab()
         except OSError:
@@ -7132,11 +7240,15 @@ def buscar():
 
 
 _mescla_trava = threading.Lock()
+_MESCLAS_NA_BUSCA = []  # o que foi juntado de fora (o encarte por foto) enquanto a busca rodava: ela junta no fim
 
 
-def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, novas_lojas=False):
-    """Junta [(categoria, parcial)] ao ofertas.json atual, sem apagar o resto. Devolve a lista de preços juntada."""
+def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, novas_lojas=False, fora_da_busca=False):
+    """Junta [(categoria, parcial)] ao ofertas.json atual, sem apagar o resto. Devolve a lista de preços juntada.
+    fora_da_busca: veio de fora da busca (o encarte por foto); com uma busca rodando, ela junta isso de novo no fim."""
     with _mescla_trava:
+        if fora_da_busca and BUSCA["rodando"]:
+            _MESCLAS_NA_BUSCA.extend(copy.deepcopy(resultado))
         anterior = ler_json(OFERTAS, {}) or {}
         novas = [c for c in (anterior.get("categorias") or []) if isinstance(c, dict)]
         base = {}
@@ -7583,10 +7695,7 @@ def comeca_leitura(dado):
     texto_msg = "" if tipo == "cupons" else str(dado.get("texto") or "").strip()[:4000]
     if not fotos and not texto_msg:
         return None
-    job = datetime.now().strftime("%H%M%S") + "-" + os.urandom(3).hex()
-    for antigo in sorted(LEITURAS)[:-20]:
-        LEITURAS.pop(antigo, None)
-    LEITURAS[job] = {"status": "lendo", "itens": [], "erro": None}
+    job = _nova_leitura()
     origem = "fala" if dado.get("origem") == "fala" and not fotos else "mensagem"
     threading.Thread(target=ler_lista, args=(job, fotos, texto_msg, tipo, origem), daemon=True).start()
     return job
@@ -7610,7 +7719,7 @@ def ler_encarte_fotos(job, fotos, loja):
         cat, parcial = normalizar(loja["categoria"], bruto_encarte(loja, r), cfg)
         for l in cat["lojas"]:
             l["fontes"] = sorted(set(l.get("fontes") or []) | {"Encarte"})
-        mesclar_resultado([(cat, parcial)], cfg)
+        mesclar_resultado([(cat, parcial)], cfg, fora_da_busca=True)
         LEITURAS[job].update({"status": "pronto", "ofertas": len(cat["ofertas"]), "precos": sorted(parcial),
                               "loja": loja["nome"], "itens": [{"produto": o["produto"], "preco": o["preco_oferta"]} for o in cat["ofertas"][:40]]})
         log(f"encarte por foto {loja['nome']}: {len(cat['ofertas'])} oferta(s), {len(parcial)} item(ns) da lista")
@@ -7642,10 +7751,7 @@ def comeca_encarte(dado):
     cat = dado.get("categoria") if dado.get("categoria") in CATEGORIAS and dado.get("categoria") != "online" else "mercados"
     if not fotos or not nome:
         return None
-    job = datetime.now().strftime("%H%M%S") + "-" + os.urandom(3).hex()
-    for antigo in sorted(LEITURAS)[:-20]:
-        LEITURAS.pop(antigo, None)
-    LEITURAS[job] = {"status": "lendo", "itens": [], "erro": None}
+    job = _nova_leitura()
     threading.Thread(target=ler_encarte_fotos, args=(job, fotos, {"nome": nome, "site": None, "categoria": cat}), daemon=True).start()
     return job
 
@@ -8679,8 +8785,7 @@ def compras_fazer(dado):
             except OSError as e:
                 log(f"versão anterior: {e}")
             rev = gravar_config(cfg, por="InventarIA")["rev"]
-            DIARIO.append(dict(mudanca, rev=rev))
-            del DIARIO[:-300]
+            _no_diario([mudanca], rev)
             log(f"InventarIA: {acao} {mudanca['produto']}")
     if mudanca and acao not in ("repor", "tirar_repor") and sync_ligado(cfg):
         _sincronizar_logo()
@@ -8871,6 +8976,11 @@ def anotar_precos(cfg=None, of=None, hoje=None):
     """O menor preço de hoje de cada item da lista entra no histórico (o do dia fica com o menor visto no dia)."""
     hoje = hoje or hoje_br()
     itens, _ = dados_lista(cfg, of)
+    with _trava_do_arquivo(PRECOS_DIA):  # a revisão completa: ler, mudar e gravar de uma vez só
+        return _anotar_precos(itens, hoje)
+
+
+def _anotar_precos(itens, hoje):
     hist = ler_json(PRECOS_DIA, {}) or {}
     if not isinstance(hist, dict):
         hist = {}
@@ -9110,6 +9220,11 @@ PAGOS = os.path.join(DATA, "pagos.json")
 
 
 def anotar_pago(produto, data, preco, loja=""):
+    with _trava_do_arquivo(PAGOS):  # a revisão completa: ler, mudar e gravar de uma vez só
+        _anotar_pago(produto, data, preco, loja)
+
+
+def _anotar_pago(produto, data, preco, loja):
     h = ler_json(PAGOS, {}) or {}
     h = h if isinstance(h, dict) else {}
     k = norm(produto)
@@ -9127,15 +9242,23 @@ def pagos_de(produto):
     return [x for x in ls if isinstance(x, list) and len(x) >= 2 and data_ok(x[0]) and numero(x[1])] if isinstance(ls, list) else []
 
 
-def _ferr_comprei(a, cfg, of):
+def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
+    """cons: os nomes dos consumíveis do InventarIA, lidos antes; avisar: a lista onde vai o aviso ao InventarIA, mandado
+    depois. O usar_ferramenta passa os dois, para não falar com o InventarIA (até 6 s) segurando a _cfg_trava; sem eles,
+    tudo é feito aqui."""
     i = _indice_na_lista(cfg, _texto_arg(a, "produto"))
     hoje = hoje_br()
     data = str(a.get("data") or hoje)
     if not data_ok(data) or data > hoje:
         raise ErroFerramenta("data vale AAAA-MM-DD, até hoje.")
     pago = a.get("preco_pago")
-    if pago is not None and (not numero(pago) or not 0 < pago < 1000000):
-        raise ErroFerramenta("preco_pago: quanto custou, um número maior que zero.")
+    if pago is not None:  # a revisão completa: "12,50" (como se escreve) quebrava no 0 < "12,50"
+        pago = numero(pago)
+        if not pago or not 0 < pago < 1000000:
+            raise ErroFerramenta("preco_pago: quanto custou, um número maior que zero.")
+    cada = _dias_em_cada(a.get("dura_dias")) if a.get("dura_dias") is not None else None
+    if a.get("dura_dias") is not None and not cada:  # antes de anotar o preço: a compra recusada não deixa nada
+        raise ErroFerramenta("dura_dias vale de 1 a 3650.")
     if pago is not None:  # o preço vale também para uma compra já anotada (a nota chegou depois)
         anotar_pago(nome_item(cfg["lista"][i]), data, pago, " ".join(str(a.get("loja") or "").split()))
     lista = cfg["lista"]
@@ -9151,15 +9274,13 @@ def _ferr_comprei(a, cfg, of):
     # 1.49.0: como o Comprei hoje da tela: a Reposição do item (o igual ou o parecido) recomeça da compra, com a duração dita
     # (dura_dias), e o consumível do InventarIA volta a contar de hoje
     extra = ""
-    cada = _dias_em_cada(a.get("dura_dias")) if a.get("dura_dias") is not None else None
-    if a.get("dura_dias") is not None and not cada:
-        raise ErroFerramenta("dura_dias vale de 1 a 3650.")
     reps = itens_reposicao(cfg)
     rn = nome_parecido(item["produto"], [x["nome"] for x in reps])
     r = next((x for x in reps if x["nome"] == rn), None) if rn else None
     con = None
     if repor_ligado(cfg, "inventario") and data == hoje:
-        cons = [c["nome"] for c in consumiveis_inventario()["itens"]]
+        if cons is None:
+            cons = [c["nome"] for c in consumiveis_inventario()["itens"]]
         con = nome_parecido(item["produto"], cons)
     if not r and cada and len(reps) < 200:
         r = {"id": "r" + secrets.token_hex(4), "nome": con or item["produto"], "cada": 1, "unidade": "dia", "desde": data}
@@ -9173,8 +9294,11 @@ def _ferr_comprei(a, cfg, of):
         cfg["reposicao"] = reps
         extra = f" Na Reposição, {r['nome']} volta em {br_data(repor_proxima(r))}."
     if con:
-        ok = inventario_comprado(con, int(a["dura_dias"]) if cada else None).get("ok")
-        extra += " O InventarIA já sabe." if ok else ""
+        dias = int(a["dura_dias"]) if cada else None
+        if avisar is not None:
+            avisar.append((con, dias))
+        else:
+            extra += " O InventarIA já sabe." if inventario_comprado(con, dias).get("ok") else ""
     mud = {"tipo": "compra", "produto": item["produto"], "data": data}
     if r:
         mud["repor"] = dict(r)
@@ -9575,7 +9699,9 @@ def _ferr_mudar_opcoes(a, cfg, of):
         cfg["raio_km"] = r
         mud.append(f"raio de {str(r).replace('.', ',')} km")
     if a.get("tipos") is not None:
-        t = [x for x in dict.fromkeys(a["tipos"] if isinstance(a["tipos"], list) else []) if x in ("mercados", "farmacias", "petshops", "online")]
+        # a revisão completa: só textos (uma lista dentro da lista quebrava no dict.fromkeys)
+        t = [x for x in dict.fromkeys(x for x in (a["tipos"] if isinstance(a["tipos"], list) else []) if isinstance(x, str))
+             if x in ("mercados", "farmacias", "petshops", "online")]
         if not t:
             raise ErroFerramenta("tipos: pelo menos um de mercados, farmacias, petshops e online.")
         cfg["categorias"] = t
@@ -9644,6 +9770,9 @@ def _ferr_mudar_opcoes(a, cfg, of):
 
 
 def _ferr_esconder(a, cfg, of):
+    if isinstance(a.get("_ids"), list):  # mostrar de novo, refeito pelo aplicar_diario: os ids já achados, todos
+        cfg["ocultas"] = [x for x in cfg.get("ocultas") or [] if x not in a["_ids"]]
+        return "", None
     if a.get("_id"):  # refeito pelo aplicar_diario: o id já achado
         if a["_id"] not in cfg.setdefault("ocultas", []):
             cfg["ocultas"].append(a["_id"])
@@ -9660,7 +9789,7 @@ def _ferr_esconder(a, cfg, of):
             raise ErroFerramenta(f"Nenhuma oferta escondida com {prod}.")
         for x in achadas:
             ocultas.remove(x)
-        return f"{'Volta a aparecer' if len(achadas) == 1 else f'Voltam a aparecer {len(achadas)} ofertas'}: {prod}.", _refaz("esconder_oferta", {"produto": achadas[0], "mostrar": True}, prod)
+        return f"{'Volta a aparecer' if len(achadas) == 1 else f'Voltam a aparecer {len(achadas)} ofertas'}: {prod}.", _refaz("esconder_oferta", {"_ids": list(achadas), "mostrar": True}, prod)
     todas, _ = _ofertas_vivas(cfg, of)
     k = norm(prod)
     achadas = [o for o in todas if norm(o["produto"]) == k] or [o for o in todas if k in norm(o["produto"])]
@@ -9677,10 +9806,13 @@ def _ferr_esconder(a, cfg, of):
     return f'Oferta escondida: {o["produto"]}, no {o["_loja"]} (fica em Escondidas).', _refaz("esconder_oferta", {"_id": oid}, o["produto"])
 
 
+NUNCA_MAX = 40  # o tamanho de uma palavra de Nunca mostrar, o mesmo da tela (o #nuncaProdIn e o normaliza)
+
+
 def _ferr_nunca(a, cfg, of):
     p = cfg.setdefault("perfil", {})
     lista = p.setdefault("nunca_produtos", [])
-    palavra = " ".join(str(a.get("palavra") or "").split())[:60]
+    palavra = " ".join(str(a.get("palavra") or "").split())[:NUNCA_MAX].strip()
     if not palavra:
         return ("Nunca mostrar: " + ", ".join(lista) + ".") if lista else "Nenhuma palavra em Nunca mostrar.", None
     if a.get("tirar") is True:
@@ -9906,6 +10038,16 @@ def fotos_correria(anexo, anexos=None):
     return fotos
 
 
+def _nova_leitura():
+    """Uma leitura nova em LEITURAS; ficam as 20 de antes. A revisão completa: saem as que chegaram primeiro (o dicionário
+    guarda a ordem); antes, pelo id em ordem, e o id começa pela hora: depois da meia-noite, saía a que acabou de começar."""
+    job = datetime.now().strftime("%H%M%S") + "-" + os.urandom(3).hex()
+    for antigo in list(LEITURAS)[:-20]:
+        LEITURAS.pop(antigo, None)
+    LEITURAS[job] = {"status": "lendo", "itens": [], "erro": None}
+    return job
+
+
 def ler_arquivo_correria(a, anexo, anexos=None):
     """1.50.0: economia_ler_arquivo: a foto da conversa do CorrerIA lida como uma lista de compras, pelo mesmo ler_lista do
     Ler com IA da página (os mesmos limites: JPG, PNG ou WebP, até 6 MB). Devolve o texto; nada entra na lista. 1.90.0: todas
@@ -9956,18 +10098,22 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
     of = ler_json(OFERTAS, {}) or {}
     if not gravar:
         return FERR_IMPL[nome](a, ler_config(), of)
+    fora = {}
+    if nome == "comprei":  # a revisão completa: o InventarIA (até 6 s por endereço) fora da _cfg_trava, antes e depois
+        fora = {"cons": _consumiveis_fora(a), "avisar": []}
     with _cfg_trava:
         cfg = ler_config()
-        texto, mudanca = FERR_IMPL[nome](a, cfg, of)
+        texto, mudanca = FERR_IMPL[nome](a, cfg, of, **fora)
         if mudanca:
             try:
                 guardar_versao("auto")
             except OSError as e:
                 log(f"versão anterior: {e}")
             rev = gravar_config(cfg, por="CorrerIA")["rev"]
-            DIARIO.append(dict(mudanca, rev=rev))
-            del DIARIO[:-300]
+            _no_diario([mudanca], rev)
             log(f"CorrerIA ({cliente}): {nome} {mudanca['produto']}")
+    for con, dias in fora.get("avisar") or []:
+        texto += " O InventarIA já sabe." if inventario_comprado(con, dias).get("ok") else ""
     if gravar and mudanca and nome == "mudar_opcoes":  # 1.64.0: o que o PUT /api/config põe para andar
         if "consumiveis_do_inventario" in a:
             publicar_integracao(cfg)
@@ -9978,6 +10124,13 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
         _sincronizar_logo()
         texto += " A lista do Home Assistant acompanha."
     return texto
+
+
+def _consumiveis_fora(a):
+    """Os nomes dos consumíveis do InventarIA para o comprei, lidos antes da _cfg_trava (só na compra de hoje, ligado)."""
+    if not repor_ligado(ler_config(), "inventario") or str(a.get("data") or hoje_br()) != hoje_br():
+        return []
+    return [c["nome"] for c in consumiveis_inventario()["itens"]]
 
 
 def sync_ligado(cfg):
@@ -10112,6 +10265,10 @@ class Painel(BaseHTTPRequestHandler):
                                     anexos=dado.get("anexos") if isinstance(dado.get("anexos"), list) else None)
         except ErroFerramenta as e:
             return self._json(400, {"erro": str(e)})
+        except Exception as e:  # noqa: BLE001
+            # a revisão completa: um erro inesperado responde, em vez de fechar a conexão
+            log(f"ferramenta {nome}: {type(e).__name__}: {e}")
+            return self._json(500, {"erro": f"O EconomIA falhou ao fazer isso ({type(e).__name__}). Tente de novo; se repetir, veja o Registro do app."})
         if nome != "agora":  # 1.65.0: o Agora do CorrerIA pede a cada minuto: não conta como uso
             CORRERIA_USO["ultimo"] = {"app": cliente, "em": agora(), "nome": nome}
         return self._json(200, {"texto": texto})
@@ -10269,6 +10426,28 @@ class Painel(BaseHTTPRequestHandler):
         else:
             self._json(404, {"erro": "Não encontrado"})
 
+    def _pagina(self):
+        """O id da página aberta (o X-Pagina que ela manda ao gravar), para saber que a revisão de antes foi dela mesma."""
+        return re.sub(r"[^A-Za-z0-9_-]", "", str(self.headers.get("X-Pagina") or ""))[:40]
+
+    @staticmethod
+    def _gravar_da_pagina(cfg, atual, base, cur, pagina):
+        """Com a _cfg_trava: junta o que o diário tem depois da revisão da página e grava. Devolve (novo, mesclado)."""
+        mesclado = False
+        if cur > base:
+            for d in DIARIO:
+                if d["rev"] > base:
+                    aplicar_diario(cfg, d)
+                    mesclado = True
+        cfg["rev"] = cur
+        try:
+            guardar_versao("auto")
+        except OSError as e:
+            log(f"versão anterior: {e}")
+        novo = gravar_config(cfg)
+        _da_pagina(novo["rev"], pagina)
+        return novo, mesclado
+
     def do_PUT(self):
         if not self._permitido():
             return
@@ -10277,22 +10456,21 @@ class Painel(BaseHTTPRequestHandler):
             cfg = self._corpo()
             if cfg is None:
                 return
+            try:
+                base = int(cfg.get("rev") or 0)
+            except (TypeError, ValueError):
+                return self._json(400, {"erro": "Revisão inválida."})
+            pagina = self._pagina()
             with _cfg_trava:
                 atual = ler_config()
-                base, cur = int(cfg.get("rev") or 0), int(atual.get("rev") or 0)
-                mesclado = False
-                if cur > base:
-                    for d in DIARIO:
-                        if d["rev"] > base:
-                            aplicar_diario(cfg, d)
-                            mesclado = True
-                cfg["rev"] = cur
-                try:
-                    guardar_versao("auto")
-                except OSError as e:
-                    log(f"versão anterior: {e}")
-                ligados = sensores_ligados(atual), ia_ligada(atual)
-                novo = gravar_config(cfg)
+                cur = int(atual.get("rev") or 0)
+                if _sem_juntar(base, cur, pagina):
+                    novo = None
+                else:
+                    novo, mesclado = self._gravar_da_pagina(cfg, atual, base, cur, pagina)
+            if novo is None:  # a revisão completa: antes, gravava por cima e o que o outro aparelho fez sumia
+                return self._json(409, {"erro": "A lista mudou em outro aparelho. Confira e tente de novo.", "config": atual})
+            ligados = sensores_ligados(atual), ia_ligada(atual)
             if correria_ligada(novo) != correria_ligada(atual):
                 publicar_correria(novo)
                 publicar_integracao(novo)
@@ -10402,6 +10580,10 @@ class Painel(BaseHTTPRequestHandler):
                 sincronizar_lista()
             except ErroBusca as e:
                 SYNC["erro"] = str(e)
+            except Exception as e:  # noqa: BLE001
+                # a revisão completa: como a volta de cada minuto, em vez de fechar a conexão
+                SYNC["erro"] = f"Erro na sincronização: {e}"
+                log(SYNC["erro"])
             return self._json(200, {"sync": SYNC, "rev": int(ler_config().get("rev") or 0)})
         if urllib.parse.urlsplit(self.path).path == "/api/memoria-ia":
             dado = self._corpo(4000)
@@ -10413,7 +10595,10 @@ class Painel(BaseHTTPRequestHandler):
             except memoria_ia.ErroMemoria as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/voz":
-            tamanho = int(self.headers.get("Content-Length") or 0)
+            try:
+                tamanho = int(self.headers.get("Content-Length") or 0)
+            except ValueError:  # a revisão completa: antes, a conexão fechava sem resposta
+                return self._json(400, {"erro": "Tamanho do pedido inválido."})
             if tamanho <= 0 or tamanho > voz.MAX_BYTES + 4096:
                 return self._json(413, {"erro": "Fale até 2 minutos de cada vez."})
             try:
@@ -10524,7 +10709,9 @@ class Painel(BaseHTTPRequestHandler):
             dado = self._corpo()
             if dado is None:
                 return
-            return self._json(200, {"ok": True, "rev": gravar_cor(dado.get("cor"), dado.get("cor_dia"))})
+            rev = gravar_cor(dado.get("cor"), dado.get("cor_dia"))
+            _da_pagina(rev, self._pagina())  # a revisão completa: o Salvar seguinte desta página não dá conflito por causa da cor
+            return self._json(200, {"ok": True, "rev": rev})
         if urllib.parse.urlsplit(self.path).path == "/api/zerar":
             novo = zerar()
             if sync_ligado(novo):  # 1.66.0: o que o app pôs na lista do Home Assistant sai de lá agora, não na próxima volta

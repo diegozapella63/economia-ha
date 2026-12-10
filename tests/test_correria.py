@@ -270,9 +270,13 @@ class Ferramentas(Cenario):
         h[k]["dias"]["2026-10-10"] = [25.9, "Angeloni"]
         S.gravar_json(S.PRECOS_DIA, h)
         self.assertIn("Você pagou: R$ 23,90 em 20/10/2026 (Angeloni); R$ 20,00 em 02/11/2026.", self.usa("historico_precos", produto="café pilão"))
-        for v in (0, -1, "caro"):
+        for v in (0, -1, "caro", 1000000, [12]):
             with self.assertRaisesRegex(S.ErroFerramenta, "preco_pago"):
                 self.usa("comprei", produto="café pilão", preco_pago=v)
+        # a revisão: "12,50" (como a pessoa escreve) passava no numero() e quebrava no 0 < "12,50"; a conexão fechava sem resposta
+        self.assertEqual(self.usa("comprei", produto="café pilão", data="2026-10-20", preco_pago="12,50"),
+                         "A compra de Café Pilão 500 g em 20/10/2026 já estava anotada. Pago: R$ 12,50.")
+        self.assertIn(["2026-10-20", 12.5, ""], S.pagos_de("Café Pilão 500 g"))
         self.assertIn("pagos.json", S.ARQ_BACKUP)
         self.assertEqual(S.pagos_de("nada"), [])
         velho, S.PRECOS_ITENS_MAX = S.PRECOS_ITENS_MAX, 1
@@ -341,6 +345,14 @@ class Ferramentas(Cenario):
             self.usa("esconder_oferta", produto="abacaxi")
         with self.assertRaisesRegex(S.ErroFerramenta, "Nenhuma oferta escondida"):
             self.usa("esconder_oferta", produto="abacaxi", mostrar=True)
+        # a revisão: mostrar de novo várias de uma vez; a página com a revisão velha refaz todas (antes, só a primeira)
+        cfg = S.ler_config()
+        cfg["ocultas"] = ["a2", "giassi|Café Pilão 500 g", "amazon|Café Melitta 500 g"]
+        S.gravar_config(cfg)
+        self.assertEqual(self.usa("esconder_oferta", produto="café", mostrar=True), "Voltam a aparecer 2 ofertas: café.")
+        velho = {"ocultas": ["a2", "giassi|Café Pilão 500 g", "amazon|Café Melitta 500 g"]}
+        S.aplicar_diario(velho, S.DIARIO[-1])
+        self.assertEqual(velho["ocultas"], ["a2"])
         # nunca mostrar
         self.assertEqual(self.usa("nunca_mostrar", palavra="cerveja"), "Nenhuma oferta com «cerveja» aparece mais.")
         self.assertEqual(self.usa("nunca_mostrar", palavra="Cerveja"), "Cerveja já está em Nunca mostrar.")
@@ -349,6 +361,16 @@ class Ferramentas(Cenario):
         with self.assertRaisesRegex(S.ErroFerramenta, "não está em Nunca mostrar"):
             self.usa("nunca_mostrar", palavra="vinho", tirar=True)
         self.assertEqual(self.usa("nunca_mostrar"), "Nenhuma palavra em Nunca mostrar.")
+        # a revisão: o mesmo tamanho da tela (40 letras; o campo e o normaliza da página); antes, 60 aqui, e a página cortava
+        # para 40 ao gravar: o tirar com a palavra inteira não achava mais
+        longa = "Ração úmida para gatos filhotes sabor salmão ao molho"
+        self.usa("nunca_mostrar", palavra=longa)
+        self.assertEqual(S.ler_config()["perfil"]["nunca_produtos"], [longa[:40].strip()])
+        self.assertEqual(self.usa("nunca_mostrar", palavra=longa, tirar=True), f"Volta a aparecer: {longa[:40].strip()}.")
+        with open(os.path.join(os.path.dirname(S.__file__), "..", "pagina", "painel.html"), encoding="utf-8") as f:
+            pagina = f.read()
+        self.assertIn(f"nunca_produtos:arr(p.nunca_produtos).map(function(t){{ return String(t).trim().slice(0, {S.NUNCA_MAX}); }})", pagina)
+        self.assertIn(f'id="nuncaProdIn" placeholder="Ex.: energético" maxlength="{S.NUNCA_MAX}"', pagina)
         # clube e a loja escolhida
         self.assertEqual(self.usa("clube", loja="angeloni", ligado=True), "Preço de clube ligado: Angeloni.")
         self.assertEqual(S.ler_config()["clubes"], ["angeloni"])

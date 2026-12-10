@@ -228,6 +228,26 @@ class ComprouAvisaOInventario(Cenario):
         with self.assertRaises(self.S.ErroFerramenta):
             self.S._ferr_comprei({"produto": "Sabão líquido 3 L", "data": "2026-11-01", "dura_dias": 0}, cfg, {})
 
+    def test_o_inventario_e_chamado_fora_da_trava_da_configuracao(self):
+        """A revisão: o InventarIA responde em até 6 s por endereço; com o comprei segurando a _cfg_trava, o Salvar da tela
+        esperava esse tempo todo. E a compra recusada (dura_dias errado) não anota o preço pago."""
+        S = self.S
+        self.config(**dict(casa(), lista=[{"produto": "Creme de mãos Nivea 50 g", "compras": []}], historico=[]))
+        travada = []
+        cons, avisa = S.consumiveis_inventario, S.inventario_comprado
+        S.consumiveis_inventario = lambda: (travada.append(S._cfg_trava.locked()), cons())[1]
+        S.inventario_comprado = lambda *a: (travada.append(S._cfg_trava.locked()), avisa(*a))[1]
+        with self.assertRaisesRegex(S.ErroFerramenta, "dura_dias"):
+            S.usar_ferramenta("comprei", {"produto": "Creme de mãos Nivea 50 g", "preco_pago": 32.9, "dura_dias": 0}, "CorrerIA")
+        self.assertEqual(S.pagos_de("Creme de mãos Nivea 50 g"), [], "recusada: nada anotado")
+        texto = S.usar_ferramenta("comprei", {"produto": "Creme de mãos Nivea 50 g", "preco_pago": 32.9, "dura_dias": 90}, "CorrerIA")
+        self.assertEqual(travada[-2:], [False, False], "a lista dos consumíveis e o aviso, os dois sem a trava")
+        self.assertTrue(texto.startswith("Anotei a compra de Creme de mãos Nivea 50 g em 02/11/2026. Pago: R$ 32,90. Na Reposição, Creme de mãos volta em"), texto)
+        self.assertTrue(texto.endswith(" O InventarIA já sabe."), texto)
+        self.assertEqual(self.inv.pedidos[-1]["corpo"], {"nome": "Creme de mãos", "dias": 90})
+        self.assertEqual(S.ler_config()["reposicao"][-1]["origem"], "inventario")
+        self.assertEqual(S.DIARIO[-1]["repor"]["nome"], "Creme de mãos")
+
 
 class ComprasPelaAPI(Servidor):
     @classmethod

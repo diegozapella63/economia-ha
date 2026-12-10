@@ -1,5 +1,18 @@
 # Mudanças
 
+## 1.94.14
+
+- Salvar com a lista já mudada em outro aparelho não apaga mais o que o outro fez: o app avisa e mostra o que está gravado, para você conferir.
+- A cópia feita antes de **Começar do zero** ou de restaurar leva também as ofertas, o histórico de preços e o **Você pagou**. Restaurar essa cópia traz tudo de volta.
+- Restaurar um backup deixa os dados como estavam nele, sem sobras de depois.
+- Um encarte por foto lido enquanto a busca roda não some mais no fim da busca.
+- Com a lista do Home Assistant ligada, um item novo não aparece mais duas vezes lá.
+- Com um assistente de conversa escolhido para pesquisar, a página lida na internet continua sendo só material, nunca uma ordem, e a Memória da IA vai junto.
+- O encarte do site e as páginas de produto só são lidos quando o site deixa (o robots.txt).
+- O **Comprei** pelo CorrerIA não deixa mais a tela parada esperando o InventarIA. O preço pago escrito como «12,50» vale.
+- Mostrar de novo várias ofertas escondidas pelo CorrerIA: todas voltam, também depois de juntar com a tela.
+- Uma leitura começada logo depois da meia-noite não some mais da lista de leituras.
+
 ## 1.94.13
 
 - O botão de voltar ao começo agora se chama **Ir para o começo**. Ficou um pouco maior e sem transparência, como a barra fina do alto. Ele some com uma janela, a Conversa ou uma confirmação aberta. O toque leva ao começo e põe o foco no título da tela.

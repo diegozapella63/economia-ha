@@ -218,6 +218,38 @@ class Sincronizar(BaseSincronizar):
             S.laco_sincronizacao()
         self.assertEqual(S.SYNC["erro"], "Não consegui falar com o Home Assistant.")
 
+    def test_duas_sincronizacoes_ao_mesmo_tempo_nao_duplicam(self):
+        """A revisão: a volta de cada minuto, a do CorrerIA e a da tela podiam rodar juntas; as duas liam o mesmo estado e
+        mandavam o mesmo item novo ao HA (duplicado lá, e o uid de um deles perdido). Agora uma espera a outra."""
+        import threading
+        S = self.S
+        self.config(sync=self.sync(), lista=[{"produto": "Leite", "compras": []}])
+        S.sincronizar_lista()  # a primeira volta
+        cfg = S.ler_config()
+        cfg["lista"].append({"produto": "Ovos", "compras": []})
+        S.gravar_config(cfg)
+        dentro, solta, voltas = threading.Event(), threading.Event(), []
+        real = S.itens_ha
+
+        def devagar(ent):
+            voltas.append(ent)
+            if len(voltas) == 1:
+                dentro.set()
+                solta.wait(10)
+            return real(ent)
+        S.itens_ha = devagar
+        t1 = threading.Thread(target=S.sincronizar_lista)
+        t1.start()
+        self.assertTrue(dentro.wait(10))
+        t2 = threading.Thread(target=S.sincronizar_lista)
+        t2.start()
+        t2.join(0.5)
+        self.assertTrue(t2.is_alive(), "a segunda espera a primeira terminar")
+        solta.set()
+        t1.join(10)
+        t2.join(10)
+        self.assertEqual([x for x, _ in self.no_ha()].count("Ovos"), 1, "o Ovos vai uma vez só")
+
     def test_home_assistant_recusa(self):
         S, ha = self.S, self.ha
         ha.token = "outra-chave"

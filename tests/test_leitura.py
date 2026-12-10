@@ -136,6 +136,19 @@ class LeituraBordas(Cenario):
         self.assertLessEqual(len(S.LEITURAS), 21)
         self.assertNotIn("000000-x", S.LEITURAS, "as mais antigas saem")
 
+    def test_depois_da_meia_noite_a_leitura_que_roda_fica(self):
+        """A revisão: o id começa pela hora (HHMMSS), que volta a 000000 à meia-noite; cortar pelo id em ordem tirava a
+        leitura que acabou de começar. Agora saem as que chegaram antes."""
+        S, ha = self.S, self.ha
+        self.config()
+        ha.responde_ia("encarte", {"ofertas": []})
+        for i in range(20):
+            S.LEITURAS[f"2359{i:02d}-aaaaaa"] = {"status": "pronto", "itens": [], "erro": None}
+        S.LEITURAS["000001-bbbbbb"] = {"status": "lendo", "itens": [], "erro": None}  # começou depois da meia-noite
+        self.espera_job(S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Giassi"}))
+        self.assertIn("000001-bbbbbb", S.LEITURAS, "a que ainda roda fica")
+        self.assertNotIn("235900-aaaaaa", S.LEITURAS, "sai a que chegou primeiro")
+
     def test_fotos_que_nao_sao_base64(self):
         S = self.S
         self.config()
@@ -268,6 +281,34 @@ class EncarteDoSite(Cenario):
         ha.responde_ia("encarte", {"validade": "2020-01-01", "ofertas": [{"produto": "Café", "preco": 9}]})
         with self.assertRaisesRegex(S.ErroBusca, "o encarte do site é antigo: venceu em 01/01/2020"):
             S.ler_encarte(self.loja("/mb/encarte"), {})
+
+    def test_robots_e_ai_input_do_site(self):
+        """A revisão (AGENTS.md: respeitar o robots.txt e o Content-Signal: ai-input=no): o encarte do site vai para a IA, então
+        o site precisa deixar, e o servidor das imagens também; um endereço que não é da internet (file:) fica de fora."""
+        S, ha, lj = self.S, self.ha, self.lojas
+        self.config()
+        ha.responde_ia("encarte", {"ofertas": []})
+        texto = "<p>" + "Leite integral R$ 4,99. " * 20 + "</p>"
+        lj.paginas["/bloq/robots.txt"] = (200, "User-agent: *\nDisallow: /ofertas\n", "text/plain")
+        lj.paginas["/bloq/ofertas"] = (200, texto, "text/html")
+        lj.paginas["/semia/robots.txt"] = (200, "User-agent: *\nContent-Signal: search=yes, ai-input=no\nAllow: /\n", "text/plain")
+        lj.paginas["/semia/ofertas"] = (200, texto, "text/html")
+        n = len(ha.chamadas_ia)
+        with self.assertRaisesRegex(S.ErroBusca, "^o robots.txt do site não deixa$"):
+            S.ler_encarte(self.loja("/bloq/ofertas"), {})
+        with self.assertRaisesRegex(S.ErroBusca, r"ai-input=no"):
+            S.ler_encarte(self.loja("/semia/ofertas"), {})
+        self.assertEqual(len(ha.chamadas_ia), n, "nada foi para a IA")
+        self.assertEqual(lj.pedidos_de("/bloq/ofertas") + lj.pedidos_de("/semia/ofertas"), [], "as páginas nem foram abertas")
+        grande = b"\xff\xd8" + b"\1" * 50000
+        lj.paginas["/mb/fotos"] = (200, '<img src="/fotos/a.jpg"><img src="file:///config/encarte.jpg"><img src="/mb/b.jpg">', "text/html")
+        lj.paginas["/fotos/robots.txt"] = (200, "User-agent: *\nDisallow: /\n", "text/plain")
+        lj.paginas["/fotos/a.jpg"] = (200, grande, "image/jpeg")
+        lj.paginas["/mb/b.jpg"] = (200, grande, "image/jpeg")
+        self.assertNotIn("file:///config/encarte.jpg", S.candidatos_encarte(lj.paginas["/mb/fotos"][1], lj.base + "/mb/fotos"))
+        S.ler_encarte(self.loja("/mb/fotos"), {})
+        self.assertEqual(len(ha.chamadas_ia[-1]["attachments"]), 1, "só a imagem do servidor que deixa")
+        self.assertEqual(lj.pedidos_de("/fotos/a.jpg"), [])
 
     def test_limites_de_arquivos_e_tamanho(self):
         S, ha, lj = self.S, self.ha, self.lojas

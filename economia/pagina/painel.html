@@ -2471,6 +2471,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 
   // ---------- estado ----------
   var D, estado, G = {}, LOJA = {}, GEMEA = {}, MODO = 'exemplo', exemplo = true, usuario = null;
+  // a revisão completa: o id desta página aberta, no Salvar e na cor (X-Pagina); o servidor sabe que a revisão de antes foi
+  // dela e só recusa (409) o Salvar com a revisão velha quando outro aparelho gravou no meio
+  var PAGINA = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   var CAT, filtro = 'todas', menuAberto = null, termoAberto = null;
   var KEY = 'ofertas-bairro:v3', KEY_UI = 'ofertas-bairro:ui';
   var NENHUMA = '_nenhuma';  // no roteiro, os itens que não estão em lista pronta nenhuma (Listas prontas)
@@ -2634,8 +2637,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function salvar(msg){  // devolve a promessa (1.28.0: o Buscar similares busca depois de gravar)
     if (MODO === 'addon'){
-      return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(estado)})
+      return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(estado)})
         .then(function(r){
+          if (r.status === 409) return r.json().then(function(j){  // outro aparelho gravou antes: mostra o que está gravado
+            if (j && j.config){ estado = normaliza(j.config); tudo(); }
+            toast((j && j.erro) || 'A lista mudou em outro aparelho. Confira e tente de novo.'); novoGravou(false);
+          });
           if (!r.ok){ toast('Não deu para salvar. Tente de novo.'); novoGravou(false); return; }
           return r.json().then(function(j){
             if (j && j.config){
@@ -2914,7 +2921,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // só a cor vai para o servidor (api/cor), sem mexer no resto da configuração; fora do add-on, fica no exemplo
   function gravaCor(msg){
     if (MODO !== 'addon'){ gravarLocal(KEY, estado); if (msg) toast(msg); return; }
-    fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({cor:estado.cor, cor_dia:estado.cor_dia})})
+    fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify({cor:estado.cor, cor_dia:estado.cor_dia})})
       .then(function(r){ return r.json(); })
       .then(function(j){ if (j && j.rev && j.rev === estado.rev + 1) estado.rev = j.rev; if (msg) toast(msg); })
       .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
@@ -7531,7 +7538,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     b.disabled = true;
     fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ estado = normaliza(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); })
+      .then(function(j){ estado = normaliza(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
       .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:erroMsg(err), err:true})); });
   }
   $('verBtn').addEventListener('click', function(){

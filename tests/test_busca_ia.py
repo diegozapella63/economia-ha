@@ -539,6 +539,32 @@ class BuscaBordas(Cenario):
         self.assertEqual(list(of["lista"][0]["precos"]), ["onli-aliexpress"])
         self.assertEqual(of["relatorio"]["aliexpress"], 1)
 
+    def test_encarte_por_foto_mandado_durante_a_busca_fica(self):
+        """A revisão: o encarte por foto lido enquanto a busca roda (mesclar_resultado com a trava) ficava no ofertas.json até
+        a busca gravar o resultado dela por cima, sem ele. Agora a busca junta o que chegou nesse meio tempo."""
+        import base64
+        S, ha = self.S, self.ha
+        self.config(categorias=["mercados"], lista=LISTA[:2], opcoes={"itens_sem_preco": False})
+        ha.responde_ia("encarte Mercado Kuntze", {"validade": "2099-01-10", "ofertas": [{"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
+                                                  "lista": [{"item": 2, "base": {"quantidade": 500, "unidade": "g"}, "precos": [{"preco": 15.98}]}]})
+        foto = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 64).decode()
+
+        def mercados(corpo):
+            job = S.comeca_encarte({"imagens": [foto], "loja": "Mercado Kuntze", "categoria": "mercados"})
+            self.espera(lambda: S.LEITURAS[job]["status"] != "lendo", msg="o encarte não terminou")
+            self.assertEqual(S.LEITURAS[job]["status"], "pronto")
+            return pagina_mercados(corpo)
+        ha.responde_ia("EconomIA: mercados", mercados)
+        S.buscar()
+        self.assertIsNone(S.BUSCA["erro"])
+        of = S.ler_json(S.OFERTAS)
+        merc = next(c for c in of["categorias"] if c["id"] == "mercados")
+        self.assertIn("Mercado Kuntze", [r["nome"] for r in merc["redes"]])
+        self.assertIn("Picanha kg", [o["produto"] for o in merc["ofertas"]])
+        self.assertEqual(next(i for i in of["lista"] if i["produto"] == "Café Pilão 500 g")["precos"]["merc-mercado-kuntze"], 15.98)
+        self.assertIn("merc-bistek", next(i for i in of["lista"] if i["produto"] == "Coxinha da asa")["precos"], "o da busca também fica")
+        self.assertEqual(S._MESCLAS_NA_BUSCA, [], "o que foi juntado não fica para a próxima busca")
+
     def test_erro_inesperado(self):
         S, ha = self.S, self.ha
         ha.responde_ia("EconomIA: mercados", pagina_mercados)

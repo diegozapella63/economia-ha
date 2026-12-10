@@ -167,6 +167,17 @@ class Sitemap(Cenario):
         self.assertEqual([c["id"] for c, _ in res], ["online"], "loja fora do raio: online")
         self.assertTrue(any("lista de produtos de Loja Erro: caiu" in str(m) for m in self.log))
         self.assertEqual(S.busca_catalogos(cfg, cats=["mercados"]), [])
+        # a revisão: a página de produto do sitemap também passa pelo robots.txt da loja, e só http ou https
+        n = len(self.lojas.pedidos_de("/mk/cafe-pilao"))
+        memo[self.o]["regras"] = S.robots_regras("User-agent: *\nDisallow: /mk/cafe-pilao\n")
+        S.gravar_json(S.LOJAS_SITE, memo)
+        self.assertEqual(S.busca_catalogos(cfg), [])
+        self.assertEqual(len(self.lojas.pedidos_de("/mk/cafe-pilao")), n, "a página proibida nem é aberta")
+        memo[self.o]["regras"] = []
+        S.gravar_json(S.LOJAS_SITE, memo)
+        S.baixa_catalogo = lambda o, m: {"urls": ["file:///mk/cafe-pilao-tradicional-500g/p"], "precos": {}}
+        self.assertEqual(S.busca_catalogos(cfg), [])
+        self.assertFalse(any("file:" in str(m) for m in self.log), "um endereço que não é da internet nem é tentado")
         S.baixa_catalogo = orig
 
 
