@@ -796,7 +796,8 @@ class Ferramentas(Cenario):
         S.publicar_correria()
         with open(S.CORRERIA_ARQ, encoding="utf-8") as f:
             a = json.load(f)
-        self.assertEqual(stat.S_IMODE(os.stat(S.CORRERIA_ARQ).st_mode), 0o600)
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(stat.S_IMODE(os.stat(S.CORRERIA_ARQ).st_mode), 0o600)
         self.assertEqual({k: a[k] for k in ("app", "nome", "ferramentas")}, {"app": "economia", "nome": "EconomIA", "ferramentas": "/api/integracao/ferramentas"})
         self.assertEqual(a["versao"], S.Painel.server_version.split("/")[1])
         self.assertTrue(a["url"].startswith("http://") and a["url"].endswith(f":{S.PORT}"), a["url"])
@@ -806,7 +807,8 @@ class Ferramentas(Cenario):
         S.publicar_correria()
         with open(S.CORRERIA_ARQ, encoding="utf-8") as f:
             self.assertEqual(json.load(f)["chave"], chave, "a chave fica guardada")
-        self.assertEqual(stat.S_IMODE(os.stat(S.CORRERIA_CHAVE).st_mode), 0o600)
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(stat.S_IMODE(os.stat(S.CORRERIA_CHAVE).st_mode), 0o600)
         os.environ["OFERTAS_URL_INTERNA"] = "http://economia.local:8099/"
         try:
             self.assertEqual(S.correria_endereco(), ("http://economia.local:8099", None))
@@ -856,7 +858,8 @@ class Ferramentas(Cenario):
         self.assertEqual(self.arquivo()["tela"], "/api/hassio_ingress/Tok3n_de-Teste")
         with open(S.TELA_ARQ, encoding="utf-8") as f:
             self.assertEqual(f.read(), "/api/hassio_ingress/Tok3n_de-Teste")
-        self.assertEqual(stat.S_IMODE(os.stat(S.TELA_ARQ).st_mode), 0o600)
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(stat.S_IMODE(os.stat(S.TELA_ARQ).st_mode), 0o600)
         self.assertEqual(S.tela_lida(), "/api/hassio_ingress/Tok3n_de-Teste", "depois de reiniciar, o mesmo endereço")
         with unittest.mock.patch.object(S, "publicar_correria") as pub:
             S.anotar_tela("/api/hassio_ingress/Tok3n_de-Teste")

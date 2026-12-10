@@ -158,7 +158,8 @@ class Integracoes(Servidor):
         st, e = self.pede("GET", "/api/estado")
         self.assertNotIn("senha-shopee-secreta", json.dumps(e))
         modo = os.stat(os.path.join(self.pasta, "segredos.json")).st_mode & 0o777
-        self.assertEqual(modo, 0o600, "segredos.json só para o dono")
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(modo, 0o600, "segredos.json só para o dono")
 
     def test_shopee_sem_app_id(self):
         st, d = self.pede("PUT", "/api/integracoes", {"shopee": {"app_id": "", "secret": "x"}})

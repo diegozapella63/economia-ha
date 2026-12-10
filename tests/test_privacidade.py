@@ -69,7 +69,8 @@ class Privacidade(Cenario):
         cfg_txt = open(S.CONFIG, encoding="utf-8").read()
         for chave in CHAVES.values():
             self.assertNotIn(chave, cfg_txt)
-        self.assertEqual(oct(os.stat(S.SEGREDOS).st_mode & 0o777), "0o600")
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(oct(os.stat(S.SEGREDOS).st_mode & 0o777), "0o600")
         exportado = S.exportar("json")[0].decode()
         for chave in list(CHAVES.values()) + [EMAIL]:
             self.assertNotIn(chave, exportado, "o arquivo exportado não leva chave nem e-mail")

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.94.19
+
+- Um pedido de fora do Home Assistant recebe a recusa, sem a conexão cair no meio.
+
 ## 1.94.18
 
 - Casa: **O que acompanhar** virou botões de escolha de 50 px, como os outros grupos (eram caixinhas).

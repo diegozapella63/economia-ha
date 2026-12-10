@@ -615,6 +615,17 @@ class CorpoLido(Rotas):
                 self.assertEqual(lidos[antes], enviado, "o servidor deixou o corpo na conexão")
         S.BUSCA["rodando"] = S.SONDA["rodando"] = False
 
+    def test_o_403_le_o_corpo(self):
+        """1.94.19: fora do ingress, o corpo é lido antes do 403 (o test_so_pelo_ingress caía no Windows, WinError 10053)."""
+        S = self.S
+        porta, lidos = self.servidor_que_conta()
+        S.ALLOW_ALL, S.INGRESS_IPS = False, {"172.30.32.2"}
+        enviado, status, d = self.manda(porta, "/api/clube/beneficios", json.dumps({"cep": "1" * 500}).encode())
+        self.assertEqual((status, d), (403, {"erro": "Acesso só pelo Home Assistant."}))
+        self.espera(lambda: lidos, msg="o pedido não terminou")
+        self.assertEqual(lidos[0], enviado, "o servidor deixou o corpo na conexão")
+        self.assertEqual(self.manda(porta, "/api/clube/beneficios", b"", tamanho="x")[1], 403, "o tamanho estragado")
+
     def test_o_tamanho_que_nao_e_numero(self):
         """O Content-Length estragado não diz onde o corpo acaba: vale {} e a conexão fecha depois da resposta."""
         porta, _ = self.servidor_que_conta()

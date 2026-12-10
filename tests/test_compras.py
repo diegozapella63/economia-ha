@@ -40,8 +40,10 @@ class Compras(Cenario):
         self.assertEqual((a["app"], a["nome"], a["compras"], a["versao"]), ("economia", "EconomIA", "/api/integracao/compras", self.S.VERSAO))
         self.assertGreaterEqual(len(a["chave"]), 32)
         self.assertNotEqual(a["chave"], self.S.correria_chave(), "uma chave só dela")
-        self.assertEqual(stat.S_IMODE(os.stat(arq).st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE(os.stat(self.S.INTEGRACAO_CHAVE).st_mode), 0o600)
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(stat.S_IMODE(os.stat(arq).st_mode), 0o600)
+        if os.name != "nt":  # o Windows não guarda o 600
+            self.assertEqual(stat.S_IMODE(os.stat(self.S.INTEGRACAO_CHAVE).st_mode), 0o600)
         self.assertNotIn("Sabão", _ler(arq), "nada da lista vai para a pasta share")
         self.S.publicar_integracao()
         self.assertEqual(json.loads(_ler(arq))["chave"], a["chave"], "a chave fica")

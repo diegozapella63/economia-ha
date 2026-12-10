@@ -10299,6 +10299,13 @@ class Painel(BaseHTTPRequestHandler):
         if ALLOW_ALL or self.client_address[0] in INGRESS_IPS:
             anotar_tela(self.headers.get("X-Ingress-Path"))  # 1.79.0: o endereço da tela, para o Adicionar do CorrerIA
             return True
+        # 1.94.19: o corpo (até 1 MB) é lido antes do 403; deixado na conexão, no Windows ela caía antes da resposta
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n, self.close_connection = 0, True
+        if n > 0:
+            self._descartar(n, teto=1024 * 1024)
         self._json(403, {"erro": "Acesso só pelo Home Assistant."})
         return False
 
