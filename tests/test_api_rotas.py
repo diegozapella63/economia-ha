@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import os
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -538,6 +539,97 @@ class Mapa(Rotas):
         self.assertEqual(self.pede("GET", "/api/lojas-mapa/teste")[1], S.SONDA)
         self.assertEqual(self.pede("GET", "/api/folhetos")[1], {"lojas": []})
         self.assertEqual([x["id"] for x in self.pede("GET", "/api/lojas-diretas")[1]["lojas"]], ["giassi", "angeloni"])
+
+
+class CorpoLido(Rotas):
+    """1.94.16: as rotas que respondem cedo (a busca ou o teste rodando, a IA desligada) e as que trocam o corpo grande
+    por {} leem o pedido inteiro antes da resposta. Antes, o corpo ficava na conexão e, no Windows, ela caía (WinError
+    10053) antes de o cliente ler a resposta."""
+
+    def servidor_que_conta(self):
+        S, lidos = self.S, []
+
+        class Conta:  # o rfile que conta o que o servidor leu (o cabeçalho e o corpo)
+            def __init__(self, f):
+                self.f, self.n = f, 0
+
+            def read(self, *a):
+                d = self.f.read(*a)
+                self.n += len(d)
+                return d
+
+            def readline(self, *a):
+                d = self.f.readline(*a)
+                self.n += len(d)
+                return d
+
+            def __getattr__(self, k):
+                return getattr(self.f, k)
+
+        class Painel(S.Painel):
+            def setup(self):
+                super().setup()
+                self.rfile = Conta(self.rfile)
+
+            def finish(self):
+                lidos.append(self.rfile.n)
+                super().finish()
+
+        srv = S.ThreadingHTTPServer(("127.0.0.1", 0), Painel)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return srv.server_address[1], lidos
+
+    def manda(self, porta, caminho, corpo, tamanho=None):
+        pedido = (f"POST {caminho} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+                  f"Content-Length: {len(corpo) if tamanho is None else tamanho}\r\n\r\n").encode() + corpo
+        with socket.create_connection(("127.0.0.1", porta), timeout=10) as s:
+            s.sendall(pedido)
+            resp = b""
+            while bloco := s.recv(65536):
+                resp += bloco
+        cab, _, d = resp.partition(b"\r\n\r\n")
+        return len(pedido), int(cab.split()[1]), json.loads(d)
+
+    def test_o_corpo_e_lido_antes_da_resposta(self):
+        S = self.S
+        porta, lidos = self.servidor_que_conta()
+        corpo = json.dumps({"mercados_entrega": False, "raio_km": 3, "categoria": "mercados", "rede": "merc-x", "nome": "Giassi"}).encode()
+        casos = [("BUSCA", "/api/regiao/atualizar", corpo, 200, {"ok": False, "msg": "Espere a busca terminar."}),
+                 ("BUSCA", "/api/lojas-mapa/atualizar", corpo, 200, {"ok": False, "msg": "Espere a busca terminar."}),
+                 ("SONDA", "/api/lojas-mapa/testar-loja", corpo, 409, {"ok": False, "msg": "Já tem um teste rodando. Espere ele terminar."}),
+                 ("IA", "/api/clube/beneficios", corpo, 409, None),
+                 ("", "/api/regiao/atualizar", b'{"x": "' + b"a" * 3000 + b'"}', 200, {"ok": True, "msg": ""})]
+        for ocupado, caminho, dado, st, esperado in casos:
+            with self.subTest(caminho=caminho, ocupado=ocupado):
+                S.BUSCA["rodando"], S.SONDA["rodando"] = ocupado == "BUSCA", ocupado == "SONDA"
+                self.config(usar_ia=ocupado != "IA")
+                antes = len(lidos)
+                enviado, status, d = self.manda(porta, caminho, dado)
+                self.assertEqual(status, st)
+                if esperado is not None:
+                    self.assertEqual(d, esperado)
+                self.espera(lambda: len(lidos) > antes, msg="o pedido não terminou")
+                self.assertEqual(lidos[antes], enviado, "o servidor deixou o corpo na conexão")
+        S.BUSCA["rodando"] = S.SONDA["rodando"] = False
+
+    def test_o_tamanho_que_nao_e_numero(self):
+        """O Content-Length estragado não diz onde o corpo acaba: vale {} e a conexão fecha depois da resposta."""
+        porta, _ = self.servidor_que_conta()
+        self.S.BUSCA["rodando"] = True
+        try:
+            self.assertEqual(self.manda(porta, "/api/regiao/atualizar", b"", tamanho="x")[1:],
+                             (200, {"ok": False, "msg": "Espere a busca terminar."}))
+        finally:
+            self.S.BUSCA["rodando"] = False
+        S = self.S
+        fake = type("F", (), {"headers": {"Content-Length": "5"}, "rfile": io.BytesIO(b"[1,2]"), "close_connection": False})()
+        self.assertEqual(S.Painel._corpo_pequeno(fake, 100), {}, "uma lista vira {}")
+        fake.headers, fake.rfile = {"Content-Length": "3"}, io.BytesIO(b"{x}")
+        self.assertEqual(S.Painel._corpo_pequeno(fake, 100), {}, "o JSON estragado vira {}")
+        self.assertEqual(fake.rfile.tell(), 3)
 
 
 class Buscar(Rotas):

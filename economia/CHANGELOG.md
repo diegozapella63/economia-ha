@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.94.16
+
+- Mudar uma opção de Lojas ou dos mercados da região enquanto a busca roda mostra o aviso «Espere a busca terminar.» na hora. Antes, às vezes a conexão caía e o aviso não aparecia.
+
 ## 1.94.15
 
 - A tela volta a abrir certa depois de recarregar a página. Antes, ao voltar ao app, a página podia ficar parada, sem os botões funcionarem.

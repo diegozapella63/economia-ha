@@ -10220,6 +10220,25 @@ class Painel(BaseHTTPRequestHandler):
         finally:
             self.connection.settimeout(antes)
 
+    def _corpo_pequeno(self, limite):
+        """O corpo de uma rota que aceita o pedido vazio ou estragado como {}: lido (ou jogado fora, se passa do limite)
+        sempre antes da resposta. Responder sem ler deixava o corpo na conexão, e no Windows ela caía (RST)."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:  # o tamanho não diz onde o corpo acaba: a conexão fecha depois da resposta
+            self.close_connection = True
+            return {}
+        if n <= 0:
+            return {}
+        if n >= limite:
+            self._descartar(n)
+            return {}
+        try:
+            dado = json.loads(self.rfile.read(n) or b"{}")
+        except (ValueError, OSError):
+            return {}
+        return dado if isinstance(dado, dict) else {}
+
     def _corpo(self, limite=MAX_BODY, opcional=False):
         try:
             tamanho = int(self.headers.get("Content-Length") or 0)
@@ -10608,56 +10627,35 @@ class Painel(BaseHTTPRequestHandler):
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/lojas-mapa/atualizar":
+            dado = self._corpo_pequeno(20000)
             if BUSCA["rodando"] or SONDA["rodando"]:
                 return self._json(200, {"ok": False, "msg": "Espere a busca terminar." if BUSCA["rodando"] else "Ainda estou testando as lojas. Espere terminar."})
-            try:
-                n = int(self.headers.get("Content-Length") or 0)
-                dado = json.loads(self.rfile.read(n) or b"{}") if 0 < n < 20000 else {}
-            except (ValueError, OSError):
-                dado = {}
-            return self._json(200, atualizar_lojas_mapa(dado if isinstance(dado, dict) else {}))
+            return self._json(200, atualizar_lojas_mapa(dado))
         if urllib.parse.urlsplit(self.path).path == "/api/clube/beneficios":
+            dado = self._corpo_pequeno(2000)
             if not ia_ligada():
                 return self._json(409, {"erro": IA_DESLIGADA})
             try:
-                n = int(self.headers.get("Content-Length") or 0)
-                dado = json.loads(self.rfile.read(n) or b"{}") if 0 < n < 2000 else {}
-            except (ValueError, OSError):
-                dado = {}
-            try:
-                return self._json(200, beneficios_clube(dado if isinstance(dado, dict) else {}))
+                return self._json(200, beneficios_clube(dado))
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/regiao/atualizar":
+            dado = self._corpo_pequeno(2000)
             if BUSCA["rodando"]:
                 return self._json(200, {"ok": False, "msg": "Espere a busca terminar."})
-            try:
-                n = int(self.headers.get("Content-Length") or 0)
-                dado = json.loads(self.rfile.read(n) or b"{}") if 0 < n < 2000 else {}
-            except (ValueError, OSError):
-                dado = {}
-            return self._json(200, atualizar_regiao(dado if isinstance(dado, dict) else {}))
+            return self._json(200, atualizar_regiao(dado))
         if urllib.parse.urlsplit(self.path).path == "/api/lojas-mapa/testar-loja":
-            try:
-                n = int(self.headers.get("Content-Length") or 0)
-                dado = json.loads(self.rfile.read(n) or b"{}") if 0 < n < 10000 else {}
-            except (ValueError, OSError):
-                dado = {}
+            dado = self._corpo_pequeno(10000)
             if SONDA.get("rodando"):
                 return self._json(409, {"ok": False, "msg": "Já tem um teste rodando. Espere ele terminar."})
-            cat_id, rid = str((dado or {}).get("categoria") or ""), str((dado or {}).get("rede") or "")[:80]
+            cat_id, rid = str(dado.get("categoria") or ""), str(dado.get("rede") or "")[:80]
             if (cat_id not in TERMO_TESTE and cat_id != "online") or not rid:
                 return self._json(400, {"ok": False, "msg": "Loja inválida."})
             SONDA["rodando"] = True
             threading.Thread(target=sonda_loja, args=(ler_config(), cat_id, rid), daemon=True).start()
             return self._json(200, {"ok": True})
         if urllib.parse.urlsplit(self.path).path == "/api/integracoes/testar":
-            try:
-                n = int(self.headers.get("Content-Length") or 0)
-                dado = json.loads(self.rfile.read(n) or b"{}") if 0 < n < 10000 else {}
-            except (ValueError, OSError):
-                dado = {}
-            serv = dado.get("servico") if isinstance(dado, dict) else None
+            serv = self._corpo_pequeno(10000).get("servico")
             return self._json(200, testar_google() if serv == "google" else testar_instagram() if serv == "instagram"
                               else testar_brave() if serv == "brave" else testar_ml() if serv == "ml"
                               else testar_aliexpress() if serv == "aliexpress" else testar_shopee())
