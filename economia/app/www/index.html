@@ -2218,7 +2218,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <p class="hint" id="impMsg" aria-live="polite"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-ver">
-      <div class="set-head"><h2 id="h-ver"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Versões anteriores</h2><p class="sec-meta">Uma cópia a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero. Ficam as 3 mais recentes.</p></div>
+      <div class="set-head"><h2 id="h-ver"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Versões anteriores</h2><p class="sec-meta">Uma cópia a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero. Ficam as 3 automáticas e as 3 de antes mais recentes.</p></div>
       <div class="row-form"><button type="button" class="ghost big" id="verBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver versões</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-dados">
@@ -4502,7 +4502,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.94.16';
+  var VERSAO = '1.94.17';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {

@@ -238,7 +238,7 @@ A busca começa pelo que não gasta IA e só chama a IA para o que faltar (o pas
 8. **Folheto da semana** e **Instagram** das lojas que você acompanha e que não têm preço pelo site (veja abaixo). A IA lê cada um uma vez.
 9. **IA**: busca na web com a lista de lojas do mapa, para ofertas, cupons, marketplaces e os preços que faltam, avisada das lojas que já têm preço. Depois, o encarte do site das lojas que você cadastrou e uma última pergunta só sobre os itens sem preço.
 
-Com a IA desligada, o Buscar faz só o que não usa IA e aproveita os folhetos já lidos. O EconomIA respeita o robots.txt de cada site e não dribla bloqueio.
+Com a IA desligada, o Buscar faz só o que não usa IA e aproveita os folhetos já lidos. O EconomIA respeita o robots.txt de cada site e não dribla bloqueio. O site de uma loja, o encarte e as páginas de produto só abrem na internet: um endereço (ou um redirecionamento) que leva à rede da casa, como o roteador ou o Home Assistant, não abre.
 
 ## Folhetos de encarte
 
@@ -381,7 +381,7 @@ Em **Mais › Configurações › Dados**, na ordem dos outros apps:
 - **Exportar**: a lista para Excel ou JSON e as ofertas da última busca.
 - **Backup na pasta share**: **Criar backup** grava um `.zip` com a lista, o perfil, os ajustes e a última busca em `share/economia` (os 10 mais recentes), que você acessa pela rede (por exemplo com o app Samba). **Ver backups**, ao lado, abre a lista deles, cada um com **Restaurar**. As chaves das integrações ficam de fora.
 - **Importar**: o `.json` ou a planilha (Excel) do Exportar. Itens repetidos não duplicam, e as datas de compra novas entram.
-- **Versões anteriores**: uma cópia da lista, do perfil e dos ajustes a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero; ficam as 3 mais recentes. **Ver versões** abre a lista, cada uma com **Restaurar**.
+- **Versões anteriores**: uma cópia da lista, do perfil e dos ajustes a cada 10 minutos de uso e antes de importar, restaurar, limpar a lista ou começar do zero; ficam as 3 automáticas e as 3 de antes mais recentes (uma automática nunca tira a de antes). **Ver versões** abre a lista, cada uma com **Restaurar**.
 - **Onde ficam os dados**: em arquivos JSON dentro do app, no backup do Home Assistant.
 - **Começar do zero**: **Apagar tudo** apaga tudo, menos as configurações: a lista, a reposição, o histórico, o perfil, as lojas, os cupons e as ofertas da última busca. Com a **Lista do Home Assistant** ligada, o que o app pôs nela sai de lá também. Antes, uma confirmação; depois, uma cópia fica em **Versões anteriores**, e restaurar essa cópia põe a lista de volta, também na do Home Assistant. A IA, as integrações, as opções e a cor continuam.
 

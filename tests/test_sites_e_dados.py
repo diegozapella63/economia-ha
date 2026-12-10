@@ -1,12 +1,17 @@
 """Preços sem IA nas páginas das lojas (schema.org, meta tags, dados embutidos, texto), busca do site com robots.txt,
 Shopee Afiliados (assinatura), versões da configuração, uso da IA, exportar e categoria das lojas."""
 import hashlib
+import http.server
 import io
 import json
 import os
+import threading
 import time
 import unittest
 import unittest.mock
+import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 
 from apoio import LojasFalsas, limpa, servidor
@@ -136,6 +141,28 @@ class Versoes(Base):
         S.guardar_versao("auto", forcar=True)
         self.assertEqual(len(S.listar_versoes()), S.MAX_VERSOES)
 
+    def test_as_automaticas_nao_tiram_as_de_antes(self):
+        """A revisão completa de 9/12: ficam as 3 automáticas e as 3 de antes mais recentes, cada uma à parte."""
+        S = self.S
+        S.gravar_config({"cep": "1"})
+        os.makedirs(S.VERSOES, exist_ok=True)
+        for i, m in enumerate(("zerar", "importar", "restaurar", "limpar")):
+            with open(os.path.join(S.VERSOES, f"config-2026010{i + 1}-120000-{m}.json"), "w") as f:
+                f.write("{}")
+        for i in range(5):
+            with open(os.path.join(S.VERSOES, f"config-2026020{i + 1}-120000-auto.json"), "w") as f:
+                f.write("{}")
+        auto = S.guardar_versao("auto", forcar=True)
+        nomes = [v["nome"] for v in S.listar_versoes()]
+        self.assertEqual(sum(n.endswith("-auto.json") for n in nomes), S.MAX_VERSOES)
+        self.assertEqual(len(nomes), S.MAX_VERSOES + 4, "uma automática não tira nenhuma de antes")
+        self.assertIn(auto, nomes)
+        antes = S.guardar_versao("importar", forcar=True)
+        nomes = [v["nome"] for v in S.listar_versoes()]
+        self.assertEqual(sorted(n for n in nomes if not n.endswith("-auto.json")),
+                         ["config-20260103-120000-restaurar.json", "config-20260104-120000-limpar.json", antes])
+        self.assertEqual(sum(n.endswith("-auto.json") for n in nomes), S.MAX_VERSOES, "a de antes não tira automática")
+
 
     def test_sem_pasta_e_nome_estranho(self):
         S = self.S
@@ -152,6 +179,42 @@ class Versoes(Base):
 
 class Dados19(Base):
     """1.9.0: Backup na pasta share, Começar do zero e a planilha do Exportar no Importar."""
+
+    def test_restaurar_e_tudo_ou_nada(self):
+        """A revisão completa de 9/12: um arquivo que falha no meio do restaurar, ou o config.json que não grava, e os que
+        já tinham mudado voltam como estavam."""
+        S = self.S
+        S.gravar_config({"cep": "1", "lista": [{"produto": "Café"}]})
+        S.gravar_json(S.OFERTAS, {"gerado_em": "no backup", "categorias": []})
+        nome = S.criar_backup()
+        for arq in ("comparacoes.json", "precos_dia.json", "pagos.json"):
+            S.gravar_json(os.path.join(S.DATA, arq), {"depois": arq})
+        S.gravar_json(S.OFERTAS, {"gerado_em": "hoje", "categorias": []})
+        S.gravar_config(dict(S.ler_config(), cep="2"))
+
+        def estado():
+            return {a: S.ler_json(os.path.join(S.DATA, a)) for a in S.DADOS_COPIA}
+        antes = estado()
+        real = os.remove
+
+        def falha(p, *a, **k):
+            if str(p).endswith("pagos.json"):
+                raise OSError("sem permissão")
+            return real(p, *a, **k)
+        with unittest.mock.patch.object(S.os, "remove", side_effect=falha):
+            with self.assertRaisesRegex(S.ErroBusca, "sem permissão"):
+                S.restaurar_backup(nome)
+        self.assertEqual(estado(), antes, "o pagos.json não saiu: o ofertas.json e os outros voltam como estavam")
+        with unittest.mock.patch.object(S, "gravar_config", side_effect=OSError("disco cheio")):
+            with self.assertRaisesRegex(S.ErroBusca, "disco cheio"):
+                S.restaurar_backup(nome)
+        self.assertEqual(estado(), antes, "o config.json não gravou: os dados também não mudam")
+        self.assertEqual(S.ler_config()["cep"], "2")
+        S._desfazer_dados({"pasta-que-nao-existe/a.json": b"{}"})
+        self.assertTrue(any("não deu para voltar" in m for m in self.log), "o que não volta fica no registro")
+        S.restaurar_backup(nome)
+        self.assertEqual(S.ler_json(S.OFERTAS)["gerado_em"], "no backup")
+        self.assertEqual(S.ler_config()["cep"], "1")
 
     def test_backup_lista_restaura_e_guarda_os_dez_mais_recentes(self):
         S = self.S
@@ -388,6 +451,94 @@ class CategoriaDaLoja(Base):
         self.assertEqual(S.categoria_da_loja("Fort", perto), "mercados", "pelo nome da rede")
         self.assertEqual(S.categoria_da_loja("Sem Endereço", perto), "online", "sem localização = online")
         self.assertEqual(S.categoria_da_loja("Mercado Longe", perto), "online", "fora do raio entrega")
+
+
+
+class EnderecosDaInternet(Base):
+    """A revisão completa de 9/12: o site da loja, o encarte, o sitemap e as páginas de produto só abrem na internet; cada
+    redirecionamento é conferido de novo (só http e https) e a conexão vai no IP conferido."""
+
+    def setUp(self):
+        super().setUp()
+
+        class Loja(http.server.BaseHTTPRequestHandler):
+            def do_GET(h):
+                if h.path.startswith("/ir?"):
+                    h.send_response(302)
+                    h.send_header("Location", urllib.parse.unquote(h.path[4:]))
+                    h.end_headers()
+                    return
+                corpo = ("oi " + (h.headers.get("Host") or "")).encode()
+                h.send_response(200)
+                h.send_header("Content-Type", "text/plain")
+                h.send_header("Content-Length", str(len(corpo)))
+                h.end_headers()
+                h.wfile.write(corpo)
+
+            def log_message(h, *a):
+                pass
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Loja)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.porta = self.srv.server_address[1]
+        self.S.REDE_LOCAL_TESTE = False  # aqui, como na casa: a rede da casa não abre
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        super().tearDown()
+
+    def test_so_a_internet(self):
+        S = self.S
+        for u in (f"http://127.0.0.1:{self.porta}/ok", "http://10.0.0.5/", "http://169.254.169.254/latest/meta-data",
+                  "http://192.168.0.1/", "http://[::1]/", "https://10.0.0.5/"):
+            with self.assertRaisesRegex(S.EnderecoBloqueado, "não é um endereço da internet", msg=u):
+                S.baixar(u, 1000, timeout=3)
+        with self.assertRaisesRegex(S.EnderecoBloqueado, "não achei o endereço"):
+            S.baixar("http://nao-existe.invalid/", 1000, timeout=3)
+        with self.assertRaises(S.EnderecoBloqueado):
+            S.baixar("http://loja:abc/", 1000, timeout=3)
+        with self.assertRaisesRegex(S.EnderecoBloqueado, "só http e https"):
+            S.baixar("file:///etc/passwd", 1000)
+        with self.assertRaises(S.EnderecoBloqueado):
+            S.http_json("http://10.0.0.5/api/checkout/pub/regions")
+        with self.assertRaises(S.EnderecoBloqueado):
+            S.pagina_resp(f"http://127.0.0.1:{self.porta}/ok")
+
+    def test_cada_redirecionamento_conferido(self):
+        S = self.S
+        base = f"http://127.0.0.1:{self.porta}"
+        real = S.ip_conferido
+
+        def so_a_loja(host, porta):  # a loja de mentira vale como da internet; o resto, a conta de verdade
+            return "127.0.0.1" if porta == self.porta else real(host, porta)
+        with unittest.mock.patch.object(S, "ip_conferido", side_effect=so_a_loja):
+            self.assertEqual(S.baixar(base + "/ok", 1000)[0], f"oi 127.0.0.1:{self.porta}".encode())
+            self.assertEqual(S.baixar(base + "/ir?" + urllib.parse.quote(base + "/ok", safe=""), 1000)[0],
+                             f"oi 127.0.0.1:{self.porta}".encode(), "um redirecionamento para a internet abre")
+            for para in ("http://10.1.2.3/painel", "http://192.168.1.1/", "ftp://10.0.0.1/x"):
+                with self.assertRaises(S.EnderecoBloqueado, msg=para):
+                    S.baixar(base + "/ir?" + urllib.parse.quote(para, safe=""), 1000, timeout=3)
+            with self.assertRaises(urllib.error.HTTPError, msg="o urllib já recusa o file"):
+                S.baixar(base + "/ir?" + urllib.parse.quote("file:///etc/passwd", safe=""), 1000, timeout=3)
+            with self.assertRaises(S.EnderecoBloqueado):
+                S.pagina_resp(base + "/ir?" + urllib.parse.quote("http://10.1.2.3/", safe=""))
+
+    def test_o_ip_da_internet(self):
+        """Um endereço da internet volta como está (sem perguntar ao DNS); um esquema que não é da web nem chega a ele."""
+        S = self.S
+        self.assertEqual(S.ip_conferido("8.8.8.8", 443), "8.8.8.8")
+        with self.assertRaisesRegex(S.EnderecoBloqueado, "só http e https"):
+            S._ip_do_pedido(urllib.request.Request("ftp://exemplo.com/a"))
+
+    def test_conecta_no_ip_conferido(self):
+        """O nome fica no Host; a conexão vai no IP que foi conferido (o DNS não é perguntado de novo)."""
+        S = self.S
+        with unittest.mock.patch("urllib.request.getproxies", return_value={}):
+            ab = S._abridor_internet()
+        with unittest.mock.patch.object(S, "ip_conferido", return_value="127.0.0.1") as conf:
+            with ab.open(urllib.request.Request(f"http://loja.invalid:{self.porta}/ok"), timeout=5) as r:
+                self.assertEqual(r.read(), f"oi loja.invalid:{self.porta}".encode())
+        conf.assert_called_once_with("loja.invalid", self.porta)
 
 
 if __name__ == "__main__":

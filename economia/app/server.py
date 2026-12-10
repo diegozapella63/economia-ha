@@ -19,7 +19,7 @@ Rotas:
 - GET  /api/uso-ia   chamadas de IA por dia, tipo e resultado (e sensor.economia_ia_hoje, se ligado)
 - GET  /api/voz/status   se o Falar está pronto e com qual fala para texto
 - POST /api/voz   áudio PCM 16 kHz, 16 bits, mono → {"texto"} pela fala para texto do Home Assistant
-- GET  /api/versoes   cópias anteriores do config.json (as 3 mais recentes)
+- GET  /api/versoes   cópias anteriores do config.json (as 3 automáticas e as 3 de antes mais recentes)
 - GET  /api/lojas-diretas   lojas com busca direta no site (Giassi, Angeloni) e se atendem o CEP
 - GET  /api/integracoes   Shopee Afiliados: App ID e se a senha está guardada (a senha nunca sai daqui)
 - PUT  /api/integracoes   {"shopee": {"app_id", "secret"}}, {"aliexpress": {"app_key", "secret"}}, {"google": {"key"}}, {"instagram": {"token"}} guardam em segredos.json; null apaga
@@ -54,8 +54,10 @@ import gzip
 import hashlib
 import hmac
 import html as html_mod
+import http.client
 import http.cookiejar
 import io
+import ipaddress
 import json
 import os
 import re
@@ -126,6 +128,8 @@ VOZ_SIMULADA = os.environ.get("OFERTAS_VOZ_SIMULADA") == "1"  # só para testes 
 # O ingress do Supervisor chega sempre deste endereço.
 INGRESS_IPS = {"172.30.32.2", "127.0.0.1", "::1"}
 ALLOW_ALL = os.environ.get("OFERTAS_ALLOW_ALL") == "1"  # só para testes fora do HA
+# só para testes: as lojas falsas rodam nesta máquina (os sites das lojas, os encartes e as páginas de produto abrem aqui)
+REDE_LOCAL_TESTE = os.environ.get("OFERTAS_REDE_LOCAL") == "1"
 MAX_BODY = 2 * 1024 * 1024
 MAX_CHAT_BODY = 24 * 1024 * 1024
 MAX_FOTOS_BODY = 16 * 1024 * 1024
@@ -528,7 +532,10 @@ def guardar_versao(motivo="auto", forcar=False):
     else:
         shutil.copy2(CONFIG, os.path.join(VERSOES, nome))
     _versao["ultima"] = time.time()
-    for velho in sorted(f for f in os.listdir(VERSOES) if f.endswith(".json"))[:-MAX_VERSOES]:
+    # a revisão completa de 9/12 (PADROES.md, Versões anteriores): as automáticas e as de antes de uma mudança contam à
+    # parte, MAX_VERSOES de cada; uma automática nunca tira a de antes de importar, restaurar ou começar do zero
+    auto = nome.endswith("-auto.json")
+    for velho in sorted(f for f in os.listdir(VERSOES) if f.endswith(".json") and f.endswith("-auto.json") == auto)[:-MAX_VERSOES]:
         try:
             os.remove(os.path.join(VERSOES, velho))
         except OSError:
@@ -558,29 +565,68 @@ def restaurar_versao(nome):
     dados = d.pop("_dados", None)
     with _cfg_trava:
         guardar_versao("restaurar", forcar=True)
+        antes = None
         if isinstance(dados, dict):  # a versão de antes do Começar do zero ou de restaurar: os arquivos voltam como eram
             try:
-                _voltar_dados({arq: (None if dados.get(arq) is None else json.dumps(dados[arq], ensure_ascii=False, indent=2).encode("utf-8"))
-                               for arq in DADOS_COPIA})
+                antes = _voltar_dados({arq: (None if dados.get(arq) is None else json.dumps(dados[arq], ensure_ascii=False, indent=2).encode("utf-8"))
+                                       for arq in DADOS_COPIA})
             except OSError as e:
                 raise ErroBusca(f"Não deu para restaurar: {e}")
         d["rev"] = int(ler_config().get("rev") or 0)
-        novo = gravar_config(d)
+        novo = _gravar_config_ou_desfazer(d, antes)
     log(f"versão restaurada: {nome}")
     return novo
 
 
+def _um_arquivo(arq, bruto):
+    caminho = os.path.join(DATA, arq)
+    if bruto is None:
+        try:
+            os.remove(caminho)
+        except FileNotFoundError:
+            pass
+    else:
+        _gravar_bytes(caminho, bruto)
+
+
 def _voltar_dados(dados):
-    """Grava cada arquivo de dados (bytes) inteiro, ou apaga o que vem None. Com a _cfg_trava."""
-    for arq, bruto in dados.items():
-        caminho = os.path.join(DATA, arq)
-        if bruto is None:
-            try:
-                os.remove(caminho)
-            except FileNotFoundError:
-                pass
-        else:
-            _gravar_bytes(caminho, bruto)
+    """Grava cada arquivo de dados (bytes) inteiro, ou apaga o que vem None. Com a _cfg_trava. A revisão completa de 9/12:
+    tudo ou nada; se um arquivo falha, os que já mudaram voltam como estavam e o erro sobe. Devolve como os arquivos
+    estavam antes (o _desfazer_dados volta a eles)."""
+    antes = {}
+    for arq in dados:
+        try:
+            with open(os.path.join(DATA, arq), "rb") as f:
+                antes[arq] = f.read()
+        except FileNotFoundError:
+            antes[arq] = None
+    feitos = []
+    try:
+        for arq, bruto in dados.items():
+            _um_arquivo(arq, bruto)
+            feitos.append(arq)
+    except BaseException:
+        _desfazer_dados({arq: antes[arq] for arq in feitos})
+        raise
+    return antes
+
+
+def _desfazer_dados(antes):
+    """Volta os arquivos de dados como estavam (o que devolveu o _voltar_dados), o que der."""
+    for arq, bruto in (antes or {}).items():
+        try:
+            _um_arquivo(arq, bruto)
+        except OSError as e:
+            log(f"não deu para voltar {arq}: {e}")
+
+
+def _gravar_config_ou_desfazer(cfg, antes):
+    """O config.json do restaurar; se ele não grava, os arquivos de dados voltam como estavam (tudo ou nada)."""
+    try:
+        return gravar_config(cfg)
+    except OSError as e:
+        _desfazer_dados(antes)
+        raise ErroBusca(f"Não deu para restaurar: {e}")
 
 
 # ---------- Mais › Configurações › Dados: backup na pasta share, começar do zero e a planilha no Importar (1.9.0) ----------
@@ -651,11 +697,11 @@ def restaurar_backup(nome):
     with _cfg_trava:
         guardar_versao("restaurar", forcar=True)
         try:  # a revisão completa: cada arquivo inteiro, e o que o backup não tem sai (a versão de antes guarda tudo)
-            _voltar_dados({arq: dados.get(arq) for arq in DADOS_COPIA})
+            antes = _voltar_dados({arq: dados.get(arq) for arq in DADOS_COPIA})  # tudo ou nada, também com o config.json
         except OSError as e:
             raise ErroBusca(f"Não deu para restaurar: {e}")
         cfg["rev"] = int(ler_config().get("rev") or 0)
-        novo = gravar_config(cfg)
+        novo = _gravar_config_ou_desfazer(cfg, antes)
     log(f"backup restaurado: {nome}")
     return novo
 
@@ -2035,9 +2081,89 @@ NAVEGADOR = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gec
 ACEITA = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 
 
+# ---------- os endereços que vêm das lojas e das páginas (a revisão completa de 9/12) ----------
+# O site de uma loja, o encarte, o sitemap e as páginas de produto vêm do morador ou de uma página da internet: só abrem
+# na internet (nada da rede da casa: o roteador, o Home Assistant, 169.254…), cada redirecionamento é conferido de novo
+# (só http e https) e a conexão vai no IP conferido (um DNS que muda de resposta não leva o pedido para a casa). As APIs
+# fixas (ANP, Mercado Livre, Open Food Facts, Google, Brave…) e os outros apps da família ficam como estão.
+class EnderecoBloqueado(urllib.error.URLError):
+    pass
+
+
+def ip_conferido(host, porta):
+    """O IP da internet para abrir este nome: todos os endereços dele têm de ser da internet."""
+    try:
+        ips = list(dict.fromkeys(i[4][0] for i in socket.getaddrinfo(host, porta, proto=socket.IPPROTO_TCP)))
+    except (OSError, UnicodeError, ValueError):
+        raise EnderecoBloqueado(f"não achei o endereço de {host}") from None
+    if not ips or not all(ipaddress.ip_address(i.split("%")[0]).is_global for i in ips):
+        raise EnderecoBloqueado(f"{host} não é um endereço da internet")
+    return ips[0]
+
+
+def _ip_do_pedido(req):
+    """O IP conferido do pedido (None nos testes com as lojas falsas, ou passando por um proxy, que abre ele mesmo)."""
+    sp = urllib.parse.urlsplit(req.full_url)
+    try:
+        porta = sp.port or (443 if sp.scheme == "https" else 80)
+    except ValueError:
+        raise EnderecoBloqueado("endereço inválido") from None
+    if sp.scheme not in ("http", "https") or not sp.hostname:
+        raise EnderecoBloqueado("só http e https")
+    if REDE_LOCAL_TESTE:
+        return None
+    ip = ip_conferido(sp.hostname, porta)
+    proxiado = getattr(req, "_tunnel_host", None) or req.selector.lower().startswith(("http://", "https://"))
+    return None if proxiado else ip
+
+
+def _conexao_no_ip(base, ip):
+    class Conexao(base):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            if ip:  # o nome continua no Host e no certificado; só o IP é o conferido
+                self._create_connection = lambda end, *r: socket.create_connection((ip, end[1]), *r)
+    return Conexao
+
+
+class _HttpInternet(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_conexao_no_ip(http.client.HTTPConnection, _ip_do_pedido(req)), req)
+
+
+class _HttpsInternet(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_conexao_no_ip(http.client.HTTPSConnection, _ip_do_pedido(req)), req, context=self._context)
+
+
+class _RedirecionaConferido(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme.lower() not in ("http", "https"):
+            raise EnderecoBloqueado("o site mandou para um endereço que não é http nem https")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)  # o IP do novo endereço é conferido ao abrir
+
+
+class _SoWeb(urllib.request.BaseHandler):
+    handler_order = 100  # antes dos de sempre: um endereço file, ftp ou data não abre
+
+    def _recusa(self, req):
+        raise EnderecoBloqueado("só http e https")
+    file_open = ftp_open = data_open = _recusa
+
+
+def _abridor_internet(cookies=None):
+    hs = [_SoWeb(), _HttpInternet(), _HttpsInternet(), _RedirecionaConferido()]
+    if cookies is not None:
+        hs.append(urllib.request.HTTPCookieProcessor(cookies))
+    return urllib.request.build_opener(*hs)
+
+
+_abridor_dados = _abridor_internet()
+
+
 def baixar(url, limite, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": ACEITA, "Accept-Language": "pt-BR,pt;q=0.9"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with _abridor_dados.open(req, timeout=timeout) as r:
         tipo = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         dado = r.read(limite + 1)
     if len(dado) > limite:
@@ -2572,7 +2698,7 @@ def atualiza_diretas(cfg, max_novas=6):
 
 def http_json(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": "application/json", "Accept-Language": "pt-BR,pt;q=0.9"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
         return json.loads(r.read(4_000_000).decode("utf-8") or "null")
 
 
@@ -4066,7 +4192,8 @@ def agreg_base(a):
 
 
 # páginas guardam os cookies que o próprio site manda (como um navegador comum faz entre um redirecionamento e outro)
-_abridor = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+# (a revisão completa de 9/12: só a internet, como o baixar)
+_abridor = _abridor_internet(http.cookiejar.CookieJar())
 
 
 def pagina_resp(url, timeout=20):

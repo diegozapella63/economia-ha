@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.94.17
+
+- **Versões anteriores**: ficam as 3 automáticas e as 3 de antes (de importar, restaurar, limpar a lista ou começar do zero) mais recentes. Antes, meia hora de uso tirava a cópia de antes de começar do zero.
+- Restaurar um backup ou uma versão é tudo ou nada: se um arquivo não grava, os outros voltam como estavam.
+- O site de uma loja, o encarte e as páginas de produto só abrem na internet: um endereço (ou um redirecionamento) que leva à rede da casa não abre.
+
 ## 1.94.16
 
 - Mudar uma opção de Lojas ou dos mercados da região enquanto a busca roda mostra o aviso «Espere a busca terminar.» na hora. Antes, às vezes a conexão caía e o aviso não aparecia.

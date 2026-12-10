@@ -77,7 +77,7 @@ async def main():
             check(await pg.locator("#janela").is_hidden(), "restaurar fecha a janela")
             await pg.click("#verBtn")
             await espera(pg, "() => /antes de restaurar/.test((document.getElementById('verLista') || {}).textContent || '')")
-            check(await pg.locator("#verLista li").count() == 3, "guarda a versão de antes de restaurar (ficam as 3 mais recentes)")
+            check(await pg.locator("#verLista li").count() == 3, "guarda a versão de antes de restaurar (as automáticas e as de antes contam à parte)")
             await pg.locator("#janela .janela").screenshot(path=SHOTS + "/ecd-versoes.png")
             # o Voltar do celular fecha a janela e fica em Dados
             await pg.go_back()
