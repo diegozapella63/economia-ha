@@ -15,7 +15,7 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto
 async def main():
     with App(CFG, buscar=False) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, sem_csp=True)
             erros = []
             pg.on("pageerror", lambda e: erros.append(str(e)))
             await por_dentro(pg, app.url)

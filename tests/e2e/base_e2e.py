@@ -155,11 +155,13 @@ async def _fill_com_toque(self, valor, **kw):
 _Locator.fill = _fill_com_toque
 
 
-async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=None, toque=True, agrupar="nenhum"):
+async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=None, toque=True, agrupar="nenhum", sem_csp=False):
+    """sem_csp: a página sem a CSP do app (o bypass_csp do Playwright), só para os testes da cobertura (o por_dentro): o
+    window.ECO_T lê o escopo da página com o eval, que o script-src da 1.94.13 recusa. Os outros visuais abrem com a CSP."""
     b = await p.chromium.launch(args=args or [])
     ctx = await b.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=2,
                               color_scheme="dark" if escuro else "light", has_touch=toque, permissions=permissoes or [],
-                              accept_downloads=True)
+                              accept_downloads=True, bypass_csp=sem_csp)
     ctx.set_default_timeout(8000)  # um clique ou uma leitura que não acha o que procura desiste em 8 s, não nos 30 s do Playwright
     # 1.57.0: a Minha lista começa agrupada (Onde comprar ou Loja); os testes de outras partes olham a lista de sempre
     # (Agrupar por Nenhum), a menos que escolham outra coisa (o ec_agrupar passa agrupar=None)

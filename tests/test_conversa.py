@@ -394,7 +394,7 @@ class ConversaPelaAPI(Servidor):
         self.assertEqual((st, d["erro"]), (400, "Escreva a sua pergunta."))
         st, d = self.pede("POST", "/api/chat", bruto=b"[1, 2]")
         self.assertEqual((st, d["erro"]), (400, "Conteúdo inválido."))
-        self.assertEqual(self.so_tamanho("POST", "/api/chat", self.S.MAX_CHAT_BODY + 1), (413, {"erro": "Conteúdo vazio ou grande demais."}),
+        self.assertEqual(self.so_tamanho("POST", "/api/chat", self.S.MAX_CHAT_BODY + 1), (413, {"erro": "O pedido é grande demais."}),
                          "grande demais: recusa sem ler")
         st, d = self.pede("GET", "/api/uso-ia")
         self.assertEqual(d["hoje"]["tipos"].get("conversa"), 1)

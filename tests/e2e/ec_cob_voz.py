@@ -41,7 +41,7 @@ FALSO = """() => {
 async def main():
     with App(CFG, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, sem_csp=True)
             erros = []
             pg.on("pageerror", lambda e: erros.append(str(e)))
             await por_dentro(pg, app.url)

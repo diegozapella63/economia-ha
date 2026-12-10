@@ -17,7 +17,7 @@ class MemoriaIA(Servidor):
         with open(arq, encoding="utf-8") as f:
             self.assertEqual(json.load(f)["lista"][0]["texto"], "O café é sempre o da marca azul")
         self.assertEqual(self.pede("POST", "/api/memoria-ia", {"acao": "nova", "texto": " a "}), (400, {"erro": "Escreva o que é para lembrar."}))
-        self.assertEqual(self.pede("POST", "/api/memoria-ia", bruto=b"")[0], 413)
+        self.assertEqual(self.pede("POST", "/api/memoria-ia", bruto=b"")[0], 400, "1.94.13: o corpo vazio é 400")
         st, r = self.pede("POST", "/api/memoria-ia", {"acao": "apagar", "id": r["lista"][0]["id"]})
         self.assertEqual((st, r["lista"]), (200, []))
 

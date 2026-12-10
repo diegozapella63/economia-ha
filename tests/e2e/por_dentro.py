@@ -24,7 +24,7 @@ AJUDAS = """() => {
 
 
 async def por_dentro(pg, url, espera_js="() => !!document.querySelector('.tabbar')"):
-    """Abre a página em `url` com o window.ECO_T e as ajudas."""
+    """Abre a página em `url` com o window.ECO_T e as ajudas (a página vem do pagina(p, sem_csp=True): o eval do ECO_T)."""
     with urllib.request.urlopen(url, timeout=20) as r:
         html = r.read().decode("utf-8")
     linha = next(i for i, l in enumerate(html.split("\n")) if l.strip() == MARCA)

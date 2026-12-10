@@ -306,12 +306,14 @@ class Dados(Servidor):
         self.assertEqual(st, 404)
         st, d = self.pede("POST", "/api/nao-existe", {"x": 1})
         self.assertEqual(st, 404)
-        self.assertEqual(self.so_tamanho("PUT", "/api/config", 2 * 1024 * 1024 + 1), (413, {"erro": "Conteúdo vazio ou grande demais."}))
+        self.assertEqual(self.so_tamanho("PUT", "/api/config", 2 * 1024 * 1024 + 1), (413, {"erro": "O pedido é grande demais."}))
         self.assertEqual(self.so_tamanho("POST", "/api/ler-lista", 16 * 1024 * 1024 + 1)[0], 413, "fotos: até 16 MB")
         self.assertEqual(self.so_tamanho("POST", "/api/voz", self.S.voz.MAX_BYTES + 4097), (413, {"erro": "Fale até 2 minutos de cada vez."}))
         st, d = self.pede("PUT", "/api/config", bruto=b"x" * 1000)
         self.assertEqual((st, d), (400, {"erro": "Conteúdo inválido."}))
-        grande = {"rev": 0, "cep": CEP, "lista": [], "nota": "x" * (2 * 1024 * 1024 - 100)}
+        # a revisão de agora (1.94.14: com uma revisão velha, o Salvar é recusado com 409; os outros testes da classe gravam antes)
+        rev = int((self.pede("GET", "/api/estado")[1]["config"] or {}).get("rev") or 0)
+        grande = {"rev": rev, "cep": CEP, "lista": [], "nota": "x" * (2 * 1024 * 1024 - 100)}
         st, d = self.pede("PUT", "/api/config", grande)
         self.assertEqual(st, 200, "abaixo de 2 MB passa")
 

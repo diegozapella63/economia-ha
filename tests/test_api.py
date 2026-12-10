@@ -140,7 +140,7 @@ class Config(Servidor):
         st, d = self.pede("PUT", "/api/config", bruto=b"[1, 2]")
         self.assertEqual(st, 400)
         st, d = self.pede("PUT", "/api/config", bruto=b"")
-        self.assertEqual(st, 413)
+        self.assertEqual((st, d), (400, {"erro": "O pedido veio vazio."}), "1.94.13: o corpo vazio é 400")
 
 
 class Integracoes(Servidor):
