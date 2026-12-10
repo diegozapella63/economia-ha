@@ -228,11 +228,13 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .sug-op:active,.sug-op:focus-visible{background:var(--accent-soft);outline:none}
 .mono{font-family:var(--font-mono);letter-spacing:.04em}
 .row-form{display:flex;gap:8px;flex-wrap:wrap}
+/* a auditoria UX de 9/12 (o PADROES.md, botões na largura do cartão no celular): o Adicionar do Nunca mostrar embaixo do campo */
+@media (max-width:999px){.row-form.campo-e-botao > .btn{flex:1 1 100%;justify-content:center}}
 .row-form .field{flex:1 1 200px}
 #addLoja{display:grid;grid-template-columns:minmax(0,1fr) minmax(8.5rem,max-content);align-items:stretch}
 #addLoja > *{min-width:0;width:100%}
 /* PADROES.md (o dono: "os botões de adicionar/salvar devem ficar com outra cor, verde talvez… um verde padrão que não tenha nas cores dos temas"): a ação principal em verde, as escolhas na cor do app */
-.btn{background:var(--acao,#1e8e3e);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
+.btn{background:var(--acao,#1a7f37);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
 /* PADROES.md (o dono: "algum atalho para expandir e retrair TUDO"): o Abrir tudo e o Fechar tudo (o dobrartudo.js), na cor do app, sem caixa, à direita */
 /* PADROES.md: sem a busca ao lado, no fim de uma linha fina; escondido o botão, a linha some junto */
 .dobrar-linha{display:flex;align-items:center;gap:12px;margin:0 0 10px}.dobrar-linha::before{content:"";flex:1;height:1px;background:var(--line)}.dobrar-linha:has(> .dobrar-tudo[hidden]){display:none}
@@ -245,8 +247,8 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .jn-corpo > .dobrar-linha.dt-janela:first-child::before{background:transparent}
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
-/* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #d9480f, fora da paleta */
-button.btn.nova{background:var(--nova,#d9480f);color:#fff;border-color:transparent}
+/* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #c83c0a, fora da paleta */
+button.btn.nova{background:var(--nova,#c83c0a);color:#fff;border-color:transparent}
 button.btn.nova.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;font-size:14.5px}
 button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600}
@@ -544,12 +546,14 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .lista-barra .seg.vis-lista{display:inline-flex;flex:none;width:auto;height:40px;min-height:0;gap:6px}
 .lista-barra .seg.vis-lista button{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:10px}
 .lista-barra .seg.vis-lista button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:430px){.lista-barra > .ghost.big.cmp-btn{font-size:0;gap:0;padding:0 8px}}
+/* a auditoria UX de 9/12 (o PADROES.md, «O texto de um botão nunca é cortado»): no celular, o Comparar e o Selecionar
+   perdem o ícone e ficam com o nome (antes, o nome sumia); sem lugar, a linha quebra */
+@media (max-width:430px){.lista-barra > .ghost.big.cmp-btn{gap:0;padding:0 8px}.lista-barra > .ghost.big.cmp-btn svg{display:none}}
 /* 1.85.0 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir"; o PADROES.md: sem busca, na linha da
    contagem, logo à esquerda do Selecionar): o Abrir tudo e o Fechar tudo dos grupos do Agrupar por; no celular, só o ícone */
 .lista-barra > .dobrar-tudo{flex:none;white-space:nowrap}
 @media (max-width:430px){.lista-barra{gap:4px}.lista-barra > .dobrar-tudo .dt-l{display:none}.lista-barra > .dobrar-tudo{padding:0 6px}.lista-barra > .ghost.big.cmp-btn{padding:0 6px}.lista-barra .seg.vis-lista button{width:36px}}
-@media (max-width:380px){.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn{font-size:0;gap:0;padding:0 6px}}  /* até 380 px, o Selecionar só com o ícone (o nome fica no texto, para o leitor de tela) */  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
+@media (max-width:380px){.lista-barra{flex-wrap:wrap;row-gap:0}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn{gap:0;padding:0 6px}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn svg{display:none}}  /* até 380 px, o Selecionar só com o ícone (o nome fica no texto, para o leitor de tela) */  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
 /* 1.56.0: Agrupar por, no padrão da família (o dos Consumíveis do InventarIA): o título pequeno que fecha o bloco (fechado, o
    escolhido ao lado), as escolhas numa barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos */
 /* 1.57.0 (PADROES.md, "O alto das listas"): a linha igual nos apps: 40 px, o ícone de 18 px na cor do app, o nome em 15 px,
@@ -663,7 +667,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .listas-acoes{margin:8px 2px 0;font-size:13px;color:var(--muted)}
 .listas-wrap .confirma{margin-top:10px}
 .rot-listas{flex-basis:100%}
-.rm{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0;flex:none}
+.rm{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0;flex:none;min-height:24px}
 .i-online{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
 .i-nota{color:var(--ink);font-weight:600}
 .dchip{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--ink)}
@@ -691,7 +695,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .sim-list li.conta .pu{color:var(--accent);font-weight:600}
 .sim-vazio{align-self:stretch;border-top:1px dashed var(--line);padding-top:8px}
 .ml-passo2{display:flex;flex-direction:column;gap:8px}
-.ml-como > summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
+.ml-como > summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);min-height:24px;line-height:24px}
 .ml-como[open] > summary{margin-bottom:8px}
 /* 1.29.0: o nome inteiro, em mais de uma linha (antes, numa linha só, empurrava a borda para fora do cartão); embaixo, as ações */
 .sim-list b{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
@@ -1178,7 +1182,7 @@ html.so-janela #lado,html.so-janela .wrap > :not(.toast):not(.cam),html.so-janel
 html.so-janela .jn-fundo{background:none;align-items:stretch}
 html.so-janela .janela{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}
 html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-.jn-corpo #addArea button.btn.nova{background:var(--acao,#1e8e3e)}
+.jn-corpo #addArea button.btn.nova{background:var(--acao,#1a7f37)}
 .chat{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;height:min(88vh,760px);height:min(88dvh,760px);background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .chat-cab{display:flex;align-items:center;gap:6px;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line)}
 .chat-cab h2{flex:1;margin:0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.1}
@@ -1310,7 +1314,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   .eyebrow .brand,.eyebrow .eb-sep{display:none}
   header.cab{display:grid;grid-template-columns:minmax(0,max-content) minmax(330px,1fr);column-gap:20px;align-items:start}
   .cab-topo{grid-column:1;grid-row:1}
-  .cab h1{grid-column:1;grid-row:2;font-size:46px}
+  .cab h1{grid-column:1;grid-row:2}
   .cab .sync{grid-column:1;grid-row:3}
   .cab .uplink{grid-column:1;grid-row:2;justify-self:start}
   .na-tela .cab h1{grid-row:3}
@@ -1334,9 +1338,10 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
     .top-acts .ghost.big[data-acao="ler"]{width:var(--altura,50px);padding:0;justify-content:center}
   }
   /* 1.69.0 (o PADROES.md, «Tela grande»): no computador também, cada seção é um cartão */
-  .cols,.cols.even{column-gap:40px;row-gap:36px}
-  .col{gap:36px}
-  .mais-painel{gap:36px}
+  /* a auditoria UX de 9/12 (o PADROES.md, «Espaçamentos»): 18 px entre os cartões, também no computador (era 36) */
+  .cols,.cols.even{column-gap:40px;row-gap:18px}
+  .col{gap:18px}
+  .mais-painel{gap:18px}
   .tsw{--sw-bg:var(--bg)}
   .h-ic{width:38px;height:38px;border-radius:11px}
   .h-ic svg{width:21px;height:21px}
@@ -1372,7 +1377,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 .cam-x{justify-self:start;width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer}
 .cam-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .cam-disparo{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.28);cursor:pointer}
-.cam-pronto{justify-self:end;min-height:50px;padding:0 18px;border:0;border-radius:12px;background:var(--acao,#1e8e3e);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.cam-pronto{justify-self:end;min-height:50px;padding:0 18px;border:0;border-radius:12px;background:var(--acao,#1a7f37);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .cam-gal{justify-self:end;display:inline-flex;align-items:center;min-height:50px;padding:0 14px;border:1px solid rgba(255,255,255,.45);border-radius:12px;color:#fff;font-weight:600;cursor:pointer}
 body.com-cam{overflow:hidden}
 /* uma altura só, a mesma em todos os apps da família (50 px): botões, campos, caixas de seleção, botões de escolha (as
@@ -1891,7 +1896,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
               </select>
               <button class="btn" type="submit">Salvar</button>
             </div>
-            <div class="checks" id="catsCfg" role="group" aria-label="O que acompanhar"></div>
+            <div class="picks" id="catsCfg" role="group" aria-label="O que acompanhar"></div>
             <div class="row-form"><button type="button" class="ghost big" id="acharLojas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button></div>
             <p class="hint" id="ondeMsg">Pela localização da Casa no Home Assistant.</p>
           </form>
@@ -1947,7 +1952,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <div class="picks" id="pNunca"></div>
           <p class="sec-meta nunca-prod-t">Produtos, em qualquer loja e em qualquer tamanho:</p>
           <div class="nunca-prod" id="pNuncaProd"></div>
-          <form class="row-form" id="fNuncaProd"><input class="field" id="nuncaProdIn" placeholder="Ex.: energético" maxlength="40" autocomplete="off" aria-label="Produto para nunca mostrar" enterkeyhint="done"><button type="submit" class="btn">Adicionar</button></form>
+          <form class="row-form campo-e-botao" id="fNuncaProd"><input class="field" id="nuncaProdIn" placeholder="Ex.: energético" maxlength="40" autocomplete="off" aria-label="Produto para nunca mostrar" enterkeyhint="done"><button type="submit" class="btn">Adicionar</button></form>
         </section>
       </div></div>
     </div>
@@ -3145,7 +3150,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   const SETAS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Home: -Infinity, End: Infinity };
   // o botão da ação principal (o Salvar, o Adicionar): o verde de todos os apps (PADROES.md, «A cor só no que importa»)
   const PRINCIPAL = ".btn.primary, .btn.pri, .sair-salvar, [data-principal]";
-  const VERDE = "rgb(30, 142, 62)";
+  const VERDE = "rgb(26, 127, 55)";
   const CARTAO = "form, section, .panel, .card, .sec, [role=dialog]";
 
   // o elemento com o foco, também dentro do Shadow DOM
@@ -3487,23 +3492,23 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     ];
     st.textContent = ehShadow
       ? [
-          ".mwg-prog{position:sticky;left:0;top:0;width:100%;height:2.5px;margin-bottom:-2.5px;pointer-events:none;z-index:20;transform-origin:0 50%;transform:scaleX(0);background:var(--rv-accent,#1e8e3e)}",
+          ".mwg-prog{position:sticky;left:0;top:0;width:100%;height:2.5px;margin-bottom:-2.5px;pointer-events:none;z-index:20;transform-origin:0 50%;transform:scaleX(0);background:var(--rv-accent,#1a7f37)}",
           "@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:scroll()){@keyframes mwg-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}.mwg-prog{animation:mwg-grow auto linear both;animation-timeline:scroll(nearest block)}}}",
           ".mwg-sentinela{height:0;width:0;visibility:hidden;pointer-events:none}",
           botao("var(--rv-surface,#fff)", "var(--rv-text,#111)"),
           ...comum,
-          ".mwg-topo:focus-visible{outline:2px solid var(--rv-accent,#1e8e3e);outline-offset:2px}",
+          ".mwg-topo:focus-visible{outline:2px solid var(--rv-accent,#1a7f37);outline-offset:2px}",
           "main[data-rolado='1'] .mwg-topo{visibility:visible;opacity:1;pointer-events:auto;translate:0 0}",
           ".root:has(.sheet,.sair-caixa,dialog[open]) .mwg-topo{visibility:hidden!important;opacity:0!important;pointer-events:none!important}",
         ].join("\n")
       : [
-          ".mwg-prog{position:fixed;left:0;top:0;width:100%;height:2.5px;pointer-events:none;z-index:28;transform-origin:0 50%;transform:scaleX(0);background:var(--a,var(--accent,var(--verde,#1e8e3e)))}",
+          ".mwg-prog{position:fixed;left:0;top:0;width:100%;height:2.5px;pointer-events:none;z-index:28;transform-origin:0 50%;transform:scaleX(0);background:var(--a,var(--accent,var(--verde,#1a7f37)))}",
           "@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:scroll()){@keyframes mwg-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}.mwg-prog{animation:mwg-grow auto linear both;animation-timeline:scroll(root block)}}}",
           "html{container-type:scroll-state}",
           ".mwg-sentinela{position:absolute;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none}",
           botao("var(--surface,var(--card,#fff))", "var(--ink,var(--text,#111))"),
           ...comum,
-          ".mwg-topo:focus-visible{outline:2px solid var(--a,var(--accent,#1e8e3e));outline-offset:2px}",
+          ".mwg-topo:focus-visible{outline:2px solid var(--a,var(--accent,#1a7f37));outline-offset:2px}",
           "html[data-rolado='1'] .mwg-topo{visibility:visible;opacity:1;pointer-events:auto;translate:0 0}",
           "@supports (container-type:scroll-state){@container scroll-state(scrollable:top){.mwg-topo{visibility:visible;opacity:1;pointer-events:auto;translate:0 0}}}",
           "body:has(dialog[open],.folha.on,.chat.on,.janela:not([hidden]),.jn-fundo:not([hidden]),.sair-fundo:not([hidden])) .mwg-topo{visibility:hidden!important;opacity:0!important;pointer-events:none!important}",
@@ -4502,7 +4507,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.94.17';
+  var VERSAO = '1.94.18';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8673,7 +8678,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var p = estado.perfil, r = estado.cotidiano;
     if (estado.cep && document.activeElement !== $('cep')) $('cep').value = estado.cep;
     $('raio').value = String(estado.raio_km);
-    $('catsCfg').innerHTML = D.categorias.map(function(c){ return '<label><input type="checkbox" value="' + c.id + '"' + (estado.categorias.indexOf(c.id) >= 0 ? ' checked' : '') + '> ' + esc(c.nome) + '</label>'; }).join('');
+    // a auditoria UX de 9/12 (o PADROES.md, «Escolhas em botões»): os tipos de loja em botões com a borda, de 50 px, como os
+    // outros grupos do Perfil (eram as caixinhas do navegador); a escolha vale no Salvar do Onde
+    picks('catsCfg', D.categorias, estado.categorias);
     $('pAdultos').value = p.adultos; $('pCriancas').value = p.criancas; $('pBebes').value = p.bebes;
     PETS.forEach(function(x){ $(x.campo).value = p.pets[x.id]; });
     var tot = petsTotal(), so = p.pets.cachorro && !p.pets.gato ? ' para cães' : p.pets.gato && !p.pets.cachorro ? ' para gatos' : '';
@@ -9377,7 +9384,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // provedores diferentes), com o endereço que cada um documenta: a API do Gemini no Google AI Studio (Dashboard >
     // Usage; os créditos, em Billing), a do Claude no Claude Console (Usage; o saldo dos créditos, em Settings > Billing)
     var NOTAS = {
-      google: 'Gemini: consumo e cota no <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a>, em Dashboard › Usage; o saldo dos créditos, em Billing. A cota diária do plano grátis volta à meia-noite do horário do Pacífico, de madrugada no Brasil (4h ou 5h).',
+      google: 'Gemini: consumo e cota no <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a>, em Dashboard › Usage (o site é em inglês); o saldo dos créditos, em Billing. A cota diária do plano grátis volta à meia-noite do horário do Pacífico, de madrugada no Brasil (4h ou 5h).',
       openai: 'OpenAI: consumo e custo em <a href="https://platform.openai.com/usage" target="_blank" rel="noopener">platform.openai.com/usage</a>.',
       anthropic: 'Claude: consumo e custo no <a href="https://platform.claude.com/usage" target="_blank" rel="noopener">Claude Console</a>; o saldo dos créditos, em <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Billing</a>.'
     };
@@ -9592,10 +9599,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   function mascara(v){ var d = v.replace(/\D/g, '').slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; }
   $('cep').addEventListener('input', function(){ this.value = mascara(this.value); });
+  function catsMarcadas(){ return Array.prototype.map.call($('catsCfg').querySelectorAll('.pick[aria-pressed="true"]'), function(b){ return b.dataset.v; }); }
+  $('catsCfg').addEventListener('click', function(e){
+    var b = e.target.closest('.pick'); if (!b) return;
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  });
   $('ondeForm').addEventListener('submit', function(e){
     e.preventDefault();
     var msg = $('ondeMsg'), cep = mascara($('cep').value);
-    var cats = Array.prototype.filter.call($('catsCfg').querySelectorAll('input'), function(i){ return i.checked; }).map(function(i){ return i.value; });
+    var cats = catsMarcadas();
     if (cep.replace('-', '').length !== 8){ msg.className = 'hint err'; msg.textContent = 'Digite os 8 números do CEP.'; $('cep').focus(); return; }
     if (!cats.length){ msg.className = 'hint err'; msg.textContent = 'Marque pelo menos um tipo de loja.'; return; }
     estado.cep = cep; estado.raio_km = Number($('raio').value); estado.categorias = cats;
@@ -9606,7 +9618,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // Encontrar lojas: só o mapa, na hora, sem buscar preços
   function encontrarLojas(b, msg, naLojas){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão registra as lojas perto de casa pelo mapa.'); return; }
-    var cats = Array.prototype.filter.call($('catsCfg').querySelectorAll('input'), function(i){ return i.checked; }).map(function(i){ return i.value; });
+    var cats = catsMarcadas();
     b.disabled = true; msg.className = 'hint'; msg.textContent = 'Procurando as lojas no mapa…';
     fetch('api/lojas-mapa/atualizar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({raio_km:Number($('raio').value), categorias:cats})})
       .then(function(r){ return r.json(); })

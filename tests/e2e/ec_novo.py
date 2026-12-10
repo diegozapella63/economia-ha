@@ -107,7 +107,7 @@ async def main():
             check(so["inteira"], "a janela ocupa a página toda")
             check(await fr.evaluate("() => document.getElementById('jnCorpo').contains(document.getElementById('addForm'))"),
                   "dentro, o Adicionar item de sempre (o campo, Onde comprar e o Adicionar)")
-            check(await fr.evaluate("() => getComputedStyle(document.querySelector('#addForm button[type=submit]')).backgroundColor") == "rgb(30, 142, 62)",
+            check(await fr.evaluate("() => getComputedStyle(document.querySelector('#addForm button[type=submit]')).backgroundColor") == "rgb(26, 127, 55)",
                   "o Adicionar da janela é o verde (o botão que grava)")
             await pg.screenshot(path=os.path.join(SHOTS, "ec-novo-item.png"))
             with open(os.path.join(app.pasta, "share", "correria.json"), encoding="utf-8") as f:

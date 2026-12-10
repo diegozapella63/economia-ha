@@ -81,8 +81,8 @@ async def main():
             # -- o Onde: o CEP incompleto e sem tipo de loja
             r = await pg.evaluate("""() => { const T = ECO_T, r = [], f = document.getElementById('ondeForm'), cep = document.getElementById('cep'), c0 = cep.value;
               T.irPara('mais', 'casa'); cep.value = '8920'; f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent);
-              cep.value = c0; const ch = [...document.querySelectorAll('#catsCfg input')].filter((i) => i.checked); ch.forEach((i) => { i.checked = false; });
-              f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent); ch.forEach((i) => { i.checked = true; }); T.irPara('lista'); return r; }""")
+              cep.value = c0; const ch = [...document.querySelectorAll('#catsCfg .pick[aria-pressed="true"]')]; ch.forEach((b) => b.click());
+              f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent); ch.forEach((b) => b.click()); T.irPara('lista'); return r; }""")
             check(r == ["Digite os 8 números do CEP.", "Marque pelo menos um tipo de loja."], f"o Onde ({r})")
 
             # -- o Buscar de um item e a busca em andamento

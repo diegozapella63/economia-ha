@@ -1,5 +1,16 @@
 # Mudanças
 
+## 1.94.18
+
+- Casa: **O que acompanhar** virou botões de escolha de 50 px, como os outros grupos (eram caixinhas).
+- No computador, os cartões ficam mais perto uns dos outros.
+- No celular, **Comparar** e **Selecionar** tiram o ícone e ficam com o nome; o **Adicionar** do **Nunca mostrar** fica na largura do cartão.
+- Os botões pequenos de texto (como o **Limpar lista** e o **Como configurar**) ficaram mais altos para o dedo.
+- Os botões verdes (como o **Criar backup**) e os laranja (como o **Adicionar**) ficaram um pouco mais escuros: o texto branco lê melhor.
+- O contorno que mostra onde está o teclado (Tab) aparece bem em qualquer fundo, e os textos pequenos em cinza e a versão no pé das Configurações ficaram mais escuros.
+- No computador, o título de cada tela ficou menor.
+- Integrações: o Google AI Studio avisa que o site é em inglês.
+
 ## 1.94.17
 
 - **Versões anteriores**: ficam as 3 automáticas e as 3 de antes (de importar, restaurar, limpar a lista ou começar do zero) mais recentes. Antes, meia hora de uso tirava a cópia de antes de começar do zero.
