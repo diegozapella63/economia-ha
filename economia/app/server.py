@@ -10177,7 +10177,8 @@ class Painel(BaseHTTPRequestHandler):
 
     def _enviar(self, codigo, corpo, tipo, cache="no-store", extra=None):
         cab = {"Cache-Control": cache, **seguranca.CABECALHOS, **(extra or {})}
-        if tipo.startswith("text/html") and "Content-Security-Policy" not in cab:
+        # o 304 vem sem corpo: a CSP dele seria sem os hashes, e o navegador troca a guardada por ela (os scripts da página paravam)
+        if tipo.startswith("text/html") and codigo != 304 and "Content-Security-Policy" not in cab:
             cab["Content-Security-Policy"] = seguranca.csp(corpo)
         if tipo.startswith(("text/", "application/javascript", "application/json", "image/svg+xml")):
             cab.setdefault("Vary", "Accept-Encoding")  # a resposta muda com o Accept-Encoding, comprimida ou não
@@ -10305,7 +10306,8 @@ class Painel(BaseHTTPRequestHandler):
                 corpo = f.read()
             etag = f'W/"{len(corpo):x}-{zlib.crc32(corpo):x}"'
             if self.headers.get("If-None-Match") == etag:
-                return self._enviar(304, b"", "text/html; charset=utf-8", "no-cache", {"ETag": etag, "Vary": "Accept-Encoding"})
+                return self._enviar(304, b"", "text/html; charset=utf-8", "no-cache",
+                                    {"ETag": etag, "Vary": "Accept-Encoding", "Content-Security-Policy": seguranca.csp(corpo)})
             self._enviar(200, corpo, "text/html; charset=utf-8", "no-cache", {"ETag": etag})
         elif re.fullmatch(r"/fonts/[A-Za-z0-9-]+\.(woff2?|txt)", rota):
             caminho = os.path.join(WWW, rota.lstrip("/"))

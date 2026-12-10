@@ -77,10 +77,11 @@ class Pagina(Rotas):
             self.assertIn("script-src 'self' 'sha256-", self.cab.get("Content-Security-Policy", ""))
             self.assertNotIn("'unsafe-inline' ", self.cab["Content-Security-Policy"].split("style-src")[0])
             self.assertIn("geolocation=()", self.cab.get("Permissions-Policy", ""))
-        etag = self.cab["ETag"]
+        etag, csp = self.cab["ETag"], self.cab.get("Content-Security-Policy")
         self.assertTrue(etag)
         st304, _ = self.pede("GET", "/", cab={"If-None-Match": etag})
-        self.assertEqual(st304, 304)
+        # o 304 leva a mesma CSP: o navegador troca a guardada pela do 304, e sem os hashes os scripts da página não rodavam
+        self.assertEqual((st304, self.cab.get("Content-Security-Policy")), (304, csp))
         stgz, raw = self.pede("GET", "/", cab={"Accept-Encoding": "gzip"})
         self.assertEqual((stgz, self.cab.get("Content-Encoding"), self.cab.get("Vary")), (200, "gzip", "Accept-Encoding"))
         self.assertIn(b"<title>EconomIA</title>", _gzip.decompress(raw))

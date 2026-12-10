@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.94.15
+
+- A tela volta a abrir certa depois de recarregar a página. Antes, ao voltar ao app, a página podia ficar parada, sem os botões funcionarem.
+
 ## 1.94.14
 
 - Salvar com a lista já mudada em outro aparelho não apaga mais o que o outro fez: o app avisa e mostra o que está gravado, para você conferir.
