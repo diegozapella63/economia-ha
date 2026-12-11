@@ -65,9 +65,15 @@ async def main():
               ECO_T.estado.lista[0].escolha === undefined]""")
             check(s2 == ["Escolha desfeita", True], f"o mesmo similar desfaz ({s2})")
 
-            # -- o similar para a lista: já está nela; sem lista aberta, o aviso
-            j1 = await pg.evaluate("() => bt({'data-simpor': 0, 'data-sim-nome': 'Café de Exemplo'}, 500)")
-            check(j1.lower() == '"café de exemplo" já está na lista', f"o similar que já está na lista ({j1})")
+            # -- o similar para a lista: já está nela como outro item, o mesmo botão tira (1.95.0, o PADROES.md: «O botão que
+            # põe também tira»), com o Desfazer; o que é o próprio item, o aviso; sem lista aberta, o aviso
+            j1 = await pg.evaluate("""async () => { const n = ECO_T.estado.lista.length;
+              const m = await bt({'data-simpor': 0, 'data-sim-nome': 'Café de Exemplo'}, 500), depois = ECO_T.estado.lista.length;
+              const d = document.querySelector('#toast #selDesfazer'); if (d) d.click(); await dorme(300);
+              return [m.replace(/\\s*Desfazer$/, '').toLowerCase(), n - depois, ECO_T.estado.lista.length === n]; }""")
+            check(j1 == ['"café de exemplo" saiu da lista', 1, True], f"1.95.0: o similar que já está na lista sai pelo mesmo botão, e o Desfazer põe de volta ({j1})")
+            j1b = await pg.evaluate("() => bt({'data-simpor': 0, 'data-sim-nome': ECO_T.estado.lista[0].produto}, 500)")
+            check(j1b.endswith("já está na lista"), f"o similar que é o próprio item: o aviso ({j1b})")
             j2 = await pg.evaluate("""async () => { const T = ECO_T, o = T.estado.opcoes.listas, ls = T.estado.listas;
               T.estado.opcoes.listas = true; T.estado.listas = [];
               const m = await bt({'data-simpor': 0, 'data-sim-nome': 'Feijão de Exemplo'}, 500);

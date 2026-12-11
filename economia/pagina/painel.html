@@ -3461,8 +3461,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var lis = ss.map(function(s){
       var q = Number(s.quantidade), pr = Number(s.preco), bu = {unidade:s.unidade}, cls = [ehSim(x.it, s) ? 'escolhida' : '', conta(s) ? 'conta' : ''].join(' ').trim();
       // 1.29.0: embaixo de cada um, pôr na lista como item novo ou trocar o item por ele
+      // 1.95.0: o similar que já entrou na lista (como outro item, não este) diz Tirar da lista
+      var npS = SIM_NOME[norm(s.nome)], iS = npS ? itemDaLista(npS) : -1, naL = iS >= 0 && iS !== x.i;
       return '<li' + (cls ? ' class="' + cls + '"' : '') + cmpAttr(x.it.produto, s.nome, G[s.rede].nome, pr, q, bu) + '>' + abreLink(linkCompra(s.rede, s.nome, s.fonte), 'tam-a', '<b>' + esc(s.nome) + '</b><span>' + esc(G[s.rede].curto) + ' · ' + esc(medidaTxt(q, bu)) + '</span><span>' + brl.format(pr) + '</span><span class="pu">' + esc(porUn(pr, q, bu)) + '</span>')
-        + '<p class="sim-acoes"><button type="button" class="link" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '">Pôr na lista</button>'
+        + '<p class="sim-acoes"><button type="button" class="link" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '" aria-pressed="' + naL + '">' + (naL ? 'Tirar da lista' : 'Pôr na lista') + '</button>'
         + '<button type="button" class="link" data-simtroca="' + x.i + '" data-sim-nome="' + esc(s.nome) + '">Trocar por este</button></p>' + botaoSim(x.it, s) + '</li>';
     }).join('');
     var nota = ref && b && ss[0].unidade === b.unidade ? 'O item pedido sai ' + porUn(best.v, Number(b.quantidade), b) + ' (' + G[best.id].nome + ').' : '';
@@ -4383,7 +4385,20 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (b.dataset.simpor != null){  // 1.29.0: o similar entra na lista (na lista aberta) como um item novo
       var orig = estado.lista[Number(b.dataset.simpor)];
       nomeDoItem(b.dataset.simNome).then(function(np){
-        if (itemDaLista(np) >= 0){ toast('"' + np + '" já está na lista'); return; }
+        SIM_NOME[norm(b.dataset.simNome)] = np;
+        var ja = itemDaLista(np);
+        // 1.95.0 (o dono: "botao de adicionar na lista de compras top, mas dai não deixa tirar pelo mesmo botão"; o PADROES.md,
+        // «O botão que põe também tira»): o similar que entrou como outro item sai pelo mesmo botão, com o Desfazer; o que é
+        // o próprio item (o nome sem a marca é o dele) continua com o aviso
+        if (ja >= 0 && estado.lista[ja] !== orig){
+          SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
+          var a = listaAtual(), it_ = estado.lista[ja];
+          if (a && arr(it_.listas).length > 1) it_.listas = arr(it_.listas).filter(function(id){ return id !== a; });
+          else vaiProHistorico(estado.lista.splice(ja, 1));
+          salvar(false); toastDesfazer('"' + np + '" saiu da lista'); pintaLista(); pintaOfertasTela(); pintaHist();
+          return;
+        }
+        if (ja >= 0){ toast('"' + np + '" já está na lista'); return; }
         if (entraNaLista(np, orig && orig.setor) === null){ toast(porBloqueado()); return; }
         salvar('"' + np + '" entrou na lista'); pintaLista(); pintaOfertasTela(); pintaHist();
       }); return;
@@ -6430,6 +6445,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var CLUBES_BEN = {}, CLUBE_BUSCA = null, CLUBE_ABERTO = {};
   var BUSCAS_SITE = {};  // 1.36.3: {loja: a busca do site, com {} no lugar das palavras}, das lojas em que ela funcionou no teste
   var SIM_SALVOS = {};  // 1.28.0: {item: {em, itens}}, os similares que uma busca de antes achou (o servidor guarda)
+  // 1.95.0 (o PADROES.md, «O botão que põe também tira»): o nome que cada similar vira na lista (o nomeDoItem), para o
+  // Pôr na lista dele dizer Tirar da lista quando ele já está nela
+  var SIM_NOME = {};
   // 1.36.0: o nome da loja também das online que a busca ainda não trouxe (mkt:amazon), para os benefícios (Prime, Meli+)
   function nomeLoja(rid){ return G[rid] ? G[rid].nome : ((MKT.filter(function(m){ return 'mkt:' + m.id === rid; })[0]) || {}).nome || ''; }
   // 1.36.6: o horário da loja só quando é um horário ("Aberta até 22h", "Seg-Sex 9h-19h", "24 horas"); "Online" não é

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.95.0
+
+- **Similares**: o **Pôr na lista** de um similar que já está na lista diz **Tirar da lista**, e o mesmo toque tira, com o **Desfazer**.
+- No computador: o **F1** põe o cursor no **Procurar**, o **F3** abre a Conversa, o **Ctrl+>** abre tudo, o **Ctrl+<** fecha tudo e o **F6** faz o que o botão diz. O clique numa aba já põe o cursor no **Procurar** dela.
+
 ## 1.94.19
 
 - Um pedido de fora do Home Assistant recebe a recusa, sem a conexão cair no meio.

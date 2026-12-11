@@ -136,6 +136,18 @@ async def main():
             await pg.wait_for_timeout(600)
             check(any(i["produto"] == "Acém moído bovino" for i in app.config_salva()["lista"]) and await pg.locator("#wish > li.item", has_text="Acém moído bovino").count() >= 1,
                   "Pôr na lista: o acém entrou como item novo, só o item (1.32.0: sem o Kg)")
+            # 1.95.0 (o PADROES.md, «O botão que põe também tira»): na lista, o mesmo botão diz Tirar da lista e tira, com o Desfazer
+            simpor = (await item(pg, "Carne moída")).locator(".sim-list li", has_text="Acém Moído Bovino Kg").locator("[data-simpor]")
+            check([await simpor.inner_text(), await simpor.get_attribute("aria-pressed")] == ["Tirar da lista", "true"], "1.95.0: na lista, o botão diz Tirar da lista")
+            await simpor.click()
+            await pg.wait_for_timeout(600)
+            check(not any(i["produto"] == "Acém moído bovino" for i in app.config_salva()["lista"]), "1.95.0: o mesmo toque tira da lista")
+            check("saiu da lista" in await pg.locator("#toast").inner_text() and await pg.locator("#toast #selDesfazer").count() == 1, "1.95.0: com o Desfazer")
+            simpor = (await item(pg, "Carne moída")).locator(".sim-list li", has_text="Acém Moído Bovino Kg").locator("[data-simpor]")
+            check([await simpor.inner_text(), await simpor.get_attribute("aria-pressed")] == ["Pôr na lista", "false"], "1.95.0: fora da lista, de novo Pôr na lista")
+            await pg.locator("#toast #selDesfazer").click()
+            await pg.wait_for_timeout(600)
+            check(any(i["produto"] == "Acém moído bovino" for i in app.config_salva()["lista"]), "1.95.0: o Desfazer põe de volta")
             carne = await item(pg, "Carne moída")
             await carne.locator(".sim-list li", has_text="Acém Moído Bovino Kg").locator("[data-simtroca]").click()
             await pg.wait_for_timeout(500)
