@@ -37,6 +37,9 @@ async def main():
         await abrir_mais(pg, "reposicao")
         await pg.click("#repNova")
         await espera(pg, "() => !document.getElementById('janela').hidden")
+        # o dobrartudo.js põe a linha depois que a janela aparece (o MutationObserver); no GitHub, mais lento, a conta
+        # vinha antes dela (None)
+        await espera(pg, "() => !!document.querySelector('#janela .jn-corpo > .dobrar-linha.dt-janela:first-child')")
         cor = await pg.evaluate("() => { const l = document.querySelector('#janela .jn-corpo > .dobrar-linha.dt-janela:first-child'); return l && getComputedStyle(l, '::before').backgroundColor; }")
         check(cor in ("rgba(0, 0, 0, 0)", "transparent"), f"a linha do Abrir tudo sem o traço no alto da janela ({cor})")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")

@@ -145,6 +145,12 @@ async def main():
                     check(t["paineis"] == ["mp-" + k] and sel == [k] and t["aba"] == k and t["titulo"] == "Configurações" and dentro and t["fora"] == 0,
                           f"{tag}: a aba {n} mostra só o painel dela, marcada e à vista ({t['paineis']}, {sel}, {dentro})")
                 await pg.click("#aba-dados")
+                if pc:  # 1.95.0 (o dono: "ao clicar nas abas com o campo procurar, já deve sempre estar focado no campo PROCURAR"): no computador
+                    await espera(pg, "() => document.activeElement && document.activeElement.id === 'cfgBuscaIn'")
+                    check(True, f"{tag}: o clique na aba põe o foco no Procurar")
+                    # as setas andam nas abas com o foco nelas (pelo teclado: o Enter não leva ao Procurar)
+                    await pg.focus("#aba-dados")
+                    await pg.keyboard.press("Enter")
                 await pg.keyboard.press("ArrowRight")
                 check(await pg.get_attribute("#aba-aparencia", "aria-selected") == "true" and await pg.evaluate("document.activeElement.id") == "aba-aparencia",
                       f"{tag}: a seta para a direita vai para a próxima aba")
