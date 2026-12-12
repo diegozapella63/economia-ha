@@ -284,6 +284,19 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .group{display:flex;flex-direction:column;gap:8px}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:6px}
 .picks.dias{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.picks.quem{grid-template-columns:repeat(2,minmax(0,1fr))}
+.picks.quem .pick{flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.2}
+.picks.quem .pick small{flex-basis:100%;text-align:center;font-size:13px;font-weight:500;opacity:.75}
+#opLojasSec .set-head + .sub-lbl{margin-top:0}
+#opLojasSec .picks + .sub-op{margin-top:14px}
+.aviso-op{padding-bottom:0}
+.aviso-op .set-row{flex-wrap:nowrap}
+.aviso-op .set-row > div:first-child{flex:1 1 0}
+.aviso-op .sub-box{display:grid;gap:7px}
+.aviso-quem{display:grid}
+.aviso-quem > .sub-lbl{margin-top:4px}
+.aviso-quem > .sec-meta{margin:7px 0 0}
+.aviso-quem .row-form{margin-top:14px}
 .pick{display:flex;align-items:center;justify-content:center;min-height:40px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;min-width:0}
 .picks.dias .pick{padding:6px 2px}
 /* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
@@ -2303,6 +2316,29 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <input type="checkbox" class="switch" role="switch" id="opEncartes">
       </div>
     </section>
+      <section class="panel settings" id="opLojasSec" aria-labelledby="h-oplojas"><!-- 1.101.0 (o dono: "a opção encontrar lojas deve ter opção de a cada quanto tempo vai rodar e quem vai avisar que tem lojas novas") -->
+      <div class="set-head"><h2 id="h-oplojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18"/></svg></span>Lojas</h2><p class="sec-meta">O app encontra as lojas perto de casa sozinho e avisa no celular o que é novo.</p></div>
+      <div class="sub-lbl" id="lbl-lojasCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Encontrar lojas a cada</div>
+      <div class="picks" id="opLojasCada" role="group" aria-labelledby="lbl-lojasCada"></div>
+      <div class="sub-op aviso-op" id="opLojasAvisoOp" hidden><div class="sub-box">
+        <div class="set-row">
+          <div><h3 class="set-t"><label for="opLojasAviso">Avisar no celular</label></h3><p class="sec-meta">Avisa quando aparece uma loja nova perto de casa.</p></div>
+          <input type="checkbox" class="switch" role="switch" id="opLojasAviso">
+        </div>
+        <div class="aviso-quem" id="opLojasQuem" hidden></div>
+      </div></div>
+      <div class="so-ia">
+        <div class="sub-lbl" id="lbl-benCada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>Procurar os benefícios a cada</div>
+        <div class="picks" id="opBenCada" role="group" aria-labelledby="lbl-benCada"></div>
+        <div class="sub-op aviso-op" id="opBenAvisoOp" hidden><div class="sub-box">
+          <div class="set-row">
+            <div><h3 class="set-t"><label for="opBenAviso">Avisar no celular</label></h3><p class="sec-meta">Avisa quando aparece um clube de vantagens ou um benefício novo.</p></div>
+            <input type="checkbox" class="switch" role="switch" id="opBenAviso">
+          </div>
+          <div class="aviso-quem" id="opBenQuem" hidden></div>
+        </div></div>
+      </div>
+    </section>
       <section class="panel settings" aria-labelledby="h-oprep">
       <div class="set-head"><h2 id="h-oprep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Reposição</h2><p class="sec-meta">Escolher em Mais › Reposição um item de outro app.</p></div>
       <div class="set-row">
@@ -2314,6 +2350,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <input type="checkbox" class="switch" role="switch" id="opRepInv">
       </div>
     </section>
+      <section class="panel settings" id="opCombSec" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
+      <div class="set-head"><h2 id="h-opcomb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustíveis</h2><p class="sec-meta">Os que aparecem em Mais › Combustíveis e nas respostas da IA.</p></div>
+      <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
+      <div class="sub-lbl" id="lbl-combCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Buscar o preço a cada</div><!-- 1.100.0; a distância dos postos é a do Onde -->
+      <div class="picks" id="opCombCada" role="group" aria-labelledby="lbl-combCada"></div>
+    </section>
       <section class="panel settings" id="opAtalho" aria-labelledby="h-opatalho" hidden>
       <div class="set-head"><h2 id="h-opatalho"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></span>Atalho no celular</h2><p class="sec-meta">Um ícone na tela inicial do celular que abre o EconomIA direto.</p></div>
       <ol class="passos">
@@ -2321,12 +2363,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <li>Em <b>Atalho fixado</b>, escolha o tipo <b>Painel</b> e cole o <b>Caminho</b> abaixo.</li>
       </ol>
       <div class="copiar"><label for="opAtalhoC">Caminho</label><input class="field mono" id="opAtalhoC" type="text" readonly><button type="button" class="ghost big" id="opAtalhoCopiar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copiar</button></div>
-    </section>
-      <section class="panel settings" id="opCombSec" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
-      <div class="set-head"><h2 id="h-opcomb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustíveis</h2><p class="sec-meta">Os que aparecem em Mais › Combustíveis e nas respostas da IA.</p></div>
-      <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
-      <div class="sub-lbl" id="lbl-combCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Buscar o preço a cada</div><!-- 1.100.0; a distância dos postos é a do Onde -->
-      <div class="picks" id="opCombCada" role="group" aria-labelledby="lbl-combCada"></div>
     </section>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
@@ -2594,6 +2630,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function n0(v, d){ v = Number(v); return isFinite(v) && v >= 0 ? Math.min(Math.round(v), 20) : d; }
   // 1.35.0: os setores de cada item (Minha lista: onde comprar)
   var SETORES = {mercados:'Mercado', farmacias:'Farmácia', petshops:'Pet shop'};
+  var LOJAS_CADA = [0, 7, 15, 30], BEN_CADA = [0, 30, 60, 90];  // 1.101.0: os do servidor (dias; 0: Nunca)
+  function pessoasDe(v){ return arr(v).filter(function(x, i, a){ return /^person\.[a-z0-9_]+$/.test(x) && a.indexOf(x) === i; }); }
   var COMB_CADA = [0, 7, 15, 30];  // 1.100.0: o Buscar o preço a cada, em dias (0: Nunca), o COMB_CADA do servidor
   var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
@@ -2637,6 +2675,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // Postos de combustível ligam no Onde (de início, ligados), com a distância dele; o preço buscado sozinho a cada comb_cada dias
       postos: c.postos !== false,
       comb_cada: COMB_CADA.indexOf(Number(c.comb_cada)) >= 0 ? Number(c.comb_cada) : 0,
+      // 1.101.0: o Encontrar lojas a cada e o Procurar os benefícios a cada (dias; 0: Nunca), com o Avisar no celular e o Quem recebe
+      lojas_cada: LOJAS_CADA.indexOf(Number(c.lojas_cada)) >= 0 ? Number(c.lojas_cada) : 0, lojas_aviso: c.lojas_aviso === true, lojas_para: pessoasDe(c.lojas_para),
+      ben_cada: BEN_CADA.indexOf(Number(c.ben_cada)) >= 0 ? Number(c.ben_cada) : 0, ben_aviso: c.ben_aviso === true, ben_para: pessoasDe(c.ben_para),
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
@@ -4988,6 +5029,77 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('combBuscar').addEventListener('click', function(){ if (COMB) COMB.buscando = MODO === 'addon'; pintaComb(); carregaComb(true); });
   }
   $('combBusca').addEventListener('input', function(){ COMB_Q = this.value; pintaComb(); });
+  // 1.101.0 (o dono: "configurar aviso da busca e para quem vai a notificação, igual já fizemos nos outros apps"): Opções ›
+  // Lojas, o Encontrar lojas a cada e o Procurar os benefícios a cada (o servidor faz sozinho), cada um com o Avisar no
+  // celular e, ligado, o Quem recebe (as pessoas da casa, pelo api/avisos/pessoas) e o Testar no meu celular
+  var AV_PESSOAS, AV_PEDIDO = null;
+  var IC_USERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>';
+  var IC_PESSOA = '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  var IC_MANDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>';
+  function pessoasAviso(){
+    if (AV_PEDIDO || AV_PESSOAS !== undefined) return;
+    if (MODO !== 'addon'){ AV_PESSOAS = {pessoas:[{id:'person.ana', nome:'Ana', celular:true, eu:true}, {id:'person.beto', nome:'Beto', celular:false, eu:false}]}; return; }
+    AV_PEDIDO = fetch('api/avisos/pessoas', {cache:'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return {pessoas:null}; })
+      .then(function(j){ AV_PESSOAS = j; AV_PEDIDO = null; pintaOpLojas(); });
+  }
+  function quemRecebe(k, tipo){
+    var P = AV_PESSOAS, para = arr(estado[k + '_para']), eu = P && P.pessoas ? P.pessoas.filter(function(p){ return p.eu; })[0] : null;
+    var h = '<div class="sub-lbl">' + IC_USERS + 'Quem recebe</div>';
+    if (P === undefined) h += '<p class="sec-meta">Procurando as pessoas da casa…</p>';
+    else if (!P || !P.pessoas) h += '<p class="sec-meta">' + esc((P && P.erro) || 'Não consegui ver as pessoas da casa.') + '</p>';
+    else if (!P.pessoas.length) h += '<p class="sec-meta">Nenhuma pessoa da casa no Home Assistant.</p>';
+    else {
+      h += '<div class="picks quem" role="group" aria-label="Quem recebe" data-quem="' + k + '">' + P.pessoas.map(function(p){
+        return '<button type="button" class="pick" data-v="' + esc(p.id) + '" aria-pressed="' + (para.indexOf(p.id) >= 0) + '">' + IC_PESSOA + '<span>' + esc(p.nome) + '</span>' + (p.celular ? '' : '<small>sem celular</small>') + '</button>';
+      }).join('') + '</div>';
+      var sem = P.pessoas.filter(function(p){ return para.indexOf(p.id) >= 0 && !p.celular; }).map(function(p){ return p.nome; });
+      if (sem.length) h += '<p class="sec-meta">Sem celular para ' + esc(sem.join(' e ')) + ': ligue o celular à pessoa no Home Assistant.</p>';
+      else if (!para.length) h += '<p class="sec-meta">Escolha quem recebe.</p>';
+    }
+    var pq = !P || !P.pessoas ? '' : !eu ? 'Você não é uma pessoa da casa no Home Assistant.' : !eu.celular ? 'Sem celular ligado a você no Home Assistant.' : '';
+    return h + '<div class="row-form"><button type="button" class="ghost big" data-testar="' + tipo + '"' + (eu && eu.celular ? '' : ' disabled') + (pq ? ' title="' + esc(pq) + '"' : '') + '>' + IC_MANDAR + 'Testar no meu celular</button></div>';
+  }
+  function pintaOpLojas(){
+    if (!$('opLojasCada') || !estado) return;
+    picks('opLojasCada', LOJAS_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.lojas_cada || 0)]);
+    picks('opBenCada', BEN_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.ben_cada || 0)]);
+    [['lojas', 'opLojas', 'lojas'], ['ben', 'opBen', 'beneficios']].forEach(function(x){
+      var cada = estado[x[0] + '_cada'] > 0, av = estado[x[0] + '_aviso'] === true, q = $(x[1] + 'Quem');
+      $(x[1] + 'AvisoOp').hidden = !cada;
+      $(x[1] + 'Aviso').checked = av;
+      q.hidden = !(cada && av);
+      if (cada && av){ pessoasAviso(); q.innerHTML = quemRecebe(x[0], x[2]); }
+    });
+  }
+  function opCada(e, k, txt){
+    var b = e.target.closest('.pick'); if (!b || Number(b.dataset.v) === (estado[k] || 0)) return;
+    estado[k] = Number(b.dataset.v);
+    salvar(estado[k] ? txt + ' a cada ' + estado[k] + ' dias' : txt + ' só quando você pedir'); pintaOpLojas();
+  }
+  $('opLojasCada').addEventListener('click', function(e){ opCada(e, 'lojas_cada', 'Encontrar lojas'); });
+  $('opBenCada').addEventListener('click', function(e){ opCada(e, 'ben_cada', 'Procurar os benefícios'); });
+  [['opLojasAviso', 'lojas'], ['opBenAviso', 'ben']].forEach(function(x){
+    $(x[0]).addEventListener('change', function(){
+      estado[x[1] + '_aviso'] = this.checked;
+      salvar(this.checked ? 'Aviso no celular ligado' : 'Aviso no celular desligado'); pintaOpLojas();
+    });
+  });
+  $('opLojasSec').addEventListener('click', function(e){
+    var b = e.target.closest('[data-quem] .pick');
+    if (b){
+      var k = b.parentNode.getAttribute('data-quem') + '_para', l = arr(estado[k]).slice(), i = l.indexOf(b.dataset.v);
+      if (i >= 0) l.splice(i, 1); else l.push(b.dataset.v);
+      estado[k] = l; salvar('Quem recebe salvo'); pintaOpLojas(); return;
+    }
+    var t = e.target.closest('[data-testar]');
+    if (!t) return;
+    if (MODO !== 'addon'){ toast('No Home Assistant, o aviso chega no seu celular.'); return; }
+    t.disabled = true;
+    fetch('api/avisos/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tipo:t.dataset.testar})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'O aviso não foi.'); return j; }); })
+      .then(function(){ toast('Aviso mandado para o seu celular.'); }, function(err){ toast(erroMsg(err)); })
+      .then(function(){ t.disabled = false; });
+  });
   function pintaOpComb(){
     picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1]}; }), combSel());
     picks('opCombCada', COMB_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.comb_cada || 0)]);
@@ -7202,6 +7314,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // "Avisar no celular" fica de fora da tela enquanto o aviso não existe (cotidiano.avisar continua guardado na config)
   function pintaPerfil(){
     if (typeof pintaOpComb === 'function') pintaOpComb();
+    if (typeof pintaOpLojas === 'function') pintaOpLojas();
     var p = estado.perfil, r = estado.cotidiano;
     if (estado.cep && document.activeElement !== $('cep')) $('cep').value = estado.cep;
     $('raio').value = String(estado.raio_km);
@@ -7615,8 +7728,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var m = /^\/ofertas\/(.+)$/.exec(p);
       if (m){ var id = m[1]; try { id = decodeURIComponent(id); } catch (e) {} ui.aba = id; salvarUI(); filtro = 'todas'; irPara('ofertas'); pintaOfertasTela(); }
       else if (/^\/(agora|roteiro|ofertas|mais)$/.test(p)) irPara(p === '/agora' ? 'lista' : p.slice(1));
+      // 1.101.0: o toque no aviso das lojas e dos benefícios abre Mais › Lojas
+      else if (/^\/mais\/(lojas|reposicao|combustivel|config|sobre)$/.test(p)) irPara('mais', p.slice(6));
       // 1.79.0: /novo/<tipo> (o Adicionar do CorrerIA, sem o endereço da tela): o app de sempre, com o cadastro aberto
-      else if (p === '/novo/item') adicionarAgora();
+      else if (p === '/novo/item'){ irPara('lista'); adicionarAgora(); }  // 1.101.0: o item, também vindo da Reposição (o adicionarAgora lá abre a reposição)
       else if (p === '/novo/reposicao'){ irPara('mais', 'reposicao'); abreRep(null); }
     };
     window.addEventListener('message', function(e){
@@ -8383,7 +8498,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var T_PAL = [[/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet/i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
     [/^Sincronizar/, 'list'], [/novos/i, 'plus'], [/acabando/i, 'clock'], [/sensores/i, 'activity'], [/Cor do dia/, 'calendar'],
     [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
-    [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp/i, 'phone'], [/Quem|pessoa/i, 'user']];
+    [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp|celular/i, 'phone'], [/Quem|pessoa/i, 'user']];
   // 1.67.5: o ícone pequeno antes do título de cada campo (.group > h3), também nos que a tela desenha depois
   var G_PAL = [[/^Paradas/, 'pin'], [/^O que comprar|^Compare/, 'list'], [/^Pets/, 'user'], [/^Dias/, 'calendar'], [/estoque/i, 'box'],
     [/entrega|online|Online/i, 'truck']];

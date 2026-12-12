@@ -42,7 +42,8 @@ async def main():
                 document.body.appendChild(b); b.click(); b.remove(); return T.ui.view + '|' + (T.ui.maisTela || ''); };
               T.irPara('lista'); r.push(vai('itens'), vai('lojasSec'), vai('importar'), vai('mais'), vai('ofertas', 'farmacias'), T.ui.aba);
               T.irPara('lista'); return r; }""")
-            check(r == ["lista|", "mais|lojas", "mais|config", "mais|casa", "ofertas|", "farmacias"], f"os atalhos ({r})")
+            # 1.98.0: a Casa é uma aba das Configurações (o Preencher o perfil abre Configurações › Casa)
+            check(r == ["lista|", "mais|lojas", "mais|config", "mais|config", "ofertas|", "farmacias"], f"os atalhos ({r})")
 
             # -- a aba de lojas com a busca escrita
             r = await pg.evaluate("""() => { const T = ECO_T; T.irPara('mais', 'lojas'); T.TERMO_LOJA = 'azul'; document.getElementById('lojaBusca').value = 'azul';

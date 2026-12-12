@@ -397,4 +397,6 @@ Em **Mais › Combustíveis**, cada combustível tem o seu cartão, com a média
 
 **Buscar o preço a cada** (em **Opções › Combustíveis**): Nunca (o de início: só quando você pede), 7, 15 ou 30 dias. Com um prazo, o app busca os preços da ANP sozinho quando os guardados passam dele.
 
+**Lojas sozinho** (em **Configurações › Opções › Lojas**): o **Encontrar lojas a cada** (Nunca, o de início, 7, 15 ou 30 dias) lê o mapa de novo quando o guardado passa do prazo, como o **Encontrar lojas** de Mais › Lojas. Com a IA ligada, o **Procurar os benefícios a cada** (Nunca, 30, 60 ou 90 dias) procura uma vez por dia os benefícios das lojas que passaram do prazo, até 20 por dia, das mais perto para as mais longe, também nas lojas online. Embaixo de cada prazo, **Avisar no celular**: escolha em **Quem recebe** as pessoas da casa (as do Home Assistant, com o app do Home Assistant no celular) e toque em **Testar no meu celular** para ver como chega. O aviso diz as lojas novas perto de casa ou, por loja, o clube novo e o benefício novo; o toque abre Mais › Lojas.
+
 **Aba nova pela barra lateral**: no computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre aquela tela numa aba nova do navegador, dentro do Home Assistant.

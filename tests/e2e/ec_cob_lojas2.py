@@ -82,7 +82,7 @@ async def main():
             r = await pg.evaluate("""() => { const T = ECO_T, r = [], f = document.getElementById('ondeForm'), cep = document.getElementById('cep'), c0 = cep.value;
               T.abrirMais('config', 'casa'); cep.value = '8920'; f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent);
               cep.value = c0; cep.dispatchEvent(new Event('change')); r.push(document.getElementById('ondeMsg').textContent);
-              const c0s = T.estado.categorias.slice(), marc = () => [...document.querySelectorAll('#catsCfg .pick[aria-pressed="true"]')];
+              const c0s = T.estado.categorias.slice(), marc = () => [...document.querySelectorAll('#catsCfg .pick[aria-pressed="true"]:not([data-v="postos"])')];
               for (let i = 0; i < 10 && marc().length > 1; i++) marc()[0].click();
               marc()[0].click(); r.push(document.getElementById('ondeMsg').textContent, marc().length, T.estado.categorias.length);
               T.estado.categorias = c0s; T.salvar(false); T.tudo(); T.irPara('lista'); return r; }""")

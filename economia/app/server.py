@@ -79,6 +79,7 @@ import shutil
 import zipfile
 
 import anp
+import avisos
 import memoria_ia
 import seguranca
 import voz
@@ -1094,6 +1095,11 @@ def laco_sincronizacao():
             combustivel_na_hora()  # 1.100.0: o Buscar o preço a cada
         except Exception as e:  # noqa: BLE001
             log(f"combustível na hora: {e}")
+        for na_hora in (lojas_na_hora, ben_na_hora):  # 1.101.0: o Encontrar lojas a cada e o Procurar os benefícios a cada
+            try:
+                na_hora()
+            except Exception as e:  # noqa: BLE001
+                log(f"{na_hora.__name__}: {e}")
         try:
             publica_sensores_lista()
         except Exception as e:  # noqa: BLE001
@@ -6709,6 +6715,220 @@ def beneficios_clube(dado):
     return todos[chave_loja(nome)]
 
 
+# ---------- 1.101.0: as lojas e os benefícios a cada X, com o aviso no celular ----------
+# O dono: "no economia criar opção para buscar novamente os beneficios a cada X tempo e também configurar aviso da busca e
+# para quem vai a notificação, igual já fizemos nos outros apps"; "e também a opção enconntrar lojas deve ter opção de a cada
+# quanto tempo vai rodar e quem vai avisar que tem lojas novas". Em Configurações › Opções › Lojas: o lojas_cada (dias) e o
+# ben_cada (dias, só com a IA), cada um com o Avisar no celular (lojas_aviso, ben_aviso) e o Quem recebe (lojas_para,
+# ben_para: os person.* do Home Assistant). O laco_sincronizacao chama o lojas_na_hora e o ben_na_hora.
+LOJAS_CADA = (0, 7, 15, 30)
+BEN_CADA = (0, 30, 60, 90)
+BEN_LOTE = 20                  # as lojas de uma vez (a IA é chamada uma vez por loja)
+BEN_CATS = ("farmacias", "mercados", "petshops", "online")
+LOJAS_ESPERA_H = 6             # o mapa que não respondeu: tenta de novo depois disso
+ROTINA = {"ben_dia": "", "ben_rodando": False, "lojas_rodando": False, "lojas_falhou": None}
+AVISOS = avisos.Avisos(lambda metodo, caminho, corpo=None: ha_api(metodo, caminho, corpo, timeout=15),
+                       lambda comando: voz._ws_comando(HA_WS, token_ha(), comando), lambda m: log(m))
+
+
+def _cada(cfg, chave, validos):
+    try:
+        v = int((cfg or {}).get(chave) or 0)
+    except (TypeError, ValueError):
+        return 0
+    return v if v in validos else 0
+
+
+def lojas_cada(cfg):
+    """De quantos em quantos dias o app encontra as lojas sozinho (0: Nunca, o de início; o botão Encontrar lojas)."""
+    return _cada(cfg, "lojas_cada", LOJAS_CADA)
+
+
+def ben_cada(cfg):
+    """De quantos em quantos dias o app procura de novo os benefícios dos clubes das lojas (0: Nunca, o de início)."""
+    return _cada(cfg, "ben_cada", BEN_CADA)
+
+
+def _velho(em, dias, agora_):
+    q = _quando(em)
+    return q is None or agora_.timestamp() - q >= dias * 86400
+
+
+def lojas_acompanhadas_nomes(cfg, of=None):
+    """Os nomes das lojas com endereço que a casa acompanha (as que o mapa acha; sem as online)."""
+    info, acompanha = redes_acompanhadas(cfg, (ler_json(OFERTAS, {}) or {}) if of is None else of)
+    return {i["nome"] for rid, i in info.items() if i["cat"] != "online" and i["loja"] and acompanha(rid)}
+
+
+def lojas_dos_beneficios(cfg, of, dias, agora_=None):
+    """As lojas acompanhadas (farmácias, mercados, pet shops e online, das mais perto) e os marketplaces de Online cujos
+    benefícios não foram procurados nos últimos `dias` dias, até BEN_LOTE: o lojasBeneficios da página."""
+    agora_ = agora_ or datetime.now(timezone.utc)
+    info, acompanha = redes_acompanhadas(cfg, of)
+    ativas = set(cfg.get("categorias") or [c.get("id") for c in of.get("categorias") or [] if isinstance(c, dict)])
+    clubes = ler_json(CLUBES_FILE, {}) or {}
+    vistas, nomes = set(), []
+
+    def poe(nome):
+        k = chave_loja(nome)
+        if k and k not in vistas:
+            vistas.add(k)
+            if _velho((clubes.get(k) or {}).get("em"), dias, agora_):
+                nomes.append(nome)
+    for c in of.get("categorias") or []:
+        if not isinstance(c, dict) or c.get("id") not in BEN_CATS or c.get("id") not in ativas:
+            continue
+        for l in sorted((l for l in c.get("lojas") or [] if isinstance(l, dict)), key=lambda l: 99 if l.get("distancia_km") is None else l["distancia_km"]):
+            if l.get("rede") in info and acompanha(l["rede"]):
+                poe(info[l["rede"]]["nome"])
+    if "online" in ativas:
+        for mk in (cfg.get("online") or {}).get("marketplaces") or ["mercadolivre", "amazon"]:
+            if mk in MARKETPLACES:
+                poe(MARKETPLACES[mk])
+    return nomes[:BEN_LOTE]
+
+
+def avisar(cfg, k, texto, grupo, canal):
+    """O aviso de `k` (lojas ou ben) para os celulares de quem foi escolhido, com o Avisar no celular ligado; devolve quantos
+    o Home Assistant aceitou. O toque abre Mais › Lojas."""
+    para = {x for x in (cfg or {}).get(k + "_para") or [] if isinstance(x, str)}
+    if (cfg or {}).get(k + "_aviso") is not True or not para or not token_ha():
+        return 0
+    try:
+        alvos = [c for p in AVISOS.pessoas() if p["id"] in para for c in p["celulares"]]
+    except Exception as e:  # noqa: BLE001  (o Home Assistant fora: o aviso fica para a próxima)
+        log(f"Aviso no celular: {e}")
+        return 0
+    return AVISOS.enviar(alvos, texto, grupo, grupo=grupo, canal=canal, caminho="/mais/lojas") if alvos else 0
+
+
+def lojas_na_hora(agora_=None):
+    """No laço do servidor: com o Encontrar lojas a cada, lê o mapa de novo quando o guardado passou do prazo (numa thread,
+    fora de uma busca e do teste das lojas). O mapa que não respondeu espera LOJAS_ESPERA_H horas. Devolve a thread."""
+    cfg = ler_config()
+    dias = lojas_cada(cfg)
+    agora_ = agora_ or datetime.now(timezone.utc)
+    if not dias or ROTINA["lojas_rodando"] or BUSCA["rodando"] or SONDA["rodando"]:
+        return None
+    if ROTINA["lojas_falhou"] and agora_ - ROTINA["lojas_falhou"] < timedelta(hours=LOJAS_ESPERA_H):
+        return None
+    if not _velho((ler_json(LOJAS_MAPA, {}) or {}).get("em"), dias, agora_):
+        return None
+    ROTINA["lojas_rodando"] = True
+    t = threading.Thread(target=lojas_rodar, args=(agora_,), daemon=True)
+    t.start()
+    return t
+
+
+def lojas_rodar(agora_=None):
+    """O Encontrar lojas sozinho (o atualizar_lojas_mapa do botão); as lojas que a casa passou a acompanhar vão para o aviso."""
+    try:
+        antes = lojas_acompanhadas_nomes(ler_config())
+        r = atualizar_lojas_mapa({})
+        if not r.get("ok"):
+            ROTINA["lojas_falhou"] = agora_ or datetime.now(timezone.utc)
+            log(f"Encontrar lojas sozinho: {r.get('msg')}")
+            return []
+        ROTINA["lojas_falhou"] = None
+        cfg = ler_config()
+        novas = sorted(lojas_acompanhadas_nomes(cfg) - antes, key=norm)
+        if novas:
+            avisar(cfg, "lojas", avisos.texto_lojas(novas), "economia-lojas", "Lojas novas")
+        return novas
+    finally:
+        ROTINA["lojas_rodando"] = False
+
+
+def ben_na_hora(agora_=None):
+    """No laço do servidor, uma vez por dia: com o Procurar os benefícios a cada e a IA ligada, procura os das lojas que
+    passaram do prazo (lojas_dos_beneficios), numa thread. Devolve a thread."""
+    cfg = ler_config()
+    dias = ben_cada(cfg)
+    if not dias or not ia_ligada(cfg) or ROTINA["ben_rodando"] or ROTINA["ben_dia"] == hoje_br():
+        return None
+    ROTINA["ben_dia"] = hoje_br()
+    nomes = lojas_dos_beneficios(cfg, ler_json(OFERTAS, {}) or {}, dias, agora_)
+    if not nomes:
+        return None
+    ROTINA["ben_rodando"] = True
+    t = threading.Thread(target=ben_rodar, args=(nomes,), daemon=True)
+    t.start()
+    return t
+
+
+def ben_novos(antes, r):
+    """O que o aviso diz de uma loja: o clube que apareceu («Clube X») ou o benefício que não havia («Clube X · título»);
+    vazio sem clube ou sem nada novo."""
+    if not r.get("clube"):
+        return ""
+    if not (antes or {}).get("clube"):
+        return r["clube"]
+    velhos = {norm(b.get("titulo")) for b in antes.get("beneficios") or [] if isinstance(b, dict)}
+    novos = [b["titulo"] for b in r.get("beneficios") or [] if norm(b["titulo"]) not in velhos]
+    return f"{r['clube']} · {novos[0]}" + (f" e mais {len(novos) - 1}" if len(novos) > 1 else "") if novos else ""
+
+
+def ben_rodar(nomes):
+    """Os benefícios de cada loja, uma de cada vez (o beneficios_clube do Benefícios de todas da tela); três erros seguidos
+    param (a IA fora do ar). O que é novo vai para o aviso."""
+    linhas, erros = [], 0
+    try:
+        for nome in nomes:
+            antes = (ler_json(CLUBES_FILE, {}) or {}).get(chave_loja(nome)) or {}
+            try:
+                r = beneficios_clube({"nome": nome, "clube": antes.get("clube") or ""})
+            except ErroCota as e:  # a cota da IA acabou: o resto fica para o próximo dia
+                log(f"Benefícios de {nome}: {e}")
+                break
+            except Exception as e:  # noqa: BLE001
+                log(f"Benefícios de {nome}: {e}")
+                erros += 1
+                if erros >= 3:
+                    break
+                continue
+            erros = 0
+            novo = ben_novos(antes, r)
+            if novo:
+                linhas.append(f"{nome}: {novo}")
+        if linhas:
+            avisar(ler_config(), "ben", avisos.texto_beneficios(linhas), "economia-beneficios", "Benefícios dos clubes")
+        return linhas
+    finally:
+        ROTINA["ben_rodando"] = False
+
+
+def pessoas_aviso(user_id=None):
+    """Quem pode receber o aviso: [{"id", "nome", "celular": tem celular, "eu": é quem está usando o app}]."""
+    if not token_ha():
+        raise ErroBusca("Fora do Home Assistant não dá para avisar no celular.")
+    return [{"id": p["id"], "nome": p["nome"], "celular": bool(p["celulares"]), "eu": bool(user_id) and p["user_id"] == user_id}
+            for p in AVISOS.pessoas(forcar=True)]
+
+
+def testar_aviso(user_id, tipo="lojas"):
+    """Testar no meu celular: o aviso de agora nos celulares de quem está usando o app, com as lojas ou o último clube
+    achado (ou um exemplo)."""
+    if not token_ha():
+        raise ErroBusca("Fora do Home Assistant não dá para avisar no celular.")
+    eu = next((p for p in AVISOS.pessoas(forcar=True) if user_id and p["user_id"] == user_id), None)
+    if not eu:
+        raise ErroBusca("Você não é uma pessoa da casa no Home Assistant.")
+    if not eu["celulares"]:
+        raise ErroBusca("Sem celular ligado a você no Home Assistant.")
+    if tipo == "beneficios":
+        clubes = [v for v in (ler_json(CLUBES_FILE, {}) or {}).values() if isinstance(v, dict) and v.get("clube") and v.get("loja")]
+        ult = max(clubes, key=lambda v: v.get("em") or "", default=None)
+        texto = avisos.texto_beneficios([f"{ult['loja']}: {ult['clube']}" if ult else "Mercado Exemplo: Clube Exemplo"])
+        grupo, canal = "economia-beneficios", "Benefícios dos clubes"
+    else:
+        texto = avisos.texto_lojas(sorted(lojas_acompanhadas_nomes(ler_config()), key=norm)[:2] or ["Mercado Exemplo"])
+        grupo, canal = "economia-lojas", "Lojas novas"
+    texto["message"] = "Exemplo:\n" + texto["message"]
+    if not AVISOS.enviar(eu["celulares"], texto, grupo + "-teste", grupo=grupo, canal=canal, caminho="/mais/lojas"):
+        raise ErroBusca("O Home Assistant não entregou o aviso.")
+    return {"enviados": len(eu["celulares"])}
+
+
 BRAVE = os.environ.get("OFERTAS_BRAVE", "https://api.search.brave.com/res/v1/web/search")
 # resultados que não são o site da própria loja
 NAO_SITE = ("google.", "facebook.", "instagram.", "linkedin.", "youtube.", "tiktok.", "twitter.", "x.com", "wa.me", "whatsapp.",
@@ -8484,7 +8704,9 @@ FERRAMENTAS_CORRERIA = [
                   "consumiveis_do_inventario (a Reposição) e sensores; e o carro do Roteiro (carro true soma o combustível da ida e "
                   "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP); combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
-                  "buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30, o preço buscado sozinho. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
+                  "buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30, o preço buscado sozinho; encontrar_lojas_a_cada_dias (0, 7, 15 ou 30) e "
+                  "beneficios_a_cada_dias (0, 30, 60 ou 90), o app sozinho; avisar_lojas_novas e avisar_beneficios_novos, o aviso no celular de "
+                  "quem foi escolhido na tela. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
@@ -8493,7 +8715,10 @@ FERRAMENTAS_CORRERIA = [
                       "consumo_km_l": {"type": "number", "minimum": 3, "maximum": 40}, "combustivel": {"type": "string", "enum": list(CARRO_COMBUSTIVEIS)},
                       "preco_litro": {"type": "number", "minimum": 0, "maximum": 20},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
-                      "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "enum": list(COMB_CADA)}})},
+                      "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "enum": list(COMB_CADA)},
+                      "encontrar_lojas_a_cada_dias": {"type": "integer", "enum": list(LOJAS_CADA)},
+                      "beneficios_a_cada_dias": {"type": "integer", "enum": list(BEN_CADA)},
+                      "avisar_lojas_novas": {"type": "boolean"}, "avisar_beneficios_novos": {"type": "boolean"}})},
     {"nome": "esconder_oferta", "titulo": "Esconder uma oferta", "grava": True, "apaga": False,
      "descricao": "Esconde uma oferta (o Esconder da tela: vai para Escondidas) pelo produto e, se houver mais de uma, a loja; com "
                   "mostrar true, ela volta.",
@@ -10034,6 +10259,8 @@ def _ferr_opcoes(a, cfg, of):
         "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
         "carro": carro_cfg(cfg) or False, "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
         "postos": postos_on(cfg), "distancia_postos_km": comb_raio(cfg), "buscar_preco_a_cada_dias": comb_cada(cfg),
+        "encontrar_lojas_a_cada_dias": lojas_cada(cfg), "avisar_lojas_novas": cfg.get("lojas_aviso") is True,
+        "beneficios_a_cada_dias": ben_cada(cfg), "avisar_beneficios_novos": cfg.get("ben_aviso") is True,
         "usar_ia": cfg.get("usar_ia") is not False}, ensure_ascii=False)
 
 
@@ -10134,6 +10361,20 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30.")
         cfg["comb_cada"] = v
         mud.append(f"o preço do combustível a cada {v} dias" if v else "o preço do combustível só quando pedido")
+    for k, chave, validos, nome in (("encontrar_lojas_a_cada_dias", "lojas_cada", LOJAS_CADA, "encontrar lojas"),
+                                     ("beneficios_a_cada_dias", "ben_cada", BEN_CADA, "procurar os benefícios")):  # 1.101.0
+        if a.get(k) is not None:
+            v = a[k]
+            if isinstance(v, bool) or not isinstance(v, int) or v not in validos:
+                raise ErroFerramenta(f"{k}: " + ", ".join(str(x) for x in validos[1:-1]) + f" ou {validos[-1]} dias, ou 0 (nunca).")
+            cfg[chave] = v
+            mud.append(f"{nome} a cada {v} dias" if v else f"{nome} só quando pedido")
+    for k, chave, nome in (("avisar_lojas_novas", "lojas_aviso", "as lojas novas"), ("avisar_beneficios_novos", "ben_aviso", "os benefícios novos")):
+        if a.get(k) is not None:
+            if not isinstance(a[k], bool):
+                raise ErroFerramenta(f"{k}: true ou false.")
+            cfg[chave] = a[k]
+            mud.append(f"{'avisa' if a[k] else 'não avisa'} {nome} no celular")
     if not mud:
         raise ErroFerramenta("Nada a mudar: mande ao menos uma opção. As de agora estão em economia_opcoes.")
     busca = " Para os preços da região nova, economia_buscar_agora." if a.get("cep") is not None or a.get("tipos") is not None or a.get("raio_km") is not None else ""
@@ -10759,6 +11000,11 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, combustivel_estado(buscar="buscar=1" in urllib.parse.urlsplit(self.path).query))
         elif rota == "/api/memoria-ia":  # 1.52.0: a Memória da IA, de todos os apps
             self._json(200, memoria_estado())
+        elif rota == "/api/avisos/pessoas":  # 1.101.0: o Quem recebe
+            try:
+                self._json(200, {"pessoas": pessoas_aviso(self.headers.get("X-Remote-User-Id"))})
+            except Exception as e:  # noqa: BLE001
+                self._json(200, {"pessoas": None, "erro": str(e) if isinstance(e, ErroBusca) else "Não consegui ver as pessoas da casa."})
         elif rota == "/api/voz/status":
             if "novo=1" in urllib.parse.urlsplit(self.path).query:  # 1.46.0, o Verificar de novo do Falar: lê os motores de novo, sem esperar o minuto
                 VOZ.cache = None
@@ -11020,6 +11266,12 @@ class Painel(BaseHTTPRequestHandler):
             if BUSCA["rodando"] or SONDA["rodando"]:
                 return self._json(200, {"ok": False, "msg": "Espere a busca terminar." if BUSCA["rodando"] else "Ainda estou testando as lojas. Espere terminar."})
             return self._json(200, atualizar_lojas_mapa(dado))
+        if urllib.parse.urlsplit(self.path).path == "/api/avisos/testar":  # 1.101.0: o Testar no meu celular
+            dado = self._corpo_pequeno(2000)
+            try:
+                return self._json(200, testar_aviso(self.headers.get("X-Remote-User-Id"), "beneficios" if dado.get("tipo") == "beneficios" else "lojas"))
+            except ErroBusca as e:
+                return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/clube/beneficios":
             dado = self._corpo_pequeno(2000)
             if not ia_ligada():

@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.101.0
+
+- **Opções › Lojas**, um cartão novo: o **Encontrar lojas a cada** (Nunca, 7, 15 ou 30 dias) e, com a IA ligada, o **Procurar os benefícios a cada** (Nunca, 30, 60 ou 90 dias). Com um prazo, o app faz sozinho o que os botões de Mais › Lojas fazem.
+- **Avisar no celular**: embaixo de cada prazo, a chave do aviso, o **Quem recebe** (as pessoas da casa no Home Assistant) e o **Testar no meu celular**, como nos outros apps. O aviso diz as lojas novas perto de casa ou o clube e o benefício novo de cada loja, e o toque abre Mais › Lojas.
+- O CorrerIA também: a `mudar_opcoes` muda os dois prazos e liga os avisos (`encontrar_lojas_a_cada_dias`, `beneficios_a_cada_dias`, `avisar_lojas_novas`, `avisar_beneficios_novos`), e a `opcoes` mostra os quatro.
+- O **Adicionar item** do CorrerIA abre o item novo também quando o app estava em Mais › Reposição (antes, abria a Nova reposição).
+- Em **Opções**, o **Atalho no celular** volta a ser o último cartão, depois do Combustíveis.
+
 ## 1.100.0
 
 - **Postos de combustível no Onde**: em **Configurações › Casa › Onde**, os Postos de combustível ficam junto dos tipos de loja e vêm ligados. Desligados, somem o Combustíveis do Mais e as opções dele.

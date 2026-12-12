@@ -48,11 +48,12 @@ async def main():
         check(await pg.get_attribute("#rotParadas button >> nth=2", "aria-pressed") == "true", "o Espaço escolhe a opção com o foco (3 paradas)")
 
         # ----- o F4 sem janela: o botão verde do cartão onde está o foco -----
+        # (1.101.0: o Onde não tem mais o Salvar desde a 1.98.0; o cartão do Nunca mostrar tem o Adicionar verde)
         await abrir_mais(pg, "casa", computador=True)
-        await pg.fill("#cep", "89216-120")
+        await pg.fill("#nuncaProdIn", "Produto Exemplo")
         await pg.keyboard.press("F4")
-        await espera(pg, "() => document.getElementById('ondeMsg').textContent.startsWith('Salvo.')")
-        check(await pg.evaluate(TOAST) == "Endereço salvo", "o F4 no CEP toca no Salvar do cartão")
+        await espera(pg, "() => document.getElementById('pNuncaProd').textContent.indexOf('Produto Exemplo') >= 0")
+        check(await pg.input_value("#nuncaProdIn") == "", "o F4 no campo toca no Adicionar do cartão")
 
         # ----- numa janela: o foco nela, o Tab preso, a dica do F4, o F4 e o Esc -----
         await abrir_mais(pg, "reposicao", computador=True)
@@ -77,14 +78,15 @@ async def main():
         await pg.keyboard.press("F4")
         await espera(pg, "() => document.getElementById('janela').hidden")
         check("Filtro de água" in await pg.text_content("#repLista"), "o F4 salva e a reposição entra na lista")
-        await pg.click("#repNova")
+        # com uma reposição na lista, o Nova reposição do fim some (1.98.0): no computador, o Adicionar do alto
+        await pg.click('.top-acts [data-acao="adicionar"]')
         await espera(pg, "() => !document.getElementById('janela').hidden")
         await pg.keyboard.press("Escape")
         await espera(pg, "() => document.getElementById('janela').hidden")
         check(True, "o Esc fecha a janela")
 
         # ----- a busca com a lista de resultados (data-resultados), como nos outros apps, numa janela -----
-        await pg.click("#repNova")
+        await pg.click('.top-acts [data-acao="adicionar"]')
         await espera(pg, "() => !document.getElementById('janela').hidden")
         await pg.evaluate("""() => document.getElementById('jnCorpo').insertAdjacentHTML('afterbegin',
             '<input type="search" id="tQ" aria-label="Procurar"><ul data-resultados><li><button type="button">Ana</button></li>'
@@ -144,7 +146,7 @@ async def main():
 
         # ----- o que as teclas não fazem -----
         await abrir_mais(pg, "reposicao", computador=True)
-        await pg.click("#repNova")
+        await pg.click('.top-acts [data-acao="adicionar"]')
         await espera(pg, "() => !document.getElementById('janela').hidden")
         await pg.evaluate("() => document.querySelector('#lado button').focus()")
         await pg.keyboard.press("Tab")

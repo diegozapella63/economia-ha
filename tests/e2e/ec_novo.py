@@ -220,6 +220,10 @@ async def main():
             await espera(fr, "() => !document.getElementById('v-lista').hidden")
             n = await fr.evaluate("() => ({janela: !document.getElementById('janela').hidden, campo: !!document.getElementById('novoItem').offsetParent})")
             check(n == {"janela": False, "campo": True}, f"/novo/item: o Agora, com o campo do produto novo ({n})")
+            # 1.101.0: o toque no aviso das lojas novas e dos benefícios abre Mais › Lojas
+            await pg.evaluate("() => manda({type: 'home-assistant/properties', route: {path: '/mais/lojas'}})")
+            await espera(fr, "() => !document.getElementById('mp-lojas').hidden")
+            check(await fr.text_content("#screenTitle") == "Lojas", "/mais/lojas: Mais › Lojas")
             check(await avisos(pg) == [], "fora do modo janela, nenhum aviso do Adicionar")
 
             # ----- aberto sozinho (sem a página em volta): a janela, sem erro -----

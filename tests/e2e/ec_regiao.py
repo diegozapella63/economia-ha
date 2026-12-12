@@ -51,7 +51,7 @@ async def main():
             check(await pg.locator("#entregaKm").input_value() == "10", "a escolhida")
             w = await pg.evaluate("() => { const e = document.getElementById('entregaKm'); return [Math.round(e.getBoundingClientRect().width), Math.round(e.parentElement.getBoundingClientRect().width), e.offsetHeight]; }")
             check(abs(w[0] - w[1]) <= 1 and w[2] == 50, f"na largura do cartão, com 50 px ({w})")
-            await pg.locator("#lojasSec .panel").first.screenshot(path=SHOTS + "/ecr-online.png")
+            await pg.locator("#lojasSec").screenshot(path=SHOTS + "/ecr-online.png")  # o cartão das lojas (não há mais um .panel dentro dele)
             await pg.click('#onlineOpcoes label.set-line:has(#onEntrega)')
             await pg.wait_for_timeout(600)
             check(await pg.locator("#entregaKmG").is_hidden(), "desligado: sem a distância")

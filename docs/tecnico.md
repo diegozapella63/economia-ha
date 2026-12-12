@@ -861,3 +861,48 @@ desconto deve valer para qualquer loja"; "deixar isso numa sessão de filtros, n
 
 Testes: `tests/test_comb_raio.py` (`NaHora`), `tests/test_desconto_nome.py`, o `test_1_70_desconto_e_combustivel` e os e2e
 `ec_combustivel` (com o mapa dos postos guardado para os 5 km do Onde), `ec_lojas` e `ec_desconto_carro` (a aba Online).
+
+## 1.101.0, as lojas e os benefícios a cada X, com o aviso no celular
+
+O dono: "no economia criar opção para buscar novamente os beneficios a cada X tempo e também configurar aviso da busca e
+para quem vai a notificação, igual já fizemos nos outros apps"; "e também a opção enconntrar lojas deve ter opção de a cada
+quanto tempo vai rodar e quem vai avisar que tem lojas novas".
+
+- **`economia/app/avisos.py`** (o do GerencIA, com os textos daqui): as pessoas da casa (`person.*`) e os celulares de cada
+  uma (`Avisos.pessoas`, pelo aparelho do app Home Assistant entre os rastreadores, guardadas por um minuto) e o envio
+  (`Avisos.enviar`: o título com «EconomIA · », o `notification_icon` do app, o `group` e o `channel`, a `url` do painel
+  mais o caminho). `texto_lojas(nomes)` e `texto_beneficios(linhas)`: até 5 linhas e «e mais N». O `endereco_app` lê o nome
+  do contêiner (`ECONOMIA_HOST` nos testes). No server.py, `AVISOS` com o `ha_api` e o `voz._ws_comando`.
+- **Config**: `lojas_cada` (`LOJAS_CADA` 0, 7, 15, 30; `lojas_cada(cfg)`), `ben_cada` (`BEN_CADA` 0, 30, 60, 90;
+  `ben_cada(cfg)`), `lojas_aviso`/`ben_aviso` e `lojas_para`/`ben_para` (os `person.*`). O `avisar(cfg, k, texto, grupo,
+  canal)` manda só com a chave ligada e alguém escolhido.
+- **Encontrar lojas a cada**: o `lojas_na_hora()` no `laco_sincronizacao`, fora de uma busca, do teste das lojas e de outra
+  rodada (`ROTINA`), quando o `lojas_mapa.json` passou do prazo; numa thread, o `lojas_rodar`: o `atualizar_lojas_mapa({})`
+  e as lojas com endereço acompanhadas depois menos as de antes (`lojas_acompanhadas_nomes`) vão para o aviso
+  (`economia-lojas`). O mapa que falhou espera `LOJAS_ESPERA_H` 6 horas.
+- **Procurar os benefícios a cada**: o `ben_na_hora()`, uma vez por dia (`ROTINA.ben_dia`) e só com a IA: o
+  `lojas_dos_beneficios(cfg, of, dias)` (o `lojasBeneficios` da tela: as farmácias, os mercados, os pet shops e as online
+  acompanhados, das mais perto, e os marketplaces de Online, sem os procurados há menos de `dias`, até `BEN_LOTE` 20) e, numa
+  thread, o `ben_rodar`: o `beneficios_clube` de cada uma; três erros seguidos ou a cota acabada param. O `ben_novos(antes,
+  r)` diz o clube que apareceu ou o primeiro benefício que não havia; as linhas vão para o aviso (`economia-beneficios`).
+- **Rotas**: `GET /api/avisos/pessoas` → `{pessoas: [{id, nome, celular, eu}]}` ou `{pessoas: null, erro}`;
+  `POST /api/avisos/testar {tipo: lojas | beneficios}` → `{enviados}` ou 400 `{erro}` (o `testar_aviso`: o aviso com
+  «Exemplo:» nos celulares de quem está usando, pelo `X-Remote-User-Id`).
+- **Página**: o cartão `#opLojasSec` (`h-oplojas`) em Opções, antes da Reposição: o `#opLojasCada` e o `#opBenCada` (`so-ia`)
+  com o `.sub-op.aviso-op` (a chave `#opLojasAviso`/`#opBenAviso` e o `#opLojasQuem`/`#opBenQuem`: o `quemRecebe(k, tipo)`,
+  os `.picks.quem` com `data-quem` e o `[data-testar]`). `pessoasAviso()` pede as pessoas uma vez (no exemplo, Ana e Beto);
+  `pintaOpLojas()` no `pintaPerfil`. O `abrirCaminho` abre `/mais/lojas` (e as outras telas do Mais), e o `/novo/item`
+  vai antes ao Agora (`irPara('lista')`): em Mais › Reposição, o `adicionarAgora` abre a Nova reposição.
+- **CorrerIA**: a `opcoes` com `encontrar_lojas_a_cada_dias`, `beneficios_a_cada_dias`, `avisar_lojas_novas` e
+  `avisar_beneficios_novos`; a `mudar_opcoes` muda os quatro (o Quem recebe só na tela).
+
+Testes: `tests/test_avisos.py` e o e2e `ec_avisos`.
+
+Os visuais que caíam no GitHub desde a 1.98.0 (a Casa nas Configurações, o Combustíveis no Mais, o Onde sem o Salvar, a
+barra lateral sem as categorias das Ofertas) acompanham as telas: `ec_atalho` (o `#opCombSec` saiu de depois do `#opAtalho`,
+que volta a ser o último de Opções), `ec_cob_lojas2` (o `.pick[data-v="postos"]` fora da conta dos tipos), `ec_cob_exemplo` e
+`ec_exemplo` (a cidade do exemplo é Exemplópolis; o Buscar dos postos em Mais › Combustíveis), `ec_cob_toques` (o
+`data-ir="mais"` abre Configurações), `ec_abanova` (o caminho `/ofertas/mercados`), `ec_regiao` (a captura do `#lojasSec`),
+`ec_sem_conexao` (o Combustíveis antes dos postos), `ec_novo` e `ec_teclas` (o F4 no Nunca mostrar da Casa; o Adicionar do alto
+no lugar do `#repNova`, que some com a lista cheia).
+

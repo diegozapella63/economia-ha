@@ -81,12 +81,12 @@ async def main():
         await fr.click('#lado [data-caminho="/roteiro"]')
         check(await fr.text_content("#screenTitle") == "Roteiro" and len(ctx.pages) == 1, "o clique comum abre o Roteiro no próprio app")
 
-        # ----- uma categoria das Ofertas pelo caminho -----
-        cat = await fr.get_attribute('#lado [data-caminho^="/ofertas/"]', "data-caminho")
+        # ----- uma categoria das Ofertas pelo caminho (a barra lateral não tem mais as categorias desde a 1.98.0: os links) -----
+        cat = "/ofertas/mercados"
         _, fr = await no_painel(ctx, pg, cat)
         await espera(fr, "() => document.getElementById('screenTitle').textContent === 'Ofertas'")
         ativa = await fr.evaluate("() => (document.querySelector('#cats [aria-pressed=\"true\"], #cats .on') || {}).textContent || ''")
-        nome = await fr.text_content(f'#lado [data-caminho="{cat}"]')
+        nome = await fr.text_content('#cats [data-cat="mercados"]')
         check(ativa.strip() != "" and ativa.strip().split()[0] in nome, f"o caminho {cat} abre as Ofertas nessa categoria ({ativa.strip()} · {nome.strip()})")
 
         # ----- o botão do meio fora de uma linha da barra: nada abre -----
