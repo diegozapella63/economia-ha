@@ -123,7 +123,7 @@ async def espera(pg, js, ms=8000):
     await pg.wait_for_function(js, timeout=ms)
 
 
-CONFIG_ABAS = ("integracoes", "dados", "aparencia", "opcoes")
+CONFIG_ABAS = ("integracoes", "casa", "dados", "aparencia", "opcoes")  # 1.98.0: a Casa é uma aba das Configurações
 
 
 async def abrir_mais(pg, onde, computador=False):

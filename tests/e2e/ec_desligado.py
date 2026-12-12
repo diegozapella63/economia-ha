@@ -126,7 +126,7 @@ async def main():
             await pg.click('.tabbar [data-view="lista"]')
             check(await pg.locator("#wish > li.item", has_text="Carne moída").first.locator(".i-sim").get_attribute("aria-pressed") == "false", "com busca direta: o Similares, desligado")
             # ----- aba Online ligada: as opções dela voltam, e a Shopee pela IA quando marcada -----
-            c = app.config_salva()  # a busca ainda não trouxe nada online: liga a aba pela config, como o Salvar de Mais › Casa
+            c = app.config_salva()  # a busca ainda não trouxe nada online: liga a aba pela config, como o Salvar de Configurações › Casa
             c["categorias"] = ["mercados", "online"]
             app.api("PUT", "api/config", c)
             await pg.reload()

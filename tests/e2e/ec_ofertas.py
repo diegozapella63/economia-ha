@@ -164,7 +164,7 @@ async def main():
             await pg.wait_for_timeout(800)
             check(app.config_salva().get("ocultas") == ["o-dipirona"], "Só esta oferta: o id fica em ocultas")
             check("Dipirona 1 g · 10 comprimidos" not in await deals(pg) and "Dipirona 1 g · 10 comprimidos" in (await escondidas(pg))[2], "e ela vai para as escondidas")
-            # 1.11.0: Nunca uma palavra (em qualquer loja e tamanho), trocando a palavra antes; fica em Mais › Casa › Nunca mostrar
+            # 1.11.0: Nunca uma palavra (em qualquer loja e tamanho), trocando a palavra antes; fica em Configurações › Casa › Nunca mostrar
             await pg.locator("#deals .deal", has_text="Cerveja").locator('[data-act="menu"]').click()
             termo = pg.locator('#deals [data-act="termo"]')
             check((await termo.inner_text()).strip() == "Nunca “cerveja”", f"a palavra sugerida é a do produto ({await termo.inner_text()})")
@@ -184,7 +184,7 @@ async def main():
             await pg.click("#dealsInat summary")
             await abrir_mais(pg, "casa")
             chips = [t.strip() for t in await pg.locator("#pNuncaProd .nunca-t").all_inner_texts()]
-            check(chips == ["Heineken"], f"em Mais › Casa › Nunca mostrar ({chips})")
+            check(chips == ["Heineken"], f"em Configurações › Casa › Nunca mostrar ({chips})")
             await pg.fill("#nuncaProdIn", "  ")
             await pg.press("#nuncaProdIn", "Enter")
             await pg.wait_for_timeout(300)

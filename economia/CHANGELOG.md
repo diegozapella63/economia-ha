@@ -1,5 +1,18 @@
 # Mudanças
 
+## 1.98.0
+
+- **Configurações › Casa**: a tela Casa virou uma aba das Configurações, logo depois de Integrações, com o Onde, quem mora, a rotina de compras, as restrições, os interesses e o que nunca mostrar. O **Procurar** das Configurações acha esses cartões também. O Mais ficou com Lojas, Reposição, Combustíveis, Configurações e Sobre.
+- **Onde**: sem o Salvar. O CEP se salva sozinho quando tem os 8 números; a distância e os tipos de loja, no toque. Saiu também a frase de baixo.
+- **Combustíveis**: uma tela própria em Mais, com um cartão por combustível (a média e os postos mais baratos), o **Procurar** (um posto ou um bairro) e o **Abrir tudo** no alto. Em **Configurações › Opções › Combustíveis**, escolha quais aparecem, como só a gasolina; vale também para o CorrerIA.
+- **Lojas**: as **Lojas perto de casa** na largura toda, com os **Cupons do app** embaixo. O **Procurar** subiu para o alto da tela, com o **Abrir tudo** ao lado.
+- **Reposição**: o **Procurar** e o **Abrir tudo** no alto, o **Agrupar por** (Categoria, Quando repor, De onde veio ou Nenhum) e cada grupo num cartão que fecha. O X da linha saiu: o **Apagar**, vermelho, fica dentro do Editar reposição, com o **Desfazer**. No computador, a **Nova reposição** é o Adicionar do alto.
+- **O alto da tela**: o **Buscar ofertas** fica no alto, ao lado do Adicionar item, e a linha da última busca saiu; o cabeçalho não quebra mais em duas linhas. O **Ler com IA** ficou na cor do app.
+- **Barra lateral**: no lugar das ofertas por tipo de loja, os itens **Para comprar**, com o **Procurar**; o toque leva ao item na lista.
+- O **Falar** funciona também com o cartão dos itens fechado (ele abre o cartão).
+- O **Abrir tudo** e o **Fechar tudo** aparecem sempre que há algo que fecha, também um cartão só.
+- Os cartões fechados ficam só com o título, com o mesmo respiro em cima e embaixo.
+
 ## 1.97.1
 
 - **Janelas**: o **Abrir tudo** e o **Fechar tudo** ficam no cabeçalho, ao lado do X, e saiu a linha fina que vinha logo embaixo dele (eram duas linhas seguidas no alto). No celular, só o ícone.

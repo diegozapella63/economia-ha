@@ -123,7 +123,7 @@ class Servidor(Base):
         S = self.S
         os.remove(S.FOLHETOS)
         S.gravar_config({"cep": "", "raio_km": 2, "categorias": ["mercados"], "lista": []})
-        self.assertEqual(S.combustivel_estado(buscar=True)["erro"], "Falta o CEP da casa, em Mais › Casa.")
+        self.assertEqual(S.combustivel_estado(buscar=True)["erro"], "Falta o CEP da casa, em Configurações › Casa.")
         with self.assertRaises(S.ErroFerramenta):
             S._ferr_combustivel({}, {}, {})
         S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89200000", "cidade": "Joinville", "uf": "SC"}})

@@ -94,7 +94,7 @@ async def main():
             check("MAIS BARATO" in (await txt(lys.locator(".i-best"))).upper(), "com pouco espaço, o de sempre volta a ser a compra")
             lys = await abre(pg, "Lysoform")
             det = await txt(lys.locator("details.i-det:not(.i-fora)"))
-            check("COMPENSA, MAS DURA MUITO" in det.upper() and "mais do que você costuma guardar. Fique no de 1 L ou mude o espaço para estoque em Mais › Casa." in det, f"avisa que dura demais ({det[-160:]})")
+            check("COMPENSA, MAS DURA MUITO" in det.upper() and "mais do que você costuma guardar. Fique no de 1 L ou mude o espaço para estoque em Configurações › Casa." in det, f"avisa que dura demais ({det[-160:]})")
             fora = lys.locator("details.i-fora")
             check(await fora.count() == 1 and "Desconsiderados (1)" in await fora.locator("summary").inner_text()
                   and "Galão 5 L" in await fora.locator(".tam-list").text_content() and "Galão 5 L" not in await lys.locator("details.i-det:not(.i-fora) .tam-list").text_content(),

@@ -99,13 +99,14 @@ class Pagina(Servidor):
         st, html = self.pede("GET", "/")
         self.assertEqual(st, 200)
         menu = re.search(r'<nav id="maisMenu" aria-label="Mais">(.*?)</nav>', html, re.S).group(1)
-        self.assertEqual(re.findall(r'data-mais="(\w+)"', menu), ["casa", "lojas", "reposicao", "config", "sobre"])
-        self.assertEqual(re.findall(r'<span class="mb"><b>([^<]+)</b>', menu), ["Casa", "Lojas", "Reposição", "Configurações", "Sobre"])
+        self.assertEqual(re.findall(r'data-mais="(\w+)"', menu), ["lojas", "reposicao", "combustivel", "config", "sobre"])
+        self.assertEqual(re.findall(r'<span class="mb"><b>([^<]+)</b>', menu), ["Lojas", "Reposição", "Combustíveis", "Configurações", "Sobre"])
         self.assertEqual(menu.count('class="h-ic"'), 5, "cada linha com o ícone no quadradinho")
         self.assertEqual(menu.count('class="chev"'), 5, "e a seta")
         abas = re.search(r'<div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">(.*?)</div>', html, re.S).group(1)
-        self.assertEqual(re.findall(r'data-aba="(\w+)"', abas), ["integracoes", "dados", "aparencia", "opcoes"])
-        self.assertNotIn('id="aba-casa"', html)
+        # 1.98.0 (o dono: "tudo que está na sessão casa deve ir para as configs, pode ir para uma nova aba lá"): a aba Casa
+        self.assertEqual(re.findall(r'data-aba="(\w+)"', abas), ["integracoes", "casa", "dados", "aparencia", "opcoes"])
+        self.assertNotIn('data-mais="casa"', html)
         self.assertNotIn('id="maisFim"', html)
         with open(os.path.join(APP, "server.py"), encoding="utf-8") as f:
             servidor_txt = f.read()

@@ -1,5 +1,6 @@
-# EconomIA 1.31.0: a última busca completa com mais de 3 dias fica em alerta no alto (Última busca há N dias, na cor de
-# aviso, com Buscar agora); até 3 dias, como antes. Lojas e preços inventados.
+# EconomIA 1.31.0: a última busca completa com mais de 3 dias ficava em alerta no alto (Última busca há N dias, com Buscar
+# agora). 1.98.0 (o dono, com o print da linha do alto: "tirar essa info daqui"; o PADROES.md: nenhuma linha de status
+# embaixo do título): a linha saiu, também da barra lateral; o Buscar ofertas fica no alto, à vista. Lojas e preços inventados.
 import asyncio
 from datetime import date, timedelta
 
@@ -22,30 +23,16 @@ async def main():
             b, pg = await pagina(p)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
-            dia = (date.today() - timedelta(days=9)).strftime("%d/%m")
-            txt = await pg.inner_text("#syncText")
-            check(txt.startswith(f"Última busca há 9 dias ({dia})"), f"9 dias: diz há quanto tempo ({txt})")
-            check("velha" in (await pg.get_attribute("#sync", "class")) and await pg.locator("#syncBuscar").is_visible(), "em alerta, com o Buscar agora")
-            cor = await pg.evaluate("[getComputedStyle(document.getElementById('sync')).color, getComputedStyle(document.documentElement).getPropertyValue('--warn')]")
-            check(cor[1].strip() != "", f"na cor de aviso ({cor})")
+            check(await pg.locator("#sync, #syncText, #syncBuscar").count() == 0, "9 dias: nenhuma linha da última busca no alto")
+            check("Última busca" not in await pg.inner_text("header.cab"), "nem o texto dela")
             await shot(pg, "busca-velha")
-            app.S.gravar_json(app.S.OFERTAS, ofertas(3))
-            await pg.reload()
-            await pg.wait_for_timeout(1200)
-            check("velha" not in (await pg.get_attribute("#sync", "class") or "") and await pg.locator("#syncBuscar").is_hidden()
-                  and (await pg.inner_text("#syncText")).startswith("Última busca "), "até 3 dias: como antes")
-            app.S.gravar_json(app.S.OFERTAS, ofertas(4))
-            await pg.reload()
-            await pg.wait_for_timeout(1200)
-            await pg.click("#syncBuscar")
-            await pg.wait_for_timeout(600)
-            check(await pg.locator("#syncBuscar").is_hidden() or await pg.locator("#buscaMsg").is_visible(), "Buscar agora começa a busca")
             await b.close()
             b, pg = await pagina(p, 1280, 800)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
-            lado = pg.locator(".side-sync")
-            check(await lado.count() == 1 and "velha" in await lado.get_attribute("class"), "no computador, a barra lateral também avisa")
+            check(await pg.locator(".side-sync, .side-busca").count() == 0, "no computador, a barra lateral também sem ela")
+            check(await pg.locator("#buscarTop").is_visible() and "Buscar ofertas" in await pg.inner_text("#buscarTop"), "o Buscar ofertas no alto")
+            check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
     resumo()
 

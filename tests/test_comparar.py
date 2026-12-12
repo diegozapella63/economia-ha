@@ -164,7 +164,7 @@ class Comparar(Cenario):
         self.assertFalse(S.BUSCA["rodando"])
         self.config(cep="")
         S.comparar_oferta("o-cafe")
-        self.assertEqual(S.BUSCA["erro"], "Salve o CEP em Mais › Casa antes de buscar.")
+        self.assertEqual(S.BUSCA["erro"], "Salve o CEP em Configurações › Casa antes de buscar.")
         self.config(categorias=["mercados"])
         S.busca_scripts = lambda *a, **k: 1 / 0
         S.comparar_oferta("o-cafe")

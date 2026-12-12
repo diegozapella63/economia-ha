@@ -38,7 +38,7 @@ async def main():
               T.irPara('lista'); T.USO = {}; inp.value = 'backup'; inp.dispatchEvent(new Event('input')); await dorme(50);
               r.push(document.getElementById('cfgBuscaNada').hidden);
               T.irPara('mais', 'config'); r.push(T.CFG_Q, document.getElementById('cfgBuscaX').hidden, document.getElementById('maisAbas').hidden);
-              T.irPara('mais', 'casa'); r.push(T.CFG_Q, inp.value);
+              T.irPara('mais', 'lojas'); r.push(T.CFG_Q, inp.value);
               T.CFG_Q = 'zzz'; T.irPara('lista'); document.getElementById('cfgBuscaX').click(); r.push(T.CFG_Q);
               T.abaConfig('nao-existe'); r.push(T.ui.maisAba); T.irPara('lista'); return r; }""")
             check(r[0] is True and r[1] == "backup" and r[2] is False, f"a busca fora e ao voltar às Configurações ({r[:4]})")

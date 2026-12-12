@@ -3,7 +3,7 @@ só se vê desenhado fica nos visuais (tests/e2e/ec_agrupar.py e ec_desktop.py).
 
 1.74.0 (o dono: "se as opções aparecem na barra lateral na tela, não faz sentido aparecer no mais, ajustar isto em todos
 os apps"): no computador, o Mais não repete as telas da barra lateral. Aqui a barra tem o Agora, o Roteiro, as Ofertas e
-o Mais, e o Mais tem Casa, Lojas, Reposição, Configurações e Sobre: nada se repete, e o Mais fica igual no celular e no
+o Mais, e o Mais tem Lojas, Reposição, Combustíveis, Configurações e Sobre: nada se repete, e o Mais fica igual no celular e no
 computador. Uma tela do Mais que for para a barra precisa sair do Mais no computador (este teste avisa).
 
 1.74.0 (o dono: "colocar os filtros e o agrupar por dentro de algum card para ficar com as bordas padrões dos apps"): o
@@ -45,7 +45,7 @@ class MaisNoComputador(unittest.TestCase):
         menu = re.search(r'<nav id="maisMenu".*?</nav>', t, re.S).group(0)
         linhas = re.findall(r'class="menu-row"[^>]*data-mais="([a-z]+)"[^>]*>.*?<b>([^<]+)</b>', menu)
         chaves, nomes = [k for k, _ in linhas], [n for _, n in linhas]
-        self.assertEqual(chaves, ["casa", "lojas", "reposicao", "config", "sobre"], "as linhas do Mais")
+        self.assertEqual(chaves, ["lojas", "reposicao", "combustivel", "config", "sobre"], "as linhas do Mais")
         self.assertEqual(nomes[-2:], ["Configurações", "Sobre"], "Configurações e Sobre por último")
         lado = _funcao(t, "pintaLado")
         self.assertIn("side-link", lado, "achou a barra lateral")
@@ -66,7 +66,10 @@ class AltoDaLista(unittest.TestCase):
         t = _ler()
         self.assertIn('<div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>', t,
                       "o Agrupar por do Agora dentro do cartão do alto da lista")
-        self.assertEqual(t.count('class="agrupar"'), t.count('<div class="alto-lista"'), "todo Agrupar por num cartão")
+        self.assertEqual(t.count('class="agrupar"'), t.count('<div class="alto-lista"') + t.count('<div class="panel alto-lista"'),
+                         "todo Agrupar por num cartão")
+        # 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo"): o Agrupar por da Reposição
+        self.assertIn('<div class="panel alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>', t)
         painel, cartao = _regra(t, ".panel"), _regra(t, ".alto-lista")
         for k in ("background", "border", "border-radius"):
             self.assertEqual(cartao.get(k), painel.get(k), f"o {k} dos cartões do app")
@@ -122,7 +125,7 @@ class TestJanelasLargas196(unittest.TestCase):
         self.assertIn("function abreJanela(tit, icDe, html, aoClicar, larga){", abre)
         self.assertIn("document.querySelector('#janela .janela').classList.toggle('larga', !!larga);", abre)
         self.assertIn("abreJanela('Novo item', 'h-lista', '', null, true);", t)
-        self.assertIn("abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null, true);", t)
+        self.assertIn("abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'menu-reposicao', '', null, true);", t)
         desc = t[t.index("abreJanela('Desconto fixo'"):]
         self.assertIn("}, true);", desc[:desc.index("JN.foto = fotoJn();")])
         for tit in ("Backups", "Versões anteriores"):

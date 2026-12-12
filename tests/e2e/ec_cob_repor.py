@@ -90,7 +90,7 @@ async def main():
 
             # -- a lista da Reposição: tirar um que sumiu, editar
             r = await pg.evaluate("""async () => { const T = ECO_T, ul = document.getElementById('repLista');
-              const b = document.createElement('button'); b.dataset.repRm = 'nao-existe'; ul.appendChild(b); const m = await aviso(async () => b.click());
+              const b = document.createElement('button'); b.dataset.rep = 'nao-existe'; ul.appendChild(b); const m = await aviso(async () => b.click());
               const e = document.createElement('button'); e.dataset.rep = T.estado.reposicao[0].id; ul.appendChild(e); e.click(); const t = document.getElementById('jnTit').textContent;
               const s = document.getElementById('repSalvar'), sv = [s.textContent.trim(), s.querySelectorAll('svg').length];
               T.fechaJanela(true); return [m, t, sv]; }""")

@@ -51,7 +51,7 @@ async def main():
             # -- o combustível que continua buscando; os postos sem bairro
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [];
               R['GET api/combustivel'] = {ok: true, j: {buscando: true, produtos: []}}; T.irPara('lista'); T.carregaComb(false); await dorme(100); r.push(T.COMB_T != null);
-              T.irPara('mais', 'casa'); await dorme(100);
+              T.irPara('mais', 'combustivel'); await dorme(100);
               R['GET api/combustivel'] = {ok: true, j: {cidade: 'Exemplópolis', produtos: [{produto: 'gasolina', nome: 'Gasolina', media: 6, n: 1, postos: [{posto: 'Posto da Ana', preco: 6}]}]}};
               await dorme(3200); r.push(document.getElementById('combCorpo').textContent);
               T.COMB = null; T.pintaComb(); T.irPara('lista'); delete R['GET api/combustivel']; return r; }""")

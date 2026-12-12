@@ -1,6 +1,6 @@
 # EconomIA 0.19.0: no computador (1280 px): a barra lateral (telas, itens acabando, Buscar ofertas com o andamento, as
 # ofertas por tipo de loja), sem a barra de abas de baixo, as ações no alto (Ler com IA, Adicionar item) e as colunas
-# lado a lado (Ofertas e cupons, Mais › Casa).
+# lado a lado (Ofertas e cupons, Configurações › Casa).
 import asyncio
 import threading
 from datetime import datetime, timedelta, timezone
@@ -39,15 +39,17 @@ async def main():
             nav = [t.strip() for t in await pg.locator("#lado .side-link span:not(.sl-num):not(.side-badge)").all_inner_texts()]
             check(nav == ["Agora", "Roteiro", "Ofertas", "Mais"], f"as telas na barra lateral ({nav})")
             check(await pg.text_content('#lado [data-lado="lista"] .side-badge') == "1", "1 item acabando na Minha lista")
-            cats = [(await x.locator(".sl-nome").inner_text(), await x.locator(".sl-num").inner_text()) for x in await pg.locator("#lado .side-item").all()]
-            check(cats == [("Mercados", "2"), ("Farmácias", "1")] and await pg.text_content("#lado .side-h small") == "3", f"as ofertas por tipo de loja ({cats})")
+            # 1.98.0 (o dono: "aqui deve estar os itens nas listas para comprar com a opção de procurar"): Para comprar
+            itens = [await x.locator(".sl-nome").inner_text() for x in await pg.locator("#lado .side-item").all()]
+            check(sorted(itens) == ["Café", "Leite integral"] and await pg.text_content("#lado .side-h small") == "2", f"os itens para comprar ({itens})")
+            check(await pg.locator("#ladoBuscaIn").is_visible(), "o Procurar dos itens à vista")
             check(await pg.locator(".top-acts").is_visible() and await pg.locator(".cab-topo .mic-top.so-voz").is_hidden(), "as ações no alto")
             await pg.screenshot(path=SHOTS + "/ecdk-lista.png")
             # ofertas pela barra lateral, com as colunas lado a lado
-            await pg.click('#lado [data-lado-cat="farmacias"]')
+            await pg.click('#lado [data-lado="ofertas"]')
+            await pg.click('#cats [data-cat="farmacias"]')
             check(await pg.locator("#v-ofertas").is_visible() and await pg.get_attribute('#cats [data-cat="farmacias"]', "aria-pressed") == "true", "a categoria abre em Ofertas")
-            check(await pg.get_attribute('#lado [data-lado-cat="farmacias"]', "aria-current") == "page", "e fica marcada na barra")
-            await pg.click('#lado [data-lado-cat="mercados"]')
+            await pg.click('#cats [data-cat="mercados"]')
             a, c = await caixa(pg, 'section[aria-labelledby="h-ofertas"]'), await caixa(pg, 'section[aria-labelledby="h-cupons"]')
             check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"] + a["width"] - 1, "Ofertas e Cupons lado a lado")
             await pg.screenshot(path=SHOTS + "/ecdk-ofertas.png")
@@ -55,27 +57,27 @@ async def main():
             # aparecer no mais"): o Mais não repete as telas da barra lateral (aqui nenhuma se repete: o Mais fica inteiro)
             await pg.click('#lado [data-lado="mais"]')
             mais = await pg.evaluate("[...document.querySelectorAll('#maisMenu .menu-row')].filter(r => r.offsetParent).map(r => r.querySelector('.mb b').textContent)")
-            check(mais == ["Casa", "Lojas", "Reposição", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
+            check(mais == ["Lojas", "Reposição", "Combustíveis", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
             await abrir_mais(pg, "casa", computador=True)
             a, c = await caixa(pg, 'section[aria-labelledby="h-onde"]'), await caixa(pg, 'section[aria-labelledby="h-restr"]')
-            check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"], "Mais › Casa em duas colunas")
+            check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"], "Configurações › Casa em duas colunas")
             # ações do alto
             await pg.click('.top-acts [data-acao="adicionar"]')
             check(await pg.locator("#v-lista").is_visible() and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar item vai para o campo da lista")
             await pg.click('.top-acts [data-acao="ler"]')
             check(await pg.locator("#fotoTxt").is_visible() and await pg.evaluate("document.activeElement.id") == "fotoTxt", "Ler com IA abre o campo da mensagem")
             await pg.click("#fotoFechar")
-            # Buscar ofertas pela barra lateral
-            await pg.click('#lado [data-lado="buscar"]')
-            await espera(pg, "() => /Buscando…/.test(document.querySelector('#lado .side-busca').textContent)")
-            check(await pg.is_disabled("#lado .side-busca"), "Buscando… na barra lateral, desligado")
+            # 1.98.0 (o dono: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas no alto
+            await pg.click('#buscarTop')
+            await espera(pg, "() => /Buscando…/.test(document.getElementById('buscarTop').textContent)")
+            check(await pg.is_disabled("#buscarTop"), "Buscando… no alto, desligado")
             # antes dos mercados, as etapas sem a IA (os mercados da região, os sites, o mapa): aqui podem passar dos 8 s
             await espera(pg, "() => /Buscando mercados \\(1 de 2\\)/.test(document.getElementById('buscaMsg').textContent)", 25000)
             check(True, "o andamento com a categoria e quantas faltam")
             await pg.screenshot(path=SHOTS + "/ecdk-buscando.png")
             solta.set()
-            await espera(pg, "() => /Buscar ofertas/.test(document.querySelector('#lado .side-busca').textContent)", 20000)
-            check(not await pg.is_disabled("#lado .side-busca"), "terminou: Buscar ofertas de novo")
+            await espera(pg, "() => /Buscar ofertas/.test(document.getElementById('buscarTop').textContent)", 20000)
+            check(not await pg.is_disabled("#buscarTop"), "terminou: Buscar ofertas de novo")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

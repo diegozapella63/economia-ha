@@ -1,5 +1,5 @@
 # EconomIA 1.36.9: sem o ritmo de compra do item (ainda não aprendido), quanto um tamanho dura vem do tamanho da casa
-# (Mais › Casa › Quem mora): por semana, o de sempre por pessoa. Com o Espaço para estoque, uma caixa de 18 kg de frango
+# (Configurações › Casa › Quem mora): por semana, o de sempre por pessoa. Com o Espaço para estoque, uma caixa de 18 kg de frango
 # não é sugerida a 2 pessoas que compram para o mês. O Espaço para estoque ganha "Só o do mês: até 1 mês". Lojas e preços
 # inventados.
 import asyncio

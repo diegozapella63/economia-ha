@@ -129,7 +129,7 @@ async def main():
             check(it[0] == ["Ligado com a conta @loja.exemplo: os encartes postados pelas lojas entram na busca.", "Ligada. Os preços da Shopee vêm direto da Shopee.",
                             "Ligado, mas o AliExpress está desmarcado em Mais › Lojas › Online."], f"todas ligadas ({it[0]})")
             check(it[1][2] == "Ligado. Os preços do AliExpress vêm direto do AliExpress.", f"o AliExpress marcado ({it[1]})")
-            check(it[2][1] == "Ligada." and it[2][2] == "Ligado. Para os preços, marque Online em Mais › Casa.", f"sem a aba Online ({it[2]})")
+            check(it[2][1] == "Ligada." and it[2][2] == "Ligado. Para os preços, marque Online em Configurações › Casa.", f"sem a aba Online ({it[2]})")
             check(it[3] == ["Desligado.", "Desligada: a Shopee entra pela busca com IA.", "Desligado: o AliExpress entra pela busca com IA."], f"desligadas, com a IA ({it[3]})")
             check(it[4] == ["Ligado: os encartes postados pelas lojas entram na busca.", "Desligada.", "Desligado."], f"desmarcadas ({it[4]})")
             # o campo da chave guardada: o foco limpa, sair sem escrever volta

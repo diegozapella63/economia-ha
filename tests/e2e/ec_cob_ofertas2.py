@@ -94,20 +94,20 @@ async def main():
               r.push(await acao({'data-act': 'nunca', 'data-tag': 'doces'}), T.estado.perfil.nunca.indexOf('doces') >= 0);
               await acao({'data-act': 'nunca', 'data-tag': 'doces'}); r.push(T.estado.perfil.nunca.filter((x) => x === 'doces').length);
               r.push(await acao({'data-act': 'mostrar', 'data-tag': 'doces'}, 'dealsInat'), T.estado.perfil.nunca.indexOf('doces'));
-              await acao({'data-act': 'perfil'}); r.push(T.ui.view + '/' + T.ui.maisTela);
+              await acao({'data-act': 'perfil'}); r.push(T.ui.view + '/' + T.ui.maisTela + '/' + T.ui.maisAba);
               T.irPara('ofertas'); return r; }""")
             check(r[:4] == [True, None, None, True], f"abrir, fechar e o Nunca com uma palavra ({r[:4]})")
             check(r[4] == "Escreva uma palavra do produto." and r[5] == "Você não vai mais ver ofertas com “Café”" and r[6] == ["Café"], f"o Nunca com uma palavra ({r[4:7]})")
             check(r[7] == "Volta a aparecer" and r[8] == 0 and r[9] == "", f"mostrar a palavra de novo; o Vale a pena de uma que sumiu ({r[7:10]})")
             check(r[10:14] == ["Oferta escondida", True, "Volta a aparecer", False], f"esconder e mostrar ({r[10:14]})")
             check(r[14].startswith("Você não vai mais ver") and r[15] is True and r[16] == 1 and r[17] == "Volta a aparecer" and r[18] == -1, f"Nunca a etiqueta ({r[14:19]})")
-            check(r[19] == "mais/casa", f"o perfil ({r[19]})")
+            check(r[19] == "mais/config/casa", f"o perfil: Configurações › Casa ({r[19]})")
 
             # -- Procurar nas outras lojas
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], cep = T.estado.cep;
               T.estado.cep = ''; t.hidden = true; T.comparar('x'); r.push(t.textContent, T.ui.maisTela); T.estado.cep = cep; T.irPara('ofertas');
               T.BUSCANDO = true; t.hidden = true; T.comparar('x'); r.push(t.textContent); T.BUSCANDO = false; return r; }""")
-            check(r == ["Salve o CEP antes de buscar.", "casa", "Já tem uma busca rodando. Espere ela terminar."], f"sem CEP; com uma busca rodando ({r})")
+            check(r == ["Salve o CEP antes de buscar.", "config", "Já tem uma busca rodando. Espere ela terminar."], f"sem CEP; com uma busca rodando ({r})")
             c = await pg.evaluate(COMPARA, {"ok": False, "j": {"erro": "Recusada de exemplo."}})
             check(c == ["Recusada de exemplo.", None], f"o Procurar recusado ({c})")
             c = await pg.evaluate(COMPARA, {"ok": False, "j": {}})

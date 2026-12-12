@@ -33,8 +33,8 @@ async def main():
             b, pg = await pagina(p)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
-            check("Salve o CEP em Mais › Casa e toque em Buscar" in await pg.text_content("#bannerTxt"), "sem busca ainda: o exemplo, com o aviso")
-            check(await pg.text_content("#syncText") == "Nenhuma busca ainda", "nenhuma busca ainda")
+            check("Salve o CEP em Configurações › Casa e toque em Buscar" in await pg.text_content("#bannerTxt"), "sem busca ainda: o exemplo, com o aviso")
+            check(await pg.locator("#syncText").count() == 0, "1.98.0 (o dono: \"tirar essa info daqui\"): sem a linha da última busca no alto")
             await pg.click('.tabbar [data-view="lista"]')
             await pg.click("#buscar")
             await espera(pg, "() => /Buscando mercados/.test(document.getElementById('buscaMsg').textContent)")
@@ -48,7 +48,7 @@ async def main():
             await espera(pg, "() => !document.getElementById('buscar').disabled", 20000)
             check(await pg.locator("#buscaMsg").is_hidden(), "1.25.2: concluída sem aviso: a caixa some (sem o Busca concluída)")
             check(not await pg.is_disabled("#buscar") and await pg.text_content("#buscarTxt") == "Buscar", "o botão volta")
-            await espera(pg, "() => /Última busca/.test(document.getElementById('syncText').textContent)")
+            await espera(pg, "() => document.getElementById('banner').hidden")
             check(await pg.locator("#banner").is_hidden(), "o exemplo sai")
             cox = await item(pg, "Coxinha da asa")
             check("R$ 21,90" in cox and "Giassi" in cox and "R$ 25,00" not in cox, "o preço do site vale mais que o da busca na web")
@@ -88,14 +88,14 @@ async def main():
             check("Bistek" in await item(pg, "Detergente Ypê neutro"), "o item ganhou preço sem uma busca completa")
             pedido = ha.chamadas_ia[-1]["instructions"]
             check("1) Detergente Ypê neutro" in pedido and "Coxinha" not in pedido, "a IA só pergunta desse item")
-            # sem CEP: vai para Mais › Casa
+            # sem CEP: vai para Configurações › Casa
             st = app.api("GET", "api/estado")
             app.api("PUT", "api/config", dict(st["config"], cep=""))
             await pg.reload()
             await pg.wait_for_timeout(1200)
             await pg.click("#buscar")
             await pg.wait_for_timeout(300)
-            check(await pg.text_content("#toast") == "Salve o CEP antes de buscar." and await pg.locator("#mp-casa").is_visible(), "sem CEP: pede para salvar, em Mais › Casa")
+            check(await pg.text_content("#toast") == "Salve o CEP antes de buscar." and await pg.locator("#mp-casa").is_visible(), "sem CEP: pede para salvar, em Configurações › Casa")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

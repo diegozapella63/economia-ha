@@ -7160,7 +7160,7 @@ def buscar():
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 0, "total": len(cats), "etapa": None, "chamadas_ia": None})
     try:
         if not cfg.get("cep"):
-            raise ErroBusca("Salve o CEP em Mais › Casa antes de buscar.")
+            raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
         with _mescla_trava:  # daqui em diante, o encarte por foto juntado fica anotado para o fim da busca
             _MESCLAS_NA_BUSCA.clear()
             anterior = ler_json(OFERTAS, {}) or {}
@@ -7435,7 +7435,7 @@ def buscar_itens(itens):
                   "etapa": (itens[0] if len(itens) == 1 else f"{len(itens)} itens").lower()})
     try:
         if not cfg.get("cep"):
-            raise ErroBusca("Salve o CEP em Mais › Casa antes de buscar.")
+            raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
         if not cats:
             raise ErroBusca("Ligue mercados, farmácias, pet shops ou lojas online em Mais › Lojas.")
         resultado, rel, _ = busca_scripts(cfg, cats, itens, ler_folhetos=False)
@@ -7523,7 +7523,7 @@ def palavras_produto(t):
 
 
 def nunca_produto(cfg, produto):
-    """A oferta tem uma das palavras que a pessoa nunca quer ver ("energético", em Mais › Casa › Nunca mostrar), no
+    """A oferta tem uma das palavras que a pessoa nunca quer ver ("energético", em Configurações › Casa › Nunca mostrar), no
     começo de uma palavra do nome, em qualquer loja e tamanho? A mesma regra do termoNunca da página (1.11.0)."""
     n = " " + norm(produto or "") + " "
     termos = ((cfg.get("perfil") or {}).get("nunca_produtos") or []) if isinstance(cfg, dict) else []
@@ -7641,7 +7641,7 @@ def comparar_oferta(oid):
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None, "etapa": None})
     try:
         if not cfg.get("cep"):
-            raise ErroBusca("Salve o CEP em Mais › Casa antes de buscar.")
+            raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
         cat_id, o, loja = acha_oferta(oid)
         if not o:
             raise ErroBusca(OFERTA_SUMIU)
@@ -8468,15 +8468,16 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, remedios_do_cronologia e "
                   "consumiveis_do_inventario (a Reposição) e sensores; e o carro do Roteiro (carro true soma o combustível da ida e "
-                  "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP). Mudar o CEP ou os tipos pede uma busca nova "
-                  "(economia_buscar_agora).",
+                  "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP); combustiveis: os que aparecem na tela "
+                  "Combustíveis e no economia_combustivel. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "remedios_do_cronologia",
                                                           "consumiveis_do_inventario", "sensores", "carro")},
                       "consumo_km_l": {"type": "number", "minimum": 3, "maximum": 40}, "combustivel": {"type": "string", "enum": list(CARRO_COMBUSTIVEIS)},
-                      "preco_litro": {"type": "number", "minimum": 0, "maximum": 20}})},
+                      "preco_litro": {"type": "number", "minimum": 0, "maximum": 20},
+                      "combustiveis": {"type": "array", "items": {"type": "string"}}})},
     {"nome": "esconder_oferta", "titulo": "Esconder uma oferta", "grava": True, "apaga": False,
      "descricao": "Esconde uma oferta (o Esconder da tela: vai para Escondidas) pelo produto e, se houver mais de uma, a loja; com "
                   "mostrar true, ela volta.",
@@ -9249,7 +9250,7 @@ def _ferr_mudar_loja(a, cfg, of):
         return f'{info[rede]["nome"]} já {"é acompanhada" if quer else "está inativa"}.', None
     _aplicar_loja(cfg, rede, quer, manter=True)
     if quer and not redes_acompanhadas(cfg, of)[1](rede):
-        raise ErroFerramenta(f'{info[rede]["nome"]} não volta por aqui: o tipo de loja dela está desligado (Mais › Casa) ou a opção dela em Mais › Lojas › Online.')
+        raise ErroFerramenta(f'{info[rede]["nome"]} não volta por aqui: o tipo de loja dela está desligado (Configurações › Casa) ou a opção dela em Mais › Lojas › Online.')
     return (f'{info[rede]["nome"]}: ' + ("acompanhada de novo; as ofertas e os preços dela voltam." if quer else "inativa; as ofertas e os preços dela saem.")), \
         {"tipo": "loja", "produto": info[rede]["nome"], "rede": rede, "ativa": quer, "manter": True}
 
@@ -9268,7 +9269,7 @@ def buscar_agora_correria(a):
         if BUSCA["rodando"]:
             return "Uma busca já está rodando" + (f' ({BUSCA["etapa"]})' if BUSCA.get("etapa") else "") + ". O resultado vem em economia_lista quando terminar."
         if not (ler_json(CONFIG, {}) or {}).get("cep"):
-            raise ErroFerramenta("Falta o CEP da casa: salve em Mais › Casa, no app, antes de buscar.")
+            raise ErroFerramenta("Falta o CEP da casa: salve em Configurações › Casa, no app, antes de buscar.")
         BUSCA["rodando"] = True
     threading.Thread(target=alvo, args=args, daemon=True).start()
     return f"Comecei {o_que}. Leva alguns minutos; o resultado vem em economia_lista e economia_preco."
@@ -9723,7 +9724,7 @@ def combustivel_estado(buscar=False, esperar=False):
     postos}]}. buscar: se o guardado está velho (ou é de outra cidade), começa a busca em segundo plano."""
     cidade, uf = combustivel_cidade()
     if not cidade:
-        return {"cidade": "", "produtos": [], "buscando": False, "erro": "Falta o CEP da casa, em Mais › Casa."}
+        return {"cidade": "", "produtos": [], "buscando": False, "erro": "Falta o CEP da casa, em Configurações › Casa."}
     c = ler_json(COMBUSTIVEL, {}) or {}
     c = c if isinstance(c, dict) and c.get("cidade") == cidade and c.get("uf") == uf else {}
     velho = True
@@ -9749,6 +9750,14 @@ def combustivel_estado(buscar=False, esperar=False):
     return {"cidade": cidade, "uf": uf, "buscado_em": c.get("buscado_em") or "", "buscando": COMB["rodando"], "erro": COMB["erro"], "produtos": produtos}
 
 
+def combustiveis_cfg(cfg):
+    """1.98.0 (o dono: "poder configurar se é só gasolina nas configs"): os combustíveis que a casa quer ver (as chaves do
+    anp.PRODUTOS, na ordem dele); sem escolha, ou com uma que não vale, todos."""
+    v = cfg.get("combustiveis") if isinstance(cfg, dict) else None
+    sel = [k for k, _ in anp.PRODUTOS if isinstance(v, list) and k in v]
+    return sel or [k for k, _ in anp.PRODUTOS]
+
+
 def _ferr_combustivel(a, cfg, of):
     prod = anp.produto(a.get("produto")) if a.get("produto") not in (None, "") else ""
     if a.get("produto") not in (None, "") and not prod:
@@ -9756,7 +9765,8 @@ def _ferr_combustivel(a, cfg, of):
     e = combustivel_estado(buscar=True)
     if not e["cidade"]:
         raise ErroFerramenta(e["erro"])
-    ps = [p for p in e["produtos"] if not prod or p["produto"] == prod]
+    sel = combustiveis_cfg(cfg)
+    ps = [p for p in e["produtos"] if (p["produto"] == prod) if prod] or [p for p in e["produtos"] if not prod and p["produto"] in sel]
     if not ps:
         if e["buscando"]:
             return "Estou buscando os preços dos postos na ANP (o arquivo é grande): pergunte de novo daqui a um minuto."
@@ -9821,7 +9831,7 @@ def _ferr_opcoes(a, cfg, of):
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or r: d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
-        "carro": carro_cfg(cfg) or False,
+        "carro": carro_cfg(cfg) or False, "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
         "usar_ia": cfg.get("usar_ia") is not False}, ensure_ascii=False)
 
 
@@ -9904,6 +9914,13 @@ def _ferr_mudar_opcoes(a, cfg, of):
                 raise ErroFerramenta("preco_litro: de 1 a 20 reais, ou 0 para usar a média da ANP.")
             c["litro"] = round(float(v), 2) if v else None
             mud.append(f"litro a {br_preco(c['litro'])}" if v else "o litro pela média da ANP")
+    if a.get("combustiveis") is not None:
+        lista = a["combustiveis"] if isinstance(a["combustiveis"], list) else []
+        ks = [anp.produto(x) for x in lista if isinstance(x, str)]
+        if not lista or not all(ks):
+            raise ErroFerramenta("combustiveis: pelo menos um de gasolina, gasolina aditivada, etanol, diesel, diesel s10 e gnv.")
+        cfg["combustiveis"] = [k for k, _ in anp.PRODUTOS if k in ks]
+        mud.append("combustíveis: " + ", ".join(anp.nome_produto(k) for k in cfg["combustiveis"]))
     if not mud:
         raise ErroFerramenta("Nada a mudar: mande ao menos uma opção. As de agora estão em economia_opcoes.")
     busca = " Para os preços da região nova, economia_buscar_agora." if a.get("cep") is not None or a.get("tipos") is not None or a.get("raio_km") is not None else ""
@@ -10948,7 +10965,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(202, {"ok": True, "ja_rodando": True})
             cfg = ler_json(CONFIG, {}) or {}
             if not cfg.get("cep"):
-                return self._json(400, {"erro": "Salve o CEP em Mais › Casa antes de buscar."})
+                return self._json(400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."})
             BUSCA["rodando"] = True
         threading.Thread(target=alvo, args=args, daemon=True).start()
         self._json(202, {"ok": True})

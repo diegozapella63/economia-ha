@@ -117,13 +117,6 @@ button.brand.marca{padding:0}
 button.side-brand.marca{display:block;width:100%}
 .app-ic{display:inline-block;width:1.15em;height:1.15em;margin-right:.28em;vertical-align:-.2em;overflow:visible;color:var(--ink)}
 h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:clamp(2.2rem,6vw,3rem);line-height:1;letter-spacing:.005em;margin-top:4px;text-wrap:balance}
-.sync{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:12px;color:var(--muted);font-size:13.5px}
-.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);flex:none}
-/* 1.31.0: a última busca com mais de 3 dias: em alerta, com o Buscar agora */
-.sync.velha{color:var(--warn);font-weight:600}
-.sync.velha .dot{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
-.sync .sync-buscar{font-size:13.5px;font-weight:600}
-.side-sync.velha{color:var(--warn);font-weight:600}
 
 /* menu fixo embaixo, com a busca no centro */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
@@ -140,7 +133,8 @@ h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:cl
 .tab-main:disabled{cursor:progress}
 .tab-main:disabled .pill{opacity:.8}
 @keyframes gira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:no-preference){.tab-main.girando .ic-gira{animation:gira 1s linear infinite}}
+@media (prefers-reduced-motion:no-preference){.tab-main.girando .ic-gira,.busca-top.girando .ic-gira{animation:gira 1s linear infinite}}
+.top-acts .busca-top:disabled{cursor:progress;opacity:.8}
 .busca-msg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;color:var(--muted)}
 .busca-msg.ok{color:var(--accent)}
 .busca-msg.err{color:var(--deal);border-color:var(--deal)}
@@ -191,9 +185,9 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 .fact-btn .k{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .fact-btn .k svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .fact-btn:active{transform:scale(.98)}
-li.deal.achada{animation:achada 2.2s ease-out}
+li.deal.achada,li.item.achada{animation:achada 2.2s ease-out}
 @keyframes achada{0%,35%{background:var(--accent-soft);box-shadow:0 0 0 10px var(--accent-soft)}100%{background:transparent;box-shadow:0 0 0 10px transparent}}
-@media (prefers-reduced-motion:reduce){li.deal.achada{animation:none;outline:2px solid var(--accent);outline-offset:6px}}
+@media (prefers-reduced-motion:reduce){li.deal.achada,li.item.achada{animation:none;outline:2px solid var(--accent);outline-offset:6px}}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:2px;align-self:flex-start}
 
 /* painéis */
@@ -271,7 +265,9 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
    Maps, Ler com IA e Fechar, Preencher o perfil e Importar lista, Mover e Cancelar… */
 .row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){flex:1 1 calc(50% - 4px);min-width:fit-content;white-space:nowrap;min-height:50px;
   justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;text-align:center} /* sem caber os dois, um embaixo do outro */
-@media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form){justify-content:flex-end}.row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){flex:none;width:280px}}
+@media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes){justify-content:flex-end}.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){flex:none;width:280px}}
+/* 1.98.0 (o PADROES.md: "Numa janela, o botão do pé fica na largura da janela, também no computador"; o dono, com o print da
+   Nova reposição larga e o Adicionar com 280 px): o pé das janelas fora da regra dos 280 px à direita */
 @media (max-width:999px){#mp-lojas .row-form > #benTodas{flex-basis:100%}} /* 1.39.0: no celular, embaixo do Encontrar lojas (o Parar não pula para o lado) */
 #mp-dados .confirma .row-form > .btn,#mp-dados .confirma .row-form > .ghost.big{flex:1 1 0;width:auto;min-width:0} /* Cancelar e Apagar tudo lado a lado, do mesmo tamanho */
 /* 1.66.0: Criar backup e Ver backups lado a lado, do mesmo tamanho; sem o ícone onde não cabe */
@@ -841,7 +837,7 @@ li.escolhida{border-color:var(--accent) !important}
 /* 1.67.0: a Nova reposição no fim da lista, na largura do cartão (280 px no computador, à direita) */
 .rep-nova{width:100%;min-height:50px;justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;margin-top:10px;
   background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
-@media (min-width:1000px){.rep-nova{width:280px;margin-left:auto;display:flex}}
+/* 1.98.0: no computador, o Adicionar do alto é a Nova reposição (com a lista vazia, o botão fica: .rep-vazia) */
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
 .jn-campo{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -862,13 +858,28 @@ li.escolhida{border-color:var(--accent) !important}
 .rep-cada > input.field{flex:0 0 4.6em;width:4.6em;text-align:center}
 .rep-cada > select.field{flex:1 1 auto;min-width:0}
 .rep-lista{list-style:none;margin:0;padding:0}
-.comb-lista{list-style:none;margin:0 0 10px;padding:0}
-.comb-item{padding:10px 0;border-top:1px solid var(--line)}
-.comb-item:first-child{border-top:0;padding-top:0}
-.comb-l1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.comb-l1 span{color:var(--muted);font-size:14px;white-space:nowrap}
-.comb-l2{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
-#combustivel .row-form > .ghost.big{flex:1 1 100%;width:100%;min-height:50px;justify-content:center}
+/* 1.98.0: Mais › Reposição, cada grupo num cartão; o Apagar na janela, só o ícone, ao lado do Salvar */
+.rep-grupos{display:flex;flex-direction:column;gap:18px}
+#repLinha,#repAlto{margin:0}
+.sec-head h2 .sec-n{margin-left:8px;font-family:var(--font-body);font-stretch:100%;font-size:14px;font-weight:500;color:var(--muted)}
+.rep-lista .hist-row:first-child{border-top:0}
+.rep-grp > .rep-nova{margin-top:12px;width:100%}
+/* a id: o button.btn.nova.big (display:inline-flex) é mais específico que as classes */
+@media (min-width:1000px){#repLista:not(.rep-vazia) .rep-nova{display:none}}
+.jn-acoes:has(> #repApagar:not([hidden])){grid-template-columns:50px minmax(0,1fr)}
+.jn-acoes:has(> #repApagar[hidden]) > #repSalvar{grid-column:1 / -1}
+#repApagar{padding:0;justify-content:center}
+#repApagar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* 1.98.0: Mais › Combustíveis, um cartão por combustível; no computador, dois por linha, da altura do maior */
+#combCorpo{display:flex;flex-direction:column;gap:18px}
+#combLinha{margin:0}
+.comb-postos{list-style:none;margin:0;padding:0}
+.comb-postos li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.comb-postos li:first-child{border-top:0}
+.comb-p{display:flex;flex-direction:column;gap:2px;min-width:0}
+.comb-p > span{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.comb-v{flex:none;font-variant-numeric:tabular-nums}
+@media (min-width:1000px){#combCorpo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}#combCorpo > #combustivel{grid-column:1 / -1}#combCorpo > .fechada{align-self:start}}
 .rep-lista .hist-add small b{font-weight:600;color:var(--warn)}
 .rep-de{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .rep-vez{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
@@ -879,8 +890,7 @@ li.escolhida{border-color:var(--accent) !important}
 .rep-vez small{color:var(--muted);font-size:12.5px}
 .rep-vez > .row-form{flex-wrap:nowrap}
 .rep-vez > .row-form > :is(.btn, .ghost.big){flex:1 1 50% !important;box-sizing:border-box;min-width:0 !important;padding-left:8px;padding-right:8px} /* lado a lado também em 320 px */
-@media (min-width:1000px){.rep-vez{flex-direction:row;align-items:center;justify-content:space-between}.rep-vez > .row-form{flex:none}.rep-vez > .row-form > :is(.btn, .ghost.big){flex:none !important;width:170px !important}
-  .rep-form{max-width:560px}}
+@media (min-width:1000px){.rep-vez{flex-direction:row;align-items:center;justify-content:space-between}.rep-vez > .row-form{flex:none}.rep-vez > .row-form > :is(.btn, .ghost.big){flex:none !important;width:170px !important}}
 .foto-box{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--accent);border-radius:12px;padding:12px}
 .arq{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
@@ -910,7 +920,8 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 .track{display:inline-flex;align-items:center;gap:9px;cursor:pointer;min-width:0}
 .row.has-track .r-sub{padding-left:26px}
 #lojaBusca{width:100%}
-#lojaBuscaCx{margin-top:12px}
+.busca-linha > .busca-lupa{flex:1;min-width:0}
+#lojasLinha{margin:0}
 /* 1.93.0 (o dono: "são abas, deveria estar no padrão de abas igual das configs. Vale para todos os apps"): o tipo de loja
    em abas, as mesmas das Configurações (a barra cinza com a escolhida um tom acima); aqui sem ficar presa no alto */
 .mais-abas.lojas-abas{position:static;margin:8px 0 4px;box-shadow:none}
@@ -1053,7 +1064,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .uplink svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .uplink:active{background:var(--surface);color:var(--ink)}
 /* no menu de Mais e em Sobre, sem a linha da busca e o aviso de exemplo */
-.na-menu .cab .sync,.na-menu #banner,.na-sobre .cab .sync,.na-sobre #banner{display:none!important}
+.na-menu #banner,.na-sobre #banner{display:none!important}
 .sobre-topo{position:relative;overflow:hidden;text-align:center;padding:30px 20px 26px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
 .sb-raio{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;transform:rotate(-8deg);background:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px -12px var(--accent)}
 .sb-raio svg{width:30px;height:30px;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
@@ -1290,10 +1301,6 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 .side-link:hover,.side-item:hover{background:var(--surface)}
 .side-link[aria-current="page"],.side-item[aria-current="page"]{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
 .side-link[aria-current="page"] svg{stroke:var(--accent)}
-.side-busca{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;min-height:44px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px;cursor:pointer}
-.side-busca:disabled{opacity:.75;cursor:progress}
-.side-busca svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.side-sync{padding:8px 10px 0;font-size:13px;color:var(--muted)}
 .side-badge{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:11px;background:var(--deal);color:var(--surface);font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .side-h{display:flex;align-items:baseline;justify-content:space-between;padding:22px 10px 8px}
 .side-h span{font-family:var(--font-display);font-weight:600;font-size:17px;color:var(--ink)}
@@ -1312,10 +1319,8 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   header.cab{display:grid;grid-template-columns:minmax(0,max-content) minmax(330px,1fr);column-gap:20px;align-items:start}
   .cab-topo{grid-column:1;grid-row:1}
   .cab h1{grid-column:1;grid-row:2}
-  .cab .sync{grid-column:1;grid-row:3}
   .cab .uplink{grid-column:1;grid-row:2;justify-self:start}
   .na-tela .cab h1{grid-row:3}
-  .na-tela .cab .sync{grid-row:4}
   .na-tela .top-acts{grid-row:1 / span 4}
   .cab-topo .mic-top{display:none!important}
   /* 1.83.0 (o dono: "deixar o cabeçalho dos outros apps igual do correria, onde ele se adequa ao tamanho da tela, do zoom"): os
@@ -1331,8 +1336,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   .top-acts .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   @container (max-width:440px){
     .top-acts .mic-top{width:44px;padding:0;border-radius:50%;justify-content:center}
-    .top-acts .mic-top .top-lbl,.top-acts .lbl-ia{display:none}
-    .top-acts .ghost.big[data-acao="ler"]{width:var(--altura,50px);padding:0;justify-content:center}
+    .top-acts .mic-top .top-lbl{display:none}
   }
   /* 1.69.0 (o PADROES.md, «Tela grande»): no computador também, cada seção é um cartão */
   /* a auditoria UX de 9/12 (o PADROES.md, «Espaçamentos»): 18 px entre os cartões, também no computador (era 36) */
@@ -1381,7 +1385,7 @@ body.com-cam{overflow:hidden}
    abas de Configurações, o Tema) e as escolhas em botões. Ficam de fora os botões só com ícone, os quadrinhos da IA, os
    botões pequenos das linhas da lista (Comprei hoje, remover), os preços das lojas, os interruptores e as cores. */
 :root{--altura:50px}
-.btn,.ghost.big,.side-busca,.cm-acao,.pick{min-height:var(--altura)}
+.btn,.ghost.big,.cm-acao,.pick{min-height:var(--altura)}
 .btn,.ghost.big{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 @media (min-width:1000px){.top-acts .btn,.top-acts .ghost.big{min-height:var(--altura)}}
 /* 1.84.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no computador, o Conversar e o Falar com os 50 px
@@ -1423,14 +1427,18 @@ input.field,select.field{min-height:var(--altura)}
 .panel.dobra > .sec-head > h2{flex:1}
 .panel.dobra.fechada > .set-head > h2::after,.panel.dobra.fechada > .sec-head::after{transform:rotate(-90deg)}
 .panel.dobra.fechada > :not(.set-head):not(.sec-head),.panel.dobra.fechada > .set-head > :not(h2){display:none!important}
+/* 1.98.0 (o dono, com o print das Configurações fechadas: "e esses exageros de espaçamento no economia? não é o padrão dos
+   apps"; o PADROES.md: "Fechada, a seção fica só com o cabeçalho, com o mesmo respiro em cima e embaixo dele"): o título do
+   cartão começa no respiro do cartão (18 px), sem os 12 px a mais em cima; fechado, nada embaixo dele */
+.panel > .set-head{padding-top:0}
+.panel.dobra.fechada > .set-head{padding-bottom:0}
 .uso-ult summary .t-ic{margin-right:6px}
 /* 1.67.5 (o PADROES.md: o título de cada campo dentro de uma seção, 14 px, peso 500, na cor secundária, com o ícone de
    18 px na cor do app; antes, em maiúsculas pequenas): Paradas, O que comprar, Pets, Dias de mercado… */
 .group > h3{display:flex;align-items:center;margin:0;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
 .group > h3 label{color:inherit;font:inherit}
 /* o Salvar do CEP na largura do cartão no celular; no computador, 250 px (o PADROES.md: botões de ação) */
-#ondeForm .row-form > .btn[type=submit]{flex:1 1 100%;justify-content:center}
-@media (min-width:1000px){#ondeForm .row-form > .btn[type=submit]{flex:0 0 250px}}
+#ondeMsg:empty{display:none}
 .b-ic{width:18px;height:18px;flex:none;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lbl-t{display:flex;align-items:center}
 .row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){padding-left:12px;padding-right:12px} /* Salvar e testar e Testar lado a lado no celular de 390 px, com o ícone */
@@ -1693,12 +1701,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div class="cab-topo"><p class="eyebrow" id="hello"><button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora"><svg class="app-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h20v22.5l-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2z" fill="var(--accent)"/><rect x="3" y="2.5" width="26" height="4" rx="2" fill="currentColor"/><path d="M9 10.5h7M9 13.5h5" stroke="var(--on-accent)" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 10.5h2.5M19.5 13.5h3.5" stroke="var(--on-accent)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 16.6h14" stroke="var(--on-accent)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 1.3"/><text x="16" y="24.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="10.5" fill="var(--on-accent)">%</text></svg>Econom<span>IA</span></button></p><button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button></div>
     <div class="top-acts">
       <button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button>
-      <button type="button" class="ghost big so-ia" data-acao="ler" aria-label="Ler com IA" title="Ler com IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="lbl-ia">Ler com IA</span></button>
-      <button type="button" class="btn nova" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button>
+      <button type="button" class="mic-top so-ia ia-top" data-acao="ler" aria-label="Ler com IA" title="Ler com IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="top-lbl">Ler com IA</span></button>
+      <button type="button" class="mic-top busca-top" data-acao="buscar" id="buscarTop" title="Buscar ofertas"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="top-lbl" id="buscarTopTxt">Buscar ofertas</span></button>
+      <button type="button" class="btn nova" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="adicionarTxt">Adicionar item</span></button>
     </div>
     <button type="button" class="uplink" id="maisVolta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Mais</button>
     <h1 id="screenTitle">Agora</h1>
-    <p class="sync" id="sync"><span class="dot" aria-hidden="true"></span><span id="syncText">Carregando…</span><button type="button" class="link sync-buscar" id="syncBuscar" hidden>Buscar agora</button></p>
   </header>
 
   <p class="busca-msg" id="buscaMsg" aria-live="polite" hidden></p>
@@ -1864,10 +1872,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   <!-- MAIS -->
   <section class="view" id="v-mais" aria-label="Mais" hidden>
     <nav id="maisMenu" aria-label="Mais"><ul class="menu-list">
-      <li><button type="button" class="menu-row" id="menu-casa" data-mais="casa"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="mb"><b>Casa</b><span>CEP, quem mora, rotina e preferências.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="menu-lojas" data-mais="lojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg></span><span class="mb"><b>Lojas</b><span>Perto de casa, clubes e cupons do app.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="menu-reposicao" data-mais="reposicao"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span><span class="mb"><b>Reposição</b><span>O que comprar de novo de tempos em tempos.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
-      <li><button type="button" class="menu-row" id="menu-config" data-mais="config"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="mb"><b>Configurações</b><span>Integrações, dados, aparência e opções.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
+      <li><button type="button" class="menu-row" id="menu-combustivel" data-mais="combustivel"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="mb"><b>Combustíveis</b><span>O preço dos postos perto de casa.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
+      <li><button type="button" class="menu-row" id="menu-config" data-mais="config"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="mb"><b>Configurações</b><span>Integrações, casa, dados, aparência e opções.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
     <div class="busca-linha" id="cfgLinha" hidden><!-- 1.72.1 (o dono: "Deixa o abrir e o fechar ao lado da busca") -->
@@ -1875,11 +1883,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
+      <button type="button" role="tab" id="aba-casa" data-aba="casa" aria-controls="mp-casa" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Casa</span></button>
       <button type="button" role="tab" id="aba-dados" data-aba="dados" aria-controls="mp-dados" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4.5 9v10a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9M10 13h4"/></svg><span>Dados</span></button>
       <button type="button" role="tab" id="aba-aparencia" data-aba="aparencia" aria-controls="mp-aparencia" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg><span>Aparência</span></button>
       <button type="button" role="tab" id="aba-opcoes" data-aba="opcoes" aria-controls="mp-opcoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/></svg><span>Opções</span></button>
     </div>
-    <div class="mais-painel" id="mp-casa" aria-label="Casa" hidden>
+    <div class="mais-painel" id="mp-casa" role="tabpanel" aria-labelledby="aba-casa" hidden><!-- 1.98.0: a Casa é uma aba das Configurações -->
       <div class="cols even"><div class="col">
         <section class="panel" aria-labelledby="h-onde">
           <div class="sec-head"><h2 id="h-onde"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Onde</h2></div>
@@ -1891,11 +1900,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
                 <option value="2">até 2 km</option>
                 <option value="5">até 5 km</option>
               </select>
-              <button class="btn" type="submit">Salvar</button>
             </div>
             <div class="picks" id="catsCfg" role="group" aria-label="O que acompanhar"></div>
             <div class="row-form"><button type="button" class="ghost big" id="acharLojas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button></div>
-            <p class="hint" id="ondeMsg">Pela localização da Casa no Home Assistant.</p>
+            <p class="hint" id="ondeMsg" aria-live="polite"></p>
           </form>
         </section>
         <section class="panel" aria-labelledby="h-casa">
@@ -1914,23 +1922,19 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           </div>
           <p class="hint" id="casaHint"></p>
         </section>
-        <section class="panel" aria-labelledby="h-comb" id="combustivel">
-          <div class="sec-head"><h2 id="h-comb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustível</h2></div>
-          <div id="combCorpo"></div>
-        </section>
         <section class="panel" aria-labelledby="h-rotina">
           <div class="sec-head"><h2 id="h-rotina"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>Rotina de compras</h2></div>
           <div class="group"><h3>Dias de mercado</h3><div class="picks dias" id="dMercado"></div></div>
           <div class="group"><h3>Dias de farmácia</h3><div class="picks dias" id="dFarmacia"></div></div>
           <div class="group">
             <h3><label for="estoque">Espaço para estoque</label></h3>
+            <p class="sec-meta">Embalagem maior só é sugerida se acabar dentro desse prazo.</p>
             <select class="field" id="estoque">
               <option value="mes">Só o do mês: até 1 mês de estoque</option>
               <option value="pouco">Pouco: até 2 meses</option>
               <option value="normal">Normal: até 6 meses</option>
               <option value="bastante">Bastante: até 1 ano</option>
             </select>
-            <p class="hint">Embalagem maior só é sugerida se acabar dentro desse prazo.</p>
           </div>
         </section>
       </div><div class="col">
@@ -1954,12 +1958,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div></div>
     </div>
     <div class="mais-painel" id="mp-reposicao" aria-label="Reposição" hidden>
-      <section class="panel" aria-labelledby="h-rep">
-        <div class="sec-head"><h2 id="h-rep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Itens da reposição</h2></div>
-        <p class="sec-meta">Na hora de comprar, o item aparece no Agora.</p>
-        <ul class="rep-lista" id="repLista"></ul>
-        <button type="button" class="btn nova big rep-nova" id="repNova">Nova reposição</button>
-      </section>
+      <!-- 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados na reposição") -->
+      <div class="busca-linha" id="repLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="repBusca" placeholder="Procurar" aria-label="Procurar na reposição" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="repDobrar" data-cabecas="#repLista .panel > .sec-head" data-escopo="#mp-reposicao" data-min="1" hidden></button></div>
+      <div class="panel alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>
+      <p class="hint busca-nada" id="repNada" hidden>Nada na reposição com isso.</p>
+      <div id="repLista" class="rep-grupos"></div>
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
       <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
         <div class="jn-campo"><label class="jn-tit" for="repNome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
@@ -1967,20 +1970,28 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
-        <div class="row-form jn-acoes"><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
+        <div class="row-form jn-acoes"><button type="button" class="ghost big perigo so-ic" id="repApagar" aria-label="Apagar" title="Apagar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
       </form></div>
+    </div>
+    <div class="mais-painel" id="mp-combustivel" aria-label="Combustíveis" hidden><!-- 1.98.0: era um cartão de Mais › Casa -->
+      <div class="busca-linha" id="combLinha">
+        <div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="combBusca" placeholder="Procurar" aria-label="Procurar posto ou bairro" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="combDobrar" data-cabecas="#mp-combustivel .panel > .sec-head" data-escopo="#mp-combustivel" hidden></button>
+      </div>
+      <p class="hint busca-nada" id="combNada" hidden>Nenhum posto com isso.</p>
+      <div id="combCorpo"></div>
     </div>
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
       
-      <div class="cols even" id="lojasSec"><div class="col">
-        <section class="panel" aria-labelledby="h-lojas">
+      <div class="busca-linha" id="lojasLinha"><!-- 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo") -->
+        <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="lojasDobrar" data-cabecas="#mp-lojas .panel > .sec-head" data-escopo="#mp-lojas" hidden></button>
+      </div>
+      <section class="panel" id="lojasSec" aria-labelledby="h-lojas">
         <div class="sec-head"><h2 id="h-lojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg></span>Lojas perto de casa</h2></div>
         <p class="sec-meta">Desmarque as lojas que não quer ver.</p>
         <div class="row-form"><button type="button" class="ghost big" id="acharLojas2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button><button type="button" class="ghost big so-ia" id="benTodas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/></svg><span>Benefícios de todas</span></button></div>
         <p class="hint" id="lojasAcharMsg" aria-live="polite" hidden></p>
         <p class="hint so-ia" id="benTodasMsg" aria-live="polite" hidden></p>
         <p class="hint" id="clubeSemIA" hidden>IA desligada: o preço de clube só chega pela IA (busca, encarte ou print dos cupons).</p>
-        <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div>
         <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" role="switch" id="soSemFonte"></div>
         <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
@@ -1998,7 +2009,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         </form>
         <p class="hint" id="lojaMsg" aria-live="polite"></p>
       </section>
-      </div><div class="col">
         <section class="panel" aria-labelledby="h-contas">
         <div class="sec-head"><h2 id="h-contas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/></svg></span>Cupons do app</h2></div>
         <div class="group so-ia" id="cupMeus">
@@ -2015,7 +2025,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <ul class="rows" id="cupLista"></ul>
         </div>
       </section>
-      </div></div>
       <section class="panel" aria-labelledby="h-como">
         <div class="sec-head"><h2 id="h-como"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5v2M3.5 11h1.2L3.5 13h1.5M3.5 17h1.5v2H3.5"/></svg></span>Como o EconomIA busca os preços</h2></div>
         <p class="sec-meta">Primeiro o que não gasta IA. A IA entra por último, só para o que faltar.</p>
@@ -2296,6 +2305,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </ol>
       <div class="copiar"><label for="opAtalhoC">Caminho</label><input class="field mono" id="opAtalhoC" type="text" readonly><button type="button" class="ghost big" id="opAtalhoCopiar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copiar</button></div>
     </section>
+      <section class="panel settings" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
+      <div class="set-head"><h2 id="h-opcomb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustíveis</h2><p class="sec-meta">Os que aparecem em Mais › Combustíveis e nas respostas da IA.</p></div>
+      <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
+    </section>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
     <p class="foot" id="maisPe"><b>EconomIA</b><br><span id="versaoTxt"></span> · Lista de compras com o melhor preço perto de casa.</p>
@@ -2498,17 +2511,20 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // 1.67.2 (PADROES.md: a primeira aba é o Agora, com o relógio; o dono: "Agora"): a tela da lista e do que vale agora
   var TITULOS = {lista:'Agora', roteiro:'Roteiro', ofertas:'Ofertas', mais:'Mais'};
   // Mais é um menu: as telas (ui.maisTela; '' é o menu) e as abas de Configurações (ui.maisAba)
-  var MAIS_IDS = ['casa', 'lojas', 'reposicao', 'config', 'sobre'];
-  var MAIS_TELAS = {casa:'Casa', lojas:'Lojas', reposicao:'Reposição', config:'Configurações', sobre:'Sobre'};
-  var CONFIG_ABAS = ['integracoes', 'dados', 'aparencia', 'opcoes'];
+  // 1.98.0 (o dono: "tudo que está na sessão casa deve ir para as configs, pode ir para uma nova aba lá"): a Casa é uma aba
+  // das Configurações, depois de Integrações (como o WhatsApp e o MCP do CorrerIA); o Combustível virou a tela Combustíveis
+  var MAIS_IDS = ['lojas', 'reposicao', 'combustivel', 'config', 'sobre'];
+  var MAIS_TELAS = {lojas:'Lojas', reposicao:'Reposição', combustivel:'Combustíveis', config:'Configurações', sobre:'Sobre'};
+  var CONFIG_ABAS = ['integracoes', 'casa', 'dados', 'aparencia', 'opcoes'];
   // Até a 1.2, Mais era em abas (maisAba): Casa e Lojas viraram telas e o resto foi para Configurações. Quem abre o app
   // atualizado em Mais volta no mesmo lugar, já no caminho novo.
   if (!ui.menuMais){
     var abaVelha = ui.maisAba;
-    if (ui.view === 'mais' && !ui.maisTela && abaVelha) ui.maisTela = abaVelha === 'casa' || abaVelha === 'lojas' ? abaVelha : 'config';
+    if (ui.view === 'mais' && !ui.maisTela && abaVelha) ui.maisTela = abaVelha === 'lojas' ? abaVelha : 'config';
     if (CONFIG_ABAS.indexOf(abaVelha) < 0) ui.maisAba = 'integracoes';
     ui.menuMais = 1;
   }
+  if (ui.maisTela === 'casa'){ ui.maisTela = 'config'; ui.maisAba = 'casa'; }  // 1.98.0: quem estava em Mais › Casa fica na aba Casa
   var hash = (location.hash || '').slice(1);
   if (hash === 'lojas' || ui.view === 'lojas'){ hash = ''; ui.view = 'mais'; ui.maisTela = 'lojas'; }  // Lojas fica em Mais › Lojas
   if (VIEWS.indexOf(hash) >= 0) ui.view = hash;
@@ -2559,6 +2575,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function n0(v, d){ v = Number(v); return isFinite(v) && v >= 0 ? Math.min(Math.round(v), 20) : d; }
   // 1.35.0: os setores de cada item (Minha lista: onde comprar)
   var SETORES = {mercados:'Mercado', farmacias:'Farmácia', petshops:'Pet shop'};
+  var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
     c = c && typeof c === 'object' ? structuredClone(c) : {};
     var p = c.perfil || {}, r = c.cotidiano || {}, l = c.lojas || {}, sy = c.sync || {}, on = c.online || null, ro = c.roteiro || {};
@@ -2594,6 +2611,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       cotidiano: {mercado:arr(r.mercado), farmacia:arr(r.farmacia), avisar:r.avisar || 'vespera', estoque:['mes', 'pouco', 'normal', 'bastante'].indexOf(r.estoque) >= 0 ? r.estoque : 'normal'},
       ia: {conversa:String((c.ia || {}).conversa || ''), busca:String((c.ia || {}).busca || ''), fotos:String((c.ia || {}).fotos || ''), voz:String((c.ia || {}).voz || '')},
       clubes: arr(c.clubes),
+      // 1.98.0: os combustíveis que aparecem (vazio: todos), as chaves do anp.PRODUTOS
+      combustiveis: arr(c.combustiveis).filter(function(k, i, a){ return COMB_TIPOS.some(function(t){ return t[0] === k; }) && a.indexOf(k) === i; }),
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
@@ -2759,6 +2778,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // Mais é um menu, como no GerencIA e no InventarIA: Casa e Lojas (as funções do app), Configurações (em abas) e, por
   // último, Sobre, cada um na sua tela. tela: uma de MAIS_IDS abre a tela; sem ela, Mais abre no menu, e qualquer outro
   // caminho (abas de baixo, barra lateral, arrastar, ‹ Mais) sai da tela.
+  function naReposicao(){ return ui.view === 'mais' && ui.maisTela === 'reposicao'; }
   var TELA_DE = null;  // a aba de baixo de onde um atalho abriu a tela (Preencher o perfil, Buscar sem CEP): o Voltar volta para ela
   function irPara(v, tela){
     if (CMP && v !== 'lista'){ CMP = null; pintaCmp(); }  // o Comparar é só da Minha lista
@@ -2780,13 +2800,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('maisMenu').hidden = !menu;
     $('maisAbas').hidden = t !== 'config';
     if ($('maisAbas').parentElement.classList.contains('abas-wrap')){ $('maisAbas').parentElement.hidden = t !== 'config'; if (t === 'config') setTimeout(marcaAbas, 0); }
-    ['casa', 'lojas', 'reposicao', 'sobre'].forEach(function(x){ $('mp-' + x).hidden = t !== x; });
+    ['lojas', 'reposicao', 'combustivel', 'sobre'].forEach(function(x){ $('mp-' + x).hidden = t !== x; });
     if (t === 'reposicao' && typeof carregaRepFontes === 'function'){ repEditar(null); carregaRepFontes(); }
-    if (t === 'casa' && typeof carregaComb === 'function') carregaComb(false);
+    if (t === 'combustivel' && typeof carregaComb === 'function') carregaComb(false);
     $('cfgLinha').hidden = t !== 'config';  // 1.68.0; 1.72.1: a busca e, ao lado, o Abrir tudo e o Fechar tudo
     if (t !== 'config' && CFG_Q){ CFG_Q = ''; $('cfgBuscaIn').value = ''; aplicaBuscaCfg(); }
     if (t === 'config') abaConfig(ui.maisAba); else CONFIG_ABAS.forEach(function(x){ $('mp-' + x).hidden = true; });
     if (t === 'config' && CFG_Q) aplicaBuscaCfg();
+    // 1.98.0 (o dono, com o print da Nova reposição no fim da lista: "nova reposição deve sair daqui, já tem o adicionar
+    // lá em cima"; o PADROES.md, «O Adicionar sabe onde está»): em Mais › Reposição, o Adicionar do alto (e o F2) é a Nova
+    // reposição; o botão do fim fica só no celular, que não tem o Adicionar do alto
+    $('adicionarTxt').textContent = t === 'reposicao' ? 'Nova reposição' : 'Adicionar item';
     $('maisPe').hidden = !!t;  // 1.69.1 (o dono: "Coloca a versão e objetivo e não coisas técnicas"): só embaixo do menu Mais
     marcarTela();
     pintaLado();
@@ -2960,7 +2984,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var sp = semPrecos(CAT);
     $('semPrecos').hidden = !sp.length;
     $('semPrecos').innerHTML = sp.length ? '<span><b>Sem preços de:</b> ' + esc(sp.map(function(l){ return G[l.rede].nome; }).join(', ')) + '' + '.' + '</span><button type="button" class="linkbtn so-ia" data-enc="' + esc(sp.length === 1 ? G[sp[0].rede].nome : '') + '">' + bIc('image') + 'Mandar encarte</button><button type="button" class="linkbtn" data-ir="lojasSec">' + bIc('plus') + 'Adicionar site</button>' : '';
-    $('catNote').textContent = CAT.id === 'petshops' && !petsTotal() ? 'Sem pets no seu perfil, as ofertas daqui ficam escondidas. Ajuste em Mais › Casa.' : (exemplo && CAT.aviso ? CAT.aviso : '');
+    $('catNote').textContent = CAT.id === 'petshops' && !petsTotal() ? 'Sem pets no seu perfil, as ofertas daqui ficam escondidas. Ajuste em Configurações › Casa.' : (exemplo && CAT.aviso ? CAT.aviso : '');
     $('ofertasMeta').textContent = CAT.id === 'farmacias'
       ? ''
       : CAT.id === 'online'
@@ -3122,7 +3146,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var CMP_ABERTO = {};
   function comparar(id){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão procura o mesmo produto nas outras lojas.'); return; }
-    if (!estado.cep){ abrirMais('casa'); toast('Salve o CEP antes de buscar.'); return; }
+    if (!estado.cep){ abrirMais('config', 'casa'); toast('Salve o CEP antes de buscar.'); return; }
     if (BUSCANDO){ toast('Já tem uma busca rodando. Espere ela terminar.'); return; }
     comparando = id; CMP_ABERTO[id] = true; menuAberto = null; pintaDeals(); botaoBusca(true, 'Começando');
     var solta = function(){ comparando = null; pintaDeals(); };
@@ -3142,7 +3166,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (act === 'menu'){ menuAberto = menuAberto === b.dataset.id ? null : b.dataset.id; termoAberto = null; pintaDeals(); return; }
     if (act === 'fechar'){ menuAberto = termoAberto = null; pintaDeals(); return; }
     if (act === 'termo'){ termoAberto = b.dataset.id; pintaDeals(); var ti = $('termoIn'); if (ti){ ti.focus(); ti.select(); } return; }
-    if (act === 'perfil'){ abrirMais('casa'); return; }
+    if (act === 'perfil'){ abrirMais('config', 'casa'); return; }
     if (act === 'avaliar'){ var oa = ofertasDaAba().filter(function(o){ return idOf(o) === b.dataset.id; })[0]; if (oa) avaliaOferta(oa); return; }
     if (act === 'esconder'){ estado.ocultas.push(b.dataset.id); menuAberto = null; salvar('Oferta escondida'); }
     if (act === 'nunca'){ if (estado.perfil.nunca.indexOf(b.dataset.tag) < 0) estado.perfil.nunca.push(b.dataset.tag); menuAberto = null; salvar('Você não vai mais ver ' + ROTULO_TAG[b.dataset.tag]); }
@@ -3380,7 +3404,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // 1.35.0: a medida de comparar é sempre a de costume (quilo, litro, metro ou unidade), nunca o tamanho de sempre do item (400 g, 30 ml)
   function nomeUn(b){ return b.unidade === 'un' ? (b.rotulo || 'unidade') : b.unidade === 'L' ? 'litro' : b.unidade === 'kg' ? 'quilo' : 'metro'; }
   function tempoTxt(d){ return d < 45 ? d + ' dias' : Math.round(d / 30) + ' meses'; }
-  // 1.36.9: quem consome o item, de Mais › Casa: as pessoas (bebê conta meia) ou, num item de pet shop, os pets
+  // 1.36.9: quem consome o item, de Configurações › Casa: as pessoas (bebê conta meia) ou, num item de pet shop, os pets
   function quemConsome(it){
     var p = estado.perfil, pet = setorDe(it.produto) === 'petshops';
     var n = pet ? petsTotal() : (Number(p.adultos) || 0) + (Number(p.criancas) || 0) + (Number(p.bebes) || 0) * 0.5;
@@ -3659,7 +3683,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       chip = '<span class="dchip warn">' + (bestAll.Q < ref.Q ? 'Compensa o menor' : 'Compensa, mas dura muito') + '</span>';
       linha = comoTxt(bestAll, b) + ' por ' + brl.format(bestAll.total) + ' (' + ondeTxt(bestAll.o) + ') · ' + porUn(bestAll.total, bestAll.Q, b);
       nota.push('Sai ' + porUn(bestAll.total, bestAll.Q, b) + contra(bestAll) + (bestAll.Q < ref.Q ? '.'
-        : ', mas ' + duraTxt(bestAll.Q).replace(/^P/, 'p').replace(/^N/, 'n') + ', mais do que você costuma guardar. Fique no de ' + medidaTxt(ref.Q, b) + ' ou mude o espaço para estoque em Mais › Casa.'));
+        : ', mas ' + duraTxt(bestAll.Q).replace(/^P/, 'p').replace(/^N/, 'n') + ', mais do que você costuma guardar. Fique no de ' + medidaTxt(ref.Q, b) + ' ou mude o espaço para estoque em Configurações › Casa.'));
     } else {
       chip = '<span class="dchip">Tamanho de sempre</span>';
       linha = medidaTxt(ref.Q, b) + ' sai ' + porUn(ref.total, ref.Q, b) + ' (' + ondeTxt(ref.o) + ')';
@@ -4870,7 +4894,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     aplicaBuscaCfg();
   });
   $('cfgBuscaX').addEventListener('click', function(){ CFG_Q = ''; $('cfgBuscaIn').value = ''; if (ui.view === 'mais' && ui.maisTela === 'config') abaConfig(ui.maisAba); aplicaBuscaCfg(); });
-  // 1.63.0: Mais › Casa › Combustível: os preços dos postos da cidade pela pesquisa semanal da ANP. O servidor só baixa o
+  // 1.63.0: Mais › Combustíveis: os preços dos postos da cidade pela pesquisa semanal da ANP. O servidor só baixa o
   // arquivo quando alguém pede (o botão) e guarda só a cidade; buscando, a tela pergunta de novo a cada 3 s.
   var COMB = null, COMB_T = null;
   var COMB_EX = {cidade:'Joinville', uf:'SC', buscado_em:'2026-11-24T09:00:00+00:00', buscando:false, erro:'', produtos:[
@@ -4881,27 +4905,57 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     clearTimeout(COMB_T);
     fetch('api/combustivel' + (buscar ? '?buscar=1' : ''), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       COMB = j; pintaComb();
-      if (j.buscando && ui.view === 'mais' && ui.maisTela === 'casa') COMB_T = setTimeout(function(){ carregaComb(false); }, 3000);
+      if (j.buscando && ui.view === 'mais' && ui.maisTela === 'combustivel') COMB_T = setTimeout(function(){ carregaComb(false); }, 3000);
     }).catch(function(){});
+  }
+  // 1.98.0 (o dono: "nova sessão de combustiveis… poder configurar se é só gasolina nas configs"): Mais › Combustíveis, um
+  // cartão por combustível escolhido em Opções (combSel), com os postos mais baratos; o Procurar acha um posto ou um bairro
+  var COMB_Q = '';
+  function combSel(){
+    var v = arr(estado.combustiveis), ks = COMB_TIPOS.map(function(t){ return t[0]; });
+    var sel = ks.filter(function(k){ return v.indexOf(k) >= 0; });
+    return sel.length ? sel : ks;
   }
   function pintaComb(){
     var el = $('combCorpo'); if (!el) return;
-    var c = COMB || {produtos:[]}, dm = function(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }, h = '';
+    var c = COMB || {produtos:[]}, dm = function(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }, h = '', sel = combSel(), q = dobraTxt(COMB_Q), achou = false;
     var anpLink = '<a class="site" href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis" target="_blank" rel="noopener noreferrer">ANP</a>';
-    if (c.produtos && c.produtos.length){
-      h += '<ul class="comb-lista">' + c.produtos.map(function(p){
-        var m = p.postos[0];
-        return '<li class="comb-item" data-produto="' + esc(p.produto) + '"><div class="comb-l1"><b>' + esc(p.nome) + '</b><span>média ' + brl.format(p.media) + '</span></div>'
-          + '<div class="comb-l2">' + brl.format(m.preco) + ' · ' + esc(m.posto) + (m.bairro ? ' (' + esc(m.bairro) + ')' : '') + '</div></li>';
-      }).join('') + '</ul>';
-      h += '<p class="hint" id="combHint">Postos de ' + esc(c.cidade) + ' na pesquisa semanal da ' + anpLink + ', coleta de ' + dm(c.produtos[0].data) + '.</p>';
-    } else {
-      h += '<p class="hint" id="combHint">' + (c.buscando ? 'Buscando os preços…' : esc(c.erro || '') || 'Os preços dos postos da cidade, pela pesquisa semanal da ' + anpLink + '.') + '</p>';
-    }
-    h += '<div class="row-form"><button type="button" class="ghost big" id="combBuscar"' + (c.buscando ? ' disabled' : '') + '>' + bIc('refresh') + (c.buscando ? 'Buscando…' : c.produtos && c.produtos.length ? 'Atualizar' : 'Ver preços dos postos') + '</button></div>';
+    var fuel = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
+    var ps = arr(c.produtos).filter(function(p){ return sel.indexOf(p.produto) >= 0; });
+    ps.forEach(function(p){
+      var postos = arr(p.postos).filter(function(x){ return !q || dobraTxt([p.nome, x.posto, x.bairro, x.rua].join(' ')).indexOf(q) >= 0; });
+      if (!postos.length) return;
+      achou = true;
+      var id = 'h-comb-' + p.produto.replace(/\W+/g, '-');
+      h += '<section class="panel comb-card" data-produto="' + esc(p.produto) + '" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + fuel + '</span>' + esc(p.nome) + '</h2></div>'
+        + '<p class="sec-meta">Média de ' + brl.format(p.media) + ' em ' + p.n + ' posto' + (p.n === 1 ? '' : 's') + ', coleta de ' + dm(p.data) + '.</p>'
+        + '<ul class="comb-postos">' + postos.map(function(x){
+          return '<li><span class="comb-p"><b>' + esc(x.posto) + '</b><span>' + esc([x.bairro, x.rua].filter(Boolean).join(' · ')) + '</span></span><b class="comb-v">' + brl.format(x.preco) + '</b></li>';
+        }).join('') + '</ul></section>';
+    });
+    var tem = ps.length > 0;
+    h += '<section class="panel" id="combustivel" aria-labelledby="h-comb"><div class="sec-head"><h2 id="h-comb"><span class="h-ic" aria-hidden="true">' + bIc('refresh').replace(' class="b-ic"', '') + '</span>Pesquisa da ANP</h2></div>'
+      + '<p class="sec-meta" id="combHint">' + (c.buscando ? 'Buscando os preços…' : tem ? 'Postos de ' + esc(c.cidade) + ' na pesquisa semanal da ' + anpLink + '. Nem todo posto entra toda semana.'
+        : esc(c.erro || '') || 'Os preços dos postos da cidade, pela pesquisa semanal da ' + anpLink + '.') + '</p>'
+      + '<div class="row-form"><button type="button" class="ghost big" id="combBuscar"' + (c.buscando ? ' disabled' : '') + '>' + bIc('refresh') + (c.buscando ? 'Buscando…' : tem ? 'Atualizar' : 'Ver preços dos postos') + '</button></div></section>';
     el.innerHTML = h;
+    $('combNada').hidden = !q || achou;
+    $('combLinha').hidden = !tem;
+    aplicaDobras();
     $('combBuscar').addEventListener('click', function(){ if (COMB) COMB.buscando = MODO === 'addon'; pintaComb(); carregaComb(true); });
   }
+  $('combBusca').addEventListener('input', function(){ COMB_Q = this.value; pintaComb(); });
+  function pintaOpComb(){
+    picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1]}; }), combSel());
+  }
+  $('opComb').addEventListener('click', function(e){
+    var b = e.target.closest('.pick'); if (!b) return;
+    var sel = combSel(), k = b.dataset.v, i = sel.indexOf(k);
+    if (i >= 0 && sel.length === 1){ toast('Deixe pelo menos um combustível.'); return; }
+    if (i >= 0) sel.splice(i, 1); else sel.push(k);
+    estado.combustiveis = sel.length === COMB_TIPOS.length ? [] : COMB_TIPOS.map(function(t){ return t[0]; }).filter(function(x){ return sel.indexOf(x) >= 0; });
+    salvar('Combustíveis salvos'); pintaOpComb(); pintaComb();
+  });
   function carregaMemoria(){
     if (!iaOn()){ return; }
     if (MODO !== 'addon'){
@@ -4946,9 +5000,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         : vozRec === 'lendo' ? 'A IA está separando os itens…' : 'Toque no microfone e fale';
     $('vozDica').textContent = on ? 'Toque de novo quando terminar.' : ocupado ? '' : 'Por exemplo: “leite integral, 2 pacotes de café 500 g e detergente”. Até 2 minutos de cada vez.';
   }
+  // 1.98.0 (o dono: "botão falar não faz nada no economia"): com o cartão «Itens da lista» fechado, o Falar gravava escondido;
+  // o Falar, o Ler com IA e o Adicionar abrem antes o cartão onde vão escrever
+  function abreSecao(el){
+    var p = el && el.closest('.panel.dobra.fechada'); if (!p) return;
+    var cab = p.firstElementChild; alternaDobra(cab.classList.contains('set-head') ? cab.querySelector('h2') : cab);
+  }
   function abreFala(){
     if (!vozPronta()) return;
-    irPara('lista'); abreFoto('voz');
+    irPara('lista'); abreSecao($('fotoBox')); abreFoto('voz');
     $('fotoBox').scrollIntoView({block:'center'});
     comecaFala();
   }
@@ -5009,8 +5069,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var b = e.target.closest('[data-acao]'); if (!b) return;
     var a = b.dataset.acao;
     if (a === 'falar') abreFala();
-    else if (a === 'ler'){ irPara('lista'); abreFoto('texto'); $('fotoBox').scrollIntoView({block:'center'}); $('fotoTxt').focus(); }
-    else if (a === 'adicionar'){ irPara('lista'); var i = $('novoItem'); i.scrollIntoView({block:'center'}); i.focus(); }
+    else if (a === 'ler'){ irPara('lista'); abreSecao($('fotoBox')); abreFoto('texto'); $('fotoBox').scrollIntoView({block:'center'}); $('fotoTxt').focus(); }
+    else if (a === 'adicionar'){ if (naReposicao()){ abreRep(null); return; } irPara('lista'); var i = $('novoItem'); abreSecao(i); i.scrollIntoView({block:'center'}); i.focus(); }
+    else if (a === 'buscar'){ $('buscar').click(); }  // 1.98.0: o Buscar ofertas do alto, no computador
     else if (a === 'chat'){ if (CHAT.aberto) fechaChat(); else abreChat(); }
     else if (a === 'agora'){ irPara('lista'); window.scrollTo(0, 0); } // 1.80.0: o ícone e o nome do alto
   });
@@ -5759,7 +5820,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // 1.70.0 (a ideia combinada: o custo do deslocamento): o combustível da ida e volta de carro, quando ligado no Roteiro.
   // Os km: de casa à primeira loja, de uma loja à outra (em linha reta pelo mapa) e da última de volta, vezes RUAS (o desvio
-  // das ruas); o litro: o escrito, ou a média da ANP na cidade (a mesma de Mais › Casa › Combustível)
+  // das ruas); o litro: o escrito, ou a média da ANP na cidade (a mesma de Mais › Combustíveis)
   var RUAS = 1.3, COMBS = [['gasolina', 'Gasolina'], ['etanol', 'Etanol'], ['diesel', 'Diesel']];
   function kmEntre(a, b){
     var r = Math.PI / 180, x = Math.pow(Math.sin((b.lat - a.lat) * r / 2), 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin((b.lon - a.lon) * r / 2), 2);
@@ -5786,7 +5847,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var k = kmRota(ids);
     return {km:k, v:Math.round(k / c.km_l * pl.v * 100) / 100};
   }
-  // o preço do combustível para o Roteiro: o guardado; sem ele, pede a busca (a mesma do Mais › Casa)
+  // o preço do combustível para o Roteiro: o guardado; sem ele, pede a busca (a mesma de Mais › Combustíveis)
   var COMB_ROT = false, COMB_ROT_FIM = false;  // 1.79.3: a busca do Roteiro já respondeu (com ou sem preços)
   function carregaCombRot(){
     if (COMB_ROT || (COMB && !COMB.buscando && (arr(COMB.produtos).length || COMB_ROT_FIM))) return;
@@ -6059,7 +6120,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (ir === 'itens'){ $('wish').scrollIntoView({behavior:'smooth', block:'start'}); return; }
     if (ir === 'lojasSec'){ abrirMais('lojas'); return; }
     if (ir === 'importar'){ abrirMais('config', 'dados', 'h-imp'); return; }
-    if (ir === 'mais'){ abrirMais('casa'); return; }  // Preencher o perfil
+    if (ir === 'mais'){ abrirMais('config', 'casa'); return; }  // Preencher o perfil
     if (b.dataset.cat){ ui.aba = b.dataset.cat; salvarUI(); filtro = 'todas'; pintaOfertasTela(); }
     irPara(ir); window.scrollTo(0, 0);
   });
@@ -6125,13 +6186,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function pintaReposicao(){
     if (!estado || !$('repLista')) return;
     var todos = estado.reposicao.toSorted(function(a, b){ return utc(repProxima(a)) - utc(repProxima(b)) || a.nome.localeCompare(b.nome, 'pt-BR'); });
-    // Mais › Reposição
-    $('repLista').innerHTML = todos.map(function(r){
-      return '<li class="hist-row"><button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
-        + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>'
-        + '<button type="button" class="hist-mais hist-tirar" data-rep-rm="' + r.id + '" tabindex="-1" aria-label="Apagar ' + esc(r.nome) + ' da reposição" title="Apagar">' + IC_X + '</button></li>';
-    }).join('');
-    $('repLista').hidden = !todos.length;
+    pintaRepLista(todos);
     // escolher de outro app: só com alguma chave ligada e algo para escolher
     var f = repFontes(), tem = {}, grupos = '';
     estado.reposicao.forEach(function(r){ if (!REP_EDIT || r.id !== REP_EDIT) tem[norm(r.nome)] = true; });
@@ -6154,6 +6209,56 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }).join('');
   }
   function repDe(id){ return estado.reposicao.filter(function(r){ return r.id === id; })[0]; }
+  // 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados
+  // na reposição"; "enfim, padronizar que ficou tudo fora do padrao a reposição"): Mais › Reposição com o Procurar e o Abrir
+  // tudo no alto, o Agrupar por (Categoria, Quando repor, De onde veio, Nenhum por último; ui.repAgrupar) e cada grupo num
+  // cartão que fecha; o toque na linha abre o Editar, e o Apagar fica dentro dele (o X da linha saiu)
+  var REP_Q = '';
+  var REP_AGRUPAR = [['categoria', 'Categoria', 'tag'], ['quando', 'Quando repor', 'clock'], ['origem', 'De onde veio', 'layers'], ['nenhum', 'Nenhum', 'list']];
+  function repAgrupar(){ var v = ui.repAgrupar; return REP_AGRUPAR.some(function(o){ return o[0] === v; }) ? v : 'categoria'; }
+  function repGrupo(r, como){
+    if (como === 'categoria'){ var st = setorDe(r.nome) || (r.origem === 'cronologia' ? 'farmacias' : ''); return st ? [st, SETORES[st]] : ['outros', 'Sem categoria']; }
+    if (como === 'origem') return r.origem ? [r.origem, REP_APP[r.origem]] : ['voce', 'Você'];
+    var d = diasAte(repProxima(r));
+    return d <= 0 ? ['hora', 'Hora de repor'] : d <= 7 ? ['semana', 'Nesta semana'] : d <= 31 ? ['mes', 'Neste mês'] : ['depois', 'Mais tarde'];
+  }
+  var REP_ORDEM = {mercados:1, farmacias:2, petshops:3, outros:9, hora:1, semana:2, mes:3, depois:4, voce:1, cronologia:2, inventario:3};
+  function pintaRepAgrupar(){
+    var el = $('repAgrupar'), cur = repAgrupar(), shut = !!ui.repAgruparFechado, nome = REP_AGRUPAR.filter(function(o){ return o[0] === cur; })[0][1];
+    el.className = 'agrupar' + (shut ? ' fechado' : '');
+    el.innerHTML = '<button type="button" class="agrupar-l" id="repAgruparL" tabindex="-1" data-rep-agrupar-dobra aria-expanded="' + !shut + '">' + icAg('layers') + '<span>Agrupar por</span>' + (shut ? '<span class="agrupar-val">· ' + esc(nome) + '</span>' : '') + '</button>'
+      + (shut ? '' : '<div class="seg agrupar-seg" role="group" aria-labelledby="repAgruparL" style="--n:' + REP_AGRUPAR.length + '">' + REP_AGRUPAR.map(function(o){
+        return '<button type="button" data-rep-agrupar="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + icAg(o[2]) + '<span>' + esc(o[1]) + '</span></button>';
+      }).join('') + '</div>');
+  }
+  function pintaRepLista(todos){
+    var q = dobraTxt(REP_Q), como = repAgrupar(), ic = ($('menu-reposicao').querySelector('.h-ic') || {}).innerHTML || '';
+    var vis = todos.filter(function(r){ return !q || dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')).indexOf(q) >= 0; });
+    var linha = function(r){
+      return '<li class="hist-row"><button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
+        + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button></li>';
+    };
+    var nova = '<button type="button" class="btn nova big rep-nova" id="repNova" data-rep-nova>' + bIc('plus') + 'Nova reposição</button>';
+    var cartao = function(id, nome, n, corpo, ultimo){
+      return '<section class="panel rep-grp" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + ic + '</span>' + esc(nome)
+        + (n != null ? '<span class="sec-n">' + n + '</span>' : '') + '</h2></div>' + corpo + (ultimo ? nova : '') + '</section>';
+    };
+    var h;
+    if (!todos.length) h = cartao('h-rep', 'Itens da reposição', null, '<p class="sec-meta">O que você compra de tempos em tempos. Na hora de comprar, o item aparece no Agora.</p>', true);
+    else if (como === 'nenhum') h = vis.length ? cartao('h-rep', 'Itens da reposição', vis.length, '<ul class="rep-lista">' + vis.map(linha).join('') + '</ul>', true) : '';
+    else {
+      var gs = {}, ordem = [];
+      vis.forEach(function(r){ var g = repGrupo(r, como); if (!gs[g[0]]){ gs[g[0]] = {nome:g[1], itens:[]}; ordem.push(g[0]); } gs[g[0]].itens.push(r); });
+      ordem.sort(function(a, b){ return (REP_ORDEM[a] || 5) - (REP_ORDEM[b] || 5) || gs[a].nome.localeCompare(gs[b].nome, 'pt-BR'); });
+      h = ordem.map(function(k, i){ return cartao('h-repg-' + como + '-' + k, gs[k].nome, gs[k].itens.length, '<ul class="rep-lista">' + gs[k].itens.map(linha).join('') + '</ul>', i === ordem.length - 1); }).join('');
+    }
+    $('repLista').innerHTML = h;
+    $('repLista').classList.toggle('rep-vazia', !todos.length);
+    $('repLinha').hidden = !todos.length; $('repAlto').hidden = !todos.length;
+    $('repNada').hidden = !todos.length || vis.length > 0;
+    if (todos.length) pintaRepAgrupar();
+    aplicaDobras();
+  }
   // ----- 1.49.0: o Comprei hoje e a Reposição (e o consumível do InventarIA) -----
   // O item comprado que está na Reposição, ou que é um consumível do InventarIA (pelo nome igual ou parecido: o mesmo tipo,
   // a primeira palavra, e as palavras de um dentro das do outro), recomeça a contar de hoje; o InventarIA é avisado (lá, o
@@ -6229,6 +6334,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // 1.87.3 (o dono: "os botões verdes de gravar, devem mostrar Adicionar, se de fato estou adicionando, se não deve mostrar
     // SALVAR"): a Nova reposição com o Adicionar; a que já existe, com o Salvar
     $('repSalvar').innerHTML = bIc(r ? 'check' : 'plus') + (r ? 'Salvar' : 'Adicionar');
+    $('repApagar').hidden = !r;
     pintaReposicao(); pintaCada();
   }
   // 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a Nova reposição e o toque num item abrem o formulário na janela
@@ -6236,7 +6342,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var REP_FORM = $('repForm');
   function abreRep(r){
     repEditar(r);
-    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null, true);
+    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'menu-reposicao', '', null, true);
     $('jnCorpo').appendChild(REP_FORM);
     JN.aoFechar = function(){ sugFechar(); $('repFormCasa').appendChild(REP_FORM); repEditar(null); };
     JN.foto = fotoJn(); JN.salvar = function(){ REP_FORM.requestSubmit ? REP_FORM.requestSubmit() : $('repSalvar').click(); };  // 1.68.0
@@ -6261,7 +6367,21 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('repCadaTit').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); alternaCada(); } });
   $('repCada').addEventListener('input', pintaCada);
   $('repUn').addEventListener('change', pintaCada);
-  $('repNova').addEventListener('click', function(){ abreRep(null); });
+  $('repBusca').addEventListener('input', function(){ REP_Q = this.value; pintaReposicao(); });
+  $('repAgrupar').addEventListener('click', function(e){
+    var b = e.target.closest('[data-rep-agrupar]');
+    if (e.target.closest('[data-rep-agrupar-dobra]')) ui.repAgruparFechado = !ui.repAgruparFechado;
+    else if (b) ui.repAgrupar = b.dataset.repAgrupar;
+    else return;
+    salvarUI(); pintaReposicao();
+  });
+  $('repApagar').addEventListener('click', function(){  // 1.98.0 (o dono: "excluir fora do padrão… igual dos outros apps que é dentro da tela")
+    var x = REP_EDIT ? repDe(REP_EDIT) : null; if (!x) return;
+    SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
+    estado.reposicao = estado.reposicao.filter(function(r){ return r !== x; });
+    fechaJanela(); salvar(false); pintaReposicao();
+    toastDesfazer('"' + x.nome + '" saiu da reposição');
+  });
   SUG_FONTES.repor = function(inp){  // o que já passou pela lista e o que os outros apps têm, menos o que já está na Reposição
     var q = norm(inp.value), tem = {}, f = repFontes();
     if (q.length < 2) return [];
@@ -6306,14 +6426,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
   $('repLista').addEventListener('click', function(e){
-    var rm = e.target.closest('[data-rep-rm]'), ed = e.target.closest('[data-rep]');
-    if (rm){
-      var x = repDe(rm.dataset.repRm); if (!x) return;
-      estado.reposicao = estado.reposicao.filter(function(r){ return r !== x; });
-      pintaReposicao();
-      salvar('"' + x.nome + '" saiu da reposição');
-      return;
-    }
+    var ed = e.target.closest('[data-rep]');
+    if (e.target.closest('[data-rep-nova]')){ abreRep(null); return; }
     if (ed && repDe(ed.dataset.rep)) abreRep(repDe(ed.dataset.rep));
   });
   $('repAgoraLista').addEventListener('click', function(e){
@@ -6873,7 +6987,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (TERMO_LOJA){ $('lojaBusca').value = ''; TERMO_LOJA = ''; }
     pintaLojas();
   });
-  $('lojaBusca').addEventListener('input', function(){ TERMO_LOJA = norm(this.value); pintaLojas(); });
+  $('lojaBusca').addEventListener('input', function(){ TERMO_LOJA = norm(this.value); if (TERMO_LOJA) abreSecao($('lojasCats')); pintaLojas(); });
   $('soSemFonte').addEventListener('change', function(){ SO_SEM_FONTE = this.checked; ui.soSemFonte = SO_SEM_FONTE; salvarUI(); pintaLojas(); });
   $('lojasCats').addEventListener('change', function(e){
     var mk = e.target.closest('input[data-mkt]');
@@ -7017,6 +7131,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // "Avisar no celular" fica de fora da tela enquanto o aviso não existe (cotidiano.avisar continua guardado na config)
   function pintaPerfil(){
+    if (typeof pintaOpComb === 'function') pintaOpComb();
     var p = estado.perfil, r = estado.cotidiano;
     if (estado.cep && document.activeElement !== $('cep')) $('cep').value = estado.cep;
     $('raio').value = String(estado.raio_km);
@@ -7101,7 +7216,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var el = $('opDiretasSt'), det = $('opDiretasLojas');
     det.hidden = true;
     if (MODO !== 'addon'){ el.className = 'ia-st ok'; el.textContent = 'No Home Assistant, aqui aparece qual loja de cada mercado atende o seu CEP.'; return; }
-    if (!estado.cep){ el.className = 'ia-st'; el.textContent = 'Salve o CEP em Mais › Casa para ver as lojas.'; return; }
+    if (!estado.cep){ el.className = 'ia-st'; el.textContent = 'Salve o CEP em Configurações › Casa para ver as lojas.'; return; }
     el.className = 'ia-st'; el.textContent = 'Verificando as lojas do seu CEP…';
     fetch('api/lojas-diretas', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       DIRETAS = arr(j.lojas);
@@ -7214,7 +7329,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     shSt(sh.app_id && sh.tem_senha ? 'Ligada' + (online ? '. Os preços da Shopee vêm direto da Shopee.' : '.')
       : online && iaOn() && estado.online.marketplaces.indexOf('shopee') >= 0 ? 'Desligada: a Shopee entra pela busca com IA.' : 'Desligada.', sh.app_id && sh.tem_senha ? true : null);
     var al = INTEG.aliexpress || {}, alOn = estado.online.marketplaces.indexOf('aliexpress') >= 0;
-    alSt(al.app_key && al.tem_senha ? (!online ? 'Ligado. Para os preços, marque Online em Mais › Casa.' : alOn ? 'Ligado. Os preços do AliExpress vêm direto do AliExpress.' : 'Ligado, mas o AliExpress está desmarcado em Mais › Lojas › Online.')
+    alSt(al.app_key && al.tem_senha ? (!online ? 'Ligado. Para os preços, marque Online em Configurações › Casa.' : alOn ? 'Ligado. Os preços do AliExpress vêm direto do AliExpress.' : 'Ligado, mas o AliExpress está desmarcado em Mais › Lojas › Online.')
       : online && iaOn() && alOn ? 'Desligado: o AliExpress entra pela busca com IA.' : 'Desligado.', al.app_key && al.tem_senha ? (online && alOn ? true : null) : null);
   }
   function testaShopee(){
@@ -7444,10 +7559,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     adicionar:adicionarAgora});
   // F2 (o dono: "se eu apertar f2 ele abrir o adicionar") e o /novo/item: o Agora, com o foco no campo do produto novo
   function adicionarAgora(){
+    if (naReposicao()){ abreRep(null); return; }
     var t = document.querySelector('#views [data-view="lista"]');
     if (ui.view !== 'lista' && t) t.click();
     var i = $('novoItem');
-    if (i && !$('addArea').hidden){ i.focus(); i.scrollIntoView({block:'center'}); }
+    if (i && !$('addArea').hidden){ abreSecao(i); i.focus(); i.scrollIntoView({block:'center'}); }
   }
   function corpoJanela(html){ if (JN) $('jnCorpo').innerHTML = html; }
   function fechaJanela(peloVoltar){
@@ -7923,7 +8039,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     salvar('Você não vai mais ver ofertas com “' + t + '”'); pintaPerfil(); pintaOfertasTela();
   });
   $('v-mais').addEventListener('click', function(e){
-    var b = e.target.closest('.pick'); if (!b) return;
+    var b = e.target.closest('.pick'); if (!b || !b.parentNode) return;  // 1.98.0: o pick que outro ouvinte já desenhou de novo
     var grupo = b.parentNode.id; if (!ALVO[grupo]) return;
     alterna(ALVO[grupo](), b.dataset.v);
     salvar(); tudo();
@@ -7944,22 +8060,30 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('estoque').addEventListener('change', function(){ estado.cotidiano.estoque = this.value; salvar(); pintaLista(); });
 
   function mascara(v){ var d = v.replace(/\D/g, '').slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; }
-  $('cep').addEventListener('input', function(){ this.value = mascara(this.value); });
   function catsMarcadas(){ return Array.prototype.map.call($('catsCfg').querySelectorAll('.pick[aria-pressed="true"]'), function(b){ return b.dataset.v; }); }
+  // 1.98.0 (o dono, com o print do Onde: "o salvar daqui não faz sentido nenhum"): o CEP (com os 8 números), a distância e
+  // os tipos de loja se salvam sozinhos, como as outras opções; o CEP pela metade não vale, e o aviso diz
+  function ondeAviso(t){ var m = $('ondeMsg'); m.className = t ? 'hint err' : 'hint'; m.textContent = t || ''; }
+  function salvaOnde(avisa){
+    var cep = mascara($('cep').value), ok = cep.replace('-', '').length === 8, raio = Number($('raio').value), cats = catsMarcadas();
+    if (!ok && cep && avisa) ondeAviso('Digite os 8 números do CEP.');
+    else if ($('ondeMsg').classList.contains('err')) ondeAviso('');
+    var novoCep = ok ? cep : estado.cep;
+    if (novoCep === estado.cep && raio === estado.raio_km && cats.join() === (estado.categorias || []).join()) return;
+    estado.cep = novoCep; estado.raio_km = raio; estado.categorias = cats;
+    salvar('Endereço salvo'); tudo();
+  }
+  $('cep').addEventListener('input', function(){ this.value = mascara(this.value); if (this.value.length === 9) salvaOnde(false); });
+  $('cep').addEventListener('change', function(){ salvaOnde(true); });
+  $('raio').addEventListener('change', function(){ salvaOnde(false); });
   $('catsCfg').addEventListener('click', function(e){
     var b = e.target.closest('.pick'); if (!b) return;
-    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    var liga = b.getAttribute('aria-pressed') !== 'true';
+    if (!liga && catsMarcadas().length < 2){ ondeAviso('Marque pelo menos um tipo de loja.'); return; }
+    b.setAttribute('aria-pressed', String(liga));
+    salvaOnde(false);
   });
-  $('ondeForm').addEventListener('submit', function(e){
-    e.preventDefault();
-    var msg = $('ondeMsg'), cep = mascara($('cep').value);
-    var cats = catsMarcadas();
-    if (cep.replace('-', '').length !== 8){ msg.className = 'hint err'; msg.textContent = 'Digite os 8 números do CEP.'; $('cep').focus(); return; }
-    if (!cats.length){ msg.className = 'hint err'; msg.textContent = 'Marque pelo menos um tipo de loja.'; return; }
-    estado.cep = cep; estado.raio_km = Number($('raio').value); estado.categorias = cats;
-    msg.className = 'hint ok'; msg.textContent = 'Salvo. Toque em Encontrar lojas, ou em Buscar para os preços.';
-    salvar('Endereço salvo'); tudo();
-  });
+  $('ondeForm').addEventListener('submit', function(e){ e.preventDefault(); salvaOnde(true); });
 
   // Encontrar lojas: só o mapa, na hora, sem buscar preços
   function encontrarLojas(b, msg, naLojas){
@@ -7995,38 +8119,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('lojasAcharMsg').addEventListener('click', function(e){ if (e.target.closest('[data-buscar-ja]')) $('buscar').click(); });
 
   $('ondeMsg').addEventListener('click', function(e){ if (e.target.closest('[data-buscar-ja]')) $('buscar').click(); });
-  $('syncBuscar').addEventListener('click', function(){ $('buscar').click(); });
 
   // ---------- início ----------
   // 1.31.0: há quantos dias foi a última busca completa (0 no exemplo); com mais de 3, os preços podem ter mudado
-  function diasDaBusca(){ var d = String((D && D.gerado_em) || '').slice(0, 10); return exemplo || !/^\d{4}-\d{2}-\d{2}$/.test(d) ? 0 : -diasAte(d); }
-  function buscaVelha(){ return diasDaBusca() > 3; }
   function pintaSync(){
-    var velha = buscaVelha();
-    $('syncText').textContent = exemplo
-      ? (MODO === 'addon' ? 'Nenhuma busca ainda' : 'Exemplo com ofertas de farmácia de 18/10')
-      : velha ? 'Última busca há ' + diasDaBusca() + ' dias (' + dataBR(String(D.gerado_em).slice(0, 10)) + ')' + resumoBusca()
-      : 'Última busca ' + quando(D.gerado_em) + resumoBusca();
-    $('sync').classList.toggle('velha', velha);
-    // 1.36.0: sem nenhum item na lista aberta, a data da última busca não diz nada: some
-    // 1.69.0 (o dono: "pode eliminar para sempre essa linha… ocupa espaço desnecessário, em todos os apps"): só o aviso
-    // de que a busca está velha (com o Buscar agora) fica embaixo do título
-    $('sync').hidden = exemplo || BUSCANDO || !velha || !estado.lista.some(naListaAtual);
-    $('syncBuscar').hidden = !velha || BUSCANDO;
+    // 1.98.0 (o dono, com o print da «Última busca há N dias · … · Buscar agora» embaixo do título: "tirar essa info
+    // daqui"): a linha saiu do alto; a data da última busca fica só na barra lateral, embaixo do Buscar ofertas
     $('banner').hidden = !exemplo;
     $('bannerTxt').textContent = MODO === 'addon'
-      ? 'Salve o CEP em Mais › Casa e toque em Buscar. As lojas e as ofertas perto de você entram no lugar deste exemplo.'
+      ? 'Salve o CEP em Configurações › Casa e toque em Buscar. As lojas e as ofertas perto de você entram no lugar deste exemplo.'
       : 'Algumas ofertas de farmácia são reais, de 18/10. O resto é ilustrativo. No Home Assistant, o botão Buscar traz as do seu CEP.';
   }
 
-  function resumoBusca(){
-    var rel = D.relatorio || {}, partes = [];
-    var sem = estado.lista.filter(function(it){ return !precosDe(it.produto).length; }).length;
-    if (sem && estado.lista.length) partes.push(sem === 1 ? '1 item sem preço' : sem + ' itens sem preço');
-    var falhou = Object.keys(rel.categorias || {}).filter(function(k){ return rel.categorias[k] && rel.categorias[k].ok === false; });
-    if (falhou.length) partes.push('falhou em ' + falhou.map(function(k){ var c = D.categorias.filter(function(x){ return x.id === k; })[0]; return c ? c.nome.toLowerCase() : k; }).join(' e '));
-    return partes.length ? ' · ' + partes.join(' · ') : '';
-  }
 
   // o ícone do app ao lado do nome (no alto e na barra lateral), como nos outros apps: o cupom fiscal do ícone
   // do Home Assistant, na cor escolhida em Aparência
@@ -8038,8 +8142,42 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     ofertas:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>',
     mais:'<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>',
     busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'};
+  var LADO_Q = '';
+  function aplicaBuscaLado(){
+    var q = dobraTxt(LADO_Q), bs = $('ladoItens') ? $('ladoItens').children : [], n = 0;
+    [].forEach.call(bs, function(b){ var fora = !!q && b.dataset.bt.indexOf(q) < 0; b.hidden = fora; if (!fora) n++; });
+    if ($('ladoNada')) $('ladoNada').hidden = n > 0;
+    if ($('ladoBuscaX')) $('ladoBuscaX').hidden = !LADO_Q;
+  }
+  // o que falta comprar na lista aberta, na ordem do Agora (o que acaba antes primeiro)
+  function itensParaComprar(){
+    var aberta = listaAtual();
+    return estado.lista.map(function(it, i){ return {it:it, i:i, r:ritmo(it.compras)}; })
+      .filter(function(x){ return naListaAtual(x.it) && !comprado(x.it, aberta); })
+      .sort(function(a, b){ var x = a.r.dias == null ? 9999 : a.r.dias, y = b.r.dias == null ? 9999 : b.r.dias; return x - y || a.i - b.i; });
+  }
+  // o toque num item da barra lateral: o Agora, com o cartão e o grupo dele abertos, o item no meio da tela, piscando
+  function irAoItem(k){
+    irPara('lista');
+    var itens = itensParaComprar(), x = itens.filter(function(y){ return norm(y.it.produto) === k; })[0];
+    if (!x) return;
+    var como = agruparLista(itens);
+    if (como){
+      var g = gruposLista(itens, como).filter(function(g){ return g.itens.indexOf(x) >= 0; })[0];
+      if (g && ui.gruposLista && ui.gruposLista[como + ':' + g.k]){ delete ui.gruposLista[como + ':' + g.k]; salvarUI(); }
+    }
+    RES_ABERTO[k] = true; pintaLista();
+    var li = document.querySelector('#wish li[data-k="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
+    if (!li) return;
+    abreSecao(li);
+    var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    li.scrollIntoView({block:'center', behavior:calmo ? 'auto' : 'smooth'});
+    li.classList.remove('achada'); void li.offsetWidth; li.classList.add('achada');
+    setTimeout(function(){ li.classList.remove('achada'); }, 2600);
+  }
   function pintaLado(){
     var el = $('lado'); if (!el || !estado || !D) return;
+    var foco = document.activeElement && document.activeElement.id === 'ladoBuscaIn' ? document.activeElement.selectionStart : null;
     var v = ui.view, svgL = function(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_LADO[k] + '</svg>'; };
     var acab = estado.lista.filter(function(it){ var r = ritmo(it.compras); return r.dias != null && r.dias <= 3; }).length;
     // 1.72.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
@@ -8049,27 +8187,36 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var total = cats.reduce(function(t, c){ return t + nOf(c); }, 0);
     var h = '<button type="button" class="side-brand marca" data-lado="lista" tabindex="-1" aria-label="Ir para o Agora" title="Agora">' + ICONE_APP + 'Econom<span>IA</span></button><nav class="side-nav" aria-label="Telas">'
       + link('lista', acab ? '<span class="side-badge" title="' + acab + (acab > 1 ? ' itens acabando' : ' item acabando') + '">' + acab + '</span>' : estado.lista.length ? '<span class="sl-num">' + estado.lista.length + '</span>' : '')
-      + link('roteiro') + link('ofertas', total ? '<span class="sl-num">' + total + '</span>' : '') + link('mais') + '</nav>'
-      + '<button type="button" class="side-busca" data-lado="buscar"' + (BUSCANDO ? ' disabled' : '') + '>' + svgL('busca') + '<span>' + (BUSCANDO ? 'Buscando…' : 'Buscar ofertas') + '</span></button>'
-      + '<p class="side-sync' + (buscaVelha() ? ' velha' : '') + '">' + (exemplo ? 'Exemplo: toque em Buscar no Home Assistant' : buscaVelha() ? 'Última busca há ' + diasDaBusca() + ' dias' : 'Última busca ' + esc(quandoCurto(D.gerado_em))) + '</p>';
-    if (cats.length) h += '<div class="side-h"><span>Ofertas</span><small>' + total + '</small></div><div class="side-lista">' + cats.map(function(c){
-      var on = v === 'ofertas' && ui.aba === c.id;
-      return '<button type="button" class="side-item" data-lado-cat="' + c.id + '" data-caminho="/ofertas/' + encodeURIComponent(c.id) + '"' + (on ? ' aria-current="page"' : '') + '><span class="side-tile">' + esc(c.nome.charAt(0)) + '</span><span class="sl-nome">' + esc(c.nome) + '</span><span class="sl-num">' + nOf(c) + '</span></button>';
-    }).join('') + '</div>';
+      + link('roteiro') + link('ofertas', total ? '<span class="sl-num">' + total + '</span>' : '') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
+    // 1.98.0 (o dono, com o print das Ofertas na barra lateral: "aqui deve estar os itens nas listas para comprar com a opção
+    // de procurar"; o PADROES.md: a lista do app na barra lateral, com o Procurar à vista também com um item só)
+    var para = itensParaComprar();
+    h += '<div class="side-h"><span>Para comprar</span><small>' + para.length + '</small></div>'
+      + '<div class="busca-rapida side-procurar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="ladoBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nos itens para comprar" autocomplete="off" enterkeyhint="search" value="' + esc(LADO_Q) + '"><button type="button" class="busca-x" id="ladoBuscaX" tabindex="-1" aria-label="Limpar a busca"' + (LADO_Q ? '' : ' hidden') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+      + '<div class="side-lista" id="ladoItens">' + para.map(function(x){
+        var p = precosDe(x.it.produto), k = norm(x.it.produto);
+        return '<button type="button" class="side-item" data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
+          + (p.length ? '<span class="sl-num">' + brl.format(p[0].v * qtdDe(x.it)) + '</span>' : '') + '</button>';
+      }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? 'Nada encontrado.' : 'A lista está vazia.') + '</p>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';
+    aplicaBuscaLado();
+    if (foco != null){ var i = $('ladoBuscaIn'); i.focus(); try { i.setSelectionRange(foco, foco); } catch(e){ /* sem cursor */ } }
   }
   $('lado').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.ladoCat){ ui.aba = b.dataset.ladoCat; salvarUI(); filtro = 'todas'; irPara('ofertas'); pintaOfertasTela(); window.scrollTo(0, 0); return; }
-    if (b.dataset.lado === 'buscar'){ $('buscar').click(); return; }
+    if (b.id === 'ladoBuscaX'){ LADO_Q = ''; $('ladoBuscaIn').value = ''; aplicaBuscaLado(); $('ladoBuscaIn').focus(); return; }
+    if (b.dataset.ladoItem){ irAoItem(b.dataset.ladoItem); return; }
     if (b.dataset.lado){ irPara(b.dataset.lado); window.scrollTo(0, 0); }
   });
+
+  $('lado').addEventListener('input', function(e){ if (e.target.id === 'ladoBuscaIn'){ LADO_Q = e.target.value; aplicaBuscaLado(); } });
+  $('lado').addEventListener('keydown', function(e){ if (e.target.id === 'ladoBuscaIn' && e.key === 'Escape' && LADO_Q){ e.preventDefault(); e.stopPropagation(); LADO_Q = ''; e.target.value = ''; aplicaBuscaLado(); } });
 
   // ----- busca na hora -----
   var buscaT = null, buscaItem = null;
   function buscarItem(nome){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão procura o preço só deste item.'); return; }
-    if (!estado.cep){ abrirMais('casa'); toast('Salve o CEP antes de buscar.'); return; }
+    if (!estado.cep){ abrirMais('config', 'casa'); toast('Salve o CEP antes de buscar.'); return; }
     buscaItem = nome; pintaLista(); botaoBusca(true, 'Começando');
     fetch('api/buscar-itens', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({itens:[nome]})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
@@ -8085,6 +8232,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     b.disabled = rodando; b.classList.toggle('girando', rodando);
     b.querySelector('.ic-busca').toggleAttribute('hidden', rodando); b.querySelector('.ic-gira').toggleAttribute('hidden', !rodando);  // svg: sem a propriedade hidden
     $('buscarTxt').textContent = txt;
+    var t = $('buscarTop'); t.disabled = rodando; t.classList.toggle('girando', rodando);
+    t.querySelector('.ic-busca').toggleAttribute('hidden', rodando); t.querySelector('.ic-gira').toggleAttribute('hidden', !rodando);
+    $('buscarTopTxt').textContent = rodando ? 'Buscando…' : 'Buscar ofertas';
     if (BUSCANDO !== rodando){ BUSCANDO = rodando; pintaLado(); if (D && estado) pintaSync(); }
   }
   function mostraBusca(st, inicial){
@@ -8126,7 +8276,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   $('buscar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão busca as ofertas do seu CEP na hora.'); return; }
-    if (!estado.cep){ abrirMais('casa'); toast('Salve o CEP antes de buscar.'); return; }
+    if (!estado.cep){ abrirMais('config', 'casa'); toast('Salve o CEP antes de buscar.'); return; }
     botaoBusca(true, 'Começando');
     fetch('api/buscar', {method:'POST'})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })

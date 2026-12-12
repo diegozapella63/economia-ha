@@ -59,8 +59,9 @@ JANELA = "() => !document.getElementById('janela').hidden && document.getElement
 
 
 async def nova(pg):
-    """1.67.0: a Nova reposição, no fim da lista, abre o formulário na janela."""
-    await pg.click("#repNova")
+    """1.67.0: a Nova reposição, no fim da lista, abre o formulário na janela. 1.98.0: no computador, o Adicionar do alto
+    (o botão do fim fica só no celular)."""
+    await pg.click("#repNova" if await pg.locator("#repNova").is_visible() else '.top-acts [data-acao="adicionar"]')
     await espera(pg, JANELA)
 
 
@@ -115,22 +116,42 @@ async def tudo(p, inv):
         # ---- Mais › Reposição
         await pg.click('.tabbar [data-view="mais"]')
         linhas = await pg.evaluate("() => [...document.querySelectorAll('#maisMenu .menu-row')].map((r) => [r.dataset.mais, r.querySelector('.mb b').textContent, r.querySelector('.mb > span').textContent, !!r.querySelector('.h-ic svg')])")
-        check(linhas[2] == ["reposicao", "Reposição", "O que comprar de novo de tempos em tempos.", True] and [x[0] for x in linhas] == ["casa", "lojas", "reposicao", "config", "sobre"],
+        check(linhas[1] == ["reposicao", "Reposição", "O que comprar de novo de tempos em tempos.", True] and [x[0] for x in linhas] == ["lojas", "reposicao", "combustivel", "config", "sobre"],
               f"Reposição no menu de Mais, depois de Lojas ({linhas})")
         await pg.click('#maisMenu [data-mais="reposicao"]')
         await espera(pg, "() => history.state && history.state.tela === 'reposicao'")
         check((await pg.locator("#screenTitle").inner_text()).strip() == "Reposição" and await pg.locator("#mp-reposicao").is_visible()
               and await pg.locator("#maisAbas").is_hidden(), "a tela Reposição, sem as abas de Configurações")
         # 1.67.0 (o PADROES.md): o título da tela com o ícone num quadrado de 44 px; o cabeçalho do cartão com 23 px, peso 700 e o quadrado de 38 px
-        alto = await pg.evaluate("() => { const t = document.querySelector('#screenTitle .tela-ic'), h = document.getElementById('h-rep'), c = getComputedStyle(h); return [t ? Math.round(t.getBoundingClientRect().width) : 0, getComputedStyle(document.getElementById('screenTitle')).fontSize, c.fontSize, c.fontWeight, Math.round(h.querySelector('.h-ic').getBoundingClientRect().width)]; }")
+        alto = await pg.evaluate("() => { const t = document.querySelector('#screenTitle .tela-ic'), h = document.querySelector('#repLista .rep-grp h2'), c = getComputedStyle(h); return [t ? Math.round(t.getBoundingClientRect().width) : 0, getComputedStyle(document.getElementById('screenTitle')).fontSize, c.fontSize, c.fontWeight, Math.round(h.querySelector('.h-ic').getBoundingClientRect().width)]; }")
         check(alto == [44, "34px", "23px", "700", 38], f"o título da tela e o cabeçalho no padrão da família ({alto})")
+        # 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados
+        # na reposição"): o Procurar e o Abrir tudo no alto, o Agrupar por (de início, Categoria) e cada grupo num cartão
+        alto2 = await pg.evaluate("""() => { const l = document.getElementById('repLinha'), d = document.getElementById('repDobrar');
+            return [!l.hidden, document.getElementById('repBusca').placeholder, !d.hidden && d.textContent.trim(), l.contains(d),
+                    [...document.querySelectorAll('#repAgrupar [data-rep-agrupar]')].map((b) => [b.dataset.repAgrupar, b.getAttribute('aria-pressed')]),
+                    [...document.querySelectorAll('#repLista .rep-grp')].map((g) => Number(g.querySelector('.sec-n').textContent)).reduce((a, b) => a + b, 0),
+                    document.querySelectorAll('#repLista .rep-grp #repNova').length, !!document.querySelector('#repLista .rep-grp:last-child #repNova')]; }""")
+        check(alto2 == [True, "Procurar", "Fechar tudo", True, [["categoria", "true"], ["quando", "false"], ["origem", "false"], ["nenhum", "false"]], 3, 1, True],
+              f"o Procurar e o Fechar tudo na mesma linha, o Agrupar por na Categoria, os 3 itens nos grupos e a Nova reposição no último ({alto2})")
+        await pg.fill("#repBusca", "leite")
+        await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 1")
+        check((await pg.evaluate(LINHAS))[0][0] == "Leite integral", "o Procurar deixa só o que casa")
+        await pg.fill("#repBusca", "zzz")
+        await espera(pg, "() => !document.getElementById('repNada').hidden")
+        check(await pg.locator("#repLista .hist-row").count() == 0, "sem nada que case, o aviso")
+        await pg.fill("#repBusca", "")
+        await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 3")
+        await pg.click('#repAgrupar [data-rep-agrupar="nenhum"]')
+        await espera(pg, "() => document.querySelectorAll('#repLista .rep-grp').length === 1")
+        check((await pg.locator("#repLista .rep-grp h2").inner_text()).replace("3", "").strip() == "Itens da reposição", "Nenhum: um cartão só, Itens da reposição")
         ls = await pg.evaluate(LINHAS)
         check(ls == [["Leite integral", "A cada 1 semana · em 7 dias"], ["Ração 15 kg", "A cada 30 dias · em 20 dias"], ["Filtro de água", "A cada 6 meses · em " + mais_meses(HOJE, 6).strftime("%d/%m")]],
               f"os itens, do que volta antes para o que volta depois ({ls})")
         # 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a lista primeiro e, no fim, a Nova reposição, na largura do cartão
         nv = await pg.evaluate("""() => { const b = document.getElementById('repNova'), l = document.getElementById('repLista'), c = b.closest('.panel').getBoundingClientRect(), r = b.getBoundingClientRect();
-            return [b.textContent.trim(), !!b.querySelector('svg'), Math.round(r.height), r.top >= l.getBoundingClientRect().bottom - 1, Math.round(c.right - r.right) === Math.round(r.left - c.left), Math.round(r.width) >= Math.round(c.width) - 50,
-                    document.querySelectorAll('#mp-reposicao .field').length - document.querySelectorAll('#repFormCasa .field').length]; }""")
+            return [b.textContent.trim(), !!b.querySelector('svg'), Math.round(r.height), r.top >= b.closest('.panel').querySelector('.rep-lista').getBoundingClientRect().bottom - 1, Math.round(c.right - r.right) === Math.round(r.left - c.left), Math.round(r.width) >= Math.round(c.width) - 50,
+                    document.querySelectorAll('#mp-reposicao .field:not([type="search"])').length - document.querySelectorAll('#repFormCasa .field').length]; }""")
         check(nv[:5] == ["Nova reposição", True, 50, True, True] and nv[5] and nv[6] == 0, f"a Nova reposição no fim da lista, com o ícone, 50 px, na largura do cartão; nenhum campo à vista ({nv})")
         await nova(pg)
         check((await pg.locator("#jnTitTxt").inner_text()).strip() == "Nova reposição" and await pg.locator("#jnIc svg").count() == 1, "a janela Nova reposição, com o ícone")
@@ -270,7 +291,13 @@ async def tudo(p, inv):
         vit2 = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Vitamina D"][0]
         check((vit2["id"], vit2["cada"], vit2["desde"], vit2.get("origem")) == (vit["id"], 3, vit["desde"], "cronologia"), f"editado: o mesmo item, a cada 3 meses, sem recomeçar o tempo ({vit2})")
         n = await pg.locator("#repLista .hist-row").count()
-        await pg.click(f'#repLista [data-rep-rm="{pil["id"]}"]')
+        # 1.98.0 (o dono: "excluir fora do padrão… igual dos outros apps que é dentro da tela"): o Apagar fica no Editar
+        check(await pg.locator("[data-rep-rm]").count() == 0, "a linha não tem mais o X")
+        await pg.click(f'#repLista [data-rep="{pil["id"]}"]')
+        await espera(pg, JANELA)
+        check(await pg.evaluate("(() => { const a = document.getElementById('repApagar'); return !a.hidden && a.classList.contains('perigo') && a.getAttribute('aria-label') === 'Apagar'; })()"), "o Apagar vermelho no Editar reposição")
+        await pg.click("#repApagar")
+        await fechada(pg)
         check("saiu da reposição" in await aviso(pg) and await pg.locator("#repLista .hist-row").count() == n - 1, "Apagar tira da reposição")
         await pg.wait_for_timeout(400)
         check("Pilhas AAA" not in [r["nome"] for r in app.config_salva()["reposicao"]], "e do que está guardado")
@@ -313,12 +340,22 @@ async def outras(p, inv):
             await pg.wait_for_timeout(500)
             check(len(await pg.evaluate(LINHAS)) == 3 and await pg.evaluate(FORA) <= 0, f"{tag}: a tela Reposição")
             nv = await pg.evaluate("() => { const r = document.getElementById('repNova').getBoundingClientRect(), c = document.getElementById('repNova').closest('.panel').getBoundingClientRect(); return [Math.round(r.width), Math.round(c.right - r.right)]; }")
-            check((nv[0] == 280 and nv[1] < 40) if pc else (nv[1] < 40 and nv[0] > 200), f"{tag}: a Nova reposição na largura do cartão (280 px à direita no computador) ({nv})")
+            # 1.98.0 (o dono: "nova reposição deve sair daqui, já tem o adicionar lá em cima"): no computador, o botão do fim
+            # some e o Adicionar do alto é a Nova reposição; no celular, que não tem o Adicionar do alto, ele fica
+            if pc:
+                txt = (await pg.inner_text('.top-acts [data-acao="adicionar"]')).strip()
+                check(nv[0] == 0 and txt == "Nova reposição", f"{tag}: sem o botão do fim; o Adicionar do alto diz Nova reposição ({nv} {txt})")
+            else:
+                check(nv[1] < 40 and nv[0] > 200, f"{tag}: a Nova reposição na largura do cartão ({nv})")
             await pg.locator("#mp-reposicao").screenshot(path=f"{SHOTS}/ec-reposicao-{largura}.png")
             await nova(pg)
             check(await pg.locator("#repFonte").is_hidden() and await pg.evaluate(FORA) <= 0, f"{tag}: sem os outros apps na casa, sem a escolha; a janela sem passar da largura")
             cab = await pg.evaluate("() => { const a = document.getElementById('repCada').getBoundingClientRect(), u = document.getElementById('repUn').getBoundingClientRect(), n = document.getElementById('repNome').getBoundingClientRect(); return [Math.round(a.height), Math.round(u.height), Math.round(n.height), Math.round(a.top), Math.round(u.top), u.right <= n.right + 1]; }")
             check(cab[0] == cab[1] == cab[2] and cab[3] == cab[4] and cab[5], f"{tag}: A cada e a unidade na mesma linha, da altura do campo ({cab})")
+            # 1.98.0 (o PADROES.md: o botão do pé na largura da janela, também no computador; o dono, com o print da janela
+            # larga: o formulário preso em 560 px e o Adicionar com 280): o formulário e o Adicionar na largura da janela
+            lg = await pg.evaluate("() => { const c = document.getElementById('jnCorpo').getBoundingClientRect(), f = document.getElementById('repForm').getBoundingClientRect(), s = document.getElementById('repSalvar').getBoundingClientRect(); return [Math.round(c.width), Math.round(f.width), Math.round(s.width)]; }")
+            check(lg[0] - lg[1] < 60 and abs(lg[1] - lg[2]) <= 1, f"{tag}: o formulário e o Adicionar na largura da janela ({lg})")
             await pg.screenshot(path=f"{SHOTS}/ec-reposicao-nova-{largura}.png")
             await pg.click("#jnX")
             await fechada(pg)

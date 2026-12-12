@@ -63,9 +63,8 @@ async def main():
             await pg.screenshot(path=f"{SHOTS}/ec-campos-integracoes-390.png")
             await abrir_mais(pg, "casa")
             await pg.wait_for_timeout(400)
-            cep = await pg.evaluate(LARG, "#ondeForm .row-form .btn")
-            # 1.67.5: em Casa › Onde, o Salvar ocupa a largura do cartão
-            check(cep and abs(cep[0][0] - cep[0][1]) <= 4, f"a linha do CEP: o Salvar na largura do cartão ({cep})")
+            # 1.98.0 (o dono: "o salvar daqui não faz sentido nenhum"): o Onde, agora na aba Casa, salva sozinho
+            check(await pg.locator("#ondeForm button[type=submit]").count() == 0 and await pg.locator("#mp-casa #cep").is_visible(), "o Onde sem o Salvar, na aba Casa")
             achar = await pg.evaluate(LARG, "#acharLojas")
             check(achar and abs(achar[0][0] - achar[0][1]) <= 2, f"Encontrar lojas na largura do cartão ({achar})")
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura")

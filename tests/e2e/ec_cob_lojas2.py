@@ -80,10 +80,14 @@ async def main():
 
             # -- o Onde: o CEP incompleto e sem tipo de loja
             r = await pg.evaluate("""() => { const T = ECO_T, r = [], f = document.getElementById('ondeForm'), cep = document.getElementById('cep'), c0 = cep.value;
-              T.irPara('mais', 'casa'); cep.value = '8920'; f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent);
-              cep.value = c0; const ch = [...document.querySelectorAll('#catsCfg .pick[aria-pressed="true"]')]; ch.forEach((b) => b.click());
-              f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent); ch.forEach((b) => b.click()); T.irPara('lista'); return r; }""")
-            check(r == ["Digite os 8 números do CEP.", "Marque pelo menos um tipo de loja."], f"o Onde ({r})")
+              T.abrirMais('config', 'casa'); cep.value = '8920'; f.requestSubmit(); r.push(document.getElementById('ondeMsg').textContent);
+              cep.value = c0; cep.dispatchEvent(new Event('change')); r.push(document.getElementById('ondeMsg').textContent);
+              const c0s = T.estado.categorias.slice(), marc = () => [...document.querySelectorAll('#catsCfg .pick[aria-pressed="true"]')];
+              for (let i = 0; i < 10 && marc().length > 1; i++) marc()[0].click();
+              marc()[0].click(); r.push(document.getElementById('ondeMsg').textContent, marc().length, T.estado.categorias.length);
+              T.estado.categorias = c0s; T.salvar(false); T.tudo(); T.irPara('lista'); return r; }""")
+            # 1.98.0 (o dono: "o salvar daqui não faz sentido nenhum"): sem o Salvar, o CEP pela metade avisa e o último tipo não sai
+            check(r == ["Digite os 8 números do CEP.", "", "Marque pelo menos um tipo de loja.", 1, 1], f"o Onde ({r})")
 
             # -- o Buscar de um item e a busca em andamento
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], m = () => document.getElementById('buscaMsg').textContent;
@@ -94,7 +98,7 @@ async def main():
               R['POST api/buscar-itens'] = 'cai'; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(m());
               T.mostraBusca({rodando: true, total: 1}); r.push(m()); T.mostraBusca({rodando: true, etapa: 'mercados', total: 3, atual: 2}); r.push(m());
               T.mostraBusca({}, true); await dorme(300); delete R['POST api/buscar-itens']; delete R['GET api/busca']; return r; }""")
-            check(r[0] == "casa" and r[1] == "Não deu para começar a busca." and r[2] is None, f"sem CEP; recusado ({r[:3]})")
+            check(r[0] == "config" and r[1] == "Não deu para começar a busca." and r[2] is None, f"sem CEP; recusado ({r[:3]})")
             check(r[3] in ("Já tem uma busca rodando. Espere ela terminar.", "Ofertas atualizadas") and r[4] is None and r[5].startswith("Sem conexão"), f"outra rodando; sem conexão ({r[3:6]})")
             check(r[6].startswith("Buscando ofertas. Leva") and r[7].startswith("Buscando mercados (2 de 3)."), f"a busca em andamento ({r[6:]})")
 

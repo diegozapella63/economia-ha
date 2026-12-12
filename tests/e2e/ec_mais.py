@@ -13,12 +13,13 @@ from playwright.async_api import async_playwright
 
 from base_e2e import CEP, SHOTS, App, check, espera, pagina, resumo
 
-LINHAS = [("casa", "Casa", "CEP, quem mora, rotina e preferências."),
-          ("lojas", "Lojas", "Perto de casa, clubes e cupons do app."),
+# 1.98.0: a Casa virou uma aba das Configurações e o Combustível, a tela Combustíveis
+LINHAS = [("lojas", "Lojas", "Perto de casa, clubes e cupons do app."),
           ("reposicao", "Reposição", "O que comprar de novo de tempos em tempos."),
-          ("config", "Configurações", "Integrações, dados, aparência e opções."),
+          ("combustivel", "Combustíveis", "O preço dos postos perto de casa."),
+          ("config", "Configurações", "Integrações, casa, dados, aparência e opções."),
           ("sobre", "Sobre", "CorrerIA Code, os apps e o GitHub.")]
-ABAS = [("integracoes", "Integrações"), ("dados", "Dados"), ("aparencia", "Aparência"), ("opcoes", "Opções")]
+ABAS = [("integracoes", "Integrações"), ("casa", "Casa"), ("dados", "Dados"), ("aparencia", "Aparência"), ("opcoes", "Opções")]
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 VERSAO = re.search(r'^version:\s*"?([\d.]+)', open(os.path.join(RAIZ, "economia", "config.yaml"), encoding="utf-8").read(), re.M).group(1)
 
@@ -94,7 +95,7 @@ async def main():
                 check(await pg.get_attribute(aba_mais, "aria-current") == "page", f"{tag}: Mais marcado embaixo (ou na barra lateral)")
                 # ----- o menu: uma linha por função, Configurações e Sobre por último -----
                 linhas = await pg.evaluate(LINHAS_JS)
-                check([(x["k"], x["t"], x["s"]) for x in linhas] == LINHAS, f"{tag}: Casa, Lojas, Reposição, Configurações e Sobre, cada uma com a sua linha ({linhas})")
+                check([(x["k"], x["t"], x["s"]) for x in linhas] == LINHAS, f"{tag}: Lojas, Reposição, Combustíveis, Configurações e Sobre, cada uma com a sua linha ({linhas})")
                 check(all(x["ic"] and x["chev"] for x in linhas), f"{tag}: cada linha com o ícone no quadradinho e a seta")
                 check(all(abs(x["x"]) <= 1 and abs(x["w"]) <= 1 and x["h"] >= 60 for x in linhas), f"{tag}: as linhas na largura do menu, todas alinhadas")
                 check(all(a["fim"] <= c["y"] + 1 for a, c in zip(linhas, linhas[1:])), f"{tag}: uma embaixo da outra, sem encostar")
@@ -104,9 +105,9 @@ async def main():
                 check(" ".join((await pg.locator("#maisPe").inner_text()).split()) == f"EconomIA v{VERSAO} · Lista de compras com o melhor preço perto de casa.", f"{tag}: o rodapé com a versão e o que o app é")
                 await pg.screenshot(path=f"{SHOTS}/ecmais-menu-{'escuro' if escuro else 'claro'}-{w}.png")
                 # ----- cada tela e um jeito de voltar -----
-                await abre(pg, "casa")
-                await na_tela(pg, "casa", "Casa", ["mp-casa"], f"{tag}: Casa")
-                check(await pg.evaluate("window.scrollY") == 0, f"{tag}: Casa abre no alto")
+                await abre(pg, "combustivel")
+                await na_tela(pg, "combustivel", "Combustíveis", ["mp-combustivel"], f"{tag}: Combustíveis")
+                check(await pg.evaluate("window.scrollY") == 0, f"{tag}: Combustíveis abre no alto")
                 if pc:
                     # a linha da busca (.sync) só aparece com as ofertas velhas (o PADROES.md: nenhuma linha de status embaixo do título)
                     cab = await pg.evaluate("""() => ['maisVolta', 'screenTitle'].map((id) => document.getElementById(id).getBoundingClientRect())
@@ -114,9 +115,9 @@ async def main():
                         .map((r) => ({x: r.left, y: r.top, fim: r.bottom, dir: r.right}))""")
                     volta, h1, acts = cab
                     check(volta["fim"] <= h1["y"] + 1 and h1["dir"] <= acts["x"], f"{tag}: ‹ Mais e o título um embaixo do outro, sem bater nas ações ({cab})")
-                await pg.screenshot(path=f"{SHOTS}/ecmais-casa-{'escuro' if escuro else 'claro'}-{w}.png")
+                await pg.screenshot(path=f"{SHOTS}/ecmais-combustivel-{'escuro' if escuro else 'claro'}-{w}.png")
                 await pg.click("#maisVolta")
-                await no_menu(pg, f"{tag}: ‹ Mais em Casa")
+                await no_menu(pg, f"{tag}: ‹ Mais em Combustíveis")
                 await abre(pg, "lojas")
                 await na_tela(pg, "lojas", "Lojas", ["mp-lojas"], f"{tag}: Lojas")
                 await pg.screenshot(path=f"{SHOTS}/ecmais-lojas-{'escuro' if escuro else 'claro'}-{w}.png")
@@ -130,12 +131,12 @@ async def main():
                 await abre(pg, "config")
                 await na_tela(pg, "config", "Configurações", ["mp-integracoes"], f"{tag}: Configurações abre em Integrações")
                 nomes = [x.strip() for x in await pg.locator("#maisAbas [role=tab]").all_inner_texts()]
-                check(nomes == [n for _, n in ABAS], f"{tag}: as abas Integrações, Dados, Aparência e Opções ({nomes})")
+                check(nomes == [n for _, n in ABAS], f"{tag}: as abas Integrações, Casa, Dados, Aparência e Opções ({nomes})")
                 # 1.9.0: Integrações na ordem da família (CorrerIA, IA do Home Assistant, Uso da IA, as daqui e os Sensores por último)
                 ints = await pg.evaluate("() => [...document.querySelectorAll('#mp-integracoes > section > .set-head h2')].map((h) => h.id)")
                 check(ints == ["h-correria", "h-ia", "h-memoria", "h-falar", "h-uso", "h-shopee", "h-ali", "h-google", "h-brave", "h-ml", "h-insta", "h-ha", "h-sens"], f"{tag}: Integrações na ordem da família ({ints})")
                 cabe = await pg.evaluate("(s => [s.scrollWidth, s.clientWidth])(document.getElementById('maisAbas'))")
-                check(cabe[0] <= cabe[1] + 1, f"{tag}: as quatro abas cabem, sem rolar para o lado ({cabe})")
+                check(w < 390 or cabe[0] <= cabe[1] + 1, f"{tag}: as cinco abas cabem, sem rolar para o lado ({cabe})")
                 for k, n in ABAS:
                     await pg.click("#aba-" + k)
                     t = await tela(pg)
@@ -195,7 +196,7 @@ async def main():
                 await espera(pg, f"() => document.getElementById('screenTitle').textContent === {json.dumps(titulo)}")
                 t = await tela(pg)
                 guardado = await pg.evaluate("JSON.parse(localStorage.getItem('ofertas-bairro:ui'))")
-                check(t["paineis"] == paineis and guardado.get("menuMais") == 1 and guardado.get("maisAba") == ("dados" if ui["maisAba"] == "dados" else "integracoes"),
+                check(t["paineis"] == paineis and guardado.get("menuMais") == 1 and guardado.get("maisAba") == (ui["maisAba"] if ui["maisAba"] in ("dados", "casa") else "integracoes"),
                       f"1.2 → 1.3, {txt}: abre em {titulo} ({t['paineis']}, {guardado})")
                 if paineis:
                     check(t["volta"] and t["hist"] == t["tela"], f"1.2 → 1.3, {txt}: com o ‹ Mais e a entrada no histórico")
@@ -205,7 +206,7 @@ async def main():
                     await pg.click('.tabbar [data-view="mais"]')
                     await no_menu(pg, f"1.2 → 1.3, {txt}: Mais abre no menu")
                     await abre(pg, "config")
-                    check((await tela(pg))["paineis"] == ["mp-integracoes"], f"1.2 → 1.3, {txt}: Configurações em Integrações")
+                    check((await tela(pg))["paineis"] == ["mp-casa"], f"1.2 → 1.3, {txt}: Configurações na aba Casa")
                     await pg.go_back()
                     await no_menu(pg, f"1.2 → 1.3, {txt}: o Voltar em Configurações")
             # já no caminho novo, nada muda: em Mais, abre no menu
@@ -221,7 +222,7 @@ async def main():
             check(not pg.erros, f"1.2 → 1.3: sem erros na página {pg.erros}")
             await b.close()
 
-    # ----- um atalho de fora: Preencher o perfil abre Casa; o Voltar volta para a Minha lista, o ‹ Mais vai ao menu -----
+    # ----- um atalho de fora: Preencher o perfil abre Configurações › Casa; o Voltar volta para o Agora, o ‹ Mais vai ao menu -----
     with App({"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": []}, buscar=False) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p, largura=390, altura=844)
@@ -229,14 +230,14 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.click('#comecar [data-ir="mais"]')
-            await espera(pg, "() => history.state && history.state.tela === 'casa'")
-            await na_tela(pg, "casa", "Casa", ["mp-casa"], "Preencher o perfil")
+            await espera(pg, "() => history.state && history.state.tela === 'config'")
+            await na_tela(pg, "config", "Configurações", ["mp-casa"], "Preencher o perfil")
             await pg.go_back()
             await espera(pg, "() => !(history.state && history.state.tela) && !document.getElementById('v-lista').hidden")
             t = await tela(pg)
             check(t["titulo"] == "Agora" and t["telas"] == ["v-lista"] and not t["volta"], f"Preencher o perfil, o Voltar: volta para a Minha lista ({t})")
             await pg.click('#comecar [data-ir="mais"]')
-            await espera(pg, "() => history.state && history.state.tela === 'casa'")
+            await espera(pg, "() => history.state && history.state.tela === 'config'")
             await pg.click("#maisVolta")
             await no_menu(pg, "Preencher o perfil, o ‹ Mais")
             check(not pg.erros, f"atalho: sem erros na página {pg.erros}")

@@ -114,7 +114,7 @@ class Buscar(Servidor):
         ha = self.ha
         st, d = self.pede("PUT", "/api/config", {"rev": 0, "categorias": ["mercados"], "lista": []})
         st, d = self.pede("POST", "/api/buscar")
-        self.assertEqual((st, d), (400, {"erro": "Salve o CEP em Mais › Casa antes de buscar."}))
+        self.assertEqual((st, d), (400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."}))
         self.config(lista=[{"produto": "Coxinha da asa"}, {"produto": "Abacaxi"}], opcoes={"itens_sem_preco": False})
         solta = threading.Event()
 

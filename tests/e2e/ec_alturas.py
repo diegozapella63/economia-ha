@@ -9,7 +9,7 @@ from playwright.async_api import async_playwright
 from base_e2e import CEP, App, abrir_mais, categoria, check, pagina, resumo, shot
 
 H = 50
-CONTROLES = ".btn, .ghost.big, input.field, select.field, .seg, .pick, .mais-abas, .side-busca"
+CONTROLES = ".btn, .ghost.big, input.field, select.field, .seg, .pick, .mais-abas"
 # 1.67.5 (o PADROES.md, «a linha da contagem»): na linha da contagem da Minha lista (.lista-barra), o modo de ver, o Comparar e
 # o Selecionar ficam sem caixa, na cor do app, como o Selecionar dos outros apps: fora da conta dos 50 px
 MEDIR = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.getBoundingClientRect().width > 4 && !e.closest('.ler-tiles, .tabbar, #lado, .lista-barra'))

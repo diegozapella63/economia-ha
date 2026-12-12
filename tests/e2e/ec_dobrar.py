@@ -68,7 +68,9 @@ async def main():
         await abrir_mais(pg, "reposicao")
         await pg.click("#repNova")
         await espera(pg, "() => !document.getElementById('janela').hidden")
-        check(await pg.locator("#janela .jn-cab > .dobrar-tudo.dt-cab").is_hidden(), "com um campo só que fecha, a janela fica sem o botão")
+        # 1.98.0 (o dono: "se tem expandir, o abrir tudo e fechar DEVE APARECER SEMPRE"): com um campo só que fecha, já aparece
+        await espera(pg, "() => { const b = document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab'); return b && !b.hidden; }")
+        check(await pg.locator("#janela .jn-cab > .dobrar-tudo.dt-cab").is_visible(), "com um campo só que fecha, a janela já tem o botão")
         await pg.evaluate("""() => { const c = document.createElement('div'); c.className = 'jn-campo dobravel';
             c.innerHTML = '<div class="jn-tit" role="button" aria-expanded="true">Observação</div>';
             c.firstChild.addEventListener('click', (e) => { const t = e.currentTarget; t.setAttribute('aria-expanded', t.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
@@ -88,9 +90,9 @@ async def main():
         check(True, "o Abrir tudo abre os dois")
         await pg.keyboard.press("Escape")
         await espera(pg, "() => document.getElementById('janela').hidden")
-        # um botão que aponta para um lugar que não existe fica escondido
+        # um botão sem nenhum título para abrir fica escondido (o lugar que não existe vale a tela toda; com um título, já aparece)
         await pg.evaluate("""() => document.getElementById('v-lista').insertAdjacentHTML('afterbegin',
-            '<div class="dobrar-linha"><button type="button" class="dobrar-tudo" id="tNada" data-cabecas=".sec-head" data-escopo="#naoExiste"></button></div>')""")
+            '<div class="dobrar-linha"><button type="button" class="dobrar-tudo" id="tNada" data-cabecas=".nada-disso" data-escopo="#naoExiste"></button></div>')""")
         await pg.click('.tabbar [data-view="lista"]')
         await pg.wait_for_timeout(200)
         check(await pg.locator("#tNada").is_hidden(), "um Abrir tudo sem nada para abrir fica escondido")

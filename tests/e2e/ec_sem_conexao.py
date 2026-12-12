@@ -80,7 +80,7 @@ async def main():
             await ve("o encarte", encarte, "#encMsg", aviso)
             await pg.click("#encFechar")
 
-            # ----- Mais › Casa e Lojas -----
+            # ----- Configurações › Casa e Lojas -----
             await abrir_mais(pg, "casa")
             await ve("Encontrar lojas", clica("#acharLojas"), "#ondeMsg", SEM if modo == "cai" else "Sem resposta.")
             if modo == "erro":

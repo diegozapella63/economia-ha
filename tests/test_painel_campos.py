@@ -86,8 +86,7 @@ console.log(JSON.stringify({ r, pc: pc.feito, cel: cel.feito, fora: fora.feito, 
 class Tab(unittest.TestCase):
     def test_fora_do_tab(self):
         for b in ('id="jnX" tabindex="-1" aria-label="Fechar"', 'id="chatFechar" tabindex="-1" aria-label="Fechar a conversa"',
-                  'class="ghost mem-del" data-mem="\' + esc(x.id) + \'" tabindex="-1"', 'data-rep-rm="\' + r.id + \'" tabindex="-1"',
-                  'data-hist-rm="\' + i + \'" tabindex="-1"'):
+                  'class="ghost mem-del" data-mem="\' + esc(x.id) + \'" tabindex="-1"', 'data-hist-rm="\' + i + \'" tabindex="-1"'):
             self.assertIn(b, TEXTO)
 
     @unittest.skipUnless(shutil.which("node"), "sem o Node")

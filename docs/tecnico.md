@@ -549,10 +549,10 @@ O que se compra de tempos em tempos. Tudo na página (a configuração inteira v
 
 Como no GerencIA e no InventarIA, Mais é um menu (`#maisMenu`, `.menu-list` com um `.menu-row` por linha: o ícone no
 `.h-ic`, o título e a linha em `.mb`, a seta `.chev`), e cada linha (`data-mais`) abre a sua tela: **Casa** (`#mp-casa`),
-**Lojas** (`#mp-lojas`), **Configurações** (as abas `#maisAbas`: `#mp-integracoes`, `#mp-dados`, `#mp-aparencia` e
+**Lojas** (`#mp-lojas`), **Configurações** (as abas `#maisAbas`: `#mp-integracoes`, `#mp-casa` desde a 1.98.0, `#mp-dados`, `#mp-aparencia` e
 `#mp-opcoes`) e, por último, **Sobre** (`#sobreBtn`, `#mp-sobre`). Desde a 1.46.0, **Reposição** (`#mp-reposicao`) depois de Lojas. Nada de função do app misturada com as configurações.
 
-- **Estado**: `ui.maisTela` (`MAIS_IDS`: `casa`, `lojas`, `reposicao`, `config`, `sobre`; `''` é o menu) e `ui.maisAba` (`CONFIG_ABAS`;
+- **Estado**: `ui.maisTela` (`MAIS_IDS`: `lojas`, `reposicao`, `combustivel`, `config`, `sobre`; `''` é o menu; até a 1.97, `casa`, que agora abre Configurações › Casa) e `ui.maisAba` (`CONFIG_ABAS`;
   `integracoes` de começo), guardados em `ofertas-bairro:ui`. Recarregar volta na mesma tela e aba.
 - **`irPara(v, tela)`**: só com `v === 'mais'` e uma tela de `MAIS_IDS` abre a tela; sem ela, Mais abre no menu, e
   qualquer outro caminho (abas de baixo, barra lateral, arrastar, ‹ Mais) sai da tela. Põe no `<html>` `na-menu` (sem a
@@ -780,3 +780,29 @@ cadastro do próprio app num quadro).
   entradas no histórico de sempre.
 - Testes: `test_1_79_novos_e_tela` e o `X-Ingress-Path` do `test_rota` no `tests/test_correria.py`; `tests/e2e/ec_novo.py`
   (o app num quadro de um Home Assistant de mentira, com o ingress e a página em volta do CorrerIA).
+
+## 1.98.0, a Casa nas Configurações, os Combustíveis e a Reposição no padrão
+
+- **Configurações › Casa**: o `#mp-casa` é a segunda aba (`CONFIG_ABAS`). Quem tinha `ui.maisTela === 'casa'` guardado abre
+  em `config`/`casa`. O `#cfgBusca` procura também nela. Os textos do servidor que mandavam para Mais › Casa dizem
+  Configurações › Casa («Salve o CEP em Configurações › Casa antes de buscar.»).
+- **Onde sem Salvar**: o `salvaOnde(avisa)` grava o CEP só com os 8 números (pela metade, o `ondeAviso` diz «Digite os 8
+  números do CEP.» no `change`), a distância e os tipos de loja (`catsMarcadas()`) no toque.
+- **Mais › Combustíveis** (`#mp-combustivel`): o `pintaComb` desenha um cartão por combustível do `combSel()` (os
+  `estado.combustiveis` escolhidos em Opções; vazio, todos), com a média e os postos mais baratos; o Procurar (`COMB_Q`,
+  pelo `dobraTxt`) acha um posto ou um bairro. No servidor, o `combustiveis_cfg(cfg)` (as chaves do `anp.PRODUTOS`) filtra
+  o que a ferramenta `combustivel` mostra.
+- **Mais › Lojas**: o `#lojasLinha` (`.busca-linha`) com o Procurar e o `.dobrar-tudo` no alto; as Lojas perto de casa na
+  largura toda e os Cupons do app embaixo.
+- **Mais › Reposição**: o Procurar (`REP_Q`) e o Abrir tudo no alto, o Agrupar por (`REP_AGRUPAR`: Categoria pelo
+  `setorDe`, Quando repor pelo `repProxima`, De onde veio pelo `origem`, Nenhum por último; `ui.repAgrupar`) no
+  `#repAlto` (`.panel.alto-lista`), cada grupo num cartão que fecha. O toque na linha abre o Editar; o `#repApagar` fica na
+  janela, ao lado do Salvar, com o Desfazer. No computador, o Adicionar do alto é a Nova reposição (o botão do fim só com
+  a lista vazia, `.rep-vazia`).
+- **O alto**: o Buscar ofertas (`data-acao="buscar"`) no `.top-acts`, a linha da última busca saiu do `#sync`; o Ler com
+  IA é o `.mic-top.so-ia.ia-top` com o `.top-lbl`, que o `@container` esconde quando falta lugar.
+- **Barra lateral**: os itens **Para comprar** (`itensParaComprar`), com o `#ladoBuscaIn` e a `#ladoItens`; o toque leva
+  ao item na lista.
+- **Falar**: o `abreSecao(el)` abre o cartão fechado antes do Falar, do Ler com IA e do Adicionar.
+- O `dobrartudo.js` (igual em todos) mostra o botão já com um título que fecha (o `data-min` de início é 1).
+

@@ -42,14 +42,14 @@ async def main():
 
             # -- o abrirMais e as abas das Configurações
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [];
-              T.abrirMais('config', 'dados', 'mp-dados'); r.push(T.ui.maisAba); T.abrirMais('casa', null, 'nao-existe'); r.push(T.ui.maisTela);
+              T.abrirMais('config', 'dados', 'mp-dados'); r.push(T.ui.maisAba); T.abrirMais('combustivel', null, 'nao-existe'); r.push(T.ui.maisTela);
               T.abrirMais('config', 'integracoes'); const ab = document.getElementById('maisAbas');
               ab.dispatchEvent(new MouseEvent('click', {bubbles: true})); r.push(T.ui.maisAba);
               ab.dispatchEvent(new KeyboardEvent('keydown', {key: 'a', bubbles: true})); r.push(T.ui.maisAba);
               ab.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft', bubbles: true})); r.push(T.ui.maisAba);
               ab.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true})); r.push(T.ui.maisAba);
               T.irPara('lista'); return r; }""")
-            check(r == ["dados", "casa", "integracoes", "integracoes", "opcoes", "integracoes"], f"o abrirMais e as abas pelo teclado ({r})")
+            check(r == ["dados", "combustivel", "integracoes", "integracoes", "opcoes", "integracoes"], f"o abrirMais e as abas pelo teclado ({r})")
 
             # -- o ritmo de compra e quem consome
             r = await pg.evaluate("""(d) => { const T = ECO_T; return [T.ritmo([d[0], d[1]]).txt, T.ritmo([d[2], d[3]]).txt, T.ritmo([d[4], d[5]]).txt]; }""",
