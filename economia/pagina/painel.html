@@ -713,7 +713,15 @@ li.escolhida{border-color:var(--accent) !important}
 .fonte-det > summary::-webkit-details-marker{display:none}
 .fonte-det > summary::before{content:"▸ "}
 .fonte-det[open] > summary::before{content:"▾ "}
-.fonte-det ul{margin:4px 0 2px;display:flex;flex-direction:column;gap:3px;color:var(--muted)}
+.fonte-det ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;color:var(--muted)}
+/* 1.100.0 (o dono, com o print dos Benefícios do Amazon Prime: "deixar as sub sessões (beneficios) com recuo, nos padrões dos
+   apps"; o PADROES.md, «Itens dentro de um campo»): o que abre embaixo de uma loja fica num quadro recuado, um tom acima do
+   cartão, com a borda fina e a linha fina entre um item e outro */
+.fd-box{margin:6px 0 4px 14px;padding:4px 14px 10px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
+.fd-box > ul > li{padding:8px 0}
+.fd-box > ul > li + li{border-top:1px solid var(--line)}
+.fd-box > .linkbtn{display:inline-block;margin-top:6px}
+@media (max-width:360px){.fd-box{margin-left:6px;padding:4px 10px 8px}}
 .fonte-det .fonte-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 4px;color:var(--muted)}
 .fonte-det .fonte-info > .r-l{flex:1 1 100%}
 .inativas > summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);list-style:none;padding:8px 0;-webkit-tap-highlight-color:transparent}
@@ -831,7 +839,9 @@ li.escolhida{border-color:var(--accent) !important}
 .hist-tirar{display:inline-flex;align-items:center;justify-content:center;padding:0}
 .hist-tirar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* 1.46.0: Reposição (Mais › Reposição e o cartão Hora de repor na Minha lista) */
-.rep-form{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.rep-form,.jn-form{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.jn-form .hint{margin:0}
+.jn-campo > .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
 .rep-form .field{width:100%;box-sizing:border-box}
 .rep-cada{display:flex;align-items:center;gap:8px}
 /* 1.67.0: a Nova reposição no fim da lista, na largura do cartão (280 px no computador, à direita) */
@@ -928,7 +938,9 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
    em abas, as mesmas das Configurações (a barra cinza com a escolhida um tom acima); aqui sem ficar presa no alto */
 .mais-abas.lojas-abas{position:static;margin:8px 0 4px;box-shadow:none}
 #lojasCats.com-abas > .group:first-child > h3{display:none}
-.lojas-filtro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 4px}
+.lojas-filtro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 0}
+.lojas-filtro[hidden]{display:none}
+#lojasAlto.alto-lista{margin-bottom:0}
 .lojas-filtro label{font-size:15px;font-weight:600;cursor:pointer}
 .lojas-filtro .n{color:var(--muted);font-weight:500}
 .row.out .r-name,.row.out .r-val,.row.out .src{color:var(--muted)}
@@ -1297,7 +1309,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 .janela button:focus-visible,.janela [role="radio"]:focus-visible,.chat button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .side-brand{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1;padding:4px 10px 18px;color:var(--ink)}
 .side-brand span{color:var(--accent)}
-.side-nav,.side-lista{display:grid;gap:2px}
+.side-nav,.side-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .side-link,.side-item{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:none;text-align:left;color:var(--ink);font-weight:500;font-size:15px;cursor:pointer}
 .side-link svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .side-link:hover,.side-item:hover{background:var(--surface)}
@@ -1987,6 +1999,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="busca-linha" id="lojasLinha"><!-- 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo") -->
         <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="lojasDobrar" data-cabecas="#mp-lojas .panel > .sec-head" data-escopo="#mp-lojas" hidden></button>
       </div>
+      <!-- 1.100.0 (o dono, com o print do Só sem fonte de preço: "deixar isso numa sessão de filtros, nos padrões de filtros dos
+           apps"; o PADROES.md, «O alto das listas»): o Filtros, num cartão, embaixo do Procurar; fecha pelo título (o aparelho lembra) -->
+      <div class="alto-lista" id="lojasAlto"><div class="agrupar" id="lojasFiltros"><button type="button" class="agrupar-l" id="lojasFiltrosL" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Filtros</span><span class="agrupar-val" id="lojasFiltrosVal" hidden></span></button>
+        <div class="lojas-filtro" id="lojasFiltrosCorpo"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" role="switch" id="soSemFonte"></div></div></div>
       <section class="panel" id="lojasSec" aria-labelledby="h-lojas">
         <div class="sec-head"><h2 id="h-lojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg></span>Lojas perto de casa</h2></div>
         <p class="sec-meta">Desmarque as lojas que não quer ver.</p>
@@ -1994,7 +2010,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <p class="hint" id="lojasAcharMsg" aria-live="polite" hidden></p>
         <p class="hint so-ia" id="benTodasMsg" aria-live="polite" hidden></p>
         <p class="hint" id="clubeSemIA" hidden>IA desligada: o preço de clube só chega pela IA (busca, encarte ou print dos cupons).</p>
-        <div class="lojas-filtro"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" role="switch" id="soSemFonte"></div>
         <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
         <div class="so-ia online-opcoes" id="onlineOpcoes" hidden>
@@ -2307,11 +2322,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </ol>
       <div class="copiar"><label for="opAtalhoC">Caminho</label><input class="field mono" id="opAtalhoC" type="text" readonly><button type="button" class="ghost big" id="opAtalhoCopiar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copiar</button></div>
     </section>
-      <section class="panel settings" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
+      <section class="panel settings" id="opCombSec" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
       <div class="set-head"><h2 id="h-opcomb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustíveis</h2><p class="sec-meta">Os que aparecem em Mais › Combustíveis e nas respostas da IA.</p></div>
       <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
-      <div class="sub-lbl" id="lbl-combRaio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>Distância dos postos</div><!-- 1.99.0 (o dono: "considerar o range para buscar") -->
-      <div class="picks" id="opCombRaio" role="group" aria-labelledby="lbl-combRaio"></div>
+      <div class="sub-lbl" id="lbl-combCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Buscar o preço a cada</div><!-- 1.100.0; a distância dos postos é a do Onde -->
+      <div class="picks" id="opCombCada" role="group" aria-labelledby="lbl-combCada"></div>
     </section>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
@@ -2579,7 +2594,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function n0(v, d){ v = Number(v); return isFinite(v) && v >= 0 ? Math.min(Math.round(v), 20) : d; }
   // 1.35.0: os setores de cada item (Minha lista: onde comprar)
   var SETORES = {mercados:'Mercado', farmacias:'Farmácia', petshops:'Pet shop'};
-  var COMB_RAIOS = [0, 2, 5, 10, 20];  // 1.99.0: a Distância dos postos (0: a cidade toda), o COMB_RAIOS do servidor
+  var COMB_CADA = [0, 7, 15, 30];  // 1.100.0: o Buscar o preço a cada, em dias (0: Nunca), o COMB_CADA do servidor
   var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
     c = c && typeof c === 'object' ? structuredClone(c) : {};
@@ -2618,8 +2633,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       clubes: arr(c.clubes),
       // 1.98.0: os combustíveis que aparecem (vazio: todos), as chaves do anp.PRODUTOS
       combustiveis: arr(c.combustiveis).filter(function(k, i, a){ return COMB_TIPOS.some(function(t){ return t[0] === k; }) && a.indexOf(k) === i; }),
-      // 1.99.0: a Distância dos postos em km (0: a cidade toda), pelo mapa
-      comb_raio_km: COMB_RAIOS.indexOf(Number(c.comb_raio_km)) > 0 ? Number(c.comb_raio_km) : 0,
+      // 1.100.0 (o dono: "adicionar a opção de postos de combustiveis aqui e também o range deve respeitar este daqui"): os
+      // Postos de combustível ligam no Onde (de início, ligados), com a distância dele; o preço buscado sozinho a cada comb_cada dias
+      postos: c.postos !== false,
+      comb_cada: COMB_CADA.indexOf(Number(c.comb_cada)) >= 0 ? Number(c.comb_cada) : 0,
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
@@ -3340,7 +3357,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // 1.70.0: o desconto fixo da loja (Mais › Lojas › Desconto: o cartão da loja, o cashback): sai do preço, não do frete, e
   // vale em tudo (o mais barato, o tamanho que compensa, o roteiro)
-  function descDe(id){ var d = (estado.descontos || {})[id]; return d && d.pct > 0 ? d : null; }
+  // 1.100.0 (o dono: "essa opção do % desconto deve valer para qualquer loja"): sem um desconto pela rede, o do nome da loja
+  // (descChave), o da loja que ainda não tem a rede: o marketplace que a busca não trouxe e a loja posta à mão
+  var DESC_NOME = {};
+  function descChave(nome){ return 'nome:' + norm(nome); }
+  function descNome(id){ return G[id] ? G[id].nome : DESC_NOME[id] || ''; }
+  function descDe(id){
+    var ds = estado.descontos || {}, d = ds[id], n = descNome(id);
+    if (!(d && d.pct > 0) && n) d = ds[descChave(n)];
+    return d && d.pct > 0 ? d : null;
+  }
   function comDesc(id, v){ var d = descDe(id); return d && v ? Math.round(v * (1 - d.pct / 100) * 100) / 100 : v; }
   function pctTxt(n){ return String(n).replace('.', ','); }
   function precoDe(id, v){
@@ -4907,11 +4933,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var COMB_EX = {cidade:'Exemplópolis', uf:'EX', buscado_em:'2026-11-24T09:00:00+00:00', buscando:false, erro:'', produtos:[
     {produto:'gasolina', nome:'Gasolina', data:'2026-11-23', media:6.09, n:2, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:5.99, data:'2026-11-23', km:1.2}, {posto:'Posto Do Beto', bairro:'Jardim', rua:'Rua Do Sol 20', preco:6.19, data:'2026-11-23', km:4.6}]},
     {produto:'etanol', nome:'Etanol', data:'2026-11-23', media:4.19, n:1, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:4.19, data:'2026-11-23', km:1.2}]}]};
-  // o exemplo com a Distância (1.99.0): só os postos no raio, com o km; a cidade toda, sem o km
+  // o exemplo com a Distância (1.99.0; 1.100.0: a do Onde): só os postos no raio, com o km
   function combEx(){
-    var r = estado.comb_raio_km || 0, ps = [];
+    var r = estado.raio_km || 2, ps = [];
     COMB_EX.produtos.forEach(function(p){
-      var xs = p.postos.filter(function(x){ return !r || x.km <= r; }).map(function(x){ var y = {}; for (var k in x) y[k] = x[k]; if (!r) y.km = null; return y; });
+      var xs = p.postos.filter(function(x){ return x.km <= r; });
       if (xs.length) ps.push({produto:p.produto, nome:p.nome, data:p.data, media:p.media, n:xs.length, postos:xs});
     });
     return {cidade:COMB_EX.cidade, uf:COMB_EX.uf, buscado_em:COMB_EX.buscado_em, buscando:false, erro:'', raio_km:r, produtos:ps};
@@ -4964,13 +4990,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('combBusca').addEventListener('input', function(){ COMB_Q = this.value; pintaComb(); });
   function pintaOpComb(){
     picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1]}; }), combSel());
-    picks('opCombRaio', COMB_RAIOS.map(function(k){ return {id:String(k), nome:k ? 'Até ' + k + ' km' : 'A cidade toda'}; }), [String(estado.comb_raio_km || 0)]);
+    picks('opCombCada', COMB_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.comb_cada || 0)]);
   }
-  // 1.99.0: escolher a Distância grava e pede os preços de novo (o mapa dos postos é da distância nova)
-  $('opCombRaio').addEventListener('click', function(e){
-    var b = e.target.closest('.pick'); if (!b || Number(b.dataset.v) === (estado.comb_raio_km || 0)) return;
-    estado.comb_raio_km = Number(b.dataset.v);
-    salvar('Distância salva'); pintaOpComb(); COMB = null;
+  // 1.100.0 (o dono: "configurar a busca automatica do preço do combustivel a cada X tempo"): o servidor busca sozinho
+  $('opCombCada').addEventListener('click', function(e){
+    var b = e.target.closest('.pick'); if (!b || Number(b.dataset.v) === (estado.comb_cada || 0)) return;
+    estado.comb_cada = Number(b.dataset.v);
+    salvar(estado.comb_cada ? 'O preço a cada ' + estado.comb_cada + ' dias' : 'O preço só quando você pedir'); pintaOpComb();
   });
   $('opComb').addEventListener('click', function(e){
     var b = e.target.closest('.pick'); if (!b) return;
@@ -6612,8 +6638,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var extra = [r.custo ? 'Custo: ' + r.custo : '', r.como_entrar ? 'Como entrar: ' + r.como_entrar : ''].filter(Boolean).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
     var tit = 'Benefícios ' + (r.clube ? 'do ' + r.clube : 'do clube');
     return '<details class="fonte-det clube-ben"' + (CLUBE_ABERTO[l.rede] ? ' open' : '') + ' data-clube-det="' + esc(l.rede) + '"><summary>' + esc(tit)
-      + (r.em ? ' · ' + esc(quandoCurto(r.em)) : '') + '</summary>' + (linhas + extra ? '<ul>' + linhas + extra + '</ul>' : '')
-      + (r.fonte ? '<a class="linkbtn" href="' + esc(r.fonte) + '" target="_blank" rel="noopener">Fonte: ' + esc(host(r.fonte)) + '</a>' : '') + '</details>';
+      + (r.em ? ' · ' + esc(quandoCurto(r.em)) : '') + '</summary><div class="fd-box">' + (linhas + extra ? '<ul>' + linhas + extra + '</ul>' : '')
+      + (r.fonte ? '<a class="linkbtn" href="' + esc(r.fonte) + '" target="_blank" rel="noopener">Fonte: ' + esc(host(r.fonte)) + '</a>' : '') + '</div></details>';
   }
   // lote (o Benefícios de todas): sem o aviso de cada loja e sem abrir os benefícios dela; devolve o erro, ou '' quando deu certo
   function buscaBeneficios(rid, lote){
@@ -6769,7 +6795,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       estado.lojas.adicionar.forEach(function(a, i){  // cadastrada e ainda sem dados: também sem localização
         if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && norm(a.nome).indexOf(TERMO_LOJA) < 0)) return;
         // a loja adicionada à mão (e o encarte do site dela) só entra na busca com IA
-        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">Tirar</button><span class="r-sub"><span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span></span></li>');
+        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">Tirar</button><span class="r-sub"><span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
+          + '<span class="loja-botoes">' + botaoDescDe(descChave(a.nome), a.nome) + '</span></span></li>');  // 1.100.0: o Desconto também aqui
       });
       var mktOn = [], mktOff = [];
       if (c.id === 'online' && modo !== 'semLocal'){
@@ -6810,6 +6837,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var nSem = contaSemFonte(todasAtivas);
     $('nSemFonte').textContent = nSem ? '(' + nSem + ')' : '';
     $('soSemFonte').checked = SO_SEM_FONTE;
+    pintaFiltrosLojas();
     $('novaLojaCat').innerHTML = todasAtivas.map(function(c){ return '<option value="' + c.id + '"' + (c.id === aba ? ' selected' : '') + '>' + esc(c.singular) + '</option>'; }).join('');
   }
   // resultado do teste de preço (Encontrar lojas): de onde dá para tirar preço e, passo a passo, o que funcionou
@@ -6840,13 +6868,21 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var SVG_CARTAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>';
   var DESC_PCTS = [2, 3, 5, 10];
   function botaoDesc(l){
-    if (!G[l.rede]) return '';
-    var d = descDe(l.rede);
-    return '<button type="button" class="ghost big ic-btn loja-btn" data-desc="' + esc(l.rede) + '" aria-pressed="' + !!d + '" aria-label="' + esc('Desconto fixo em ' + G[l.rede].nome) + '">' + SVG_PCT + (d ? 'Desconto ' + pctTxt(d.pct) + '%' : 'Desconto') + '</button>';
+    var mk = MKT.filter(function(m){ return 'mkt:' + m.id === l.rede; })[0];
+    if (G[l.rede]) return botaoDescDe(l.rede, G[l.rede].nome);
+    return mk ? botaoDescDe(descChave(mk.nome), mk.nome) : '';
   }
+  function botaoDescDe(id, nome){
+    DESC_NOME[id] = nome;
+    var d = descDe(id);
+    return '<button type="button" class="ghost big ic-btn loja-btn" data-desc="' + esc(id) + '" aria-pressed="' + !!d + '" aria-label="' + esc('Desconto fixo em ' + nome) + '">' + SVG_PCT + (d ? 'Desconto ' + pctTxt(d.pct) + '%' : 'Desconto') + '</button>';
+  }
+  function descTira(rid){ delete estado.descontos[rid]; delete estado.descontos[descChave(descNome(rid))]; }
   function abreDesconto(rid){
-    var d = descDe(rid) || {pct:0, como:''}, nome = G[rid].nome, outro = !!d.pct && DESC_PCTS.indexOf(d.pct) < 0;
-    var html = '<p class="hint">' + esc(nome) + ': o desconto que vale sempre, como o do cartão da loja ou um cashback. O preço com ele conta no mais barato e no roteiro.</p>'
+    var d = descDe(rid) || {pct:0, como:''}, nome = descNome(rid), outro = !!d.pct && DESC_PCTS.indexOf(d.pct) < 0;
+    // 1.100.0 (o dono, com o print do Desconto fixo: "espaçamentos fora do padrão"): os campos na .jn-form (o vão da
+    // Nova reposição), as escolhas esticando até a borda do campo
+    var html = '<div class="jn-form"><p class="hint">' + esc(nome) + ': o desconto que vale sempre, como o do cartão da loja ou um cashback. O preço com ele conta no mais barato e no roteiro.</p>'
       + '<div class="jn-campo"><span class="jn-tit">' + SVG_PCT + 'Desconto</span>'
       + '<div class="seg" id="descPcts" role="group" aria-label="Desconto">' + DESC_PCTS.map(function(n){ return '<button type="button" data-pct="' + n + '" aria-pressed="' + (d.pct === n) + '">' + n + '%</button>'; }).join('')
       + '<button type="button" data-pct="outro" aria-pressed="' + outro + '">Outro</button></div>'
@@ -6854,7 +6890,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + '<input class="field num" id="descOutro" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Ex.: 7,5" aria-label="Outro desconto, em %" value="' + (outro ? pctTxt(d.pct) : '') + '"' + (outro ? '' : ' hidden') + '></div>'
       + '<div class="jn-campo"><label class="jn-tit" for="descComo">' + SVG_CARTAO + 'Como</label><input class="field" id="descComo" maxlength="40" autocomplete="off" placeholder="Ex.: cartão da loja, cashback do app" value="' + esc(d.como || '') + '" enterkeyhint="done"></div>'
       + '<p class="hint" id="descErro" hidden></p>'
-      + '<div class="row-form jn-acoes">' + (descDe(rid) ? '<button type="button" class="ghost big perigo" id="descTirar">' + bIc('trash') + 'Tirar</button>' : '') + '<button type="button" class="btn" id="descSalvar">' + bIc('check') + 'Salvar</button></div>';
+      + '<div class="row-form jn-acoes">' + (descDe(rid) ? '<button type="button" class="ghost big perigo" id="descTirar">' + bIc('trash') + 'Tirar</button>' : '') + '<button type="button" class="btn" id="descSalvar">' + bIc('check') + 'Salvar</button></div></div>';
     abreJanela('Desconto fixo', 'h-lojas', html, function(e){
       var b = e.target.closest('[data-pct]');
       if (b){
@@ -6864,16 +6900,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         return;
       }
       if (e.target.closest('#descSalvar')){ salvaDesconto(rid); return; }
-      if (e.target.closest('#descTirar')){ delete estado.descontos[rid]; JN.foto = null; fechaJanela(); salvar('Sem desconto fixo: ' + nome); tudo(); }
+      if (e.target.closest('#descTirar')){ descTira(rid); JN.foto = null; fechaJanela(); salvar('Sem desconto fixo: ' + nome); tudo(); }
     }, true);
     JN.foto = fotoJn(); JN.salvar = function(){ salvaDesconto(rid); };
   }
   function salvaDesconto(rid){
     var outro = !$('descOutro').hidden, n = Math.round(Number(outro ? $('descOutro').value.replace(',', '.') : $('descPct').value) * 10) / 10;
     if (!(n >= 0.5 && n <= 50)){ $('descErro').textContent = 'Escolha o desconto: de 0,5% a 50%.'; $('descErro').hidden = false; return; }
-    estado.descontos[rid] = {pct:n, como:$('descComo').value.trim().slice(0, 40)};
+    descTira(rid); estado.descontos[rid] = {pct:n, como:$('descComo').value.trim().slice(0, 40)};
     JN.foto = null; fechaJanela();
-    salvar('Desconto de ' + pctTxt(n) + '% em ' + G[rid].nome);
+    salvar('Desconto de ' + pctTxt(n) + '% em ' + descNome(rid));
     rotVer = null; tudo();
   }
   function testaLoja(cid, rid){
@@ -6918,9 +6954,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var f = l.preco_fonte; if (!f) return '';
     var info = fonteHtml(l, cid, c, fonteFalta(l) ? 'det' : '');
     if (!info && !arr(f.passos).length) return '';
-    return '<details class="fonte-det"' + (FONTE_ABERTA[l.rede] ? ' open' : '') + ' data-fonte="' + esc(l.rede) + '"><summary>Como foi testado' + (f.em ? ' · ' + esc(quandoCurto(f.em)) : '') + '</summary>'
+    return '<details class="fonte-det"' + (FONTE_ABERTA[l.rede] ? ' open' : '') + ' data-fonte="' + esc(l.rede) + '"><summary>Como foi testado' + (f.em ? ' · ' + esc(quandoCurto(f.em)) : '') + '</summary><div class="fd-box">'
       + (info ? '<p class="fonte-info">' + info + '</p>' : '')
-      + (arr(f.passos).length ? '<ul>' + arr(f.passos).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</details>';
+      + (arr(f.passos).length ? '<ul>' + arr(f.passos).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + '</div></details>';
   }
   // 1.22.0: mercado da região: se entrega no CEP (pelo site, ou confirmado por você), com o Como foi testado
   function entregaSim(id){
@@ -6934,8 +6970,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       : sim ? ''  // 1.36.3: o Entrega aqui marcado já diz
       : e.atende === false ? '<span class="chip warn">Não entrega no seu CEP</span>'
       : '<span class="chip warn">Sem preços</span><span>Não sei se entrega no seu CEP</span>';
-    var det = arr(e.passos).length ? '<details class="fonte-det"' + (FONTE_ABERTA[k] ? ' open' : '') + ' data-fonte="' + esc(k) + '"><summary>Como foi testada a entrega' + (e.em ? ' · ' + esc(quandoCurto(e.em)) : '') + '</summary><ul>'
-      + arr(e.passos).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>' : '';
+    var det = arr(e.passos).length ? '<details class="fonte-det"' + (FONTE_ABERTA[k] ? ' open' : '') + ' data-fonte="' + esc(k) + '"><summary>Como foi testada a entrega' + (e.em ? ' · ' + esc(quandoCurto(e.em)) : '') + '</summary><div class="fd-box"><ul>'
+      + arr(e.passos).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></details>' : '';
     return (chip ? '<span class="r-preco">' + chip + '</span>' : '') + det;  // 1.36.1: o Entrega aqui (marcar ou desmarcar) fica nos botões da loja
   }
   // 1.36.1: como o Sou do clube: um botão com a caixinha, marcado quando você confirmou que entrega no seu CEP
@@ -7013,6 +7049,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
   $('lojaBusca').addEventListener('input', function(){ TERMO_LOJA = norm(this.value); if (TERMO_LOJA) abreSecao($('lojasCats')); pintaLojas(); });
   $('soSemFonte').addEventListener('change', function(){ SO_SEM_FONTE = this.checked; ui.soSemFonte = SO_SEM_FONTE; salvarUI(); pintaLojas(); });
+  // 1.100.0: o Filtros das Lojas fecha pelo título; fechado, «· Só sem fonte de preço» ou «· Todas» ao lado
+  function pintaFiltrosLojas(){
+    var shut = !!ui.lojasFiltrosFechado;
+    $('lojasFiltros').classList.toggle('fechado', shut);
+    $('lojasFiltrosL').setAttribute('aria-expanded', String(!shut));
+    $('lojasFiltrosCorpo').hidden = shut;
+    $('lojasFiltrosVal').hidden = !shut;
+    $('lojasFiltrosVal').textContent = '· ' + (SO_SEM_FONTE ? 'Só sem fonte de preço' : 'Todas');
+  }
+  $('lojasFiltrosL').addEventListener('click', function(){ ui.lojasFiltrosFechado = !ui.lojasFiltrosFechado; salvarUI(); pintaFiltrosLojas(); });
   $('lojasCats').addEventListener('change', function(e){
     var mk = e.target.closest('input[data-mkt]');
     if (mk){
@@ -7162,6 +7208,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // a auditoria UX de 9/12 (o PADROES.md, «Escolhas em botões»): os tipos de loja em botões com a borda, de 50 px, como os
     // outros grupos do Perfil (eram as caixinhas do navegador); a escolha vale no Salvar do Onde
     picks('catsCfg', D.categorias, estado.categorias);
+    // 1.100.0: os Postos de combustível, junto dos tipos de loja (não entram na busca das lojas)
+    $('catsCfg').insertAdjacentHTML('beforeend', '<button type="button" class="pick" data-v="postos" aria-pressed="' + (estado.postos !== false) + '"><span>Postos de combustível</span></button>');
+    var semPostos = estado.postos === false;
+    $('menu-combustivel').parentNode.hidden = semPostos; $('opCombSec').hidden = semPostos;
     $('pAdultos').value = p.adultos; $('pCriancas').value = p.criancas; $('pBebes').value = p.bebes;
     PETS.forEach(function(x){ $(x.campo).value = p.pets[x.id]; });
     var tot = petsTotal(), so = p.pets.cachorro && !p.pets.gato ? ' para cães' : p.pets.gato && !p.pets.cachorro ? ' para gatos' : '';
@@ -8084,7 +8134,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('estoque').addEventListener('change', function(){ estado.cotidiano.estoque = this.value; salvar(); pintaLista(); });
 
   function mascara(v){ var d = v.replace(/\D/g, '').slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; }
-  function catsMarcadas(){ return Array.prototype.map.call($('catsCfg').querySelectorAll('.pick[aria-pressed="true"]'), function(b){ return b.dataset.v; }); }
+  function catsMarcadas(){ return Array.prototype.map.call($('catsCfg').querySelectorAll('.pick[aria-pressed="true"]:not([data-v="postos"])'), function(b){ return b.dataset.v; }); }
   // 1.98.0 (o dono, com o print do Onde: "o salvar daqui não faz sentido nenhum"): o CEP (com os 8 números), a distância e
   // os tipos de loja se salvam sozinhos, como as outras opções; o CEP pela metade não vale, e o aviso diz
   function ondeAviso(t){ var m = $('ondeMsg'); m.className = t ? 'hint err' : 'hint'; m.textContent = t || ''; }
@@ -8094,6 +8144,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     else if ($('ondeMsg').classList.contains('err')) ondeAviso('');
     var novoCep = ok ? cep : estado.cep;
     if (novoCep === estado.cep && raio === estado.raio_km && cats.join() === (estado.categorias || []).join()) return;
+    if (raio !== estado.raio_km) COMB = null;  // 1.100.0: a distância dos postos é esta
     estado.cep = novoCep; estado.raio_km = raio; estado.categorias = cats;
     salvar('Endereço salvo'); tudo();
   }
@@ -8103,6 +8154,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('catsCfg').addEventListener('click', function(e){
     var b = e.target.closest('.pick'); if (!b) return;
     var liga = b.getAttribute('aria-pressed') !== 'true';
+    if (b.dataset.v === 'postos'){
+      estado.postos = liga; COMB = null;
+      if (!liga && ui.maisTela === 'combustivel') ui.maisTela = '';
+      salvar(liga ? 'Postos de combustível ligados' : 'Postos de combustível desligados'); tudo(); return;
+    }
     if (!liga && catsMarcadas().length < 2){ ondeAviso('Marque pelo menos um tipo de loja.'); return; }
     b.setAttribute('aria-pressed', String(liga));
     salvaOnde(false);
@@ -8219,7 +8275,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + '<div class="busca-rapida side-procurar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="ladoBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nos itens para comprar" autocomplete="off" enterkeyhint="search" value="' + esc(LADO_Q) + '"><button type="button" class="busca-x" id="ladoBuscaX" tabindex="-1" aria-label="Limpar a busca"' + (LADO_Q ? '' : ' hidden') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       + '<div class="side-lista" id="ladoItens">' + para.map(function(x){
         var p = precosDe(x.it.produto), k = norm(x.it.produto);
-        return '<button type="button" class="side-item" data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
+        return '<button type="button" class="side-item" data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '" title="' + esc(x.it.produto) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
           + (p.length ? '<span class="sl-num">' + brl.format(p[0].v * qtdDe(x.it)) + '</span>' : '') + '</button>';
       }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? 'Nada encontrado.' : 'A lista está vazia.') + '</p>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';

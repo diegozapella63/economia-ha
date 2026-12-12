@@ -19,7 +19,8 @@ def antes(S):
 
 
 async def main():
-    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Leite integral"}, {"produto": "Arroz 5 kg"}]}
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Leite integral"}, {"produto": "Arroz 5 kg"}],
+           "lojas": {"adicionar": [{"nome": "Mercado Exemplo Novo", "categoria": "mercados"}]}}
     with App(cfg, buscar=False, antes=antes) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p)
@@ -54,6 +55,22 @@ async def main():
             await pg.fill("#descComo", "Cartão da loja")
             await pg.click("#descSalvar")
             await espera(pg, "() => document.getElementById('janela').hidden")
+            # 1.100.0 (o dono: "essa opção do % desconto deve valer para qualquer loja"): também na loja posta à mão, pelo nome
+            # na aba Online: a loja posta à mão sem localização e o marketplace que a busca ainda não trouxe
+            await pg.click('#lojasAbas [data-loja-aba="online"]')
+            await pg.wait_for_timeout(300)
+            check(await pg.locator('[data-desc="nome:amazon"]').count() == 1, "o marketplace que a busca não trouxe com o Desconto")
+            nova = pg.locator('[data-desc="nome:mercado exemplo novo"]')
+            check(await nova.count() == 1 and (await nova.inner_text()).strip() == "Desconto", f"a loja posta à mão com o Desconto ({(await pg.inner_text('#lojasCats'))[-300:]})")
+            await nova.click()
+            await espera(pg, "() => !document.getElementById('janela').hidden")
+            check("Mercado Exemplo Novo" in await pg.text_content("#janela .hint"), "a janela com o nome da loja")
+            await pg.click('#descPcts [data-pct="5"]')
+            await pg.click("#descSalvar")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            await pg.wait_for_timeout(500)
+            check((app.config_salva().get("descontos") or {}).get("nome:mercado exemplo novo", {}).get("pct") == 5, f"guardado pelo nome ({app.config_salva().get('descontos')})")
+            check((await nova.inner_text()).strip() == "Desconto 5%", "o botão diz o desconto")
             # ----- o preço com o desconto -----
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)

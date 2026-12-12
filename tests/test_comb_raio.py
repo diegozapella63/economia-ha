@@ -1,4 +1,5 @@
-"""A Distância dos postos (1.99.0; o dono: "nova sessão de combustiveis, considerar o range para buscar"): os postos do mapa
+"""A Distância dos postos (1.99.0; o dono: "nova sessão de combustiveis, considerar o range para buscar"; 1.100.0: "o range
+deve respeitar este daqui", a do Onde, e "configurar a busca automatica do preço do combustivel a cada X tempo"): os postos do mapa
 (OpenStreetMap) no raio da casa, ligados às linhas da ANP pela rua e o número ou pelo nome, com a distância de cada um;
 as cidades vizinhas do mapa entram na leitura da ANP. A ANP e o mapa são servidores de mentira; cidades, postos, ruas e
 preços inventados."""
@@ -85,11 +86,10 @@ class Base(unittest.TestCase):
                                                  "OFERTAS_CASA": f"{LAT},{LON}"})
         self.addCleanup(limpa, self.pasta)
         self.S.gravar_json(self.S.FOLHETOS, {"_cep": {"cep": "00000000", "cidade": "Exemplópolis", "uf": "EX"}})
-        self.cfg(0)
+        self.cfg(2)
 
-    def cfg(self, raio):
-        self.S.gravar_config({"cep": "00000-000", "raio_km": 2, "categorias": ["mercados"], "lista": [], "correria": True,
-                              **({"comb_raio_km": raio} if raio is not None else {})})
+    def cfg(self, raio, **mais):
+        self.S.gravar_config({"cep": "00000-000", "raio_km": raio, "categorias": ["mercados"], "lista": [], "correria": True, **mais})
 
     def postos(self, e, produto="gasolina"):
         return [(x["posto"], x.get("km")) for p in e["produtos"] if p["produto"] == produto for x in p["postos"]]
@@ -108,8 +108,9 @@ class Regras(Base):
 
     def test_a_distancia_e_a_ligacao_com_o_mapa(self):
         S = self.S
-        self.assertEqual([S.comb_raio(c) for c in ({}, {"comb_raio_km": 5}, {"comb_raio_km": "10"}, {"comb_raio_km": 3},
-                                                   {"comb_raio_km": "x"}, None)], [0, 5, 10, 0, 0, 0])
+        # 1.100.0: a distância é a do Onde (raio_km), de 1 a 30 km; o comb_raio_km de antes não vale
+        self.assertEqual([S.comb_raio(c) for c in ({}, {"raio_km": 5}, {"raio_km": "10"}, {"raio_km": 1.5}, {"raio_km": "x"},
+                                                   {"raio_km": 99}, {"comb_raio_km": 20}, None)], [2, 5, 10, 1.5, 2, 30, 2, 2])
         self.assertEqual(S.chave_rua("Rua Das Flores 10"), ("flores", "10"))
         self.assertEqual(S.chave_rua("Av. Central"), ("central", ""), "a abreviação do tipo sai")
         self.assertEqual(S.chave_rua("10"), ("10", ""))
@@ -154,11 +155,10 @@ class Servidor(Base):
         self.assertEqual(self.postos(e, "etanol"), [("Posto Da Ana Ltda", 0.5)])
         self.assertEqual(len(self.f.consultas), 2)
         self.assertIn("around:2000,", self.f.consultas[1])
-        # a cidade toda: sem o mapa, sem a distância
-        self.cfg(None)
-        e = S.combustivel_estado()
-        self.assertEqual((e["raio_km"], e["aviso"]), (0, ""))
-        self.assertTrue(all(k is None for _, k in self.postos(e)))
+        # 1.100.0: os Postos de combustível desligados no Onde: nada
+        self.cfg(2, postos=False)
+        e = S.combustivel_estado(buscar=True)
+        self.assertEqual((e["produtos"], e.get("desligado"), e["erro"]), ([], True, "Os Postos de combustível estão desligados em Configurações › Casa › Onde."))
 
     def test_o_mapa_velho_e_o_que_nao_abriu(self):
         S = self.S
@@ -191,7 +191,7 @@ class Servidor(Base):
         self.f.osm = [no(1.0, name="Posto Novo", **{"addr:street": "Rua Nova", "addr:housenumber": "1"})]
         e = S.combustivel_estado(buscar=True, esperar=True)
         self.assertEqual(e["produtos"], [])
-        self.assertEqual(e["erro"], "Nenhum posto da pesquisa da ANP a até 2 km de casa. Aumente a Distância em Configurações › Opções › Combustíveis.")
+        self.assertEqual(e["erro"], "Nenhum posto da pesquisa da ANP a até 2 km de casa. Aumente a Distância em Configurações › Casa › Onde.")
         # o mapa traz uma cidade que a ANP guardada não leu: lê de novo
         m = S.ler_json(S.POSTOS_MAPA)
         m["cidades"] = ["Vizinhópolis"]
@@ -203,21 +203,69 @@ class Servidor(Base):
     def test_opcoes_e_a_ferramenta(self):
         S = self.S
         cfg = S.ler_config()
-        texto, _ = S._ferr_mudar_opcoes({"distancia_postos_km": 5}, cfg, {})
-        self.assertIn("postos a até 5 km", texto)
-        self.assertEqual(cfg["comb_raio_km"], 5)
-        texto, _ = S._ferr_mudar_opcoes({"distancia_postos_km": 0}, cfg, {})
-        self.assertIn("postos da cidade toda", texto)
-        for ruim in (3, True, "5", -1):
+        texto, _ = S._ferr_mudar_opcoes({"postos": False}, cfg, {})
+        self.assertIn("postos de combustível desligados", texto)
+        self.assertIs(cfg["postos"], False)
+        self.assertIn('"postos": false', S._ferr_opcoes({}, cfg, {}))
+        texto, _ = S._ferr_mudar_opcoes({"postos": True, "buscar_preco_a_cada_dias": 15}, cfg, {})
+        self.assertIn("o preço do combustível a cada 15 dias", texto)
+        self.assertEqual(cfg["comb_cada"], 15)
+        texto, _ = S._ferr_mudar_opcoes({"buscar_preco_a_cada_dias": 0}, cfg, {})
+        self.assertIn("só quando pedido", texto)
+        for ruim in ({"postos": "sim"}, {"buscar_preco_a_cada_dias": 3}, {"buscar_preco_a_cada_dias": True}, {"buscar_preco_a_cada_dias": "7"}):
             with self.assertRaises(S.ErroFerramenta):
-                S._ferr_mudar_opcoes({"distancia_postos_km": ruim}, dict(cfg), {})
-        self.assertIn('"distancia_postos_km": 0', S._ferr_opcoes({}, cfg, {}))
-        cfg["comb_raio_km"] = 5
+                S._ferr_mudar_opcoes(ruim, dict(cfg), {})
+        o = S._ferr_opcoes({}, cfg, {})
+        self.assertIn('"distancia_postos_km": 2', o, "a do Onde")
+        self.assertIn('"buscar_preco_a_cada_dias": 0', o)
+        cfg["raio_km"] = 5
         S.gravar_config(cfg)
         S.combustivel_estado(buscar=True, esperar=True)
         t = S._ferr_combustivel({}, S.ler_config(), {})
         self.assertIn("Preços dos postos a até 5 km de casa", t)
         self.assertIn("Rua Do Sol 5, Centro, Vizinhopolis, a 4,0 km", t)
+
+
+class NaHora(Base):
+    """1.100.0: o Buscar o preço a cada (Configurações › Opções › Combustíveis): o laço do servidor busca sozinho."""
+
+    def esperar(self):
+        for _ in range(400):
+            if not self.S.COMB["rodando"]:
+                return
+            threading.Event().wait(0.02)
+
+    def test_a_cada_tantos_dias(self):
+        S = self.S
+        self.assertEqual(S.comb_cada({}), 0, "de início, Nunca")
+        self.assertEqual([S.comb_cada({"comb_cada": v}) for v in (7, "15", 3, "x", None)], [7, 15, 0, 0, 0])
+        self.assertFalse(S.combustivel_na_hora(), "Nunca: nada sozinho")
+        self.assertEqual(self.f.pedidos, [])
+        self.cfg(2, comb_cada=7)
+        self.assertTrue(S.combustivel_na_hora(), "sem nada guardado, busca")
+        self.esperar()
+        self.assertTrue(self.f.pedidos)
+        n = len(self.f.pedidos)
+        self.assertFalse(S.combustivel_na_hora(), "dentro do prazo, não")
+        c = S.ler_json(S.COMBUSTIVEL)
+        c["buscado_em"] = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat(timespec="seconds")
+        S.gravar_json(S.COMBUSTIVEL, c)
+        self.assertTrue(S.combustivel_na_hora(), "passou dos 7 dias: de novo")
+        self.esperar()
+        self.assertGreater(len(self.f.pedidos), n)
+        self.assertFalse(S.combustivel_na_hora(datetime.now(timezone.utc) + timedelta(days=3)))
+        c = S.ler_json(S.COMBUSTIVEL)
+        c["buscado_em"] = "x"
+        S.gravar_json(S.COMBUSTIVEL, c)
+        with S._comb_trava:
+            S.COMB["rodando"] = True
+        self.assertFalse(S.combustivel_na_hora(), "uma busca de cada vez")
+        S.COMB["rodando"] = False
+        self.cfg(2, comb_cada=7, postos=False)
+        self.assertFalse(S.combustivel_na_hora(), "com os postos desligados, não")
+        S.gravar_json(S.FOLHETOS, {})
+        self.cfg(2, comb_cada=7, cep="")
+        self.assertFalse(S.combustivel_na_hora(), "sem o CEP, não")
 
 
 if __name__ == "__main__":

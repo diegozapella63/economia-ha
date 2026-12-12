@@ -189,9 +189,12 @@ class Ferramentas(Cenario):
         self.assertEqual(json.loads(self.usa("opcoes"))["descontos"], {"Giassi": {"pct": 10.0, "como": "Cartão da loja"}})
         self.assertEqual(self.usa("desconto_loja", loja="giassi", tirar=True), "Sem desconto fixo: Giassi.")
         self.assertEqual(self.usa("desconto_loja", loja="giassi", tirar=True), "Giassi não tinha desconto fixo.")
-        for args, erro in ((dict(loja="giassi"), "pct: o desconto"), (dict(loja="giassi", pct=80), "de 0,5 a 50"), (dict(loja="nada", pct=5), "Loja não encontrada")):
+        for args, erro in ((dict(loja="giassi"), "pct: o desconto"), (dict(loja="giassi", pct=80), "de 0,5 a 50"), (dict(loja="!!!", pct=5), "Loja não encontrada")):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
                 self.usa("desconto_loja", **args)
+        # 1.100.0 (o dono: "essa opção do % desconto deve valer para qualquer loja"): a que a busca não trouxe, pelo nome
+        self.assertEqual(self.usa("desconto_loja", loja="Loja Exemplo Online", pct=4), "Desconto fixo de 4% em Loja Exemplo Online: vale no mais barato e no roteiro.")
+        self.usa("desconto_loja", loja="Loja Exemplo Online", tirar=True)
         # o carro: 1 km até o Giassi, 2,6 km de ida e volta (a linha reta vezes 1,3), 10 km por litro, o litro a R$ 6
         t = self.usa("mudar_opcoes", carro=True, consumo_km_l=10, combustivel="etanol", preco_litro=6)
         self.assertEqual(t, "Opções mudadas: combustível no roteiro ligado; 10 km por litro; etanol; litro a R$ 6,00.")

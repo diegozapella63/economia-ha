@@ -340,19 +340,28 @@ def valor_total(v, socio=False):
     return numero(v)
 
 
-def desconto_pct(cfg, rede):
+def desc_chave(nome):
+    """1.100.0 (o dono, com o print do Desconto das lojas: "essa opção do % desconto deve valer para qualquer loja"): a chave
+    do desconto pelo nome, para a loja que ainda não tem a rede (o marketplace que a busca não trouxe, a loja posta à mão)."""
+    return "nome:" + norm(nome)
+
+
+def desconto_pct(cfg, rede, nome=None):
     """1.70.0 (a ideia combinada com o dono: os descontos fixos por loja, o cartão da loja e o cashback): o desconto de
-    Mais › Lojas › Desconto, em %, de 0,5 a 50; 0 sem desconto."""
+    Mais › Lojas › Desconto, em %, de 0,5 a 50; 0 sem desconto. 1.100.0: sem um pela rede, o do nome (`desc_chave`)."""
     ds = cfg.get("descontos") if isinstance(cfg.get("descontos"), dict) else {}
-    d = ds.get(rede) if isinstance(ds.get(rede), dict) else {}
-    pct = numero(d.get("pct"))
-    return pct if pct and 0.5 <= pct <= 50 else 0
+    for k in (rede, desc_chave(nome) if nome else None):
+        d = ds.get(k) if k and isinstance(ds.get(k), dict) else {}
+        pct = numero(d.get("pct"))
+        if pct and 0.5 <= pct <= 50:
+            return pct
+    return 0
 
 
-def valor_loja(cfg, rede, v, socio=False):
+def valor_loja(cfg, rede, v, socio=False, nome=None):
     """O valor_total com o desconto fixo da loja: sai do preço, o frete fica."""
     total = valor_total(v, socio)
-    pct = desconto_pct(cfg, rede)
+    pct = desconto_pct(cfg, rede, nome)
     if not total or not pct:
         return total
     frete = (frete_ok(v.get("frete")) or 0) if isinstance(v, dict) else 0
@@ -362,7 +371,7 @@ def valor_loja(cfg, rede, v, socio=False):
 # 1.70.0 (a outra ideia combinada: o custo do deslocamento no roteiro, o preço do combustível vezes os km): o carro do
 # Roteiro (roteiro.carro: {ligado, km_l, combustivel, litro}); os km são a linha reta vezes RUAS, o desvio das ruas
 CARRO_COMBUSTIVEIS = ("gasolina", "etanol", "diesel")
-COMB_RAIOS = (2, 5, 10, 20)  # 1.99.0: a Distância dos postos (comb_raio, mais abaixo, com a ANP)
+COMB_CADA = (0, 7, 15, 30)  # 1.100.0: o Buscar o preço a cada (dias; 0 é Nunca), em Opções › Combustíveis (comb_cada, com a ANP)
 RUAS = 1.3
 
 
@@ -1082,6 +1091,10 @@ def laco_sincronizacao():
         if _sensor_dia["dia"] != hoje_br() and token_ha():
             publica_sensor_uso()
         try:
+            combustivel_na_hora()  # 1.100.0: o Buscar o preço a cada
+        except Exception as e:  # noqa: BLE001
+            log(f"combustível na hora: {e}")
+        try:
             publica_sensores_lista()
         except Exception as e:  # noqa: BLE001
             log(f"sensores da lista: {e}")
@@ -1345,7 +1358,7 @@ def totais_por_loja(cfg, of):
     itens = [(nome_item(it), qtd_item(it)) for it in cfg.get("lista") or [] if nome_item(it)]
     por_loja = {}
     for prod, q in itens:
-        ps = {r: valor_loja(cfg, r, v, r in socios) for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and info[r]["cat"] != "online"}
+        ps = {r: valor_loja(cfg, r, v, r in socios, info[r]["nome"]) for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and info[r]["cat"] != "online"}
         ps = {r: v for r, v in ps.items() if v}
         media = sum(ps.values()) / len(ps) if ps else 0
         for r, v in ps.items():
@@ -7968,9 +7981,9 @@ def dados_lista(cfg=None, of=None):
         if not prod:
             continue
         compras = sorted(d for d in ((it.get("compras") or []) if isinstance(it, dict) else []) if data_ok(d))
-        ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_loja(cfg, r, v, r in socios),
-                      **({"desconto": desconto_pct(cfg, r)} if desconto_pct(cfg, r) else {})}
-                     for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_loja(cfg, r, v, r in socios)),
+        ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_loja(cfg, r, v, r in socios, info[r]["nome"]),
+                      **({"desconto": desconto_pct(cfg, r, info[r]["nome"])} if desconto_pct(cfg, r, info[r]["nome"]) else {})}
+                     for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_loja(cfg, r, v, r in socios, info[r]["nome"])),
                     key=lambda x: x["preco"])
         ritmo = None
         if len(compras) >= 2:
@@ -8470,7 +8483,8 @@ FERRAMENTAS_CORRERIA = [
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, remedios_do_cronologia e "
                   "consumiveis_do_inventario (a Reposição) e sensores; e o carro do Roteiro (carro true soma o combustível da ida e "
                   "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP); combustiveis: os que aparecem na tela "
-                  "Combustíveis e no economia_combustivel; distancia_postos_km: só os postos a até 2, 5, 10 ou 20 km (0, a cidade toda). Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
+                  "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
+                  "buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30, o preço buscado sozinho. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
@@ -8479,7 +8493,7 @@ FERRAMENTAS_CORRERIA = [
                       "consumo_km_l": {"type": "number", "minimum": 3, "maximum": 40}, "combustivel": {"type": "string", "enum": list(CARRO_COMBUSTIVEIS)},
                       "preco_litro": {"type": "number", "minimum": 0, "maximum": 20},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
-                      "distancia_postos_km": {"type": "integer", "enum": [0, *COMB_RAIOS]}})},
+                      "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "enum": list(COMB_CADA)}})},
     {"nome": "esconder_oferta", "titulo": "Esconder uma oferta", "grava": True, "apaga": False,
      "descricao": "Esconde uma oferta (o Esconder da tela: vai para Escondidas) pelo produto e, se houver mais de uma, a loja; com "
                   "mostrar true, ela volta.",
@@ -9457,7 +9471,7 @@ def _ferr_roteiro(a, cfg, of):
             return ""
         km = 2 * d * RUAS
         return f' + {br_preco(round(km / carro["km_l"] * litro, 2))} de combustível ({str(round(km, 1)).replace(".", ",")} km ida e volta)'
-    descontos = [f'{info[r]["nome"]} {str(desconto_pct(cfg, r)).replace(".", ",").removesuffix(",0")}%' for r in info if acompanha(r) and desconto_pct(cfg, r)]
+    descontos = [f'{info[r]["nome"]} {str(desconto_pct(cfg, r, info[r]["nome"])).replace(".", ",").removesuffix(",0")}%' for r in info if acompanha(r) and desconto_pct(cfg, r, info[r]["nome"])]
     linhas.append(f"Total da lista em cada loja física (de {n} itens; com a quantidade; o clube só onde é sócia"
                   + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
     linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + ida_e_volta(r) + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
@@ -9701,14 +9715,19 @@ def combustivel_cidade(cfg=None):
     return cidade_do_cep(cfg.get("cep"), {}) if cfg.get("cep") else (None, None)
 
 
-def combustivel_buscar(cidade, uf, raio=0):
+def combustivel_buscar(cidade, uf, raio=0, so_mapa=False):
     """Baixa os arquivos da ANP e guarda as linhas da cidade. O erro fica em COMB["erro"]. raio (1.99.0): antes, os postos do
-    mapa no raio (postos_mapa_buscar); as cidades vizinhas que eles dizem entram na leitura da ANP."""
+    mapa no raio (postos_mapa_buscar); as cidades vizinhas que eles dizem entram na leitura da ANP. so_mapa (1.100.0): a ANP
+    guardada está em dia e falta só o mapa: lê o mapa e só baixa a ANP de novo se ele trouxe uma cidade que ela não tem."""
     try:
         outras = []
         if raio:
             m = postos_mapa_buscar(raio, cidade)
             outras = (m or {}).get("cidades") or []
+            if so_mapa:
+                c = ler_json(COMBUSTIVEL, {}) or {}
+                if set(outras) <= set((c if isinstance(c, dict) else {}).get("outras") or []):
+                    return
         linhas = []
         for arq in anp.ARQUIVOS:
             url = ANP_BASE.rstrip("/") + "/" + arq
@@ -9726,11 +9745,14 @@ def combustivel_buscar(cidade, uf, raio=0):
         COMB["rodando"] = False
 
 
-def combustivel_estado(buscar=False, esperar=False):
+def combustivel_estado(buscar=False, esperar=False, mapa=True):
     """O que há guardado da cidade da casa: {cidade, uf, buscado_em, buscando, erro, produtos: [{produto, nome, data, media, n,
     postos}]}. buscar: se o guardado está velho (ou é de outra cidade), começa a busca em segundo plano. Com a Distância
     (1.99.0, `raio_km`), só os postos do mapa no raio, cada um com o `km`; `aviso` sem o mapa (a cidade toda)."""
     cfg = ler_config()
+    if not postos_on(cfg):
+        return {"cidade": "", "produtos": [], "buscando": False, "desligado": True,
+                "erro": "Os Postos de combustível estão desligados em Configurações › Casa › Onde."}
     cidade, uf = combustivel_cidade(cfg)
     if not cidade:
         return {"cidade": "", "produtos": [], "buscando": False, "erro": "Falta o CEP da casa, em Configurações › Casa."}
@@ -9743,24 +9765,22 @@ def combustivel_estado(buscar=False, esperar=False):
         velho = datetime.now(timezone.utc) - datetime.fromisoformat(c.get("buscado_em") or "") > timedelta(days=COMB_DIAS)
     except (ValueError, TypeError):
         pass
-    if raio and ((m is None and (buscar or not COMB["erro_mapa"])) or (m is not None and not set(m.get("cidades") or []) <= set(c.get("outras") or []))):
-        velho = True  # sem o mapa desta distância (o que não abriu, só no Atualizar), ou uma cidade vizinha que a ANP guardada não tem
-    if buscar and velho:
-        with _comb_trava:
-            comeca = not COMB["rodando"]
-            if comeca:
-                COMB.update(rodando=True, erro="")
-        if comeca:
-            t = threading.Thread(target=combustivel_buscar, args=(cidade, uf, raio), daemon=True)
-            t.start()
-            if esperar:
-                t.join()
-                return combustivel_estado()
+    # sem o mapa desta distância (o que não abriu, só no Atualizar da tela: mapa), só o mapa, se a ANP está em dia (1.100.0: a
+    # distância do Onde vale para todos, e o mapa fora do ar baixava os 4 MB da ANP a cada toque); uma cidade vizinha que a
+    # ANP guardada não tem, tudo de novo
+    so_mapa = bool(raio and m is None and ((buscar and mapa) or not COMB["erro_mapa"]))
+    if raio and m is not None and not set(m.get("cidades") or []) <= set(c.get("outras") or []):
+        velho = True
+    if buscar and (velho or so_mapa):
+        t = _comb_comecar(cidade, uf, raio, so_mapa=not velho)
+        if t and esperar:
+            t.join()
+            return combustivel_estado()
     linhas, erro, aviso = c.get("linhas") or [], COMB["erro"], ""
     if raio and m is not None:
         linhas = postos_no_raio(linhas, m["postos"], raio)
         if c.get("linhas") and not linhas and not erro:
-            erro = f"Nenhum posto da pesquisa da ANP a até {raio} km de casa. Aumente a Distância em Configurações › Opções › Combustíveis."
+            erro = f"Nenhum posto da pesquisa da ANP a até {raio} km de casa. Aumente a Distância em Configurações › Casa › Onde."
     elif raio and not COMB["rodando"] and c.get("linhas"):
         aviso = COMB["erro_mapa"] or f"Aparecem os postos da cidade toda. Toque em Atualizar para ver só os de até {raio} km."
     r = anp.resumo(linhas)
@@ -9780,7 +9800,7 @@ def combustiveis_cfg(cfg):
 
 
 # 1.99.0 (o dono: "nova sessão de combustiveis, considerar o range para buscar"): a Distância dos postos, em Configurações ›
-# Opções › Combustíveis (`comb_raio_km`: 0 é a cidade toda; ou 2, 5, 10 e 20 km). A ANP não diz onde fica cada posto: o mapa
+# Opções › Combustíveis; 1.100.0: a distância é a do Onde, `comb_raio`). A ANP não diz onde fica cada posto: o mapa
 # (OpenStreetMap, os `amenity=fuel` no raio da casa) diz quais postos existem perto, com a distância, e cada linha da ANP casa
 # com um deles pela rua e o número, ou pelo nome (`posto_do_mapa`). As cidades vizinhas que o mapa diz entram na leitura.
 POSTOS_MAPA = os.path.join(DATA, "postos_mapa.json")
@@ -9794,11 +9814,60 @@ MARCAS_POSTO = {"ipiranga", "shell", "petrobras", "br", "ale", "raizen", "texaco
 
 
 def comb_raio(cfg):
+    """1.100.0 (o dono: "o range deve respeitar este daqui"; "o distancia postos vai sair lá da config dos postos"): a distância
+    dos postos é a do Onde (`raio_km`, a das lojas); o `comb_raio_km` de antes não vale mais."""
     try:
-        v = int(float((cfg or {}).get("comb_raio_km") or 0))
+        v = float((cfg or {}).get("raio_km") or 2)
+    except (TypeError, ValueError):
+        return 2
+    v = min(30.0, max(1.0, v)) if v == v else 2
+    return int(v) if v == int(v) else v
+
+
+def postos_on(cfg):
+    """1.100.0 (o dono: "adicionar a opção de postos de combustiveis aqui"): os Postos de combustível, um dos tipos do Onde
+    (Configurações › Casa); de início, ligados. Desligados, somem o Combustíveis do Mais, as Opções dele e a ferramenta."""
+    return (cfg or {}).get("postos") is not False
+
+
+def comb_cada(cfg):
+    """1.100.0 (o dono: "configurar a busca automatica do preço do combustivel a cada X tempo"): de quantos em quantos dias o
+    app busca o preço sozinho (0: Nunca, o de início; só quando alguém pede)."""
+    try:
+        v = int((cfg or {}).get("comb_cada") or 0)
     except (TypeError, ValueError):
         return 0
-    return v if v in COMB_RAIOS else 0
+    return v if v in COMB_CADA else 0
+
+
+def _comb_comecar(cidade, uf, raio, so_mapa=False):
+    """Começa a busca em segundo plano (uma de cada vez); devolve a thread, ou None se já havia uma rodando."""
+    with _comb_trava:
+        if COMB["rodando"]:
+            return None
+        COMB.update(rodando=True, erro="" if not so_mapa else COMB["erro"])
+    t = threading.Thread(target=combustivel_buscar, args=(cidade, uf, raio, so_mapa), daemon=True)
+    t.start()
+    return t
+
+
+def combustivel_na_hora(agora_=None):
+    """1.100.0: no laço do servidor, com o Buscar o preço a cada, busca sozinho quando o guardado passou do prazo (ou é de
+    outra cidade). Devolve True quando começou uma busca."""
+    cfg = ler_config()
+    dias = comb_cada(cfg)
+    if not dias or not postos_on(cfg):
+        return False
+    cidade, uf = combustivel_cidade(cfg)
+    if not cidade:
+        return False
+    c = ler_json(COMBUSTIVEL, {}) or {}
+    c = c if isinstance(c, dict) and c.get("cidade") == cidade and c.get("uf") == uf else {}
+    try:
+        velho = (agora_ or datetime.now(timezone.utc)) - datetime.fromisoformat(c.get("buscado_em") or "") >= timedelta(days=dias)
+    except (ValueError, TypeError):
+        velho = True
+    return bool(velho and _comb_comecar(cidade, uf, comb_raio(cfg)))
 
 
 def chave_rua(s):
@@ -9893,7 +9962,7 @@ def _ferr_combustivel(a, cfg, of):
     prod = anp.produto(a.get("produto")) if a.get("produto") not in (None, "") else ""
     if a.get("produto") not in (None, "") and not prod:
         raise ErroFerramenta("produto: gasolina, gasolina aditivada, etanol, diesel, diesel s10 ou gnv.")
-    e = combustivel_estado(buscar=True)
+    e = combustivel_estado(buscar=True, mapa=False)  # 1.100.0: o mapa que não abriu, só no Atualizar da tela
     if not e["cidade"]:
         raise ErroFerramenta(e["erro"])
     sel = combustiveis_cfg(cfg)
@@ -9962,9 +10031,9 @@ def _ferr_opcoes(a, cfg, of):
         "listas_prontas": op.get("listas") is True, "itens_sem_preco": op.get("itens_sem_preco") is not False, "encartes": op.get("encartes_auto") is not False,
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
-        "descontos": {(info.get(r) or {}).get("nome") or r: d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
+        "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
         "carro": carro_cfg(cfg) or False, "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
-        "distancia_postos_km": comb_raio(cfg),
+        "postos": postos_on(cfg), "distancia_postos_km": comb_raio(cfg), "buscar_preco_a_cada_dias": comb_cada(cfg),
         "usar_ia": cfg.get("usar_ia") is not False}, ensure_ascii=False)
 
 
@@ -10054,12 +10123,17 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("combustiveis: pelo menos um de gasolina, gasolina aditivada, etanol, diesel, diesel s10 e gnv.")
         cfg["combustiveis"] = [k for k, _ in anp.PRODUTOS if k in ks]
         mud.append("combustíveis: " + ", ".join(anp.nome_produto(k) for k in cfg["combustiveis"]))
-    if a.get("distancia_postos_km") is not None:  # 1.99.0
-        v = a["distancia_postos_km"]
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v not in (0, *COMB_RAIOS):
-            raise ErroFerramenta("distancia_postos_km: 0 (a cidade toda), 2, 5, 10 ou 20.")
-        cfg["comb_raio_km"] = int(v)
-        mud.append(f"postos a até {int(v)} km" if v else "postos da cidade toda")
+    if a.get("postos") is not None:  # 1.100.0: os Postos de combustível do Onde
+        if not isinstance(a["postos"], bool):
+            raise ErroFerramenta("postos: true ou false.")
+        cfg["postos"] = a["postos"]
+        mud.append("postos de combustível " + ("ligados" if a["postos"] else "desligados"))
+    if a.get("buscar_preco_a_cada_dias") is not None:  # 1.100.0
+        v = a["buscar_preco_a_cada_dias"]
+        if isinstance(v, bool) or not isinstance(v, int) or v not in COMB_CADA:
+            raise ErroFerramenta("buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30.")
+        cfg["comb_cada"] = v
+        mud.append(f"o preço do combustível a cada {v} dias" if v else "o preço do combustível só quando pedido")
     if not mud:
         raise ErroFerramenta("Nada a mudar: mande ao menos uma opção. As de agora estão em economia_opcoes.")
     busca = " Para os preços da região nova, economia_buscar_agora." if a.get("cep") is not None or a.get("tipos") is not None or a.get("raio_km") is not None else ""
@@ -10142,15 +10216,25 @@ def _ferr_clube(a, cfg, of):
 
 def _ferr_desconto(a, cfg, of):
     """1.70.0: o Desconto da linha da loja em Mais › Lojas: {pct, como} em cfg.descontos, pela rede."""
-    rede, nome = (a["_rede"], a.get("_nome") or a["_rede"]) if a.get("_rede") else _rede_por_nome(cfg, of, a.get("loja"), so_acompanhadas=False)
-    ds = cfg.setdefault("descontos", {}) if isinstance(cfg.get("descontos"), dict) else cfg.setdefault("descontos", {})
+    if a.get("_rede"):
+        rede, nome = a["_rede"], a.get("_nome") or a["_rede"]
+    else:
+        try:
+            rede, nome = _rede_por_nome(cfg, of, a.get("loja"), so_acompanhadas=False)
+        except ErroFerramenta:
+            nome = texto(a.get("loja"), 60)  # 1.100.0: vale para qualquer loja, também a que a busca ainda não trouxe
+            if not nome or not norm(nome):
+                raise
+            rede = desc_chave(nome)
+    ds = cfg.get("descontos")
     if not isinstance(ds, dict):
         ds = cfg["descontos"] = {}
     volta = {"_rede": rede, "_nome": nome}
     if a.get("tirar") is True:
-        if rede not in ds:
+        if not desconto_pct(cfg, rede, nome):
             return f"{nome} não tinha desconto fixo.", None
-        ds.pop(rede)
+        ds.pop(rede, None)
+        ds.pop(desc_chave(nome), None)
         return f"Sem desconto fixo: {nome}.", _refaz("desconto_loja", dict(volta, tirar=True), nome)
     pct = a.get("pct")
     if isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0.5 <= pct <= 50:
@@ -10891,6 +10975,7 @@ class Painel(BaseHTTPRequestHandler):
             gravar_json(OFERTAS, dado)
             self._json(200, {"ok": True})
         else:
+            self._corpo_pequeno(1)
             self._json(404, {"erro": "Não encontrado"})
 
     def do_POST(self):
@@ -11079,6 +11164,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": "Mande nome."})
             return self._json(200, inventario_comprado(dado.get("nome"), dias))
         if rota not in ("/api/buscar", "/api/buscar-itens", "/api/comparar"):
+            self._corpo_pequeno(1)  # 1.100.0: o corpo jogado fora antes do 404 (no Windows, a conexão caía antes da resposta)
             return self._json(404, {"erro": "Não encontrado"})
         alvo, args = buscar, ()
         if rota == "/api/comparar":

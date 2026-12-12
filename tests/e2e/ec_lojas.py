@@ -118,6 +118,14 @@ async def main():
             check(all(await pg.locator("#lojasAbas button").evaluate_all("bs => bs.map(b => b.getAttribute('aria-selected') === 'false')")), "procurando, nenhuma aba fica marcada")
             await pg.fill("#lojaBusca", "")
             await pg.wait_for_timeout(300)
+            # 1.100.0 (o dono: "deixar isso numa sessão de filtros, nos padrões de filtros dos apps"): o Só sem fonte de preço
+            # no cartão do Filtros, embaixo do Procurar; fecha pelo título, com o escolhido ao lado
+            check(await pg.is_visible("#lojasAlto") and (await pg.inner_text("#lojasFiltrosL")).strip() == "Filtros", "o cartão do Filtros")
+            await pg.click("#lojasFiltrosL")
+            check(await pg.is_hidden("#lojasFiltrosCorpo") and (await pg.inner_text("#lojasFiltrosVal")).strip() == "· Todas"
+                  and await pg.get_attribute("#lojasFiltrosL", "aria-expanded") == "false", "fechado, com o «· Todas»")
+            await pg.click("#lojasFiltrosL")
+            check(await pg.is_visible("#soSemFonte"), "aberto de novo")
             # Só sem fonte de preço
             await pg.click('#lojasAbas [data-loja-aba="farmacias"]')
             await pg.check("#soSemFonte")

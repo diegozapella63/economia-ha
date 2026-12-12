@@ -14,9 +14,15 @@ LINHAS = [{"posto": "Posto Da Ana Ltda", "bairro": "Centro", "rua": "Rua Das Flo
           {"posto": "Posto Da Ana Ltda", "bairro": "Centro", "rua": "Rua Das Flores 10", "bandeira": "Branca", "produto": "etanol", "data": "2026-11-23", "preco": 4.19}]
 
 
+# 1.100.0: os postos seguem a distância do Onde (5 km aqui); o mapa dos postos já guardado para ela
+POSTOS = [{"nome": "Posto da Ana", "operador": "", "rua": "Rua das Flores", "numero": "10", "cidade": "Exemplópolis", "km": 1.2},
+          {"nome": "Posto do Beto", "operador": "", "rua": "Rua do Sol", "numero": "20", "cidade": "Exemplópolis", "km": 3.4}]
+
+
 def antes(S):
     S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89200000", "cidade": "Exemplópolis", "uf": "EX"}})
     S.gravar_json(S.COMBUSTIVEL, {"cidade": "Exemplópolis", "uf": "EX", "buscado_em": S.agora(), "linhas": LINHAS})
+    S.gravar_json(S.POSTOS_MAPA, {"em": S.agora(), "raio_km": 5, "postos": POSTOS, "cidades": []})
 
 
 def vazio(S):
@@ -43,7 +49,7 @@ async def main():
                 check("Média de R$ 6,09 em 2 postos, coleta de 23/11." in gas and "R$ 5,99" in gas and "Posto Da Ana Ltda" in gas and "Centro · Rua Das Flores 10" in gas,
                       f"{w}: a gasolina com a média e os postos ({gas})")
                 dica = (await pg.locator("#combHint").inner_text()).strip()
-                check(dica == "Postos de Exemplópolis na pesquisa semanal da ANP. Nem todo posto entra toda semana.", f"{w}: de onde vem ({dica})")
+                check(dica == "Postos a até 5 km de casa na pesquisa semanal da ANP. Nem todo posto entra toda semana.", f"{w}: de onde vem, pela distância do Onde ({dica})")
                 check(await pg.locator('#combHint a.site').get_attribute("href") == "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis", f"{w}: a ANP é um link")
                 bt = pg.locator("#combBuscar")
                 check((await bt.inner_text()).strip() == "Atualizar" and await bt.locator("svg").count() == 1, f"{w}: o Atualizar com ícone")
@@ -84,20 +90,44 @@ async def main():
             check(await pg.text_content("#toast") == "Deixe pelo menos um combustível.", "o último não sai")
             await pg.wait_for_timeout(500)
             check(app.config_salva().get("combustiveis") == ["gasolina"], f"guardado ({app.config_salva().get('combustiveis')})")
-            # 1.99.0: a Distância dos postos, embaixo dos combustíveis
-            dist = await pg.evaluate("[...document.querySelectorAll('#opCombRaio .pick')].map((x) => [x.textContent.trim(), x.getAttribute('aria-pressed')])")
-            check([x[0] for x in dist] == ["A cidade toda", "Até 2 km", "Até 5 km", "Até 10 km", "Até 20 km"] and dist[0][1] == "true", f"a Distância, de início a cidade toda ({dist})")
-            lbl = await pg.evaluate("(() => { const l = document.getElementById('lbl-combRaio'), s = getComputedStyle(l); return [l.textContent.trim(), s.fontSize, s.fontWeight, l.querySelectorAll('svg').length]; })()")
-            check(lbl == ["Distância dos postos", "14px", "500", 1], f"o título do campo, com o ícone ({lbl})")
-            await pg.click('#opCombRaio .pick[data-v="5"]')
-            await espera(pg, "() => document.querySelector('#opCombRaio .pick[data-v=\"5\"]').getAttribute('aria-pressed') === 'true'")
+            # 1.100.0: o Buscar o preço a cada, embaixo dos combustíveis (a distância é a do Onde)
+            cada = await pg.evaluate("[...document.querySelectorAll('#opCombCada .pick')].map((x) => [x.textContent.trim(), x.getAttribute('aria-pressed')])")
+            check([x[0] for x in cada] == ["Nunca", "7 dias", "15 dias", "30 dias"] and cada[0][1] == "true", f"o Buscar o preço a cada, de início Nunca ({cada})")
+            check(await pg.locator("#opCombRaio").count() == 0, "sem a Distância dos postos de antes")
+            lbl = await pg.evaluate("(() => { const l = document.getElementById('lbl-combCada'), s = getComputedStyle(l); return [l.textContent.trim(), s.fontSize, s.fontWeight, l.querySelectorAll('svg').length]; })()")
+            check(lbl == ["Buscar o preço a cada", "14px", "500", 1], f"o título do campo, com o ícone ({lbl})")
+            await pg.click('#opCombCada .pick[data-v="15"]')
+            await espera(pg, "() => document.querySelector('#opCombCada .pick[data-v=\"15\"]').getAttribute('aria-pressed') === 'true'")
             await pg.wait_for_timeout(500)
-            check(app.config_salva().get("comb_raio_km") == 5, f"a Distância guardada ({app.config_salva().get('comb_raio_km')})")
+            check(app.config_salva().get("comb_cada") == 15, f"o prazo guardado ({app.config_salva().get('comb_cada')})")
             await abrir_mais(pg, "combustivel")
             await pg.wait_for_selector("#combCorpo .comb-card")
             check(await pg.evaluate(CARTOES) == ["Gasolina", "Pesquisa da ANP"], "na tela, só a gasolina")
+            # 1.100.0 (o dono: "o range deve respeitar este daqui"): a distância nova no Onde, sem o mapa dela: a cidade toda, com o aviso
+            await abrir_mais(pg, "casa")
+            await pg.evaluate("(() => { const s = document.getElementById('raio'); s.value = '2'; s.dispatchEvent(new Event('change', {bubbles: true})); })()")
+            await pg.wait_for_timeout(500)
+            check(app.config_salva().get("raio_km") == 2, f"a distância nova guardada ({app.config_salva().get('raio_km')})")
+            await abrir_mais(pg, "combustivel")
+            await pg.wait_for_selector("#combCorpo .comb-card")
+            try:
+                await pg.wait_for_function("() => !document.getElementById('combHint').textContent.includes('5 km')", timeout=5000)
+            except Exception:  # noqa: BLE001  (o check diz o que ficou)
+                pass
             dica = (await pg.locator("#combHint").inner_text()).strip()
-            check(dica.endswith("Toque em Atualizar para ver só os de até 5 km."), f"sem o mapa da distância nova, a cidade toda, com o aviso ({dica})")
+            check(dica.endswith("Toque em Atualizar para ver só os de até 2 km."), f"sem o mapa da distância nova, a cidade toda, com o aviso ({dica})")
+            # 1.100.0 (o dono: "adicionar a opção de postos de combustiveis aqui"): os Postos de combustível no Onde
+            await abrir_mais(pg, "casa")
+            postos = pg.locator('#catsCfg .pick[data-v="postos"]')
+            tipos = app.config_salva().get("categorias")
+            check(await postos.get_attribute("aria-pressed") == "true" and (await postos.inner_text()).strip() == "Postos de combustível", "os Postos no Onde, de início ligados")
+            await postos.click()
+            await pg.wait_for_timeout(500)
+            check(app.config_salva().get("postos") is False and app.config_salva().get("categorias") == tipos, f"desligados, sem mexer nos tipos ({app.config_salva().get('postos')}, {app.config_salva().get('categorias')} e {tipos})")
+            check(await pg.evaluate("document.getElementById('menu-combustivel').parentNode.hidden && document.getElementById('opCombSec').hidden"), "sem o Combustíveis no Mais e nas Opções")
+            await postos.click()
+            await pg.wait_for_timeout(500)
+            check(app.config_salva().get("postos") is True and not await pg.evaluate("document.getElementById('menu-combustivel').parentNode.hidden"), "ligados de novo")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
         with App(cfg, buscar=False, antes=vazio) as app:

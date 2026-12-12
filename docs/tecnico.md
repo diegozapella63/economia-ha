@@ -829,3 +829,35 @@ O dono: "nova sessão de combustiveis, considerar o range para buscar". `config.
   `distancia_postos_km` e o `opcoes` mostra.
 
 Testes: `tests/test_comb_raio.py` (uma ANP e um Overpass de mentira, cidades inventadas) e o `ec_combustivel`.
+
+## 1.100.0, os Postos no Onde, o preço a cada e o desconto em qualquer loja
+
+O dono: "adicionar a opção de postos de combustiveis aqui e também o range deve respeitar este daqui"; "o distancia postos
+vai sair lá da config dos postos"; "configurar a busca automatica do preço do combustivel a cada X tempo"; "essa opção do %
+desconto deve valer para qualquer loja"; "deixar isso numa sessão de filtros, nos padrões de filtros dos apps".
+
+- **Os Postos**: `config.postos` (de início ligado; `postos_on(cfg)`). Na página, o `.pick[data-v="postos"]` no fim do
+  `#catsCfg` (o `catsMarcadas` não conta ele); desligado, o `#menu-combustivel` e o `#opCombSec` ficam escondidos e o
+  `combustivel_estado` devolve `desligado` com o erro que diz onde ligar.
+- **A distância**: o `comb_raio(cfg)` é o `raio_km` do Onde (1 a 30); o `comb_raio_km` e o `COMB_RAIOS` saíram. Mudar o
+  raio no Onde zera o `COMB` da página (o mapa é outro).
+- **O preço a cada**: `config.comb_cada` (`COMB_CADA` 0, 7, 15, 30; `comb_cada(cfg)`), o `#opCombCada` de Opções ›
+  Combustíveis. O `combustivel_na_hora()` roda no `laco_sincronizacao`: com um prazo, os postos ligados e o CEP, começa a
+  busca (`_comb_comecar`) quando o `combustivel.json` é de outra cidade ou passou do prazo.
+- **Só o mapa**: com a ANP em dia e sem o mapa do raio, a busca é `so_mapa` (o `combustivel_buscar(..., so_mapa=True)` lê o
+  mapa e só baixa a ANP se ele trouxe uma cidade que ela não tem). A ferramenta `combustivel` pede com `mapa=False`: o mapa
+  que não abriu só é tentado de novo pelo Atualizar da tela.
+- **CorrerIA**: o `mudar_opcoes` com `postos` e `buscar_preco_a_cada_dias` (o `distancia_postos_km` saiu); o `opcoes` mostra
+  os três (`distancia_postos_km` é a do Onde).
+- **O desconto em qualquer loja**: o `desc_chave(nome)` (`nome:` + o `norm` do nome) guarda o desconto da loja sem rede: o
+  marketplace que a busca não trouxe (`mkt:<id>`) e a loja posta à mão (`lojas.adicionar`). O `desconto_pct(cfg, rede, nome)`
+  e o `valor_loja(..., nome)` olham a rede e depois o nome; na página, o `descDe` faz o mesmo (`DESC_NOME`, `descNome`,
+  `botaoDescDe`), e o `descTira` tira os dois. O `desconto_loja` aceita uma loja que não está nos preços.
+- **Mais › Lojas**: o `#lojasAlto` (`.alto-lista`) com o `#lojasFiltros` (o título `#lojasFiltrosL`, `ui.lojasFiltrosFechado`;
+  fechado, o `#lojasFiltrosVal` com «· Só sem fonte de preço» ou «· Todas») e o `#soSemFonte` dentro, embaixo do `#lojasLinha`.
+- A barra lateral com o `.side-nav` e a `.side-lista` em grade de uma coluna (o nome quebra a linha); a janela do Desconto fixo
+  na `.jn-form`; o `.fd-box` (o quadro recuado) nos Benefícios, no Como foi testado e na entrega.
+- O 404 do `POST` e do `PUT` lê o corpo antes (`_corpo_pequeno(1)`): no Windows, a conexão caía antes da resposta.
+
+Testes: `tests/test_comb_raio.py` (`NaHora`), `tests/test_desconto_nome.py`, o `test_1_70_desconto_e_combustivel` e os e2e
+`ec_combustivel` (com o mapa dos postos guardado para os 5 km do Onde), `ec_lojas` e `ec_desconto_carro` (a aba Online).

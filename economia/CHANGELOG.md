@@ -1,5 +1,18 @@
 # Mudanças
 
+## 1.100.0
+
+- **Postos de combustível no Onde**: em **Configurações › Casa › Onde**, os Postos de combustível ficam junto dos tipos de loja e vêm ligados. Desligados, somem o Combustíveis do Mais e as opções dele.
+- Os postos seguem a **distância do Onde**, a mesma das lojas. A Distância dos postos saiu das Opções.
+- **Buscar o preço a cada** (em **Opções › Combustíveis**): Nunca, 7, 15 ou 30 dias. Com um prazo, o app busca os preços da ANP sozinho.
+- Quando o mapa dos postos não abre, o **Atualizar** tenta só o mapa de novo, sem baixar outra vez o arquivo da ANP.
+- **Desconto em qualquer loja**: o **Desconto** aparece também nas lojas online que a busca ainda não trouxe e nas lojas que você adicionou. Ele passa a valer quando a loja aparece nos preços.
+- **Mais › Lojas**: o **Só sem fonte de preço** fica no cartão do **Filtros**, embaixo do Procurar. O cartão fecha pelo título e mostra o que está escolhido.
+- **Barra lateral**: os itens do **Para comprar** quebram a linha e não rolam mais para o lado.
+- **Desconto fixo**: os campos da janela com os espaços dos outros apps e as escolhas na largura do campo.
+- Os **Benefícios**, o **Como foi testado** e a entrega das lojas abrem num quadro recuado, como nos outros apps.
+- O CorrerIA também: a `mudar_opcoes` liga e desliga os postos (`postos`) e muda o prazo (`buscar_preco_a_cada_dias`). A `desconto_loja` aceita qualquer loja pelo nome.
+
 ## 1.99.0
 
 - **Combustíveis pela distância**: em **Configurações › Opções › Combustíveis**, a **Distância dos postos** (a cidade toda, até 2, 5, 10 ou 20 km). Com uma distância, aparecem só os postos perto da casa, cada um com os quilômetros, também os das cidades vizinhas que ficam no raio. O app acha os postos no mapa do OpenStreetMap, pela localização da casa no Home Assistant, e guarda o mapa por 7 dias.
