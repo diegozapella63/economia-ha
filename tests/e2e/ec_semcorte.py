@@ -33,15 +33,14 @@ async def main():
         await espera(pg, "() => [...document.querySelectorAll('#sc-teste > button')].every(b => b.classList.contains('sc-sem-ic'))")
         check(await pg.evaluate(CORTADOS, "#sc-teste > button") == [], "a fileira grande: nenhum botão corta, sem o ícone")
         await shot(pg, "semcorte-fileira")
-        # a janela da família: a linha do Abrir tudo logo embaixo do título fica sem o traço
+        # a janela da família: o Abrir tudo no cabeçalho, logo antes do X, e nenhuma linha fina embaixo dele (1.97.1)
         await abrir_mais(pg, "reposicao")
         await pg.click("#repNova")
         await espera(pg, "() => !document.getElementById('janela').hidden")
-        # o dobrartudo.js põe a linha depois que a janela aparece (o MutationObserver); no GitHub, mais lento, a conta
-        # vinha antes dela (None)
-        await espera(pg, "() => !!document.querySelector('#janela .jn-corpo > .dobrar-linha.dt-janela:first-child')")
-        cor = await pg.evaluate("() => { const l = document.querySelector('#janela .jn-corpo > .dobrar-linha.dt-janela:first-child'); return l && getComputedStyle(l, '::before').backgroundColor; }")
-        check(cor in ("rgba(0, 0, 0, 0)", "transparent"), f"a linha do Abrir tudo sem o traço no alto da janela ({cor})")
+        # o dobrartudo.js põe o botão depois que a janela aparece (o MutationObserver); no GitHub, mais lento
+        await espera(pg, "() => !!document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab')")
+        alto = await pg.evaluate("() => { const b = document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab'); return [b.nextElementSibling && b.nextElementSibling.id, document.querySelectorAll('#janela .dobrar-linha.dt-janela').length]; }")
+        check(alto == ["jnX", 0], f"o Abrir tudo no cabeçalho, antes do X, sem a linha fina ({alto})")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
     resumo()

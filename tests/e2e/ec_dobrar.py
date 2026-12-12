@@ -64,18 +64,22 @@ async def main():
         await cfg.click()
         await espera(pg, "() => document.getElementById('cfgDobrar').textContent.trim() === 'Fechar tudo'")
 
-        # ----- numa janela com dois campos que fecham: a linha com o botão logo no alto -----
+        # ----- numa janela com dois campos que fecham: o botão no cabeçalho, logo antes do X (1.97.1) -----
         await abrir_mais(pg, "reposicao")
         await pg.click("#repNova")
         await espera(pg, "() => !document.getElementById('janela').hidden")
-        check(await pg.locator("#janela .dt-janela .dobrar-tudo").is_hidden(), "com um campo só que fecha, a janela fica sem o botão")
+        check(await pg.locator("#janela .jn-cab > .dobrar-tudo.dt-cab").is_hidden(), "com um campo só que fecha, a janela fica sem o botão")
         await pg.evaluate("""() => { const c = document.createElement('div'); c.className = 'jn-campo dobravel';
             c.innerHTML = '<div class="jn-tit" role="button" aria-expanded="true">Observação</div>';
             c.firstChild.addEventListener('click', (e) => { const t = e.currentTarget; t.setAttribute('aria-expanded', t.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
             document.querySelector('#janela .jn-corpo').appendChild(c); }""")
-        bj = pg.locator("#janela .dt-janela .dobrar-tudo")
-        await espera(pg, "() => { const b = document.querySelector('#janela .dt-janela .dobrar-tudo'); return b && !b.hidden && b.textContent.trim() === 'Fechar tudo'; }")
-        check(await bj.is_visible(), "com dois, o Fechar tudo aparece no alto da janela")
+        bj = pg.locator("#janela .jn-cab > .dobrar-tudo.dt-cab")
+        await espera(pg, "() => { const b = document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab'); return b && !b.hidden && b.textContent.trim() === 'Fechar tudo'; }")
+        check(await bj.is_visible(), "com dois, o Fechar tudo aparece no cabeçalho da janela")
+        lugar = await pg.evaluate("() => { const b = document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab'); return [b.nextElementSibling && b.nextElementSibling.id, b.getAttribute('aria-label'), document.querySelectorAll('#janela .dt-janela').length]; }")
+        check(lugar == ["jnX", "Fechar tudo", 0], f"logo antes do X, com o nome, e sem a linha fina embaixo do cabeçalho ({lugar})")
+        caixas = await pg.evaluate("() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const b = r('#janela .jn-cab > .dobrar-tudo.dt-cab'), t = r('#jnTit'), x = r('#jnX'); return [b.left >= t.right - 1, b.right <= x.left + 1, Math.abs((b.top + b.bottom) / 2 - (x.top + x.bottom) / 2) < 3]; }")
+        check(caixas == [True, True, True], f"à direita do título, antes do X, na mesma linha ({caixas})")
         await bj.click()
         await espera(pg, "() => [...document.querySelectorAll('#janela .jn-campo.dobravel > [aria-expanded]')].every((h) => h.getAttribute('aria-expanded') === 'false')")
         check((await bj.text_content()).strip() == "Abrir tudo", "fecha os dois campos da janela, e vira Abrir tudo")

@@ -239,6 +239,9 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .jn-corpo > .dobrar-linha.dt-janela{margin:0 0 8px}
 /* 1.93.0 (o dono: "E essas linhas duplicadas no topo da tela?"): logo embaixo do título, a borda dele já separa */
 .jn-corpo > .dobrar-linha.dt-janela:first-child::before{background:transparent}
+/* o Abrir tudo e o Fechar tudo no cabeçalho da janela, antes do X, sem a linha fina (o dono, com as duas linhas no alto: "gostei da ideia 1, pode seguir"); no celular, só o ícone */
+.jn-cab>.dobrar-tudo.dt-cab{flex:none;margin-left:auto}
+@media (max-width:420px){.jn-cab>.dobrar-tudo.dt-cab .dt-l{display:none}}
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #c83c0a, fora da paleta */
@@ -7401,7 +7404,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // de cima e as setas nas escolhas (o teclas.js, o mesmo em todos os apps)
   // 1.71.0 (o dono: "Em todas as telas de configurações, algum atalho para expandir e retrair TUDO"): o dobrartudo.js
   // 1.73.0: nas janelas também, numa linha no alto (o dono: "faltou o abrir tudo e fechar tudo dentro das telas de cadastro")
-  if (window.dobrarTudo) window.dobrarTudo.observar(document, { janelas: [{ janela: '.jn-corpo', cabeca: '', cabecas: '.jn-campo.dobravel > [aria-expanded]' }] });
+  if (window.dobrarTudo) window.dobrarTudo.observar(document, { janelas: [{ janela: '.jn-corpo', topo: '.jn-cab', cabecas: '.jn-campo.dobravel > [aria-expanded]' }] });
   // 1.73.0 (o dono: "nas telas de configurações o abrir tudo e fechar vale para todas as abas"): por um instante, as quatro
   // abas das Configurações à vista, e o Abrir tudo e o Fechar tudo tocam em todos os cartões
   document.addEventListener('dobrartudo-todas', function(e){

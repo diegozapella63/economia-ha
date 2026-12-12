@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.97.1
+
+- **Janelas**: o **Abrir tudo** e o **Fechar tudo** ficam no cabeçalho, ao lado do X, e saiu a linha fina que vinha logo embaixo dele (eram duas linhas seguidas no alto). No celular, só o ícone.
+
 ## 1.97.0
 
 - No **Hoje nos apps** do CorrerIA, a EconomIA mostra os itens da lista de compras, cada um com quantas unidades e o preço mais barato da última busca, no lugar de só quantos itens a lista tem.
