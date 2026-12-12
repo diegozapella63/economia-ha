@@ -61,6 +61,28 @@ async def main():
             await abrir_mais(pg, "casa", computador=True)
             a, c = await caixa(pg, 'section[aria-labelledby="h-onde"]'), await caixa(pg, 'section[aria-labelledby="h-restr"]')
             check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"], "Configurações › Casa em duas colunas")
+            # 1.102.0 (o dono: "amei a ideia de duas colunas nas config. faz em TODOS os apps na config."; "deixar os cards
+            # sempre alinhados igual fizemos no ronda… eles sempre 'encerram' junto"): as outras abas em linhas de dois: as
+            # colunas, no máximo dois por linha, os dois de cada linha (abertos) terminando juntos e uma linha de dois
+            mede = """(id) => { const g = document.getElementById(id), cs = [...g.children].filter(c => c.getClientRects().length)
+                .map(c => ({r: c.getBoundingClientRect(), f: c.classList.contains('fechada')}));
+              const xs = new Set(cs.map(c => Math.round(c.r.left))).size, ls = {};
+              cs.forEach(c => (ls[Math.round(c.r.top)] = ls[Math.round(c.r.top)] || []).push(c));
+              const ps = Object.values(ls).filter(l => l.length === 2);
+              return [xs, Object.values(ls).every(l => l.length <= 2), ps.filter(l => !l[0].f && !l[1].f).every(l => Math.abs(l[0].r.bottom - l[1].r.bottom) <= 1), ps.length > 0]; }"""
+            # no cartão de meia largura, nenhum botão passa da borda dele (o Criar backup, os Baixar)
+            fora = """(id) => [...document.getElementById(id).children].flatMap(p => { const c = p.getBoundingClientRect();
+              return [...p.querySelectorAll('.btn, .ghost.big, button.ghost')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect())
+                .filter(r => r.left < c.left - 1 || r.right > c.right + 1).map(() => p.id || p.className); })"""
+            for aba in ("dados", "integracoes", "opcoes"):
+                await pg.click("#aba-" + aba)
+                await espera(pg, f"() => !document.getElementById('mp-{aba}').hidden")
+                await pg.wait_for_timeout(400)
+                r = await pg.evaluate(mede, "mp-" + aba)
+                check(r == [2, True, True, True], f"Configurações › {aba} em linhas de dois, cada par terminando junto ({r})")
+                saem = await pg.evaluate(fora, "mp-" + aba)
+                check(not saem, f"Configurações › {aba}: os botões dentro do cartão ({saem})")
+                await pg.screenshot(path=SHOTS + f"/ecd-config-{aba}.png", full_page=True)
             # ações do alto
             await pg.click('.top-acts [data-acao="adicionar"]')
             check(await pg.locator("#v-lista").is_visible() and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar item vai para o campo da lista")

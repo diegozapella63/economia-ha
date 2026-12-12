@@ -906,3 +906,17 @@ que volta a ser o último de Opções), `ec_cob_lojas2` (o `.pick[data-v="postos
 `ec_sem_conexao` (o Combustíveis antes dos postos), `ec_novo` e `ec_teclas` (o F4 no Nunca mostrar da Casa; o Adicionar do alto
 no lugar do `#repNova`, que some com a lista cheia).
 
+
+## 1.102.0, as Configurações em duas colunas
+
+O dono: "amei a ideia de duas colunas nas config. faz em TODOS os apps na config."; depois, com o mosaico desencontrado:
+"deixar os cards sempre alinhados igual fizemos no ronda lá e no agora onde os cards nunca ficam desalinhados entre si um
+do lado do outro, eles sempre 'encerram' junto seus cards". A partir de 1000 px, os painéis `#mp-integracoes`,
+`#mp-dados`, `#mp-aparencia` e `#mp-opcoes` (com a `.cfg-pares`) ficam em linhas de dois, como as Rondas do CorrerIA: a
+grade de duas colunas com o `gap` de 18 px e o `align-items: stretch`, então os dois cartões de uma linha têm a altura do
+maior; o `.fechada` fica com o `align-self: start`. Os escondidos (a busca, a IA desligada) não ocupam lugar. O
+`cfgPares()` só põe a `.mos-um` (menos de dois à vista: o que sobrou na largura toda), chamado pelo `ResizeObserver` de
+cada cartão (`cfgParesObservar`, no `iniciar()`; o `cfgParesDepois()` junta os pedidos num `requestAnimationFrame`). A
+Casa continua com as duas `.col` dela. No cartão de meia largura, o Criar backup e o Ver backups ficam com
+`repeat(2, minmax(0, 280px))` e o Baixar de cada linha do Exportar vai para a direita (`margin-left: auto`). Teste:
+`ec_desktop` (Dados, Integrações e Opções em linhas de dois terminando juntas, e nenhum botão fora do cartão).

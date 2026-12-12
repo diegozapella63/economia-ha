@@ -12,6 +12,18 @@ from base_e2e import CEP, App, abrir_mais, check, espera, pagina, resumo, shot
 
 PESSOAS = {"pessoas": [{"id": "person.ana", "nome": "Ana", "celular": True, "eu": True}, {"id": "person.beto", "nome": "Beto", "celular": False, "eu": False}]}
 PICKS = "(id) => [...document.querySelectorAll('#' + id + ' .pick')].map((x) => [x.textContent.trim(), x.getAttribute('aria-pressed')])"
+# os vãos do cartão Lojas, de cima para baixo: o texto do alto e o Encontrar lojas a cada, o título e as escolhas, as escolhas
+# e o quadro, a chave e o Quem recebe, o Quem recebe e as pessoas, o que vem antes do Testar e ele; o quadro e o Procurar os
+# benefícios a cada; e o mesmo no quadro dos benefícios
+VAOS = """(() => {
+  const q = (s) => document.querySelector(s), r = (e) => e.getBoundingClientRect(), v = (a, b) => Math.round(r(q(b)).top - r(q(a)).bottom);
+  const antesDoTestar = (k) => q(k + ' .row-form').previousElementSibling;
+  const t = (k) => Math.round(r(q(k + ' .row-form')).top - r(antesDoTestar(k)).bottom);
+  return [v('#opLojasSec .set-head .sec-meta', '#lbl-lojasCada'), v('#lbl-lojasCada', '#opLojasCada'), v('#opLojasCada', '#opLojasAvisoOp .sub-box'),
+    v('#opLojasAvisoOp .set-row', '#opLojasQuem .sub-lbl'), v('#opLojasQuem .sub-lbl', '#opLojasQuem .picks'), t('#opLojasQuem'),
+    v('#opLojasAvisoOp .sub-box', '#lbl-benCada'), v('#lbl-benCada', '#opBenCada'), v('#opBenCada', '#opBenAvisoOp .sub-box'),
+    v('#opBenAvisoOp .set-row', '#opBenQuem .sub-lbl'), v('#opBenQuem .sub-lbl', '#opBenQuem .picks'), t('#opBenQuem')];
+})()"""
 
 
 async def main():
@@ -76,6 +88,11 @@ async def main():
                     await pg.click('#opBenQuem [data-testar="beneficios"]')
                     await pg.wait_for_timeout(600)
                     check(testes[-1] == {"tipo": "beneficios"}, f"o teste dos benefícios ({testes})")
+                    # 1.102.0 (o dono: "arrumar espaçamentos fora do padrão, verificar isso nas coisas novas que fizemos hoje";
+                    # o PADROES.md, «Espaçamentos»): 18 px entre os campos e do texto do alto, o título a 7 px das escolhas, o
+                    # quadro a 14 px delas e, no quadro, 18 px da chave ao Quem recebe e dele ao Testar; os dois campos iguais
+                    vaos = await pg.evaluate(VAOS)
+                    check(vaos == [18, 7, 14, 18, 7, 18, 18, 7, 14, 18, 7, 18], f"os vãos do cartão Lojas ({vaos})")
                     await pg.wait_for_timeout(400)
                     c = app.config_salva()
                     check((c.get("ben_cada"), c.get("ben_aviso"), c.get("lojas_para")) == (60, True, ["person.ana", "person.beto"]), f"os benefícios guardados ({c.get('ben_cada')}, {c.get('ben_aviso')})")

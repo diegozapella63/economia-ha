@@ -298,16 +298,25 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .picks.quem{grid-template-columns:repeat(2,minmax(0,1fr))}
 .picks.quem .pick{flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.2}
 .picks.quem .pick small{flex-basis:100%;text-align:center;font-size:13px;font-weight:500;opacity:.75}
-#opLojasSec .set-head + .sub-lbl{margin-top:0}
-#opLojasSec .picks + .sub-op{margin-top:14px}
+/* 1.102.0 (o dono: "arrumar espaçamentos fora do padrão, verificar isso nas coisas novas que fizemos hoje"; o PADROES.md,
+   «Espaçamentos»): no cartão de campos com título (.panel.campos: Lojas e Combustíveis), 18 px entre o texto do alto e cada
+   campo (.op-campo); o título a 7 px das escolhas; o quadro recuado a 14 px delas; no quadro, 18 px da chave ao Quem recebe
+   e dele ao Testar no meu celular. Antes, o vão de 14 px do .panel somava com as margens do .sub-lbl (21 e 46 px) */
+.panel.campos{gap:18px}
+.panel.campos > .set-head{padding-bottom:0}
+.op-campo > .sub-lbl{margin:0 0 7px}
+.op-campo > .picks + .sub-op{margin-top:14px}
+.op-campo > .sub-op{padding-bottom:0}
 .aviso-op{padding-bottom:0}
 .aviso-op .set-row{flex-wrap:nowrap}
 .aviso-op .set-row > div:first-child{flex:1 1 0}
-.aviso-op .sub-box{display:grid;gap:7px}
+.aviso-op .sub-box{display:grid;gap:18px}
+.aviso-op .sub-box > .set-row{padding:0}
 .aviso-quem{display:grid}
-.aviso-quem > .sub-lbl{margin-top:4px}
-.aviso-quem > .sec-meta{margin:7px 0 0}
-.aviso-quem .row-form{margin-top:14px}
+.aviso-quem > .sub-lbl{margin:0 0 7px}
+.aviso-quem > .sec-meta{margin:0}
+.aviso-quem > .picks + .sec-meta{margin-top:7px}
+.aviso-quem .row-form{margin-top:18px}
 .pick{display:flex;align-items:center;justify-content:center;min-height:40px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;min-width:0}
 .picks.dias .pick{padding:6px 2px}
 /* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
@@ -1381,6 +1390,19 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   .cols,.cols.even{column-gap:40px;row-gap:18px}
   .col{gap:18px}
   .mais-painel{gap:18px}
+  /* 1.102.0 (o dono: "amei a ideia de duas colunas nas config. faz em TODOS os apps na config."; "deixar os cards sempre
+     alinhados igual fizemos no ronda… eles sempre 'encerram' junto"): as abas das Configurações (fora a Casa, que já tem as
+     duas colunas dela) com os cartões em linhas de dois, como as Rondas do CorrerIA: os dois de uma linha com a altura do
+     maior; um fechado fica só com o título; um sozinho (a busca) usa a largura toda (o .mos-um do cfgPares) */
+  .mais-painel.cfg-pares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch;align-content:start}
+  .mais-painel.cfg-pares[hidden]{display:none}
+  .mais-painel.cfg-pares > *{margin-top:0;margin-bottom:0}
+  .mais-painel.cfg-pares > .fechada{align-self:start}
+  .mais-painel.cfg-pares.mos-um > *{grid-column:1 / -1}
+  /* no cartão de meia largura, o Criar backup e o Ver backups até 280 px cada, sem sair dele, e o Baixar à direita da linha */
+  #mp-dados.cfg-pares .row-form.dois{grid-template-columns:repeat(2,minmax(0,280px))}
+  #mp-dados.cfg-pares .row-form.dois > *{width:auto}
+  #mp-dados.cfg-pares .opts .ghost.big{margin-left:auto;max-width:100%}
   .tsw{--sw-bg:var(--bg)}
   .h-ic{width:38px;height:38px;border-radius:11px}
   .h-ic svg{width:21px;height:21px}
@@ -2089,7 +2111,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <p class="hint so-semia">Com a IA desligada, só as etapas acima.</p>
       </section>
     </div>
-    <div class="mais-painel" id="mp-integracoes" role="tabpanel" aria-labelledby="aba-integracoes" hidden>
+    <div class="mais-painel cfg-pares" id="mp-integracoes" role="tabpanel" aria-labelledby="aba-integracoes" hidden>
       
       <!-- a ordem da família: os outros apps (nenhum aqui) › CorrerIA › IA (com o Para falar) › Uso da IA ›
          as integrações daqui › Sensores -->
@@ -2246,7 +2268,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div></div>
     </section>
     </div>
-    <div class="mais-painel" id="mp-dados" role="tabpanel" aria-labelledby="aba-dados" hidden>
+    <div class="mais-painel cfg-pares" id="mp-dados" role="tabpanel" aria-labelledby="aba-dados" hidden>
       
       <section class="panel settings" aria-labelledby="h-exp">
       <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Exportar</h2></div>
@@ -2286,7 +2308,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <p class="hint" id="zeroMsg" aria-live="polite"></p>
     </section>
     </div>
-    <div class="mais-painel" id="mp-aparencia" role="tabpanel" aria-labelledby="aba-aparencia" hidden>
+    <div class="mais-painel cfg-pares" id="mp-aparencia" role="tabpanel" aria-labelledby="aba-aparencia" hidden>
       
       <section class="panel settings" aria-labelledby="h-tema">
       <div class="set-head"><h2 id="h-tema"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg></span>Tema</h2><p class="sec-meta">Cada aparelho guarda a sua escolha.</p></div>
@@ -2301,7 +2323,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="tag-cores" id="cores" role="radiogroup" aria-label="Cor do app"></div>
     </section>
     </div>
-    <div class="mais-painel" id="mp-opcoes" role="tabpanel" aria-labelledby="aba-opcoes" hidden>
+    <div class="mais-painel cfg-pares" id="mp-opcoes" role="tabpanel" aria-labelledby="aba-opcoes" hidden>
       
       <section class="panel settings" aria-labelledby="h-opbusca">
       <div class="set-head"><h2 id="h-opbusca"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>Busca de preços</h2><p class="sec-meta">A ordem da busca está no fim de Mais › Lojas.</p></div>
@@ -2327,8 +2349,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <input type="checkbox" class="switch" role="switch" id="opEncartes">
       </div>
     </section>
-      <section class="panel settings" id="opLojasSec" aria-labelledby="h-oplojas"><!-- 1.101.0 (o dono: "a opção encontrar lojas deve ter opção de a cada quanto tempo vai rodar e quem vai avisar que tem lojas novas") -->
+      <section class="panel settings campos" id="opLojasSec" aria-labelledby="h-oplojas"><!-- 1.101.0 (o dono: "a opção encontrar lojas deve ter opção de a cada quanto tempo vai rodar e quem vai avisar que tem lojas novas") -->
       <div class="set-head"><h2 id="h-oplojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18"/></svg></span>Lojas</h2><p class="sec-meta">O app encontra as lojas perto de casa sozinho e avisa no celular o que é novo.</p></div>
+      <div class="op-campo">
       <div class="sub-lbl" id="lbl-lojasCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Encontrar lojas a cada</div>
       <div class="picks" id="opLojasCada" role="group" aria-labelledby="lbl-lojasCada"></div>
       <div class="sub-op aviso-op" id="opLojasAvisoOp" hidden><div class="sub-box">
@@ -2338,7 +2361,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         </div>
         <div class="aviso-quem" id="opLojasQuem" hidden></div>
       </div></div>
-      <div class="so-ia">
+      </div>
+      <div class="op-campo so-ia">
         <div class="sub-lbl" id="lbl-benCada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>Procurar os benefícios a cada</div>
         <div class="picks" id="opBenCada" role="group" aria-labelledby="lbl-benCada"></div>
         <div class="sub-op aviso-op" id="opBenAvisoOp" hidden><div class="sub-box">
@@ -2361,11 +2385,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <input type="checkbox" class="switch" role="switch" id="opRepInv">
       </div>
     </section>
-      <section class="panel settings" id="opCombSec" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
+      <section class="panel settings campos" id="opCombSec" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
       <div class="set-head"><h2 id="h-opcomb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustíveis</h2><p class="sec-meta">Os que aparecem em Mais › Combustíveis e nas respostas da IA.</p></div>
       <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
+      <div class="op-campo">
       <div class="sub-lbl" id="lbl-combCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Buscar o preço a cada</div><!-- 1.100.0; a distância dos postos é a do Onde -->
       <div class="picks" id="opCombCada" role="group" aria-labelledby="lbl-combCada"></div>
+      </div>
     </section>
       <section class="panel settings" id="opAtalho" aria-labelledby="h-opatalho" hidden>
       <div class="set-head"><h2 id="h-opatalho"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></span>Atalho no celular</h2><p class="sec-meta">Um ícone na tela inicial do celular que abre o EconomIA direto.</p></div>
@@ -4977,7 +5003,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.101.0';
+  var VERSAO = '1.102.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -10638,7 +10664,31 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     w.classList.toggle('tem-esq', t.scrollLeft > 2);
     w.classList.toggle('tem-dir', t.scrollLeft + t.clientWidth < t.scrollWidth - 2);
   }
+  /* 1.102.0 (o dono: "amei a ideia de duas colunas nas config. faz em TODOS os apps na config."; "deixar os cards sempre
+     alinhados igual fizemos no ronda… eles sempre 'encerram' junto"): no computador, os cartões de Integrações, Dados,
+     Aparência e Opções em linhas de dois (o CSS da .cfg-pares). Aqui só o .mos-um: com menos de dois cartões à vista (a busca,
+     a IA desligada), o que sobrou usa a largura toda. O ResizeObserver de cada cartão chama de novo quando um aparece ou some
+     (a altura vai a zero ou volta). */
+  var PARES_RAF = 0;
+  function cfgPares(){
+    PARES_RAF = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.mais-painel.cfg-pares'), function(g){
+      if (g.hidden) return;
+      var n = Array.prototype.filter.call(g.children, function(c){ return c.getClientRects().length > 0; }).length;
+      g.classList.toggle('mos-um', n < 2);
+    });
+  }
+  function cfgParesDepois(){ if (!PARES_RAF) PARES_RAF = requestAnimationFrame(cfgPares); }
+  function cfgParesObservar(){
+    if (!window.ResizeObserver) return;
+    var ro = new ResizeObserver(cfgParesDepois);
+    Array.prototype.forEach.call(document.querySelectorAll('.mais-painel.cfg-pares'), function(g){
+      ro.observe(g);
+      Array.prototype.forEach.call(g.children, function(c){ ro.observe(c); });
+    });
+  }
   function iniciar(){
+    cfgParesObservar();
     if (haAndroid()) ['encArq', 'fotoArq', 'cupArq'].forEach(function(id){ var x = $(id); if (x) x.multiple = false; });  // 1.55.0: uma foto de cada vez lá
     iconesTitulos(); iconesGrupos(); iconesBotoes(); aplicaDobras(); marcaAbas();
     $('hello').innerHTML = '<button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora">' + ICONE_APP + 'Econom<span>IA</span></button>' + (usuario ? '<span class="eb-sep"> · </span>Olá, ' + esc(usuario) : '');

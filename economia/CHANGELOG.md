@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.102.0
+
+- **Configurações em duas colunas** no computador: os cartões de Integrações, Dados, Aparência e Opções ficam lado a lado, como já ficava a Casa. Em linhas de dois: os dois de cada linha têm a altura do maior e terminam juntos. Procurando, um cartão sozinho usa a largura toda. No celular, nada muda.
+- **Opções › Lojas** e **Combustíveis**: os espaços seguem o padrão. O título de cada campo fica junto das escolhas, e os campos e o quadro do aviso têm o mesmo vão entre si.
+
 ## 1.101.0
 
 - **Opções › Lojas**, um cartão novo: o **Encontrar lojas a cada** (Nunca, 7, 15 ou 30 dias) e, com a IA ligada, o **Procurar os benefícios a cada** (Nunca, 30, 60 ou 90 dias). Com um prazo, o app faz sozinho o que os botões de Mais › Lojas fazem.
