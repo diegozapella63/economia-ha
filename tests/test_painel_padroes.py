@@ -103,7 +103,7 @@ class TestResumoComIcones196(unittest.TestCase):
 
     def test_cada_quadro_do_resumo_com_o_icone(self):
         t = _ler()
-        resumo = re.search(r'<div class="summary" id="resumo"[^>]*>(.*?)\n    </div>', t, re.S).group(1)
+        resumo = re.search(r'<section class="panel of-resumo" id="resumo"[^>]*>.*?<div class="summary">(.*?)\n      </div>', t, re.S).group(1)
         quadros = re.findall(r'<(?:div|button)[^>]*class="fact[^"]*"[^>]*>(<span class="fact-ic" aria-hidden="true"><svg viewBox="0 0 24 24">.*?</svg></span>)?<span class="k">([^<]+)', resumo)
         self.assertEqual([(bool(ic), nome) for ic, nome in quadros], [(True, "Melhor cupom agora"), (True, "Destaque para você")])
         fact = _regra(t, ".fact", t.index("\n.fact{"))

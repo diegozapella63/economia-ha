@@ -74,6 +74,12 @@ async def main():
             check((await det.locator(".i-busca").inner_text()).strip() == "Buscar item" and abs(bx[0]["width"] - bx[1]["width"]) < 1.5 and abs(bx[0]["height"] - bx[1]["height"]) < 1.5,
                   f"Buscar item como o Comprei hoje ({bx})")
             check(bx[1]["height"] == 50 and (await det.locator(".i-actions .qtd").bounding_box())["height"] == 50, "a quantidade e o Comprei hoje com os 50 px do app")
+            # 1.103.0 (o dono: "buscar item deve ficar ao lado do comprei e a quantidade acima"): a quantidade na largura toda e,
+            # embaixo, o Buscar item e o Comprei hoje lado a lado; sem o «Veio do Home Assistant»
+            qb = await det.locator(".i-actions .qtd").bounding_box()
+            check(abs(bx[0]["y"] - bx[1]["y"]) < 1 and bx[0]["x"] < bx[1]["x"] and qb["y"] + qb["height"] <= bx[0]["y"]
+                  and abs(qb["width"] - (bx[1]["x"] + bx[1]["width"] - bx[0]["x"])) < 1.5, f"a quantidade em cima, os dois lado a lado ({qb}, {bx})")
+            check(await det.locator(".i-best .i-busca").count() == 0 and "Home Assistant" not in await det.inner_text(), "o quadro só com o aviso")
             # cada texto do aviso fica anotado: a busca de um item é rápida e o aviso seguinte pode chegar logo
             await pg.evaluate("""() => { window._avisos = []; const t = document.getElementById('toast');
                 new MutationObserver(() => window._avisos.push(t.textContent)).observe(t, {childList: true, characterData: true, subtree: true}); }""")

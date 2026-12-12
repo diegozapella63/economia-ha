@@ -47,6 +47,16 @@ async def main():
             await pg.click('.tabbar [data-view="roteiro"]')
             await pg.wait_for_timeout(400)
             check(await pg.text_content("#screenTitle") == "Roteiro", "tela do Roteiro")
+            # 1.103.0 (o dono: "separar o card de roteiro com o card de preparação (paradas, o que comprar, lista, etc...) essa
+            # sim deve ficar por primeiro"; "arrumar espaçamentos e padrões de tela aqui"): a Preparação, depois o Roteiro de
+            # compras, 18 px entre os dois; dentro, 18 px entre os campos e 7 px do título de cada um às escolhas
+            g = await pg.evaluate("""() => { const r = (s) => document.querySelector(s).getBoundingClientRect();
+              const p = r('#rotPrep'), o = r('#roteiro'), m = r('#rotPrep .sec-meta'), g1 = document.querySelector('#rotParadas').parentElement.getBoundingClientRect();
+              const h = document.querySelector('#rotParadas').previousElementSibling.getBoundingClientRect(), s = r('#rotParadas');
+              return [Math.round(o.top - p.bottom), Math.round(g1.top - m.bottom), Math.round(s.top - h.bottom),
+                !!document.querySelector('#rotPrep #rotOnline'), !!document.querySelector('#roteiro #rotRes'), !!document.querySelector('#roteiro #rotParadas')]; }""")
+            check(g == [18, 18, 7, True, True, False], f"a Preparação e o Roteiro de compras, com os vãos da família ({g})")
+            check(await pg.locator("#v-roteiro .dobrar-linha .dobrar-tudo").is_visible(), "o Abrir tudo dos dois cartões, numa linha fina")
             botoes = [t.strip() for t in await pg.locator("#rotParadas button").all_inner_texts()]
             check(botoes == ["1", "2", "3", "4"] and await pg.get_attribute('#rotParadas [data-v="2"]', "aria-pressed") == "true", "paradas de 1 a 4, 2 marcado")
             check(await pg.is_checked("#rotOnline"), "Pedir online ligado")

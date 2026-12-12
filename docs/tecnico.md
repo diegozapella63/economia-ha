@@ -920,3 +920,44 @@ cada cartão (`cfgParesObservar`, no `iniciar()`; o `cfgParesDepois()` junta os 
 Casa continua com as duas `.col` dela. No cartão de meia largura, o Criar backup e o Ver backups ficam com
 `repeat(2, minmax(0, 280px))` e o Baixar de cada linha do Exportar vai para a direita (`margin-left: auto`). Teste:
 `ec_desktop` (Dados, Integrações e Opções em linhas de dois terminando juntas, e nenhum botão fora do cartão).
+
+
+## 1.103.0, o Agora, as Ofertas e o Roteiro no padrão
+
+O dono, com os prints do Agora: "essa sim deve ficar por primeiro"; "padronizar o Agora do economia com base no que já
+padronizamos nos outros apps"; "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"; "a
+linha ali na direita deve ir até o final"; "tira essa info inutil de veio do home assistant, deixa o botão qualquer ali e o
+tirar da lista na mesma linha"; "buscar item deve ficar ao lado do comprei e a quantidade acima"; do Quis dizer: "nao
+entendi, feio demais assim". Das Ofertas: "deixar as opções ocuparem a largura inteira da tela, cupons e clubes deve ficar
+abaixo do destaque para você (ou do lado)"; "nao consigo retrair o destaque para você"; "o botão procurar deve estar lá no
+topo com opção de abrir e fechar, nosso padrão". Do Roteiro: "arrumar espaçamentos e padrões de tela aqui"; "separar o
+card de roteiro com o card de preparação".
+
+- **Agora**: o `.hero` virou um `div` com o `section.panel.listas-wrap#listasWrap` (o `.sec-head` com o `#h-listas`), o
+  `.recibo-wrap` (com o `aria-label` de antes) e o `section.panel.opps#heroChips` (o `pintaHero` põe o `id="h-opps"` no
+  título e chama o `aplicaDobras()`: as Oportunidades fecham como os outros cartões; o `.panel.opps` sem o respiro do
+  `.panel`). A partir de 1000 px, o `grid-template-areas` `"recibo listas" "recibo opps"` (sem as listas, só `"recibo
+  opps"`), com o `align-items: start`. A `.listas-bar` dentro do cartão quebra a linha (sem a rolagem de lado).
+- **O cartão do item** (`cartao` no `pintaLista`): o `comprei` (o botão) e o `acoes` sem o chip do Home Assistant. No item
+  sem preço, o `.i-best` só com o `.lbl`, o `.i-wait` e o `.i-quis` (a sugestão, `sug`, num `span` dele, com a frase do
+  toque); o `.i-actions` com a `.qtd` (`grid-column: 1/-1`), o `.i-busca` e o Comprei hoje (numa linha só, `white-space:
+  nowrap`, com 8 px dos lados e 6 entre o ícone e o nome; o `.i-actions > .ic-btn` está nos botões do `semCorte`, que tira
+  o ícone dos dois juntos quando falta lugar; em 320 px, os dois com 50 px); depois o `botoes('')`. O
+  `.item > .i-actions{margin-top:auto}` deixa os botões embaixo dos cartões da grade (os de uma linha alinhados). Saiu o
+  `.i-botoes` de 250 px à direita do computador: os botões na largura do cartão, dois por linha. No grupo, o último
+  item com a sombra da direita (`1px 0 0`), a linha em pé até o fim.
+- **Ofertas**: o `.cats` sem o `max-width`; o `#ofLinha` (`.busca-linha`, o `#ofBusca` e o `#ofDobrar`, com o
+  `data-escopo="#v-ofertas"`) logo depois da `.catbar`; o `.of-filtros` só com o `#filters`. O Procurar vale para os
+  cupons (`achaCupom`, pelo `casaBusca` que o `achaOferta` também usa; o `pintaCupons` filtra e diz «Nenhum cupom com
+  “…”.»). O `#resumo` é a `section.panel.of-resumo` com o `#h-ofresumo` e a `.summary` dentro (o `pintaResumo` continua a
+  esconder o cartão vazio); a seta do Destaque é a de ir (→). A `.of-grade` no lugar da `.cols`: a partir de 1000 px, a
+  grade `"ofertas resumo" "ofertas cupons"` (`1.65fr` e `1fr`, o `align-items: stretch`); no celular, Resumo, Ofertas e
+  Cupons.
+- **Roteiro**: a `.dobrar-linha` do `#v-roteiro`, a `section.panel.campos.rot-prep#rotPrep` (o `#h-rotprep`, a frase e o
+  `.rot-ctrl` com os grupos e a `.rot-chaves`, as duas chaves numa linha) e a `section#roteiro` com o `#h-rot` e o
+  `#rotRes`. O `.rot-ctrl` com 18 px entre os campos e o `.group` com 7 px do título às escolhas; o `.sub-op` do carro na
+  largura toda.
+
+Testes: `ec_ofertas` (o Procurar no alto e nos cupons, o Resumo que fecha), `ec_buscar` (o item sem preço), `ec_listas`
+(o cartão Listas antes do cupom), `ec_desktop` (as Ofertas e o Resumo com os Cupons, as categorias na largura toda, o cupom
+e as Oportunidades lado a lado), `ec_roteiro` (os dois cartões e os vãos) e o `test_painel_padroes` (o Resumo).

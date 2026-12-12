@@ -72,6 +72,11 @@ async def main():
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(300)
             check(await barra(pg) == ["Nenhuma 3", "+ Nova"], f"a barra: Nenhuma (os de antes, sem Todas) e + Nova ({await barra(pg)})")
+            # 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"): o
+            # cartão Listas, que fecha pelo título; no celular, antes do cupom
+            ordem = await pg.evaluate("() => [...document.querySelector('#v-lista .hero').children].filter(e => !e.hidden).map(e => e.id || e.className)")
+            check(ordem[:2] == ["listasWrap", "recibo-wrap"] and await pg.inner_text("#h-listas") == "Listas"
+                  and "panel" in await pg.get_attribute("#listasWrap", "class"), f"o cartão Listas antes do cupom ({ordem})")
             check(await pg.locator("#listasExtra [data-lmover]").count() == 0, "sem outra lista, nada de Mover itens")
             check(await pg.locator("#addArea").is_hidden() and await pg.inner_text("#addBloq") == "Crie uma lista para pôr itens.",
                   "sem lista, nada entra: Crie uma lista")

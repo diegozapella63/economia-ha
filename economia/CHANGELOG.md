@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.103.0
+
+- **Agora**: as listas prontas ficam num cartão **Listas**, que fecha pelo título. No computador, o cupom de economia fica à esquerda e, à direita, o Listas em cima das **Oportunidades**, que também viram um cartão que fecha. No celular, o Listas vem antes do cupom.
+- **Item sem preço**: o quadro diz só que não tem preço e, quando a busca sugere outro nome, «Quis dizer …? Toque no nome para trocar.» numa linha dele. Embaixo, a quantidade na largura toda e, lado a lado, o **Buscar item** e o **Comprei hoje**; depois, o **Qualquer** e o **Tirar da lista**.
+- Saiu a etiqueta «Veio do Home Assistant» dos itens.
+- No computador, a quantidade e os botões dos itens lado a lado ficam alinhados embaixo. Num grupo, a linha em pé à direita do último item vai até o fim do cartão.
+- **Ofertas**: as categorias ocupam a largura toda. O **Procurar** sai do cartão das Ofertas e vai para o alto da tela, com o **Abrir tudo** ao lado, e procura também nos cupons. O Melhor cupom agora e o Destaque para você ficam num cartão **Resumo**, que fecha pelo título. No computador, as Ofertas ficam à esquerda e, à direita, o Resumo com os **Cupons e clubes** embaixo.
+- **Roteiro**: dois cartões. Primeiro a **Preparação** (as paradas, o que comprar, a lista, o pedido online e o combustível), depois o **Roteiro de compras**. Os vãos seguem o padrão dos apps, e o Abrir tudo fica numa linha fina em cima.
+
 ## 1.102.0
 
 - **Configurações em duas colunas** no computador: os cartões de Integrações, Dados, Aparência e Opções ficam lado a lado, como já ficava a Casa. Em linhas de dois: os dois de cada linha têm a altura do maior e terminam juntos. Procurando, um cartão sozinho usa a largura toda. No celular, nada muda.

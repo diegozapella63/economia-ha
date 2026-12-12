@@ -117,7 +117,16 @@ async def main():
             check(await deals(pg) == ["Dipirona 1 g · 10 comprimidos"], f"a busca nas ofertas ({await deals(pg)})")
             await pg.fill("#ofBusca", "xyz")
             check("Nenhuma oferta com “xyz”." in await pg.text_content("#deals"), "nada com a palavra")
+            # 1.103.0 (o dono: "o botão procurar deve estar lá no topo com opção de abrir e fechar, nosso padrão"): o Procurar
+            # no alto da tela, fora do cartão das Ofertas, com o Abrir tudo ao lado; vale também para os cupons
+            check(await pg.locator("#ofLinha #ofBusca").count() == 1 and await pg.locator('section[aria-labelledby="h-ofertas"] #ofBusca').count() == 0
+                  and await pg.locator("#ofLinha #ofDobrar").is_visible(), "o Procurar no alto, com o Abrir tudo ao lado")
+            check("Nenhum cupom com “xyz”." in await pg.text_content("#tickets"), "os cupons também pelo Procurar")
+            await pg.fill("#ofBusca", "nissei")
+            cups = [t.replace("\xa0", " ") for t in await pg.locator("#tickets .ticket").all_inner_texts()]
+            check(len(cups) == 2 and all("nissei" in c.lower() for c in cups), f"só os cupons da Nissei ({cups})")
             await pg.fill("#ofBusca", "")
+            check(await pg.locator("#tickets .ticket").count() >= 3, "sem nada escrito, os cupons de volta")
             await pg.select_option("#filters", "farm-nissei")
             # o Destaque leva à oferta: volta para Todas e a linha pisca no meio da tela
             await pg.click("#factTop")
@@ -127,6 +136,14 @@ async def main():
             await pg.wait_for_timeout(900)
             caixa = await linha.bounding_box()
             check(0 < caixa["y"] < 844 - caixa["height"], f"e aparece na tela ({caixa})")
+            # 1.103.0 (o dono: "nao consigo retrair o destaque para você.. mesmo tendo o botão"): o Resumo é um cartão que fecha
+            # pelo título; a seta do Destaque é a de ir (→), não a de fechar
+            await pg.click("#h-ofresumo")
+            check(await pg.locator("#factTop").is_hidden() and await pg.locator("#factCupom").is_hidden()
+                  and "fechada" in await pg.get_attribute("#resumo", "class"), "o Resumo fecha pelo título")
+            await pg.click("#h-ofresumo")
+            check(await pg.locator("#factTop").is_visible(), "e abre de novo")
+            check(await pg.locator('#factTop .k svg path[d="M9 6l6 6-6 6"]').count() == 0, "o Destaque sem a seta de fechar")
             check(await pg.locator('#deals [data-act="avaliar"]').count() == len(await deals(pg)), "cada oferta tem Vale a pena?")
             acts = [x.strip() for x in await linha.locator(".d-acts .d-btn").all_inner_texts()]
             check(acts == ["Abrir na loja", "Comparar preço", "Vale a pena?", "Não mostrar"], f"Abrir na loja, Comparar preço, Vale a pena? e Não mostrar ({acts})")

@@ -32,9 +32,17 @@ async def main():
         await bt.click()
         await espera(pg, f"() => [...document.querySelectorAll({AGORA!r})].filter((h) => h.getClientRects().length).every((h) => h.getAttribute('aria-expanded') === 'true')")
         check((await bt.text_content()).strip() == "Fechar tudo", "o Abrir tudo abre todos e volta a ser Fechar tudo")
-        await pg.locator(AGORA + ":visible").first.click()
+        # 1.103.0: no Agora, as listas e as oportunidades também são cartões; fechado um pelo título, o botão fica
+        # Fechar tudo enquanto outro está aberto, e vira Abrir tudo quando o último fecha
+        cabs = pg.locator(AGORA + ":visible")
+        await cabs.first.click()
+        if await cabs.count() > 1:
+            check((await bt.text_content()).strip() == "Fechar tudo", "com um cartão ainda aberto, o botão continua Fechar tudo")
+        for i in range(await cabs.count()):
+            if await cabs.nth(i).get_attribute("aria-expanded") == "true":
+                await cabs.nth(i).click()
         await espera(pg, "() => document.querySelector('.agora-dobrar .dobrar-tudo').textContent.trim() === 'Abrir tudo'")
-        check(True, "fechar o cartão pelo título também muda o botão para Abrir tudo")
+        check(True, "fechar os cartões pelo título também muda o botão para Abrir tudo")
         await bt.click()
 
         # ----- as Configurações: os cartões das quatro abas -----

@@ -44,6 +44,11 @@ async def main():
             check(sorted(itens) == ["Café", "Leite integral"] and await pg.text_content("#lado .side-h small") == "2", f"os itens para comprar ({itens})")
             check(await pg.locator("#ladoBuscaIn").is_visible(), "o Procurar dos itens à vista")
             check(await pg.locator(".top-acts").is_visible() and await pg.locator(".cab-topo .mic-top.so-voz").is_hidden(), "as ações no alto")
+            # 1.103.0 (o dono: "padronizar o Agora do economia com base no que já padronizamos nos outros apps"): o cupom à
+            # esquerda e as Oportunidades à direita, no alto, num cartão que fecha
+            rc, op = await caixa(pg, "#v-lista .recibo-wrap"), await caixa(pg, "#heroChips")
+            check(op["x"] > rc["x"] + rc["width"] - 1 and abs(op["y"] - rc["y"]) < 2 and "dobra" in await pg.get_attribute("#heroChips", "class"),
+                  f"o cupom e as Oportunidades lado a lado, no alto ({rc}, {op})")
             await pg.screenshot(path=SHOTS + "/ecdk-lista.png")
             # ofertas pela barra lateral, com as colunas lado a lado
             await pg.click('#lado [data-lado="ofertas"]')
@@ -51,7 +56,14 @@ async def main():
             check(await pg.locator("#v-ofertas").is_visible() and await pg.get_attribute('#cats [data-cat="farmacias"]', "aria-pressed") == "true", "a categoria abre em Ofertas")
             await pg.click('#cats [data-cat="mercados"]')
             a, c = await caixa(pg, 'section[aria-labelledby="h-ofertas"]'), await caixa(pg, 'section[aria-labelledby="h-cupons"]')
-            check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"] + a["width"] - 1, "Ofertas e Cupons lado a lado")
+            r = await caixa(pg, "#resumo")
+            # 1.103.0 (o dono: "cupons e clubes deve ficar abaixo do destaque para você (ou do lado)"): as Ofertas à esquerda;
+            # à direita, o Resumo e, embaixo dele, os Cupons; os dois de baixo terminam juntos
+            check(abs(a["y"] - r["y"]) < 2 and r["x"] > a["x"] + a["width"] - 1 and abs(c["x"] - r["x"]) < 1 and c["y"] > r["y"] + r["height"]
+                  and abs((a["y"] + a["height"]) - (c["y"] + c["height"])) < 2, f"as Ofertas e, ao lado, o Resumo com os Cupons embaixo ({a}, {r}, {c})")
+            # "deixar as opções ocuparem a largura inteira da tela": as categorias na largura das colunas
+            k, v = await caixa(pg, "#cats"), await caixa(pg, "#ofLinha")
+            check(abs(k["width"] - v["width"]) < 2, f"as categorias na largura toda ({k['width']}, {v['width']})")
             await pg.screenshot(path=SHOTS + "/ecdk-ofertas.png")
             # 1.74.0 (PADROES.md, Navegação › Mais; o dono: "se as opções aparecem na barra lateral na tela, não faz sentido
             # aparecer no mais"): o Mais não repete as telas da barra lateral (aqui nenhuma se repete: o Mais fica inteiro)
