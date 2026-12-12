@@ -806,3 +806,26 @@ cadastro do próprio app num quadro).
 - **Falar**: o `abreSecao(el)` abre o cartão fechado antes do Falar, do Ler com IA e do Adicionar.
 - O `dobrartudo.js` (igual em todos) mostra o botão já com um título que fecha (o `data-min` de início é 1).
 
+## 1.99.0, a Distância dos postos
+
+O dono: "nova sessão de combustiveis, considerar o range para buscar". `config.comb_raio_km` (0, a cidade toda, ou um dos
+`COMB_RAIOS` 2, 5, 10, 20; `comb_raio(cfg)`; na página, o `#opCombRaio` de Opções › Combustíveis).
+
+- **O mapa**: `postos_mapa_buscar(raio, cidade)` pede ao Overpass (`OVERPASS`, `OFERTAS_OVERPASS` nos testes) os
+  `amenity=fuel` em volta da `casa()` (`osm_postos`: nome, operador, rua, número, cidade e km) e grava
+  `/data/postos_mapa.json` (`{em, raio_km, postos, cidades}`; `cidades` são as outras cidades do mapa).
+  `postos_mapa_ler(raio)` só devolve o de até `COMB_MAPA_DIAS` 7 dias e da mesma distância. Sem abrir,
+  `COMB["erro_mapa"]` (o aviso) e a cidade toda.
+- **A ANP**: `combustivel_buscar(cidade, uf, raio)` busca o mapa antes e passa as `cidades` ao `anp.baixar(..., outras=)`;
+  o `anp.ler` guarda também as linhas dessas cidades, com a `cidade`. O `combustivel.json` leva as `outras`.
+- **A ligação**: `posto_do_mapa(linha, postos)` acha o posto da linha da ANP pela rua (`chave_rua`: sem o tipo, como
+  Rua e Avenida, e o número à parte) e o número, pela rua e uma palavra do nome (`chave_posto`: sem as palavras de posto
+  e as marcas), pelo único posto da rua ou, sem a rua, por um nome que só um tem. `postos_no_raio` deixa só os ligados
+  até o raio, com o `km`.
+- **O estado**: `combustivel_estado` com a distância e o mapa, só os postos do raio e o `raio_km`; um mapa com uma
+  cidade que o `combustivel.json` não leu pede a ANP de novo; sem o mapa, o `aviso`; o Atualizar (`buscar`) tenta o
+  mapa de novo também depois de um erro.
+- **CorrerIA**: o `combustivel` diz «a até N km de casa» e o km de cada posto; o `mudar_opcoes` aceita
+  `distancia_postos_km` e o `opcoes` mostra.
+
+Testes: `tests/test_comb_raio.py` (uma ANP e um Overpass de mentira, cidades inventadas) e o `ec_combustivel`.

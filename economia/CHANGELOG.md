@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.99.0
+
+- **Combustíveis pela distância**: em **Configurações › Opções › Combustíveis**, a **Distância dos postos** (a cidade toda, até 2, 5, 10 ou 20 km). Com uma distância, aparecem só os postos perto da casa, cada um com os quilômetros, também os das cidades vizinhas que ficam no raio. O app acha os postos no mapa do OpenStreetMap, pela localização da casa no Home Assistant, e guarda o mapa por 7 dias.
+- Sem o mapa da distância nova, aparecem os postos da cidade toda, com o aviso; o **Atualizar** busca o mapa.
+- O CorrerIA também: a ferramenta `combustivel` responde pelos postos do raio, e a `mudar_opcoes` muda a distância.
+
 ## 1.98.0
 
 - **Configurações › Casa**: a tela Casa virou uma aba das Configurações, logo depois de Integrações, com o Onde, quem mora, a rotina de compras, as restrições, os interesses e o que nunca mostrar. O **Procurar** das Configurações acha esses cartões também. O Mais ficou com Lojas, Reposição, Combustíveis, Configurações e Sobre.

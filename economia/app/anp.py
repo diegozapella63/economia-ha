@@ -62,9 +62,11 @@ def _preco(v):
     return round(n, 3) if 0.5 <= n <= 50 else 0.0
 
 
-def ler(linhas, cidade, uf):
-    """As linhas do arquivo (um iterável de texto) que são da cidade: [{posto, bairro, rua, bandeira, produto, data, preco}]."""
+def ler(linhas, cidade, uf, outras=()):
+    """As linhas do arquivo (um iterável de texto) que são da cidade: [{posto, bairro, rua, bandeira, produto, data, preco}].
+    outras (1.99.0): as cidades vizinhas do mesmo estado que o mapa achou no raio; as linhas delas levam a `cidade`."""
     cid, est = chave(cidade), chave(uf)
+    vizinhas = {chave(o) for o in outras or ()} - {cid}
     col, out = None, []
     for bruta in linhas:
         campos = [c.strip().strip('"').strip() for c in str(bruta).rstrip("\r\n").lstrip("﻿").split(";")]
@@ -74,7 +76,8 @@ def ler(linhas, cidade, uf):
                 col = c
             continue
         pega = lambda k: campos[col[k]] if col[k] is not None and col[k] < len(campos) else ""  # noqa: E731
-        if chave(pega("cidade")) != cid or (est and chave(pega("uf")) != est):
+        c = chave(pega("cidade"))
+        if (c != cid and c not in vizinhas) or (est and chave(pega("uf")) != est):
             continue
         p, dt, pr = chave(pega("produto")), _data(pega("data")), _preco(pega("preco"))
         if not p or not dt or not pr:
@@ -82,6 +85,8 @@ def ler(linhas, cidade, uf):
         rua = " ".join(x for x in (pega("rua").title(), pega("numero")) if x)
         out.append({"posto": pega("posto").title()[:80], "bairro": pega("bairro").title()[:40], "rua": rua[:80], "bandeira": pega("bandeira").title()[:30],
                     "produto": p, "data": dt, "preco": pr})
+        if c != cid:
+            out[-1]["cidade"] = pega("cidade").title()[:60]
         if len(out) >= MAX_LINHAS:
             break
     if col is None:
@@ -89,7 +94,7 @@ def ler(linhas, cidade, uf):
     return out
 
 
-def baixar(url, cidade, uf, timeout=60):
+def baixar(url, cidade, uf, timeout=60, outras=()):
     """Lê o arquivo da ANP linha a linha (sem guardar o país todo) e devolve só as linhas da cidade."""
     req = urllib.request.Request(url, headers={"User-Agent": "EconomIA (Home Assistant)", "Accept": "text/csv,*/*"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -104,7 +109,7 @@ def baixar(url, cidade, uf, timeout=60):
                     yield b.decode("utf-8")
                 except UnicodeDecodeError:
                     yield b.decode("latin-1")
-        return ler(linhas(), cidade, uf)
+        return ler(linhas(), cidade, uf, outras)
 
 
 def resumo(linhas, hoje=None, dias=10):

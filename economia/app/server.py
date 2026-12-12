@@ -362,6 +362,7 @@ def valor_loja(cfg, rede, v, socio=False):
 # 1.70.0 (a outra ideia combinada: o custo do deslocamento no roteiro, o preço do combustível vezes os km): o carro do
 # Roteiro (roteiro.carro: {ligado, km_l, combustivel, litro}); os km são a linha reta vezes RUAS, o desvio das ruas
 CARRO_COMBUSTIVEIS = ("gasolina", "etanol", "diesel")
+COMB_RAIOS = (2, 5, 10, 20)  # 1.99.0: a Distância dos postos (comb_raio, mais abaixo, com a ANP)
 RUAS = 1.3
 
 
@@ -8469,7 +8470,7 @@ FERRAMENTAS_CORRERIA = [
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, remedios_do_cronologia e "
                   "consumiveis_do_inventario (a Reposição) e sensores; e o carro do Roteiro (carro true soma o combustível da ida e "
                   "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP); combustiveis: os que aparecem na tela "
-                  "Combustíveis e no economia_combustivel. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
+                  "Combustíveis e no economia_combustivel; distancia_postos_km: só os postos a até 2, 5, 10 ou 20 km (0, a cidade toda). Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
@@ -8477,7 +8478,8 @@ FERRAMENTAS_CORRERIA = [
                                                           "consumiveis_do_inventario", "sensores", "carro")},
                       "consumo_km_l": {"type": "number", "minimum": 3, "maximum": 40}, "combustivel": {"type": "string", "enum": list(CARRO_COMBUSTIVEIS)},
                       "preco_litro": {"type": "number", "minimum": 0, "maximum": 20},
-                      "combustiveis": {"type": "array", "items": {"type": "string"}}})},
+                      "combustiveis": {"type": "array", "items": {"type": "string"}},
+                      "distancia_postos_km": {"type": "integer", "enum": [0, *COMB_RAIOS]}})},
     {"nome": "esconder_oferta", "titulo": "Esconder uma oferta", "grava": True, "apaga": False,
      "descricao": "Esconde uma oferta (o Esconder da tela: vai para Escondidas) pelo produto e, se houver mais de uma, a loja; com "
                   "mostrar true, ela volta.",
@@ -9682,7 +9684,7 @@ def _ferr_guardar_cupom(a, cfg, of):
 COMBUSTIVEL = os.path.join(DATA, "combustivel.json")
 ANP_BASE = os.environ.get("OFERTAS_ANP") or anp.BASE  # OFERTAS_ANP: só para testes
 COMB_DIAS = 3
-COMB = {"rodando": False, "erro": ""}
+COMB = {"rodando": False, "erro": "", "erro_mapa": ""}
 _comb_trava = threading.Lock()
 
 
@@ -9699,16 +9701,21 @@ def combustivel_cidade(cfg=None):
     return cidade_do_cep(cfg.get("cep"), {}) if cfg.get("cep") else (None, None)
 
 
-def combustivel_buscar(cidade, uf):
-    """Baixa os arquivos da ANP e guarda as linhas da cidade. O erro fica em COMB["erro"]."""
+def combustivel_buscar(cidade, uf, raio=0):
+    """Baixa os arquivos da ANP e guarda as linhas da cidade. O erro fica em COMB["erro"]. raio (1.99.0): antes, os postos do
+    mapa no raio (postos_mapa_buscar); as cidades vizinhas que eles dizem entram na leitura da ANP."""
     try:
+        outras = []
+        if raio:
+            m = postos_mapa_buscar(raio, cidade)
+            outras = (m or {}).get("cidades") or []
         linhas = []
         for arq in anp.ARQUIVOS:
             url = ANP_BASE.rstrip("/") + "/" + arq
             if not agreg_permite(url):
                 raise ErroBusca("O site da ANP não deixa programas abrirem esse arquivo agora.")
-            linhas += anp.baixar(url, cidade, uf)
-        gravar_json(COMBUSTIVEL, {"cidade": cidade, "uf": uf, "buscado_em": agora(), "linhas": linhas})
+            linhas += anp.baixar(url, cidade, uf, outras=outras)
+        gravar_json(COMBUSTIVEL, {"cidade": cidade, "uf": uf, "outras": outras, "buscado_em": agora(), "linhas": linhas})
         COMB["erro"] = "" if linhas else f"A ANP não tem postos pesquisados em {cidade} nas últimas semanas."
     except ErroBusca as e:
         COMB["erro"] = str(e)
@@ -9721,10 +9728,14 @@ def combustivel_buscar(cidade, uf):
 
 def combustivel_estado(buscar=False, esperar=False):
     """O que há guardado da cidade da casa: {cidade, uf, buscado_em, buscando, erro, produtos: [{produto, nome, data, media, n,
-    postos}]}. buscar: se o guardado está velho (ou é de outra cidade), começa a busca em segundo plano."""
-    cidade, uf = combustivel_cidade()
+    postos}]}. buscar: se o guardado está velho (ou é de outra cidade), começa a busca em segundo plano. Com a Distância
+    (1.99.0, `raio_km`), só os postos do mapa no raio, cada um com o `km`; `aviso` sem o mapa (a cidade toda)."""
+    cfg = ler_config()
+    cidade, uf = combustivel_cidade(cfg)
     if not cidade:
         return {"cidade": "", "produtos": [], "buscando": False, "erro": "Falta o CEP da casa, em Configurações › Casa."}
+    raio = comb_raio(cfg)
+    m = postos_mapa_ler(raio) if raio else None
     c = ler_json(COMBUSTIVEL, {}) or {}
     c = c if isinstance(c, dict) and c.get("cidade") == cidade and c.get("uf") == uf else {}
     velho = True
@@ -9732,22 +9743,32 @@ def combustivel_estado(buscar=False, esperar=False):
         velho = datetime.now(timezone.utc) - datetime.fromisoformat(c.get("buscado_em") or "") > timedelta(days=COMB_DIAS)
     except (ValueError, TypeError):
         pass
+    if raio and ((m is None and (buscar or not COMB["erro_mapa"])) or (m is not None and not set(m.get("cidades") or []) <= set(c.get("outras") or []))):
+        velho = True  # sem o mapa desta distância (o que não abriu, só no Atualizar), ou uma cidade vizinha que a ANP guardada não tem
     if buscar and velho:
         with _comb_trava:
             comeca = not COMB["rodando"]
             if comeca:
                 COMB.update(rodando=True, erro="")
         if comeca:
-            t = threading.Thread(target=combustivel_buscar, args=(cidade, uf), daemon=True)
+            t = threading.Thread(target=combustivel_buscar, args=(cidade, uf, raio), daemon=True)
             t.start()
             if esperar:
                 t.join()
                 return combustivel_estado()
-    r = anp.resumo(c.get("linhas") or [])
+    linhas, erro, aviso = c.get("linhas") or [], COMB["erro"], ""
+    if raio and m is not None:
+        linhas = postos_no_raio(linhas, m["postos"], raio)
+        if c.get("linhas") and not linhas and not erro:
+            erro = f"Nenhum posto da pesquisa da ANP a até {raio} km de casa. Aumente a Distância em Configurações › Opções › Combustíveis."
+    elif raio and not COMB["rodando"] and c.get("linhas"):
+        aviso = COMB["erro_mapa"] or f"Aparecem os postos da cidade toda. Toque em Atualizar para ver só os de até {raio} km."
+    r = anp.resumo(linhas)
     ordem = [k for k, _ in anp.PRODUTOS]
     produtos = [{"produto": p, "nome": anp.nome_produto(p), "data": x["data"], "media": x["media"], "n": x["n"], "postos": x["postos"][:5]}
                 for p, x in sorted(r.items(), key=lambda kv: ordem.index(kv[0]) if kv[0] in ordem else 99)]
-    return {"cidade": cidade, "uf": uf, "buscado_em": c.get("buscado_em") or "", "buscando": COMB["rodando"], "erro": COMB["erro"], "produtos": produtos}
+    return {"cidade": cidade, "uf": uf, "buscado_em": c.get("buscado_em") or "", "buscando": COMB["rodando"], "erro": erro, "produtos": produtos,
+            "raio_km": raio if m is not None else 0, "aviso": aviso}
 
 
 def combustiveis_cfg(cfg):
@@ -9756,6 +9777,116 @@ def combustiveis_cfg(cfg):
     v = cfg.get("combustiveis") if isinstance(cfg, dict) else None
     sel = [k for k, _ in anp.PRODUTOS if isinstance(v, list) and k in v]
     return sel or [k for k, _ in anp.PRODUTOS]
+
+
+# 1.99.0 (o dono: "nova sessão de combustiveis, considerar o range para buscar"): a Distância dos postos, em Configurações ›
+# Opções › Combustíveis (`comb_raio_km`: 0 é a cidade toda; ou 2, 5, 10 e 20 km). A ANP não diz onde fica cada posto: o mapa
+# (OpenStreetMap, os `amenity=fuel` no raio da casa) diz quais postos existem perto, com a distância, e cada linha da ANP casa
+# com um deles pela rua e o número, ou pelo nome (`posto_do_mapa`). As cidades vizinhas que o mapa diz entram na leitura.
+POSTOS_MAPA = os.path.join(DATA, "postos_mapa.json")
+COMB_MAPA_DIAS = 7
+TIPO_RUA = {"rua", "r", "avenida", "av", "rodovia", "rod", "estrada", "estr", "travessa", "tv", "alameda", "al", "praca", "servidao",
+            "de", "do", "da", "dos", "das", "e"}
+PALAVRAS_POSTO = {"posto", "postos", "auto", "comercio", "comercial", "combustiveis", "combustivel", "derivados", "derivado", "petroleo",
+                  "ltda", "me", "epp", "eireli", "sa", "de", "do", "da", "dos", "das", "e", "servicos", "servico", "abastecimento",
+                  "lubrificantes", "conveniencia", "filial", "rede", "automotivo", "comb", "com", "deriv", "petr", "cia"}
+MARCAS_POSTO = {"ipiranga", "shell", "petrobras", "br", "ale", "raizen", "texaco", "esso", "branca", "bandeira", "vibra", "sim", "atem"}
+
+
+def comb_raio(cfg):
+    try:
+        v = int(float((cfg or {}).get("comb_raio_km") or 0))
+    except (TypeError, ValueError):
+        return 0
+    return v if v in COMB_RAIOS else 0
+
+
+def chave_rua(s):
+    """("rua das flores", "10") de "Rua Das Flores 10"; ("flores", "") de "R. das Flores"."""
+    w = norm(s).split()
+    num = w.pop() if w and re.fullmatch(r"\d+[a-z]?", w[-1]) and len(w) > 1 else ""
+    return " ".join(x for x in w if x not in TIPO_RUA), num
+
+
+def chave_posto(nome):
+    return {x for x in norm(nome).split() if len(x) >= 3 and x not in PALAVRAS_POSTO and x not in MARCAS_POSTO}
+
+
+def posto_do_mapa(linha, postos):
+    """O posto do mapa de uma linha da ANP: na mesma rua (com o mesmo número, o mesmo nome ou o único dela) ou, sem a rua,
+    o único com o mesmo nome. None sem nenhum."""
+    rua, num = chave_rua(linha.get("rua"))
+    nome = chave_posto(linha.get("posto"))
+    tem_nome = lambda p: bool(nome & chave_posto(" ".join(filter(None, (p.get("nome"), p.get("operador"))))))  # noqa: E731
+    if rua:
+        na_rua = [p for p in postos if p.get("rua") and chave_rua(p["rua"])[0] == rua]
+        for ok in (lambda p: num and p.get("numero") and norm(p["numero"]) == num, tem_nome):
+            achou = [p for p in na_rua if ok(p)]
+            if len(achou) == 1:
+                return achou[0]
+        if len(na_rua) == 1:
+            return na_rua[0]
+    achou = [p for p in postos if tem_nome(p)]
+    return achou[0] if len(achou) == 1 else None
+
+
+def postos_no_raio(linhas, postos, raio):
+    """As linhas da ANP dos postos do mapa a até `raio` km, cada uma com o `km`."""
+    out, vistos = [], {}
+    for x in linhas:
+        k = (x.get("posto"), x.get("rua"))
+        if k not in vistos:
+            vistos[k] = posto_do_mapa(x, postos)
+        p = vistos[k]
+        if p and p["km"] <= raio:
+            out.append(dict(x, km=p["km"]))
+    return out
+
+
+def osm_postos(lat, lon, raio_m):
+    """Os postos de combustível do OpenStreetMap no raio: [{nome, operador, rua, numero, cidade, km}]."""
+    q = f'[out:json][timeout:25];(nwr["amenity"="fuel"](around:{raio_m},{lat},{lon}););out center tags;'
+    req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(), method="POST",
+                                 headers={"User-Agent": "EconomIA (add-on do Home Assistant)", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        d = json.loads(r.read(8_000_000).decode("utf-8") or "{}")
+    out = []
+    for e in d.get("elements") or []:
+        t = e.get("tags") or {}
+        la, lo = e.get("lat") or (e.get("center") or {}).get("lat"), e.get("lon") or (e.get("center") or {}).get("lon")
+        if la is None or lo is None:
+            continue
+        out.append({"nome": texto(t.get("name") or t.get("brand"), 60), "operador": texto(t.get("operator"), 60),
+                    "rua": texto(t.get("addr:street"), 80), "numero": texto(t.get("addr:housenumber"), 12),
+                    "cidade": texto(t.get("addr:city"), 60), "km": km_entre(lat, lon, float(la), float(lo))})
+    return out
+
+
+def postos_mapa_ler(raio):
+    """Os postos do mapa guardados para esta distância, se têm menos de COMB_MAPA_DIAS dias; senão, None."""
+    m = ler_json(POSTOS_MAPA, {}) or {}
+    try:
+        novo = datetime.now(timezone.utc) - datetime.fromisoformat(m.get("em") or "") <= timedelta(days=COMB_MAPA_DIAS)
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return m if novo and m.get("raio_km") == raio and isinstance(m.get("postos"), list) else None
+
+
+def postos_mapa_buscar(raio, cidade):
+    """Lê o mapa agora (a casa do Home Assistant) e guarda; as `cidades` são as outras que os postos dizem. Sem o mapa, o
+    erro fica em COMB["erro_mapa"] e a tela mostra a cidade toda."""
+    try:
+        lat, lon = casa()
+        postos = osm_postos(lat, lon, raio * 1000)
+    except Exception as e:  # noqa: BLE001
+        log(f"Mapa dos postos: {e}")
+        COMB["erro_mapa"] = "Não consegui abrir o mapa dos postos: aparecem os da cidade toda."
+        return None
+    COMB["erro_mapa"] = ""
+    cidades = sorted({p["cidade"] for p in postos if p.get("cidade") and norm(p["cidade"]) != norm(cidade)}, key=norm)
+    m = {"em": agora(), "raio_km": raio, "postos": postos, "cidades": cidades}
+    gravar_json(POSTOS_MAPA, m)
+    return m
 
 
 def _ferr_combustivel(a, cfg, of):
@@ -9773,11 +9904,12 @@ def _ferr_combustivel(a, cfg, of):
         return e["erro"] or (f"A ANP não tem {anp.nome_produto(prod).lower()} pesquisado em {e['cidade']} nas últimas semanas." if prod
                              else f"A ANP não tem postos pesquisados em {e['cidade']} nas últimas semanas.")
     dm = lambda iso: f"{iso[8:10]}/{iso[5:7]}"  # noqa: E731
-    out = [f"Preços dos postos em {e['cidade']} pela pesquisa semanal da ANP (nem todo posto entra toda semana):"]
+    perto = f"a até {e['raio_km']} km de casa" if e.get("raio_km") else f"em {e['cidade']}"
+    out = [f"Preços dos postos {perto} pela pesquisa semanal da ANP (nem todo posto entra toda semana):"]
     for p in ps:
         out.append(f"{p['nome']}: média {_reais3(p['media'])} em {p['n']} posto{'s' if p['n'] != 1 else ''} (coleta de {dm(p['data'])}). Os mais baratos:")
         for x in p["postos"][:5 if prod else 3]:
-            onde = ", ".join(v for v in (x["rua"], x["bairro"]) if v)
+            onde = ", ".join(v for v in (x["rua"], x["bairro"], x.get("cidade"), f"a {str(x['km']).replace('.', ',')} km" if x.get("km") is not None else "") if v)
             out.append(f"- {_reais3(x['preco'])}: {x['posto']}" + (f" ({onde})" if onde else "") + (f", {dm(x['data'])}" if x["data"] != p["data"] else ""))
     if e["buscando"]:
         out.append("Estou atualizando com o arquivo desta semana: daqui a um minuto pode ter mudado.")
@@ -9832,6 +9964,7 @@ def _ferr_opcoes(a, cfg, of):
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or r: d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
         "carro": carro_cfg(cfg) or False, "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
+        "distancia_postos_km": comb_raio(cfg),
         "usar_ia": cfg.get("usar_ia") is not False}, ensure_ascii=False)
 
 
@@ -9921,6 +10054,12 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("combustiveis: pelo menos um de gasolina, gasolina aditivada, etanol, diesel, diesel s10 e gnv.")
         cfg["combustiveis"] = [k for k, _ in anp.PRODUTOS if k in ks]
         mud.append("combustíveis: " + ", ".join(anp.nome_produto(k) for k in cfg["combustiveis"]))
+    if a.get("distancia_postos_km") is not None:  # 1.99.0
+        v = a["distancia_postos_km"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v not in (0, *COMB_RAIOS):
+            raise ErroFerramenta("distancia_postos_km: 0 (a cidade toda), 2, 5, 10 ou 20.")
+        cfg["comb_raio_km"] = int(v)
+        mud.append(f"postos a até {int(v)} km" if v else "postos da cidade toda")
     if not mud:
         raise ErroFerramenta("Nada a mudar: mande ao menos uma opção. As de agora estão em economia_opcoes.")
     busca = " Para os preços da região nova, economia_buscar_agora." if a.get("cep") is not None or a.get("tipos") is not None or a.get("raio_km") is not None else ""

@@ -847,6 +847,8 @@ li.escolhida{border-color:var(--accent) !important}
 .jn-tit{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:500;color:var(--muted);-webkit-tap-highlight-color:transparent}
 .jn-tit > svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .jn-campo.dobravel > .jn-tit{cursor:pointer;user-select:none}
+.sub-lbl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--muted);margin:18px 0 7px}
+.sub-lbl > svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .jn-tit > .seta{margin-left:auto;stroke:var(--muted);transition:transform .15s}
 .jn-campo.fechado > .jn-tit > .seta{transform:rotate(-90deg)}
 .jn-tit > .fl-val{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:400}
@@ -2308,6 +2310,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <section class="panel settings" aria-labelledby="h-opcomb"><!-- 1.98.0 (o dono: "poder configurar se é só gasolina nas configs") -->
       <div class="set-head"><h2 id="h-opcomb"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>Combustíveis</h2><p class="sec-meta">Os que aparecem em Mais › Combustíveis e nas respostas da IA.</p></div>
       <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
+      <div class="sub-lbl" id="lbl-combRaio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>Distância dos postos</div><!-- 1.99.0 (o dono: "considerar o range para buscar") -->
+      <div class="picks" id="opCombRaio" role="group" aria-labelledby="lbl-combRaio"></div>
     </section>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
@@ -2575,6 +2579,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function n0(v, d){ v = Number(v); return isFinite(v) && v >= 0 ? Math.min(Math.round(v), 20) : d; }
   // 1.35.0: os setores de cada item (Minha lista: onde comprar)
   var SETORES = {mercados:'Mercado', farmacias:'Farmácia', petshops:'Pet shop'};
+  var COMB_RAIOS = [0, 2, 5, 10, 20];  // 1.99.0: a Distância dos postos (0: a cidade toda), o COMB_RAIOS do servidor
   var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
     c = c && typeof c === 'object' ? structuredClone(c) : {};
@@ -2613,6 +2618,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       clubes: arr(c.clubes),
       // 1.98.0: os combustíveis que aparecem (vazio: todos), as chaves do anp.PRODUTOS
       combustiveis: arr(c.combustiveis).filter(function(k, i, a){ return COMB_TIPOS.some(function(t){ return t[0] === k; }) && a.indexOf(k) === i; }),
+      // 1.99.0: a Distância dos postos em km (0: a cidade toda), pelo mapa
+      comb_raio_km: COMB_RAIOS.indexOf(Number(c.comb_raio_km)) > 0 ? Number(c.comb_raio_km) : 0,
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
@@ -4897,11 +4904,20 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // 1.63.0: Mais › Combustíveis: os preços dos postos da cidade pela pesquisa semanal da ANP. O servidor só baixa o
   // arquivo quando alguém pede (o botão) e guarda só a cidade; buscando, a tela pergunta de novo a cada 3 s.
   var COMB = null, COMB_T = null;
-  var COMB_EX = {cidade:'Joinville', uf:'SC', buscado_em:'2026-11-24T09:00:00+00:00', buscando:false, erro:'', produtos:[
-    {produto:'gasolina', nome:'Gasolina', data:'2026-11-23', media:6.09, n:2, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:5.99, data:'2026-11-23'}, {posto:'Posto Do Beto', bairro:'Glória', rua:'Rua Do Sol 20', preco:6.19, data:'2026-11-23'}]},
-    {produto:'etanol', nome:'Etanol', data:'2026-11-23', media:4.19, n:1, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:4.19, data:'2026-11-23'}]}]};
+  var COMB_EX = {cidade:'Exemplópolis', uf:'EX', buscado_em:'2026-11-24T09:00:00+00:00', buscando:false, erro:'', produtos:[
+    {produto:'gasolina', nome:'Gasolina', data:'2026-11-23', media:6.09, n:2, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:5.99, data:'2026-11-23', km:1.2}, {posto:'Posto Do Beto', bairro:'Jardim', rua:'Rua Do Sol 20', preco:6.19, data:'2026-11-23', km:4.6}]},
+    {produto:'etanol', nome:'Etanol', data:'2026-11-23', media:4.19, n:1, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:4.19, data:'2026-11-23', km:1.2}]}]};
+  // o exemplo com a Distância (1.99.0): só os postos no raio, com o km; a cidade toda, sem o km
+  function combEx(){
+    var r = estado.comb_raio_km || 0, ps = [];
+    COMB_EX.produtos.forEach(function(p){
+      var xs = p.postos.filter(function(x){ return !r || x.km <= r; }).map(function(x){ var y = {}; for (var k in x) y[k] = x[k]; if (!r) y.km = null; return y; });
+      if (xs.length) ps.push({produto:p.produto, nome:p.nome, data:p.data, media:p.media, n:xs.length, postos:xs});
+    });
+    return {cidade:COMB_EX.cidade, uf:COMB_EX.uf, buscado_em:COMB_EX.buscado_em, buscando:false, erro:'', raio_km:r, produtos:ps};
+  }
   function carregaComb(buscar){
-    if (MODO !== 'addon'){ COMB = buscar ? COMB_EX : (COMB || {cidade:'Joinville', produtos:[], buscando:false, erro:''}); pintaComb(); return; }
+    if (MODO !== 'addon'){ COMB = buscar ? combEx() : (COMB || {cidade:'Exemplópolis', produtos:[], buscando:false, erro:''}); pintaComb(); return; }
     clearTimeout(COMB_T);
     fetch('api/combustivel' + (buscar ? '?buscar=1' : ''), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       COMB = j; pintaComb();
@@ -4930,12 +4946,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       h += '<section class="panel comb-card" data-produto="' + esc(p.produto) + '" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + fuel + '</span>' + esc(p.nome) + '</h2></div>'
         + '<p class="sec-meta">Média de ' + brl.format(p.media) + ' em ' + p.n + ' posto' + (p.n === 1 ? '' : 's') + ', coleta de ' + dm(p.data) + '.</p>'
         + '<ul class="comb-postos">' + postos.map(function(x){
-          return '<li><span class="comb-p"><b>' + esc(x.posto) + '</b><span>' + esc([x.bairro, x.rua].filter(Boolean).join(' · ')) + '</span></span><b class="comb-v">' + brl.format(x.preco) + '</b></li>';
+          var km = x.km != null ? String(x.km).replace('.', ',') + ' km' : '';
+          return '<li><span class="comb-p"><b>' + esc(x.posto) + '</b><span>' + esc([km, x.bairro, x.rua, x.cidade].filter(Boolean).join(' · ')) + '</span></span><b class="comb-v">' + brl.format(x.preco) + '</b></li>';
         }).join('') + '</ul></section>';
     });
     var tem = ps.length > 0;
     h += '<section class="panel" id="combustivel" aria-labelledby="h-comb"><div class="sec-head"><h2 id="h-comb"><span class="h-ic" aria-hidden="true">' + bIc('refresh').replace(' class="b-ic"', '') + '</span>Pesquisa da ANP</h2></div>'
-      + '<p class="sec-meta" id="combHint">' + (c.buscando ? 'Buscando os preços…' : tem ? 'Postos de ' + esc(c.cidade) + ' na pesquisa semanal da ' + anpLink + '. Nem todo posto entra toda semana.'
+      + '<p class="sec-meta" id="combHint">' + (c.buscando ? 'Buscando os preços…' : tem ? (c.raio_km ? 'Postos a até ' + c.raio_km + ' km de casa' : 'Postos de ' + esc(c.cidade)) + ' na pesquisa semanal da ' + anpLink + '. Nem todo posto entra toda semana.' + (c.aviso ? ' ' + esc(c.aviso) : '')
         : esc(c.erro || '') || 'Os preços dos postos da cidade, pela pesquisa semanal da ' + anpLink + '.') + '</p>'
       + '<div class="row-form"><button type="button" class="ghost big" id="combBuscar"' + (c.buscando ? ' disabled' : '') + '>' + bIc('refresh') + (c.buscando ? 'Buscando…' : tem ? 'Atualizar' : 'Ver preços dos postos') + '</button></div></section>';
     el.innerHTML = h;
@@ -4947,7 +4964,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('combBusca').addEventListener('input', function(){ COMB_Q = this.value; pintaComb(); });
   function pintaOpComb(){
     picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1]}; }), combSel());
+    picks('opCombRaio', COMB_RAIOS.map(function(k){ return {id:String(k), nome:k ? 'Até ' + k + ' km' : 'A cidade toda'}; }), [String(estado.comb_raio_km || 0)]);
   }
+  // 1.99.0: escolher a Distância grava e pede os preços de novo (o mapa dos postos é da distância nova)
+  $('opCombRaio').addEventListener('click', function(e){
+    var b = e.target.closest('.pick'); if (!b || Number(b.dataset.v) === (estado.comb_raio_km || 0)) return;
+    estado.comb_raio_km = Number(b.dataset.v);
+    salvar('Distância salva'); pintaOpComb(); COMB = null;
+  });
   $('opComb').addEventListener('click', function(e){
     var b = e.target.closest('.pick'); if (!b) return;
     var sel = combSel(), k = b.dataset.v, i = sel.indexOf(k);
@@ -5851,7 +5875,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var COMB_ROT = false, COMB_ROT_FIM = false;  // 1.79.3: a busca do Roteiro já respondeu (com ou sem preços)
   function carregaCombRot(){
     if (COMB_ROT || (COMB && !COMB.buscando && (arr(COMB.produtos).length || COMB_ROT_FIM))) return;
-    if (MODO !== 'addon'){ COMB = COMB_EX; return; }
+    if (MODO !== 'addon'){ COMB = combEx(); return; }
     COMB_ROT = true;
     fetch('api/combustivel?buscar=1', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       COMB = j; COMB_ROT = false; COMB_ROT_FIM = !j.buscando;
