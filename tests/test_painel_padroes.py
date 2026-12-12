@@ -93,5 +93,48 @@ class AltoDaLista(unittest.TestCase):
                         "com a lista vazia também (antes ficava o da última vez)")
 
 
+
+class TestResumoComIcones196(unittest.TestCase):
+    """1.96.0 (o dono: "faltou uns icones nesses cards de resumo, de todos os apps"; o PADROES.md, «Os números do resumo»):
+    o Melhor cupom agora e o Destaque para você com o ícone num quadrado de 30 px e o nome em cima, o número embaixo."""
+
+    def test_cada_quadro_do_resumo_com_o_icone(self):
+        t = _ler()
+        resumo = re.search(r'<div class="summary" id="resumo"[^>]*>(.*?)\n    </div>', t, re.S).group(1)
+        quadros = re.findall(r'<(?:div|button)[^>]*class="fact[^"]*"[^>]*>(<span class="fact-ic" aria-hidden="true"><svg viewBox="0 0 24 24">.*?</svg></span>)?<span class="k">([^<]+)', resumo)
+        self.assertEqual([(bool(ic), nome) for ic, nome in quadros], [(True, "Melhor cupom agora"), (True, "Destaque para você")])
+        fact = _regra(t, ".fact", t.index("\n.fact{"))
+        self.assertEqual((fact["display"], fact["grid-template-columns"]), ("grid", "30px minmax(0,1fr)"), "o ícone e o nome lado a lado")
+        self.assertEqual(_regra(t, ".fact .v,.fact .s")["grid-column"], "1/-1", "o número e a linha de baixo na largura toda")
+        ic = _regra(t, ".fact-ic")
+        self.assertEqual((ic["width"], ic["height"], ic["background"]), ("30px", "30px", "var(--accent-soft)"))
+        self.assertEqual(_regra(t, ".fact .k")["font-size"], "14px", "o nome como nos outros apps")
+
+
+class TestJanelasLargas196(unittest.TestCase):
+    """1.96.0 (o dono: "acho que em telas maiores essas telas de adicionar de todos os apps poderiam ter largura pelo menos o
+    dobro maior… isso vale para TODOS os APPS"; o PADROES.md, «Janelas largas»): o Novo item, a reposição e o Desconto fixo
+    até 1280 px no computador; os Backups e as Versões com os 560 px."""
+
+    def test_so_as_de_adicionar_e_editar_ficam_largas(self):
+        t = _ler()
+        abre = _funcao(t, "abreJanela")
+        self.assertIn("function abreJanela(tit, icDe, html, aoClicar, larga){", abre)
+        self.assertIn("document.querySelector('#janela .janela').classList.toggle('larga', !!larga);", abre)
+        self.assertIn("abreJanela('Novo item', 'h-lista', '', null, true);", t)
+        self.assertIn("abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null, true);", t)
+        desc = t[t.index("abreJanela('Desconto fixo'"):]
+        self.assertIn("}, true);", desc[:desc.index("JN.foto = fotoJn();")])
+        for tit in ("Backups", "Versões anteriores"):
+            for m in re.finditer(r"abreJanela\('" + tit + r"'[^\n]*", t):
+                self.assertNotIn(", true)", m.group(0), tit + " fica estreita")
+
+    def test_a_regra_so_no_computador(self):
+        t = _ler()
+        i = t.index(".janela.larga{")
+        self.assertEqual(t.rindex("@media", 0, i), t.rindex("@media (min-width:1000px){", 0, i))
+        self.assertEqual(_regra(t, ".janela.larga")["width"], "min(1280px,calc(100vw - var(--side-w) - 48px))")
+
+
 if __name__ == "__main__":
     unittest.main()

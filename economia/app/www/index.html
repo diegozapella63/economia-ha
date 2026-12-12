@@ -189,8 +189,13 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 /* resumo */
 .summary{display:flex;flex-wrap:wrap;gap:12px}
 .summary > .fact{flex:1 1 10.5em}
-.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.fact .k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:4px 10px;min-width:0}
+/* 1.96.0 (o dono: "faltou uns icones nesses cards de resumo, de todos os apps"; o PADROES.md, «Os números do resumo»): o ícone e o nome em cima, o número embaixo */
+.fact-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent)}
+.fact-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fact .v,.fact .s{grid-column:1/-1}
+.fact .v{margin-top:4px}
+.fact .k{min-width:0;font-size:14px;font-weight:600;line-height:1.2;color:var(--ink)}
 .fact .v{font-family:var(--font-display);font-stretch:75%;font-weight:750;font-size:1.55rem;line-height:1.15;overflow-wrap:anywhere}
 .fact .s{font-size:13px;color:var(--muted)}
 .fact-btn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
@@ -1174,7 +1179,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .jn-corpo .ver-lista .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
 .jn-corpo .hint{margin:12px 0 0}
 html.com-janela{overflow:hidden}
-@media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}}
+@media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}.janela.larga{width:min(1280px,calc(100vw - var(--side-w) - 48px))}}
 /* 1.79.0 (o Adicionar do CorrerIA): com ?novo=<tipo>&janela=1, só a janela de cadastro; a página é a janela (o CorrerIA põe
    a moldura): sem a barra de baixo, a barra lateral, o alto e a tela atrás; o fundo é o do cartão, sem a sombra escura */
 html.so-janela body{background:var(--surface)}
@@ -1726,8 +1731,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
     </div>
     <div class="summary" id="resumo" aria-label="Resumo">
-      <div class="fact" id="factCupom"><span class="k">Melhor cupom agora</span><span class="v num" id="sumCupom">—</span><span class="s" id="sumCupomS"></span></div>
-      <button type="button" class="fact fact-btn" id="factTop" aria-label="Destaque para você: ver a oferta"><span class="k">Destaque para você<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="v num" id="sumTop">—</span><span class="s" id="sumTopS"></span></button>
+      <div class="fact" id="factCupom"><span class="fact-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/></svg></span><span class="k">Melhor cupom agora</span><span class="v num" id="sumCupom">—</span><span class="s" id="sumCupomS"></span></div>
+      <button type="button" class="fact fact-btn" id="factTop" aria-label="Destaque para você: ver a oferta"><span class="fact-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9z"/></svg></span><span class="k">Destaque para você<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="v num" id="sumTop">—</span><span class="s" id="sumTopS"></span></button>
     </div>
     <div class="cols">
       <section class="panel" aria-labelledby="h-ofertas">
@@ -4094,6 +4099,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
    Quando a tela muda (o app desenhou de novo), só sobe: o botão novo de uma fileira ajudada fica igual aos outros, e a
    fileira que ainda corta passa ao passo seguinte. Assim nada fica indo e voltando.
 
+   Numa linha quando cabe (o dono: "será que não valeria a pena, em telas maiores, onde esses botões cabem em uma linha
+   só?… isso vale para todos os botões de todos os apps"): com 1000 px ou mais, uma grade de escolhas que quebrou em mais
+   de uma linha (até LINHA_MAX botões, só botões à vista, sem o data-sc-grade) vira uma linha só (.sc-linha, com o
+   --sc-n), se nenhum nome corta nem um botão fica mais alto; senão, fica como estava. A conferida do começo tira e
+   confere de novo.
+
    Uso: semCorte.observar(raiz, { botoes }) com a raiz do app (o document ou o shadowRoot); botoes são os seletores dos
    botões a conferir (de início, o SELETOR). semCorte.conferir(raiz) confere tudo na hora (os testes) e devolve quantas
    fileiras precisaram de ajuda. Um elemento com data-sc-fora (o botão ou o que está em volta) fica de fora. */
@@ -4103,7 +4114,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var SELETOR = ".seg > button, .btn, .chip, .pick, .pk, .escolha";
   var MIN = 0.8, PASSO = 0.05;
   var CLASSES = ["sc-sem-ic", "sc-quebra", "sc-parte"];
-  var CSS = ".sc-sem-ic > svg, .sc-sem-ic > .ic { display: none !important; }\n"
+  var LINHA_MEDIA = "(min-width: 1000px)", LINHA_MAX = 8;
+  var CSS = ".sc-linha { grid-template-columns: repeat(var(--sc-n), minmax(0, 1fr)) !important; }\n"
+    + ".sc-sem-ic > svg, .sc-sem-ic > .ic { display: none !important; }\n"
     + ".sc-quebra { white-space: normal !important; height: auto !important; text-overflow: clip !important; line-height: 1.15 !important; }\n"
     + ".sc-quebra * { white-space: normal !important; text-overflow: clip !important; }\n"
     + ".sc-parte, .sc-parte * { overflow-wrap: anywhere !important; word-break: break-word !important; }\n";
@@ -4170,6 +4183,46 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function aplicar(f, n, k) { f.forEach(function (b) { por(b, n, k); }); }
   function algum(f) { return f.some(corta); }
 
+  // ------------------------------------------------------------------ numa linha quando cabe
+  function grande() { return typeof window.matchMedia === "function" && window.matchMedia(LINHA_MEDIA).matches; }
+  function tirarLinha(p) {
+    p.classList.remove("sc-linha");
+    p.style.removeProperty("--sc-n");
+  }
+  function alta(f) { return Math.max.apply(null, f.map(function (b) { return b.offsetHeight; })); }
+  // a fileira pode ir para uma linha só: a tela grande, uma grade só de botões à vista, de 2 a LINHA_MAX
+  function podeLinha(p, f) {
+    if (!grande() || f.length < 2 || f.length > LINHA_MAX || !p.classList || p.hasAttribute("data-sc-grade")) return false;
+    var vis = Array.prototype.filter.call(p.children, function (c) { return c.getClientRects().length; });
+    if (vis.length !== f.length || vis.some(function (c) { return f.indexOf(c) < 0; })) return false;
+    var d = getComputedStyle(p).display;
+    return d === "grid" || d === "inline-grid";
+  }
+  /* a fileira está (ou ficou) numa linha só? Já numa linha: continua enquanto pode e nada corta. Senão, tenta só quando
+     ela quebrou em mais de uma linha, e volta se um nome corta ou um botão fica mais alto. */
+  function linha(p, f) {
+    var ja = p.classList && p.classList.contains("sc-linha");
+    if (!podeLinha(p, f)) {
+      if (ja) tirarLinha(p);
+      return false;
+    }
+    if (ja) {
+      p.style.setProperty("--sc-n", String(f.length));
+      if (!algum(f)) return true;
+      tirarLinha(p);
+      return false;
+    }
+    var tops = {};
+    f.forEach(function (b) { tops[Math.round(b.getBoundingClientRect().top)] = 1; });
+    if (Object.keys(tops).length < 2) return false;
+    var antes = alta(f);
+    p.style.setProperty("--sc-n", String(f.length));
+    p.classList.add("sc-linha");
+    if (!algum(f) && alta(f) <= antes + 1) return true;
+    tirarLinha(p);
+    return false;
+  }
+
   // a fileira sobe de passo até nenhum botão cortar (ou até o último)
   function subir(f, n, k) {
     aplicar(f, n, k);
@@ -4218,6 +4271,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (tudo === undefined) tudo = true;
     var est = estDe(raiz);
     estilo(raiz, est);
+    if (tudo) Array.prototype.forEach.call(raiz.querySelectorAll(".sc-linha"), tirarLinha);
     var fileiras = new Map(); // os botões com o mesmo pai
     Array.prototype.forEach.call(raiz.querySelectorAll(est.botoes), function (b) {
       if (b.closest("[data-sc-fora]") || !temTexto(b)) return limpar(b);
@@ -4227,13 +4281,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       fileiras.get(p).push(b);
     });
     var ajudadas = 0;
-    fileiras.forEach(function (f) {
+    fileiras.forEach(function (f, p) {
       var n = 0, k = 1;
       f.forEach(function (b) {
         var e = estado.get(b);
         if (e && e.n > n) n = e.n;
         if (e && e.k < k) k = e.k;
       });
+      if (!n && linha(p, f)) return;
       if (n) subir(f, n, k);
       else if (algum(f)) subir(f, 1, 1);
       else return;
@@ -4740,7 +4795,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.95.0';
+  var VERSAO = '1.96.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8145,7 +8200,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var REP_FORM = $('repForm');
   function abreRep(r){
     repEditar(r);
-    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null);
+    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null, true);
     $('jnCorpo').appendChild(REP_FORM);
     JN.aoFechar = function(){ sugFechar(); $('repFormCasa').appendChild(REP_FORM); repEditar(null); };
     JN.foto = fotoJn(); JN.salvar = function(){ REP_FORM.requestSubmit ? REP_FORM.requestSubmit() : $('repSalvar').click(); };  // 1.68.0
@@ -8636,7 +8691,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }
       if (e.target.closest('#descSalvar')){ salvaDesconto(rid); return; }
       if (e.target.closest('#descTirar')){ delete estado.descontos[rid]; JN.foto = null; fechaJanela(); salvar('Sem desconto fixo: ' + nome); tudo(); }
-    });
+    }, true);
     JN.foto = fotoJn(); JN.salvar = function(){ salvaDesconto(rid); };
   }
   function salvaDesconto(rid){
@@ -9294,9 +9349,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // e o toque fora fecham -----
   var JN = null, JN_VOLTA = null;
   function histJn(){ try { return !!(history.state && history.state.janela); } catch(e){ return false; } }
-  function abreJanela(tit, icDe, html, aoClicar){
+  // 1.96.0 (o dono: "essas telas de adicionar de todos os apps poderiam ter largura pelo menos o dobro maior"; o PADROES.md,
+  // «Janelas largas»): larga, a de adicionar ou de editar (o Novo item, a reposição, o Desconto fixo) vai até 1280 px no
+  // computador; os Backups e as Versões ficam com os 560 px
+  function abreJanela(tit, icDe, html, aoClicar, larga){
     if (JN && JN.aoFechar) JN.aoFechar();
     JN = {clique:aoClicar};
+    document.querySelector('#janela .janela').classList.toggle('larga', !!larga);
     $('jnTitTxt').textContent = tit;
     var ic = $(icDe) && $(icDe).querySelector('.h-ic'); $('jnIc').innerHTML = ic ? ic.innerHTML : '';
     $('jnCorpo').innerHTML = html; $('jnCorpo').scrollTop = 0;
@@ -9408,7 +9467,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function abreItemJn(){  // o Adicionar item do Agora (o campo, os quadrinhos e o que eles abrem) na janela, como a Nova reposição
     var antes = {}, casa = $('limparConf');
     estado.lista.forEach(function(i){ if (naListaAtual(i)) antes[norm(i.produto)] = true; });
-    abreJanela('Novo item', 'h-lista', '', null);
+    abreJanela('Novo item', 'h-lista', '', null, true);
     $('jnCorpo').appendChild($('addBloq')); $('jnCorpo').appendChild($('addArea'));
     JN.aoFechar = function(){ sugFechar(); casa.parentNode.insertBefore($('addBloq'), casa); casa.parentNode.insertBefore($('addArea'), casa); };
     JN.foto = fotoJn(); JN.salvar = function(){ $('addForm').requestSubmit(); };

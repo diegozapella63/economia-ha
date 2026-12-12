@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.96.0
+
+- **Ofertas**: o **Melhor cupom agora** e o **Destaque para você** têm o seu ícone, com o nome em cima e o número embaixo, como os resumos dos outros apps.
+- No computador, as janelas de adicionar e de editar (o Novo item, a reposição, o Desconto fixo) ficam bem mais largas, até 1280 px, com mais espaço para os campos e os botões.
+- No computador, os botões de uma escolha ficam numa linha só quando todos cabem inteiros, do mesmo tamanho.
+
 ## 1.95.0
 
 - **Similares**: o **Pôr na lista** de um similar que já está na lista diz **Tirar da lista**, e o mesmo toque tira, com o **Desfazer**.

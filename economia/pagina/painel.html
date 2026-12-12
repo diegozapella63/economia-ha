@@ -178,8 +178,13 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 /* resumo */
 .summary{display:flex;flex-wrap:wrap;gap:12px}
 .summary > .fact{flex:1 1 10.5em}
-.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.fact .k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:4px 10px;min-width:0}
+/* 1.96.0 (o dono: "faltou uns icones nesses cards de resumo, de todos os apps"; o PADROES.md, «Os números do resumo»): o ícone e o nome em cima, o número embaixo */
+.fact-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent)}
+.fact-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fact .v,.fact .s{grid-column:1/-1}
+.fact .v{margin-top:4px}
+.fact .k{min-width:0;font-size:14px;font-weight:600;line-height:1.2;color:var(--ink)}
 .fact .v{font-family:var(--font-display);font-stretch:75%;font-weight:750;font-size:1.55rem;line-height:1.15;overflow-wrap:anywhere}
 .fact .s{font-size:13px;color:var(--muted)}
 .fact-btn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
@@ -1163,7 +1168,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .jn-corpo .ver-lista .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
 .jn-corpo .hint{margin:12px 0 0}
 html.com-janela{overflow:hidden}
-@media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}}
+@media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}.janela.larga{width:min(1280px,calc(100vw - var(--side-w) - 48px))}}
 /* 1.79.0 (o Adicionar do CorrerIA): com ?novo=<tipo>&janela=1, só a janela de cadastro; a página é a janela (o CorrerIA põe
    a moldura): sem a barra de baixo, a barra lateral, o alto e a tela atrás; o fundo é o do cartão, sem a sombra escura */
 html.so-janela body{background:var(--surface)}
@@ -1715,8 +1720,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
     </div>
     <div class="summary" id="resumo" aria-label="Resumo">
-      <div class="fact" id="factCupom"><span class="k">Melhor cupom agora</span><span class="v num" id="sumCupom">—</span><span class="s" id="sumCupomS"></span></div>
-      <button type="button" class="fact fact-btn" id="factTop" aria-label="Destaque para você: ver a oferta"><span class="k">Destaque para você<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="v num" id="sumTop">—</span><span class="s" id="sumTopS"></span></button>
+      <div class="fact" id="factCupom"><span class="fact-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/></svg></span><span class="k">Melhor cupom agora</span><span class="v num" id="sumCupom">—</span><span class="s" id="sumCupomS"></span></div>
+      <button type="button" class="fact fact-btn" id="factTop" aria-label="Destaque para você: ver a oferta"><span class="fact-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9z"/></svg></span><span class="k">Destaque para você<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="v num" id="sumTop">—</span><span class="s" id="sumTopS"></span></button>
     </div>
     <div class="cols">
       <section class="panel" aria-labelledby="h-ofertas">
@@ -6228,7 +6233,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var REP_FORM = $('repForm');
   function abreRep(r){
     repEditar(r);
-    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null);
+    abreJanela(r ? 'Editar reposição' : 'Nova reposição', 'h-rep', '', null, true);
     $('jnCorpo').appendChild(REP_FORM);
     JN.aoFechar = function(){ sugFechar(); $('repFormCasa').appendChild(REP_FORM); repEditar(null); };
     JN.foto = fotoJn(); JN.salvar = function(){ REP_FORM.requestSubmit ? REP_FORM.requestSubmit() : $('repSalvar').click(); };  // 1.68.0
@@ -6719,7 +6724,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       }
       if (e.target.closest('#descSalvar')){ salvaDesconto(rid); return; }
       if (e.target.closest('#descTirar')){ delete estado.descontos[rid]; JN.foto = null; fechaJanela(); salvar('Sem desconto fixo: ' + nome); tudo(); }
-    });
+    }, true);
     JN.foto = fotoJn(); JN.salvar = function(){ salvaDesconto(rid); };
   }
   function salvaDesconto(rid){
@@ -7377,9 +7382,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // e o toque fora fecham -----
   var JN = null, JN_VOLTA = null;
   function histJn(){ try { return !!(history.state && history.state.janela); } catch(e){ return false; } }
-  function abreJanela(tit, icDe, html, aoClicar){
+  // 1.96.0 (o dono: "essas telas de adicionar de todos os apps poderiam ter largura pelo menos o dobro maior"; o PADROES.md,
+  // «Janelas largas»): larga, a de adicionar ou de editar (o Novo item, a reposição, o Desconto fixo) vai até 1280 px no
+  // computador; os Backups e as Versões ficam com os 560 px
+  function abreJanela(tit, icDe, html, aoClicar, larga){
     if (JN && JN.aoFechar) JN.aoFechar();
     JN = {clique:aoClicar};
+    document.querySelector('#janela .janela').classList.toggle('larga', !!larga);
     $('jnTitTxt').textContent = tit;
     var ic = $(icDe) && $(icDe).querySelector('.h-ic'); $('jnIc').innerHTML = ic ? ic.innerHTML : '';
     $('jnCorpo').innerHTML = html; $('jnCorpo').scrollTop = 0;
@@ -7491,7 +7500,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function abreItemJn(){  // o Adicionar item do Agora (o campo, os quadrinhos e o que eles abrem) na janela, como a Nova reposição
     var antes = {}, casa = $('limparConf');
     estado.lista.forEach(function(i){ if (naListaAtual(i)) antes[norm(i.produto)] = true; });
-    abreJanela('Novo item', 'h-lista', '', null);
+    abreJanela('Novo item', 'h-lista', '', null, true);
     $('jnCorpo').appendChild($('addBloq')); $('jnCorpo').appendChild($('addArea'));
     JN.aoFechar = function(){ sugFechar(); casa.parentNode.insertBefore($('addBloq'), casa); casa.parentNode.insertBefore($('addArea'), casa); };
     JN.foto = fotoJn(); JN.salvar = function(){ $('addForm').requestSubmit(); };
