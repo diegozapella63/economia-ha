@@ -706,18 +706,26 @@ class Ferramentas(Cenario):
         self.assertEqual(self.S.ler_config()["reposicao"], self.REPOR, "ler não grava nada")
 
     def test_1_65_agora(self):
-        """1.65.0: o agora do Agora do CorrerIA: o que está na hora de repor (e não está na lista) e quantos itens a lista tem."""
+        """1.65.0: o agora do Agora do CorrerIA: o que está na hora de repor (e não está na lista) e, 1.97.0, cada item da lista
+        (o dono: "colocar do economia a lista de compras mesmo e não só a info que tem 14"), com quantas unidades e o mais barato."""
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)))
-        S = self.S
-        n = len({S.norm(S.nome_item(i)) for i in lista_cfg() if S.nome_item(i)})
         r = json.loads(self.usa("agora"))
         self.assertEqual(r["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
                                        {"texto": "Vitamina D", "detalhe": "hora de repor", "tom": "hoje", "tipo": "repor"},
-                                       {"texto": "Lista de compras", "detalhe": f"{n} itens", "tipo": "compras"}])
-        self.assertEqual(r["total"], 3)
+                                       {"texto": "Café Pilão 500 g", "detalhe": "R$ 19,90 · Giassi", "tipo": "compras"},
+                                       {"texto": "Leite integral", "tipo": "compras"},
+                                       {"texto": "Leite desnatado", "tipo": "compras"}])
+        self.assertEqual(r["total"], 5)
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[{"produto": "Vitamina D"}])
         self.assertEqual(json.loads(self.usa("agora"))["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
-                                                                    {"texto": "Lista de compras", "detalhe": "1 item", "tipo": "compras"}], "o que já está na lista sai do Hora de repor")
+                                                                    {"texto": "Vitamina D", "tipo": "compras"}], "o que já está na lista sai do Hora de repor")
+        self.prepara(lista=[{"produto": "Leite integral", "qtd": 3}, {"produto": "leite integral"}, {"produto": "Café Pilão 500 g", "qtd": 2}])
+        self.assertEqual(json.loads(self.usa("agora")), {"linhas": [{"texto": "Leite integral", "detalhe": "3 unidades", "tipo": "compras"},
+                                                                    {"texto": "Café Pilão 500 g", "detalhe": "2 unidades · R$ 19,90 · Giassi", "tipo": "compras"}],
+                                                         "total": 2}, "o mesmo item uma vez só; as unidades e o preço juntos")
+        self.prepara(lista=[{"produto": f"Item {k}"} for k in range(12)])
+        r = json.loads(self.usa("agora"))
+        self.assertEqual((len(r["linhas"]), r["total"], r["linhas"][-1]["texto"]), (8, 12, "Item 7"), "até 8 linhas; o total conta todos")
         self.prepara(lista=[])
         self.assertEqual(json.loads(self.usa("agora")), {"linhas": [], "total": 0})
 
@@ -910,7 +918,8 @@ class FerramentasPelaAPI(Servidor):
         self.assertEqual((est["correria"]["ligada"], est["correria"]["ultimo"]["app"], est["correria"]["ultimo"]["nome"]), (True, "Claude", "por_na_lista"))
         # 1.65.0: o agora (o Agora do CorrerIA pede a cada minuto) não conta como uso
         st, d = self.ferr("POST", {"nome": "agora", "cliente": "CorrerIA"})
-        self.assertEqual((st, json.loads(d["texto"])["linhas"]), (200, [{"texto": "Lista de compras", "detalhe": "2 itens", "tipo": "compras"}]))
+        # 1.97.0: cada item da lista, no lugar do «Lista de compras · 2 itens»
+        self.assertEqual((st, json.loads(d["texto"])["linhas"]), (200, [{"texto": "Café Pilão 500 g", "tipo": "compras"}, {"texto": "Pão de forma", "tipo": "compras"}]))
         self.assertEqual(self.pede("GET", "/api/estado")[1]["correria"]["ultimo"]["nome"], "por_na_lista")
         st, d = self.ferr("POST", {"nome": "lista"})
         self.assertIn("- Pão de forma: sem preço na última busca", d["texto"])

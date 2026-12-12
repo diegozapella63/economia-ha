@@ -8349,7 +8349,7 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({})},
     {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
      "descricao": "Em poucas linhas, o que precisa de atenção agora: o que está na hora de repor (e ainda não está na lista) e "
-                  "quantos itens a lista de compras tem. Para os detalhes, use economia_lista e economia_reposicao.",
+                  "os itens da lista de compras, com o mais barato de cada um. Para os detalhes, use economia_lista e economia_reposicao.",
      "entrada": _obj({})},
     {"nome": "preco", "titulo": "Onde está mais barato", "grava": False, "apaga": False,
      "descricao": "O preço de um produto em cada loja (da lista, pela última busca) e as ofertas que batem com ele.",
@@ -9516,8 +9516,10 @@ AGORA_MAX = 8  # 1.65.0: as linhas do agora
 def _ferr_agora(a, cfg, of):
     """1.65.0 (o dono, no CorrerIA: "colocar algumas coisas do tipo agora com os dados da tela cheia, para que o correria vire
     uma centralzinha de infos"): o que vale agora, em linhas curtas, para o Agora do CorrerIA: {linhas: [{texto, detalhe?,
-    tom?}], total}. O que está na hora de repor e ainda não está na lista (o Hora de repor da Minha lista) e quantos itens a
-    lista tem."""
+    tom?}], total}. O que está na hora de repor e ainda não está na lista (o Hora de repor da Minha lista) e, 1.97.0 (o dono,
+    com o Hoje nos apps do CorrerIA: "colocar do economia a lista de compras mesmo e não só a info que tem 14"), cada item da
+    lista, na ordem dela: quantas unidades e o mais barato da última busca (`_agora_detalhe`); o total conta todos, e o
+    CorrerIA diz «e mais N» dos que não couberam."""
     hoje = hoje_br()
     na_lista = {norm(nome_item(i)) for i in cfg.get("lista") or [] if nome_item(i)}
     itens = []
@@ -9525,9 +9527,21 @@ def _ferr_agora(a, cfg, of):
         prox = repor_proxima(r)
         if prox <= hoje and norm(r["nome"]) not in na_lista:
             itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje", "tipo": "repor"})
-    if na_lista:
-        itens.append({"texto": "Lista de compras", "detalhe": "1 item" if len(na_lista) == 1 else f"{len(na_lista)} itens", "tipo": "compras"})
+    vistos = set()
+    for i in (dados_lista(cfg, of)[0] if na_lista else []):
+        if norm(i["produto"]) in vistos:
+            continue
+        vistos.add(norm(i["produto"]))
+        itens.append({"texto": i["produto"], **({"detalhe": d} if (d := _agora_detalhe(i)) else {}), "tipo": "compras"})
     return json.dumps({"linhas": itens[:AGORA_MAX], "total": len(itens)}, ensure_ascii=False)
+
+
+def _agora_detalhe(i):
+    """A linha de baixo de um item da lista no agora: «2 unidades · R$ 4,99 · Mercado» (só o que há)."""
+    partes = [f'{i["quantidade"]} unidades'] if i.get("quantidade", 1) > 1 else []
+    if i.get("mais_barato"):
+        partes.append(f'{br_preco(i["mais_barato"]["preco"])} · {i["mais_barato"]["loja"]}')
+    return " · ".join(partes)
 
 
 def _ferr_reposicao(a, cfg, of):

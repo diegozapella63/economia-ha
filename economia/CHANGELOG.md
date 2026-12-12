@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.97.0
+
+- No **Hoje nos apps** do CorrerIA, a EconomIA mostra os itens da lista de compras, cada um com quantas unidades e o preço mais barato da última busca, no lugar de só quantos itens a lista tem.
+
 ## 1.96.1
 
 - No computador, o Tab para uma vez só em cada campo de escolhas (também nas cores) e vai para o que vem depois; as setas andam entre as opções. O Tab também não para mais no ‹ Voltar de uma janela nem no **Ver mais**.
