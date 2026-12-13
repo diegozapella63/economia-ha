@@ -134,6 +134,12 @@ async def tudo(p, inv):
                     document.querySelectorAll('#repLista .rep-grp #repNova').length, !!document.querySelector('#repLista .rep-grp:last-child #repNova')]; }""")
         check(alto2 == [True, "Procurar", "Fechar tudo", True, [["categoria", "true"], ["quando", "false"], ["origem", "false"], ["nenhum", "false"]], 3, 1, True],
               f"o Procurar e o Fechar tudo na mesma linha, o Agrupar por na Categoria, os 3 itens nos grupos e a Nova reposição no último ({alto2})")
+        # 1.106.0 (o dono: "acho que a tela tá fora dos padrões… compara com os outros"): a linha como a dos postos (10 px em
+        # cima e embaixo, a de baixo com 14 px) e o Procurar com o fundo cinza, não o da página
+        lin = await pg.evaluate("""() => { const r = document.querySelector('#repLista .hist-row'), s = getComputedStyle(r), m = getComputedStyle(r.querySelector('.hist-add small'));
+            const b = getComputedStyle(document.getElementById('repBusca')).backgroundColor, f = getComputedStyle(document.body).backgroundColor;
+            return [s.paddingTop, s.paddingBottom, m.fontSize, b !== f]; }""")
+        check(lin == ["10px", "10px", "14px", True], f"a linha da Reposição no padrão e o Procurar cinza ({lin})")
         await pg.fill("#repBusca", "leite")
         await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 1")
         check((await pg.evaluate(LINHAS))[0][0] == "Leite integral", "o Procurar deixa só o que casa")

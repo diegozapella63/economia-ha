@@ -48,6 +48,12 @@ async def main():
                 gas = (await pg.locator('.comb-card[data-produto="gasolina"]').inner_text()).replace("\u00a0", " ")  # o R$ do Intl vem com o espaço fixo
                 check("Média de R$ 6,09 em 2 postos, coleta de 23/11." in gas and "R$ 5,99" in gas and "Posto Da Ana Ltda" in gas and "Centro · Rua Das Flores 10" in gas,
                       f"{w}: a gasolina com a média e os postos ({gas})")
+                # 1.106.0 (o dono: "ter opção de abrir no mapa o endereço"): o Mapa de cada posto, pelo nome e o endereço
+                mapa = await pg.evaluate("""() => [...document.querySelectorAll('.comb-card[data-produto="gasolina"] .comb-p')].map((p) => { const a = p.querySelector('a.map-a');
+                    return a && [decodeURIComponent(a.getAttribute('href').split('query=')[1]), a.target, a.getAttribute('aria-label'), a.textContent.trim()]; })""")
+                check(mapa == [["Posto Da Ana Ltda, Rua Das Flores 10, Centro, Exemplópolis, EX", "_blank", "Abrir Posto Da Ana Ltda no mapa", "Mapa"],
+                               ["Posto Do Beto Comércio De Combustíveis Ltda, Rua Do Sol 20, Glória, Exemplópolis, EX", "_blank", "Abrir Posto Do Beto Comércio De Combustíveis Ltda no mapa", "Mapa"]]
+                      and (await pg.locator(".comb-card a.map-a").first.get_attribute("href")).startswith("https://www.google.com/maps/search/?api=1&query="), f"{w}: o Mapa de cada posto ({mapa})")
                 dica = (await pg.locator("#combHint").inner_text()).strip()
                 check(dica == "Postos a até 5 km de casa na pesquisa semanal da ANP. Nem todo posto entra toda semana.", f"{w}: de onde vem, pela distância do Onde ({dica})")
                 check(await pg.locator('#combHint a.site').get_attribute("href") == "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis", f"{w}: a ANP é um link")

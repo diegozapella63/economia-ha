@@ -44,6 +44,23 @@ class Busca(unittest.TestCase):
         # o mesmo canto e a mesma altura do Procurar das Configurações
         self.assertIn(".busca-rapida input.field{flex:1;min-height:50px;border-radius:12px;padding-left:42px", TEXTO)
 
+    def test_1_106_o_fundo_cinza_de_toda_busca(self):
+        # 1.106.0 (o dono: "tem diferença, o procurar, parece que os filtros"): o .field tem o fundo da página (var(--bg)), e a
+        # busca ficava igual a uma caixa de seleção; toda busca (a lupa e a busca rápida) com o cinza dos outros apps
+        regra = ".busca-lupa>input.field,.busca-rapida input.field{background:color-mix(in srgb,var(--surface) 95%,var(--ink))}"
+        self.assertIn(regra, TEXTO)
+        self.assertGreater(TEXTO.index(regra), TEXTO.index(".busca-lupa>input.field{display:block"))
+        self.assertIn(".field{font:inherit;color:var(--ink);background:var(--bg);", TEXTO)
+
+
+class Reposicao1106(unittest.TestCase):
+    def test_as_linhas_como_as_outras_listas(self):
+        # 1.106.0 (o dono: "acho que a tela tá fora dos padrões, tá estranho, compara com os outros"): 10 px e 14 px, como os postos
+        self.assertIn(".rep-lista .hist-row{padding:10px 0}", TEXTO)
+        self.assertIn(".rep-lista .hist-add small{font-size:14px}", TEXTO)
+        self.assertIn(".comb-postos li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;", TEXTO)
+        self.assertIn(".comb-p > span{font-size:14px;", TEXTO)
+
 
 class Obrigatorio(unittest.TestCase):
     def test_os_campos_com_aria_required(self):

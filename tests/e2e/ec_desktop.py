@@ -57,10 +57,14 @@ async def main():
             await pg.click('#cats [data-cat="mercados"]')
             a, c = await caixa(pg, 'section[aria-labelledby="h-ofertas"]'), await caixa(pg, 'section[aria-labelledby="h-cupons"]')
             r = await caixa(pg, "#resumo")
-            # 1.103.0 (o dono: "cupons e clubes deve ficar abaixo do destaque para você (ou do lado)"): as Ofertas à esquerda;
-            # à direita, o Resumo e, embaixo dele, os Cupons; os dois de baixo terminam juntos
-            check(abs(a["y"] - r["y"]) < 2 and r["x"] > a["x"] + a["width"] - 1 and abs(c["x"] - r["x"]) < 1 and c["y"] > r["y"] + r["height"]
-                  and abs((a["y"] + a["height"]) - (c["y"] + c["height"])) < 2, f"as Ofertas e, ao lado, o Resumo com os Cupons embaixo ({a}, {r}, {c})")
+            # 1.106.0 (o dono: "coloca acima resumo e cupons ou do lado do outro e ofertas abaixo ocupando a largura inteira"): o
+            # Resumo e os Cupons lado a lado, da mesma altura; as Ofertas embaixo, da borda do Resumo à dos Cupons
+            check(abs(r["y"] - c["y"]) < 2 and abs(r["height"] - c["height"]) < 2 and c["x"] > r["x"] + r["width"] - 1 and abs(r["width"] - c["width"]) < 2
+                  and a["y"] > r["y"] + r["height"] and abs(a["x"] - r["x"]) < 1 and abs((a["x"] + a["width"]) - (c["x"] + c["width"])) < 1,
+                  f"o Resumo e os Cupons no alto, lado a lado, e as Ofertas embaixo na largura toda ({r}, {c}, {a})")
+            # 1.106.0 (o dono: "tem diferença, o procurar, parece que os filtros"): a busca com o fundo cinza, não o da página
+            fundo = await pg.evaluate("[getComputedStyle(document.getElementById('ofBusca')).backgroundColor, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.getElementById('resumo')).backgroundColor]")
+            check(fundo[0] not in (fundo[1], fundo[2]), f"o Procurar cinza, nem o fundo da página nem o do cartão ({fundo})")
             # "deixar as opções ocuparem a largura inteira da tela": as categorias na largura das colunas
             k, v = await caixa(pg, "#cats"), await caixa(pg, "#ofLinha")
             check(abs(k["width"] - v["width"]) < 2, f"as categorias na largura toda ({k['width']}, {v['width']})")

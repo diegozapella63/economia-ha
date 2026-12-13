@@ -955,6 +955,12 @@ li.escolhida{border-color:var(--accent) !important}
 .comb-v{flex:none;font-variant-numeric:tabular-nums}
 @media (min-width:1000px){#combCorpo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}#combCorpo > #combustivel{grid-column:1 / -1}#combCorpo > .fechada{align-self:start}}
 .rep-lista .hist-add small b{font-weight:600;color:var(--warn)}
+/* 1.106.0 (o dono: "acho que a tela tá fora dos padrões, tá estranho, compara com os outros"): as linhas da Reposição como as das
+   outras listas (os postos, as Oportunidades): 10 px em cima e embaixo, a linha de baixo com 14 px */
+.rep-lista .hist-row{padding:10px 0}
+.rep-lista .hist-add small{font-size:14px}
+/* 1.106.0 (o dono: "ter opção de abrir no mapa o endereço"): o Mapa de cada posto, como o das lojas */
+.comb-p > .map-a{align-self:flex-start;margin-top:4px}
 .rep-de{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .rep-vez{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .rep-vez:first-child{border-top:0;padding-top:0}
@@ -1228,6 +1234,9 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .busca-lupa{position:relative;display:block;min-width:0}
 .busca-lupa>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
 .busca-lupa>input.field{display:block;width:100%;box-sizing:border-box;min-height:50px;border-radius:12px;padding-left:42px;font-size:16px}
+/* 1.106.0 (o dono, com o Procurar das Lojas ao lado do de outro app: "tem diferença, o procurar, parece que os filtros"): toda
+   busca com o fundo cinza dos outros apps (o cartão misturado com 5% do texto), não o fundo dos campos, que é o da página */
+.busca-lupa>input.field,.busca-rapida input.field{background:color-mix(in srgb,var(--surface) 95%,var(--ink))}
 /* 1.77.0 (o PADROES.md, «Campo obrigatório»; o dono: "campos obrigatórios deve ter talvez uma borda diferente"): o campo
    que o Salvar recusa vazio tem a borda na cor do app, misturada com a de sempre, com a mesma espessura; recusado
    (aria-invalid), a borda vermelha, a do Apagar, até a pessoa escrever */
@@ -1441,9 +1450,10 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
   .hero > .listas-wrap{grid-area:listas}
   .hero > .recibo-wrap{grid-area:recibo}
   .hero > .opps{grid-area:opps;max-width:none}
-  /* 1.103.0: as Ofertas à esquerda; à direita, o Resumo e, embaixo dele, os Cupons e clubes; os dois de baixo terminam juntos */
-  .of-grade{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-areas:"ofertas resumo" "ofertas cupons";grid-template-rows:auto 1fr;gap:18px;align-items:stretch}
-  .of-grade:has(> .of-resumo[hidden]){grid-template-areas:"ofertas cupons";grid-template-rows:auto}
+  /* 1.106.0 (o dono: "coloca acima resumo e cupons ou do lado do outro e ofertas abaixo ocupando a largura inteira"): no alto,
+     o Resumo e os Cupons e clubes lado a lado, da mesma altura; embaixo, as Ofertas na largura toda */
+  .of-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"resumo cupons" "ofertas ofertas";gap:18px;align-items:stretch}
+  .of-grade:has(> .of-resumo[hidden]){grid-template-areas:"cupons cupons" "ofertas ofertas"}
   .of-grade > .of-resumo{grid-area:resumo}
   .of-grade > .of-ofertas{grid-area:ofertas}
   .of-grade > .of-cupons{grid-area:cupons}
@@ -1834,8 +1844,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
     </div>
     <!-- 1.103.0 (o dono: "cupons e clubes deve ficar abaixo do destaque para você (ou do lado)"; "nao consigo retrair o destaque
-         para você.. mesmo tendo o botão"): o Resumo é um cartão que fecha; no computador, as Ofertas à esquerda e, à direita, o
-         Resumo com os Cupons e clubes embaixo -->
+         para você.. mesmo tendo o botão"): o Resumo é um cartão que fecha; no computador (1.106.0), o Resumo e os Cupons e clubes
+         lado a lado e as Ofertas embaixo, na largura toda -->
     <div class="of-grade">
     <section class="panel of-resumo" id="resumo" aria-labelledby="h-ofresumo">
       <div class="sec-head"><h2 id="h-ofresumo"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.55 0 1-.45.95-1A10 10 0 0 0 13 2.05c-.55-.05-1 .4-1 .95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg></span>Resumo</h2></div>
@@ -5111,6 +5121,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var sel = ks.filter(function(k){ return v.indexOf(k) >= 0; });
     return sel.length ? sel : ks;
   }
+  // 1.106.0 (o dono: "ter opção de abrir no mapa o endereço"): o Mapa de um posto, pelo nome e o endereço da ANP (a cidade da
+  // casa quando o posto é dela), no Google Maps
+  function mapaPosto(x, c){
+    var q = [x.posto, x.rua, x.bairro, x.cidade || c.cidade, c.uf].filter(Boolean).join(', ');
+    return '<a class="src map-a" href="https://www.google.com/maps/search/?api=1&amp;query=' + esc(encodeURIComponent(q)) + '" target="_blank" rel="noopener" aria-label="Abrir ' + esc(x.posto) + ' no mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</a>';
+  }
   function pintaComb(){
     var el = $('combCorpo'); if (!el) return;
     var c = COMB || {produtos:[]}, dm = function(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }, h = '', sel = combSel(), q = dobraTxt(COMB_Q), achou = false;
@@ -5126,7 +5142,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + '<p class="sec-meta">Média de ' + brl.format(p.media) + ' em ' + p.n + ' posto' + (p.n === 1 ? '' : 's') + ', coleta de ' + dm(p.data) + '.</p>'
         + '<ul class="comb-postos">' + postos.map(function(x){
           var km = x.km != null ? String(x.km).replace('.', ',') + ' km' : '';
-          return '<li><span class="comb-p"><b>' + esc(x.posto) + '</b><span>' + esc([km, x.bairro, x.rua, x.cidade].filter(Boolean).join(' · ')) + '</span></span><b class="comb-v">' + brl.format(x.preco) + '</b></li>';
+          return '<li><span class="comb-p"><b>' + esc(x.posto) + '</b><span>' + esc([km, x.bairro, x.rua, x.cidade].filter(Boolean).join(' · ')) + '</span>' + mapaPosto(x, c) + '</span><b class="comb-v">' + brl.format(x.preco) + '</b></li>';
         }).join('') + '</ul></section>';
     });
     var tem = ps.length > 0;

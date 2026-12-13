@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.106.0
+
+- **Combustíveis**: cada posto tem o **Mapa**, que abre o endereço dele no Google Maps.
+- **Ofertas** no computador: o **Resumo** e os **Cupons e clubes** lado a lado, no alto, e as ofertas embaixo, na largura toda.
+- O **Procurar** de todas as telas (Ofertas, Lojas, Reposição, Combustíveis, Configurações e a barra lateral) tem o fundo cinza dos outros apps e não fica mais parecido com os filtros.
+- **Reposição**: as linhas com o mesmo espaço e a mesma letra das outras listas.
+
 ## 1.105.0
 
 - **Amados e odiados**, do InventarIA (1.178.0 ou mais novo, com **Consumíveis do InventarIA** ligado): o item da lista que vocês amam ganha o coração e o porquê. Com preço, a conta: «O que vocês amam sai R$ 5,49 (Giassi), 17% a mais que o mais barato: R$ 4,69.». Na lista resumida, o coração ao lado do nome.

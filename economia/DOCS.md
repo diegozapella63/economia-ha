@@ -86,7 +86,7 @@ As caixas de seleção (como a distância ou o espaço para estoque) têm a mesm
 
 ## No computador
 
-Com a tela de 1000 pixels ou mais, as abas de baixo viram uma **barra lateral** com Agora (com o número de itens acabando), Roteiro, Ofertas, Mais, o botão **Buscar ofertas** e as ofertas por tipo de loja. No alto à direita ficam **Conversa**, **Falar**, **Ler com IA** e **Adicionar item**. As seções ficam direto na página, com título grande e ícone, e o cupom de economia fica ao lado das oportunidades. No celular e no tablet nada muda.
+Com a tela de 1000 pixels ou mais, as abas de baixo viram uma **barra lateral** com Agora (com o número de itens acabando), Roteiro, Ofertas, Mais, o botão **Buscar ofertas** e as ofertas por tipo de loja. No alto à direita ficam **Conversa**, **Falar**, **Ler com IA** e **Adicionar item**. As seções ficam direto na página, com título grande e ícone, e o cupom de economia fica ao lado das oportunidades. Nas **Ofertas**, o **Resumo** e os **Cupons e clubes** ficam lado a lado, no alto, e as ofertas embaixo, na largura toda. No celular e no tablet nada muda.
 
 ## Itens por foto ou mensagem
 
@@ -401,7 +401,7 @@ Tudo o que você preenche fica guardado só no Home Assistant e entra nos backup
 
 ## Combustível
 
-Em **Mais › Combustíveis**, cada combustível tem o seu cartão, com a média e os postos mais baratos da cidade do CEP da casa. **Procurar**, no alto, acha um posto ou um bairro, e **Abrir tudo** e **Fechar tudo** ficam ao lado. Em **Mais › Configurações › Opções › Combustíveis**, escolha quais aparecem (só a gasolina, por exemplo); a escolha vale também para o CorrerIA. Os preços vêm da pesquisa semanal de preços da ANP (dados abertos do governo): os fiscais visitam uma amostra de postos por semana, então nem todo posto aparece e o preço pode ter mudado desde a coleta, que o cartão diz de quando é. O app só busca quando você toca em **Ver preços dos postos** (ou **Atualizar**) ou pergunta pelo CorrerIA, e guarda só os postos da sua cidade.
+Em **Mais › Combustíveis**, cada combustível tem o seu cartão, com a média e os postos mais baratos da cidade do CEP da casa. O **Mapa** de cada posto abre o endereço dele no Google Maps. **Procurar**, no alto, acha um posto ou um bairro, e **Abrir tudo** e **Fechar tudo** ficam ao lado. Em **Mais › Configurações › Opções › Combustíveis**, escolha quais aparecem (só a gasolina, por exemplo); a escolha vale também para o CorrerIA. Os preços vêm da pesquisa semanal de preços da ANP (dados abertos do governo): os fiscais visitam uma amostra de postos por semana, então nem todo posto aparece e o preço pode ter mudado desde a coleta, que o cartão diz de quando é. O app só busca quando você toca em **Ver preços dos postos** (ou **Atualizar**) ou pergunta pelo CorrerIA, e guarda só os postos da sua cidade.
 
 **Postos de combustível** (em **Configurações › Casa › Onde**, junto dos tipos de loja): ligados de início. Desligados, somem o Combustíveis do Mais e as opções dele. Os postos seguem a distância do Onde, a mesma das lojas: cada posto aparece com os quilômetros, e entram também os das cidades vizinhas que ficam no raio. Os postos vêm do mapa do OpenStreetMap, pela localização da casa no Home Assistant; o app guarda o mapa por 7 dias. Um posto que o mapa não tem, ou que não deu para ligar à pesquisa pela rua ou pelo nome, fica de fora. Sem o mapa (a distância acabou de mudar, ou o mapa não abriu), aparecem os postos da cidade toda, com o aviso, e o **Atualizar** tenta o mapa de novo.
 
