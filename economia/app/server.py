@@ -2631,12 +2631,12 @@ SITES_REDES = {
     "giassi": "https://www.giassi.com.br", "angeloni": "https://super.angeloni.com.br",
     "farmasesi": "https://www.farmasesi.com.br", "sesi": "https://www.farmasesi.com.br",
 }
-# redes de farmácia cujo nome no mapa costuma vir com a filial depois ("FarmaSesi - Itoupava Norte", "Drogaria Catarinense Floresta")
+# redes de farmácia cujo nome no mapa costuma vir com a filial depois ("FarmaSesi - Centro", "Drogaria Catarinense Floresta")
 SITES_COM_FILIAL = {"raia", "drogasil", "pague menos", "nissei", "panvel", "catarinense", "sao joao", "farmasesi", "sesi"}
 
 
 def site_da_rede(nome, cidade=""):
-    """Site de rede conhecida pelo nome ("Atacadão Joinville" → atacadao.com.br; "Atacadão Dia a Dia" não é a mesma rede)."""
+    """Site de rede conhecida pelo nome ("Atacadão Exemplópolis" → atacadao.com.br; "Atacadão Dia a Dia" não é a mesma rede)."""
     tira = set(norm(cidade or "").split())
     k = " ".join(w for w in chave_loja(nome).split() if w not in tira)
     if k in SITES_REDES:
@@ -4433,7 +4433,7 @@ def cidade_do_cep(cep, cache):
     if c.get("cep") == cep and c.get("cidade"):
         return c["cidade"], c.get("uf")
     try:
-        d = {"localidade": "Joinville", "uf": "SC"} if FOLHETOS_TESTE else http_json(f"https://viacep.com.br/ws/{cep}/json/", timeout=10)
+        d = {"localidade": "Exemplópolis", "uf": "SC"} if FOLHETOS_TESTE else http_json(f"https://viacep.com.br/ws/{cep}/json/", timeout=10)
     except Exception:  # noqa: BLE001
         return None, None
     cidade, uf = (d or {}).get("localidade"), (d or {}).get("uf")
@@ -5786,7 +5786,7 @@ def km_entre(a, b, c, d):
 
 def chave_loja(nome):
     """"Droga Raia" e "Raia" viram "raia"; "Farmácia Preço Popular" vira "preco popular";
-    "Supermercado Imperatriz - Joinville" vira "imperatriz" (o que vem depois do traço é filial, bairro ou cidade)."""
+    "Supermercado Imperatriz - Exemplópolis" vira "imperatriz" (o que vem depois do traço é filial, bairro ou cidade)."""
     base = re.split(r"\s+[-–|]\s+", str(nome or ""), maxsplit=1)[0]
     w = [x for x in norm(base).split() if x not in PALAVRAS_LOJA]
     if not w:
@@ -5876,7 +5876,7 @@ def google_lojas(lat, lon, raio_m, cats, chave):
 
 
 def nome_bonito(n):
-    """"DROGARIA DROGÃO JOINVILLE" → "Drogaria Drogão Joinville" (nomes todos em maiúsculas no Google)."""
+    """"DROGARIA DROGÃO EXEMPLÓPOLIS" → "Drogaria Drogão Exemplópolis" (nomes todos em maiúsculas no Google)."""
     n = texto(n, 60)
     if not n or n != n.upper() or not any(ch.isalpha() for ch in n):
         return n
@@ -6236,7 +6236,7 @@ def aplica_mapa(categorias, mapa, cfg, marcar_novas=False):
                                "redes": [], "lojas": [], "cupons": [], "ofertas": [], "contas": []})
     for cat in categorias:
         lojas_m = mapa.get(cat.get("id")) or []
-        for r in cat.get("redes") or []:  # "DROGARIA DROGÃO JOINVILLE", registrada antes assim, vira "Drogaria Drogão Joinville"
+        for r in cat.get("redes") or []:  # "DROGARIA DROGÃO EXEMPLÓPOLIS", registrada antes assim, vira "Drogaria Drogão Exemplópolis"
             if r.get("nome") and r["nome"] == r["nome"].upper():
                 r["nome"] = nome_bonito(r["nome"])
                 r["curto"] = r["nome"][:16]
@@ -6278,7 +6278,7 @@ def aplica_mapa(categorias, mapa, cfg, marcar_novas=False):
             if marcar_novas:
                 nova["nova"] = True  # registrada pelo Encontrar lojas: os preços vêm na próxima busca
             cat.setdefault("lojas", []).append(nova)
-        # a mesma loja registrada duas vezes (nome com erro de digitação ou com " - Joinville"): fica a que tem mais fontes
+        # a mesma loja registrada duas vezes (nome com erro de digitação ou com " - Exemplópolis"): fica a que tem mais fontes
         ficam = []
         for l in sorted(cat.get("lojas") or [], key=lambda x: (set(x.get("fontes") or []) <= {"Mapa"}, x.get("distancia_km") or 99)):
             dup = next((f for f in ficam if mesma_loja(nomes.get(f["rede"], ""), nomes.get(l["rede"], "")) and f["rede"] != l["rede"]
@@ -6982,7 +6982,7 @@ def testar_brave():
     if not ch:
         return {"ok": False, "msg": "Falta a chave do Brave."}
     try:
-        r = brave_busca("Giassi supermercados Joinville", ch, n=3)
+        r = brave_busca("supermercado site oficial", ch, n=3)
     except ErroBusca as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
@@ -10269,7 +10269,7 @@ def _ferr_mudar_opcoes(a, cfg, of):
     if a.get("cep") is not None:
         d = re.sub(r"\D", "", str(a["cep"]))
         if len(d) != 8:
-            raise ErroFerramenta("cep: os 8 números, como 89200-000.")
+            raise ErroFerramenta("cep: os 8 números, como 01000-000.")
         cfg["cep"] = f"{d[:5]}-{d[5:]}"
         mud.append(f"CEP {cfg['cep']}")
     if a.get("raio_km") is not None:

@@ -461,13 +461,13 @@ class Leituras(Rotas):
         self.assertEqual(self.so_tamanho("POST", "/api/ler-lista", 16 * 1024 * 1024 + 1)[0], 413)
 
     def test_ler_encarte(self):
-        self.ha.responde_ia("encarte Kuntze", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.9}]})
+        self.ha.responde_ia("encarte Solaris", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.9}]})
         self.assertEqual(self.pede("POST", "/api/ler-encarte", {"imagens": [PNG]})[0], 400)
-        st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG], "loja": "Kuntze", "categoria": "farmacias"})
+        st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG], "loja": "Solaris", "categoria": "farmacias"})
         r = self.espera_leitura(d["id"])
         self.assertEqual((r["status"], r["ofertas"]), ("pronto", 1))
         cat = next(c for c in self.S.ler_json(self.S.OFERTAS)["categorias"] if c["id"] == "farmacias")
-        self.assertEqual(cat["redes"][0]["nome"], "Kuntze")
+        self.assertEqual(cat["redes"][0]["nome"], "Solaris")
 
     def test_ia_desligada(self):
         self.config(usar_ia=False)

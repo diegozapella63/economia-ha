@@ -194,15 +194,15 @@ class LerComIA(Servidor):
         self.config(lista=[{"produto": "Café Pilão 500 g"}])
         st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG]})
         self.assertEqual((st, d), (400, {"erro": "Escolha as fotos do encarte e diga de qual loja é."}))
-        ha.responde_ia("encarte Mercado Kuntze", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}],
+        ha.responde_ia("encarte Mercado Solaris", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}],
                                                   "lista": [{"item": 1, "precos": [{"preco": 15.98}]}]})
-        st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG], "loja": "Mercado Kuntze", "categoria": "mercados"})
+        st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG], "loja": "Mercado Solaris", "categoria": "mercados"})
         self.assertEqual(st, 202)
         r = self.espera("/api/ler-lista?id=" + d["id"], lambda r: r["status"] != "lendo")
-        self.assertEqual((r["status"], r["loja"], r["ofertas"], r["precos"]), ("pronto", "Mercado Kuntze", 1, ["Café Pilão 500 g"]))
+        self.assertEqual((r["status"], r["loja"], r["ofertas"], r["precos"]), ("pronto", "Mercado Solaris", 1, ["Café Pilão 500 g"]))
         st, e = self.pede("GET", "/api/estado")
         cafe = next(i for i in e["ofertas"]["lista"] if i["produto"] == "Café Pilão 500 g")
-        self.assertEqual(cafe["precos"]["merc-mercado-kuntze"], 15.98)
+        self.assertEqual(cafe["precos"]["merc-mercado-solaris"], 15.98)
 
 
 class IasEListas(Servidor):
@@ -323,8 +323,8 @@ class MapaEFontes(Servidor):
     def prepara(cls):
         b = cls.lojas.base
         cls.lojas.rotas["/overpass"] = lambda p: {"elements": [
-            {"type": "node", "lat": -26.3045, "lon": -48.85, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy", "website": b + "/lenta/"}},
-            {"type": "node", "lat": -26.309, "lon": -48.85, "tags": {"name": "Mercado Kuntze", "shop": "supermarket"}}]}
+            {"type": "node", "lat": -23.5045, "lon": -46.65, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy", "website": b + "/lenta/"}},
+            {"type": "node", "lat": -23.509, "lon": -46.65, "tags": {"name": "Mercado Solaris", "shop": "supermarket"}}]}
         cls.solta = threading.Event()
         cls.lojas.rotas["/lenta/robots.txt"] = lambda p: (cls.solta.wait(20), (404, "", "text/plain"))[1]
 
@@ -335,11 +335,11 @@ class MapaEFontes(Servidor):
         self.assertEqual(d["lojas"], {"farmacias": 1, "mercados": 1})
         st, m = self.pede("GET", "/api/lojas-mapa")
         self.assertEqual(m["fontes"], ["OpenStreetMap"])
-        self.assertEqual({c: [l["nome"] for l in v] for c, v in m["lojas"].items()}, {"farmacias": ["Farmácia Bem Estar"], "mercados": ["Mercado Kuntze"]})
+        self.assertEqual({c: [l["nome"] for l in v] for c, v in m["lojas"].items()}, {"farmacias": ["Farmácia Bem Estar"], "mercados": ["Mercado Solaris"]})
         self.espera("/api/lojas-mapa/teste", lambda t: t["rodando"])  # parado no site da Farmácia Bem Estar, que demora
         st, d = self.pede("POST", "/api/lojas-mapa/atualizar", {})
         self.assertEqual(d["msg"], "Ainda estou testando as lojas. Espere terminar.")
-        st, d = self.pede("POST", "/api/lojas-mapa/testar-loja", {"categoria": "mercados", "rede": "merc-mercado-kuntze"})
+        st, d = self.pede("POST", "/api/lojas-mapa/testar-loja", {"categoria": "mercados", "rede": "merc-mercado-solaris"})
         self.assertEqual((st, d), (409, {"ok": False, "msg": "Já tem um teste rodando. Espere ele terminar."}))
         self.solta.set()
         t = self.espera("/api/lojas-mapa/teste", lambda t: not t["rodando"])
@@ -347,27 +347,27 @@ class MapaEFontes(Servidor):
         self.assertTrue(t["resumo"].startswith("Testei 2 lojas"), t["resumo"])
         st, d = self.pede("POST", "/api/lojas-mapa/testar-loja", {"categoria": "brinquedos", "rede": "x"})
         self.assertEqual((st, d), (400, {"ok": False, "msg": "Loja inválida."}))
-        st, d = self.pede("POST", "/api/lojas-mapa/testar-loja", {"categoria": "mercados", "rede": "merc-mercado-kuntze"})
+        st, d = self.pede("POST", "/api/lojas-mapa/testar-loja", {"categoria": "mercados", "rede": "merc-mercado-solaris"})
         self.assertEqual((st, d), (200, {"ok": True}))
-        t = self.espera("/api/lojas-mapa/teste", lambda t: not t["rodando"] and (t["resumo"] or "").startswith("Mercado Kuntze"))
+        t = self.espera("/api/lojas-mapa/teste", lambda t: not t["rodando"] and (t["resumo"] or "").startswith("Mercado Solaris"))
         st, e = self.pede("GET", "/api/estado")
-        kuntze = next(l for c in e["ofertas"]["categorias"] for l in c["lojas"] if l["rede"] == "merc-mercado-kuntze")
-        self.assertEqual(kuntze["preco_fonte"]["como"], "nenhum")
+        solaris = next(l for c in e["ofertas"]["categorias"] for l in c["lojas"] if l["rede"] == "merc-mercado-solaris")
+        self.assertEqual(solaris["preco_fonte"]["como"], "nenhum")
 
     def test_lojas_diretas_e_folhetos(self):
-        self.config(lojas={"adicionar": [{"nome": "Mercado Kuntze", "categoria": "mercados"}]})
+        self.config(lojas={"adicionar": [{"nome": "Mercado Solaris", "categoria": "mercados"}]})
         st, d = self.pede("GET", "/api/lojas-diretas")
         ids = {x["id"]: x for x in d["lojas"]}
         self.assertEqual((ids["giassi"]["atende"], ids["angeloni"]["atende"]), (True, True))
         st, d = self.pede("GET", "/api/folhetos")
-        self.assertEqual(d["lojas"][0], {"nome": "Mercado Kuntze", "categoria": "mercados", "status": None}, "a cadastrada primeiro, ainda sem leitura")
+        self.assertEqual(d["lojas"][0], {"nome": "Mercado Solaris", "categoria": "mercados", "status": None}, "a cadastrada primeiro, ainda sem leitura")
 
 
 class Integracoes(Servidor):
     @classmethod
     def prepara(cls):
         cls.lojas.rotas["/google/nearby"] = lambda p: {"places": [{"id": "1", "displayName": {"text": "Farmácia Bem Estar"}, "types": ["pharmacy"],
-                                                                   "location": {"latitude": -26.3045, "longitude": -48.85}}]}
+                                                                   "location": {"latitude": -23.5045, "longitude": -46.65}}]}
         cls.lojas.rotas["/brave"] = lambda p: {"web": {"results": [{"url": "https://www.giassi.com.br", "title": "Giassi"}]}}
         cls.lojas.rotas["/graph/me/accounts"] = lambda p: {"data": [{"instagram_business_account": {"id": "99", "username": "casa"}}]}
         cls.lojas.rotas["/graph/99"] = lambda p: {"business_discovery": {"username": "instagram"}}

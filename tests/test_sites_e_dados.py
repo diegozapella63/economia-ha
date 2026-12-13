@@ -387,7 +387,7 @@ class UsoDaIA(Base):
 class Exportar(Base):
     def prepara(self):
         S = self.S
-        S.gravar_config({"cep": "89216120", "raio_km": 5, "categorias": ["mercados"], "lista": [
+        S.gravar_config({"cep": "01001000", "raio_km": 5, "categorias": ["mercados"], "lista": [
             {"produto": "Leite integral", "compras": ["2026-10-01", "2026-10-11"]}, {"produto": "Café"}]})
         S.gravar_json(S.OFERTAS, {"gerado_em": "2026-11-02T10:00:00", "categorias": [
             {"id": "mercados", "nome": "Mercados", "singular": "Mercado", "redes": [{"id": "merc-giassi", "nome": "Giassi"}, {"id": "merc-fort", "nome": "Fort"}],

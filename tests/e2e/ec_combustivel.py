@@ -20,13 +20,13 @@ POSTOS = [{"nome": "Posto da Ana", "operador": "", "rua": "Rua das Flores", "num
 
 
 def antes(S):
-    S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89200000", "cidade": "Exemplópolis", "uf": "EX"}})
+    S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "EX"}})
     S.gravar_json(S.COMBUSTIVEL, {"cidade": "Exemplópolis", "uf": "EX", "buscado_em": S.agora(), "linhas": LINHAS})
     S.gravar_json(S.POSTOS_MAPA, {"em": S.agora(), "raio_km": 5, "postos": POSTOS, "cidades": []})
 
 
 def vazio(S):
-    S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89200000", "cidade": "Exemplópolis", "uf": "EX"}})
+    S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "EX"}})
 
 
 CARTOES = "[...document.querySelectorAll('#combCorpo > section h2')].map((h) => h.textContent.trim())"

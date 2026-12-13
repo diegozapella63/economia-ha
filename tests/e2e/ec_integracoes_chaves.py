@@ -24,7 +24,7 @@ def shopee(p):
 def prepara(lojas):
     lojas.rotas["/shopee"] = shopee
     lojas.rotas["/google/nearby"] = lambda p: ({"places": [{"id": "1", "displayName": {"text": "Farmácia Bem Estar"}, "types": ["pharmacy"],
-                                                            "location": {"latitude": -26.3045, "longitude": -48.85}}]}
+                                                            "location": {"latitude": -23.5045, "longitude": -46.65}}]}
                                                if p.cabecalhos.get("X-Goog-Api-Key") == "chave-google" else (403, {"error": {"message": "API key not valid"}}))
     lojas.rotas["/brave"] = lambda p: {"web": {"results": [{"url": "https://www.giassi.com.br", "title": "Giassi"}]}}
     lojas.rotas["/graph/me/accounts"] = lambda p: {"data": [{"instagram_business_account": {"id": "99", "username": "casa"}}]}

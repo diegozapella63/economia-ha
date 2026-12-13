@@ -182,25 +182,25 @@ class EncarteDoMorador(Cenario):
         self.config(lista=[{"produto": "Café Pilão 500 g"}, {"produto": "Leite"}])
         self.ofertas({"categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0)])],
                       "lista": [{"produto": "Leite", "precos": {"merc-giassi": 4.89}}]})
-        ha.responde_ia("encarte Mercado Kuntze", {"validade": "2099-01-10", "ofertas": [
+        ha.responde_ia("encarte Mercado Solaris", {"validade": "2099-01-10", "ofertas": [
             {"produto": "Café Pilão 500 g", "preco": 15.98, "tamanho": {"quantidade": 500, "unidade": "g"}, "tags": ["cafe"]},
             {"produto": "Picanha kg", "preco": 59.9, "unidade": "kg", "tipo": "clube", "condicao": "clube"}],
             "lista": [{"item": 1, "base": {"quantidade": 500, "unidade": "g"}, "precos": [{"preco": 15.98}]}]})
-        job = S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Mercado Kuntze", "categoria": "online"})
+        job = S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Mercado Solaris", "categoria": "online"})
         r = self.espera(lambda: S.LEITURAS[job] if S.LEITURAS[job]["status"] != "lendo" else None)
         self.assertEqual(r["status"], "pronto")
-        self.assertEqual((r["loja"], r["ofertas"], r["precos"]), ("Mercado Kuntze", 2, ["Café Pilão 500 g"]))
+        self.assertEqual((r["loja"], r["ofertas"], r["precos"]), ("Mercado Solaris", 2, ["Café Pilão 500 g"]))
         self.assertEqual(r["itens"], [{"produto": "Café Pilão 500 g", "preco": 15.98}, {"produto": "Picanha kg", "preco": 59.9}])
         self.assertIn("fotos ou prints do encarte, do app ou da gôndola, mandados pelo morador", ha.chamadas_ia[-1]["instructions"])
         of = S.ler_json(S.OFERTAS)
         merc = next(c for c in of["categorias"] if c["id"] == "mercados")
-        self.assertEqual(sorted(r["nome"] for r in merc["redes"]), ["Giassi", "Mercado Kuntze"], "online vira mercados")
-        loja = next(l for l in merc["lojas"] if l["rede"] == "merc-mercado-kuntze")
+        self.assertEqual(sorted(r["nome"] for r in merc["redes"]), ["Giassi", "Mercado Solaris"], "online vira mercados")
+        loja = next(l for l in merc["lojas"] if l["rede"] == "merc-mercado-solaris")
         self.assertEqual(loja["fontes"], ["Encarte"])
         oferta = next(o for o in merc["ofertas"] if o["produto"] == "Café Pilão 500 g")
         self.assertEqual((oferta["tipo"], oferta["encarte"], oferta["valido_ate"], oferta["fonte"]), ("encarte", True, "2099-01-10", None))
         lista = {i["produto"]: i for i in of["lista"]}
-        self.assertEqual(lista["Café Pilão 500 g"]["precos"], {"merc-mercado-kuntze": 15.98})
+        self.assertEqual(lista["Café Pilão 500 g"]["precos"], {"merc-mercado-solaris": 15.98})
         self.assertEqual(lista["Leite"]["precos"], {"merc-giassi": 4.89}, "o que já estava fica")
         self.assertIsNone(S.comeca_encarte({"imagens": [data_url(PNG)]}), "sem a loja: não lê")
         self.assertIsNone(S.comeca_encarte({"loja": "X", "imagens": []}))
@@ -334,10 +334,10 @@ class EncarteDoSite(Cenario):
         S = self.S
         dest = categoria("mercados", [("merc-giassi", "Giassi", 1.0)], ofertas=[{"id": "merc-giassi-arroz", "rede": "merc-giassi"}])
         nova = categoria("mercados", [("merc-giassi", "Giassi", None, {"fontes": ["Encarte"], "folheto": "https://f/1", "folheto_ate": "2099-01-01"}),
-                                      ("merc-kuntze", "Kuntze", None)],
-                         ofertas=[{"id": "merc-giassi-arroz", "rede": "merc-giassi"}, {"id": "merc-kuntze-cafe", "rede": "merc-kuntze"}])
+                                      ("merc-solaris", "Solaris", None)],
+                         ofertas=[{"id": "merc-giassi-arroz", "rede": "merc-giassi"}, {"id": "merc-solaris-cafe", "rede": "merc-solaris"}])
         S.juntar_categoria(dest, nova)
-        self.assertEqual([r["id"] for r in dest["redes"]], ["merc-giassi", "merc-kuntze"])
+        self.assertEqual([r["id"] for r in dest["redes"]], ["merc-giassi", "merc-solaris"])
         g = dest["lojas"][0]
         self.assertEqual((g["fontes"], g["folheto"], g["folheto_ate"], g["distancia_km"]), (["Encarte", "Mapa"], "https://f/1", "2099-01-01", 1.0))
-        self.assertEqual([o["id"] for o in dest["ofertas"]], ["merc-giassi-arroz", "merc-kuntze-cafe"], "oferta repetida não entra")
+        self.assertEqual([o["id"] for o in dest["ofertas"]], ["merc-giassi-arroz", "merc-solaris-cafe"], "oferta repetida não entra")

@@ -23,12 +23,12 @@ class Privacidade(Cenario):
         lj.rotas["/brave"] = lambda p: {"web": {"results": [{"url": "https://www.giassi.com.br", "title": "Giassi"}]}}
         lj.rotas["/google/nearby"] = lambda p: {"places": []}
         lj.rotas["/google/texto"] = lambda p: {"places": []}
-        lj.rotas["/overpass"] = lambda p: {"elements": [{"type": "node", "lat": -26.304, "lon": -48.85, "tags": {"name": "Mercado Kuntze", "shop": "supermarket"}}]}
+        lj.rotas["/overpass"] = lambda p: {"elements": [{"type": "node", "lat": -23.504, "lon": -46.65, "tags": {"name": "Mercado Solaris", "shop": "supermarket"}}]}
         lj.rotas["/shopee"] = lambda p: {"data": {"productOfferV2": {"nodes": []}}}
         lj.rotas["/aliexpress"] = lambda p: {"aliexpress_affiliate_product_query_response": {"resp_result": {"resp_code": 405}}}
         lj.rotas["/graph/99"] = lambda p: {"business_discovery": {"username": "instagram", "media": {"data": []}}, "id": "99"}
         lj.rotas["/graph/debug_token"] = lambda p: {"data": {"expires_at": 0}}
-        self.ha.responde_ia("", {"lojas": [{"rede": "Mercado Kuntze", "distancia_km": 1.0}], "lista": [], "ofertas": [], "cupons": []})
+        self.ha.responde_ia("", {"lojas": [{"rede": "Mercado Solaris", "distancia_km": 1.0}], "lista": [], "ofertas": [], "cupons": []})
         self.config(email=EMAIL, usuario=EMAIL, categorias=["mercados", "online"], lista=[{"produto": "Leite integral"}],
                     lojas={"adicionar": [{"nome": "Açougue Boi", "categoria": "mercados", "site": "@boi"}]})
 

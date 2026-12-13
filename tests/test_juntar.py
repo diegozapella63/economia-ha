@@ -14,7 +14,7 @@ def cand(nome, preco, tam=None, de=None, link=None, ean=""):
 class Base(unittest.TestCase):
     def setUp(self):
         self.S, self.pasta, self.log = servidor()
-        self.cfg = {"cep": "89216120", "lista": [{"produto": "Leite integral"}, {"produto": "Café 500 g"}, {"produto": "Coxinha da asa"}]}
+        self.cfg = {"cep": "01001000", "lista": [{"produto": "Leite integral"}, {"produto": "Café 500 g"}, {"produto": "Coxinha da asa"}]}
 
     def tearDown(self):
         limpa(self.pasta)

@@ -5,7 +5,7 @@ import json
 
 from apoio import Cenario, categoria
 
-LAT, LON = -26.30, -48.85
+LAT, LON = -23.50, -46.65
 KM = 0.009  # ~1 km em latitude
 
 
@@ -22,8 +22,8 @@ class BaseMapa(Cenario):
         self.osm = [
             {"type": "node", "lat": LAT - 0.5 * KM, "lon": LON, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy", "website": b + "/bemestar",
                                                                         "addr:street": "Rua das Flores", "addr:housenumber": "100", "addr:suburb": "Centro"}},
-            {"type": "way", "center": {"lat": LAT - 1.0 * KM, "lon": LON}, "tags": {"name": "Supermercado Kuntze", "shop": "supermarket",
-                                                                                   "contact:instagram": "https://www.instagram.com/kuntze"}},
+            {"type": "way", "center": {"lat": LAT - 1.0 * KM, "lon": LON}, "tags": {"name": "Supermercado Solaris", "shop": "supermarket",
+                                                                                   "contact:instagram": "https://www.instagram.com/solaris"}},
             {"type": "node", "lat": LAT - 0.2 * KM, "lon": LON, "tags": {"name": "Pet Farma Vet", "amenity": "pharmacy"}},
             {"type": "node", "lat": LAT - 0.7 * KM, "lon": LON, "tags": {"name": "Cão Feliz", "shop": "pet"}},
             {"type": "node", "lat": LAT, "lon": LON, "tags": {"amenity": "pharmacy"}},
@@ -47,7 +47,7 @@ class BaseMapa(Cenario):
             return {"places": [lugar("DROGARIA CATARINA", 0.8, endereco="Rua XV, 10"), lugar("Clínica Vet Amigo", 0.4, ("pharmacy",), "veterinary_care"),
                                lugar("Farmácia Fechada", 0.3, status="CLOSED_PERMANENTLY")]}
         if "supermarket" in tipos:
-            return {"places": [lugar("Supermercado Kuntze", 1.0, ("supermarket",), site="https://kuntze.com.br")]}
+            return {"places": [lugar("Supermercado Solaris", 1.0, ("supermarket",), site="https://solaris.com.br")]}
         return {"places": []}
 
     def texto(self, p):
@@ -66,8 +66,8 @@ class BaseMapa(Cenario):
         if raio == 500.0 and q == "Mercadinho da Esquina":  # google_site
             return {"places": [lugar("Mercadinho da Esquina", 0.3, ("grocery_store",), site="https://mercadinhoesquina.com.br")]}
         if raio == 20000.0:  # localiza_sem_local
-            if q.startswith("Mercado Kuntze Centro"):
-                return {"places": [lugar("Mercado Kuntze", 3.0, ("supermarket",), pid="pl-kuntze-3"), lugar("Mercado Kuntze Filial", 8.0, ("supermarket",))]}
+            if q.startswith("Mercado Solaris Centro"):
+                return {"places": [lugar("Mercado Solaris", 3.0, ("supermarket",), pid="pl-solaris-3"), lugar("Mercado Solaris Filial", 8.0, ("supermarket",))]}
             if q.startswith("Farmácia Longe"):
                 return {"places": [lugar("Farmácia Longe", 25.0)]}
         return {"places": []}
@@ -89,16 +89,16 @@ class Mapa(BaseMapa):
         nomes = {c: [(l["nome"], l["distancia_km"]) for l in v] for c, v in m.items()}
         self.assertEqual(nomes["farmacias"], [("Farmácia Bem Estar", 0.5), ("Drogaria Catarina", 0.8)],
                          "Pet Farma Vet e a veterinária ficam de fora, a fechada também; o nome em maiúsculas fica bonito; a filial mais perto")
-        self.assertEqual(nomes["mercados"], [("Mercadinho da Esquina", 0.3), ("Supermercado Kuntze", 1.0), ("Komprão Atacadista", 1.2)],
+        self.assertEqual(nomes["mercados"], [("Mercadinho da Esquina", 0.3), ("Supermercado Solaris", 1.0), ("Komprão Atacadista", 1.2)],
                          "atacarejo sem tipo de mercado entra; loja de pisos e a de 5 km não; a segunda página também")
         bem = m["farmacias"][0]
         self.assertEqual((bem["endereco"], bem["site"], bem["fonte"]), ("Rua das Flores, 100, Centro", lj.base + "/bemestar", "OpenStreetMap"))
-        kuntze = m["mercados"][1]
-        self.assertEqual((kuntze["site"], kuntze["social"]), ("https://kuntze.com.br", "https://www.instagram.com/kuntze"), "site do Google, Instagram do mapa")
+        solaris = m["mercados"][1]
+        self.assertEqual((solaris["site"], solaris["social"]), ("https://solaris.com.br", "https://www.instagram.com/solaris"), "site do Google, Instagram do mapa")
         self.assertEqual(m["mercados"][0]["site"], "https://mercadinhoesquina.com.br", "site achado pelo Google, loja por loja")
         q = lj.pedidos_de("/overpass")[-1]
         dados = json.loads(json.dumps(__import__("urllib.parse").parse.parse_qs(q[3])))["data"][0]
-        self.assertIn('nwr["amenity"="pharmacy"](around:2000,-26.3,-48.85);', dados)
+        self.assertIn('nwr["amenity"="pharmacy"](around:2000,-23.5,-46.65);', dados)
         self.assertIn("supermarket|convenience|wholesale", dados)
         self.assertEqual(q[2]["User-Agent"], "EconomIA (add-on do Home Assistant)")
         nb = lj.pedidos_de("/google/nearby")[0]
@@ -212,7 +212,7 @@ class EncontrarLojas(BaseMapa):
         self.assertTrue(S.SONDA["resumo"].startswith("Testei 5 lojas:"), S.SONDA["resumo"])
         fontes = S.ler_json(S.SONDA_FILE)
         self.assertEqual(sorted(fontes), ["farmacias", "mercados"])
-        self.assertEqual(fontes["mercados"]["supermercado kuntze"]["instagram"], "kuntze")
+        self.assertEqual(fontes["mercados"]["supermercado solaris"]["instagram"], "solaris")
         self.assertTrue(all(l.get("preco_fonte") for c in S.ler_json(S.OFERTAS)["categorias"] for l in c["lojas"]), "cada loja com o resultado do teste")
 
     def test_sem_casa_e_mapa_vazio(self):
@@ -229,8 +229,8 @@ class SemLocalizacao(BaseMapa):
     def test_localiza_pelo_google(self):
         S = self.S
         self.config()
-        S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89216120", "cidade": "Joinville", "uf": "SC"}})
-        self.ofertas({"categorias": [categoria("mercados", [("merc-kuntze", "Mercado Kuntze Centro", None, {"fontes": ["Site"]}),
+        S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01001000", "cidade": "Exemplópolis", "uf": "SC"}})
+        self.ofertas({"categorias": [categoria("mercados", [("merc-solaris", "Mercado Solaris Centro", None, {"fontes": ["Site"]}),
                                                             ("merc-perto", "Mercado Perto", 1.0)]),
                                      categoria("farmacias", [("farm-longe", "Farmácia Longe", None)]),
                                      categoria("online", [("onli-amazon", "Amazon", None)])]})
@@ -238,10 +238,10 @@ class SemLocalizacao(BaseMapa):
         self.com_google()
         self.assertEqual(S.localiza_sem_local(S.ler_config()), 1)
         consultas = [t["textQuery"] for t in self.textos]
-        self.assertEqual(consultas, ["Mercado Kuntze Centro Joinville", "Farmácia Longe Joinville"], "só as físicas sem localização, com a cidade")
+        self.assertEqual(consultas, ["Mercado Solaris Centro Exemplópolis", "Farmácia Longe Exemplópolis"], "só as físicas sem localização, com a cidade")
         of = S.ler_json(S.OFERTAS)
-        k = next(l for c in of["categorias"] for l in c["lojas"] if l["rede"] == "merc-kuntze")
-        self.assertEqual((k["distancia_km"], k["place_id"], k["fontes"]), (3.0, "pl-kuntze-3", ["Mapa", "Site"]), "a filial mais perto, até 20 km")
+        k = next(l for c in of["categorias"] for l in c["lojas"] if l["rede"] == "merc-solaris")
+        self.assertEqual((k["distancia_km"], k["place_id"], k["fontes"]), (3.0, "pl-solaris-3", ["Mapa", "Site"]), "a filial mais perto, até 20 km")
         longe = next(l for c in of["categorias"] for l in c["lojas"] if l["rede"] == "farm-longe")
         self.assertIsNone(longe["distancia_km"], "a 25 km não conta: continua sem localização")
         self.assertTrue(S.ler_json(S.LOCAIS)["farmacia longe"]["nada"])
@@ -255,9 +255,9 @@ class Bordas(BaseMapa):
 
     def test_nome_da_rede(self):
         S = self.S
-        self.assertEqual([S.chave_loja(n) for n in ("Supermercado Imperatriz - Joinville", "Droga Raia", "Farmácia", "Farmácia Preço Popular | Centro")],
+        self.assertEqual([S.chave_loja(n) for n in ("Supermercado Imperatriz - Exemplópolis", "Droga Raia", "Farmácia", "Farmácia Preço Popular | Centro")],
                          ["imperatriz", "raia", "farmacia", "preco popular"], "só palavras de loja: fica o nome inteiro")
-        self.assertEqual([S.nome_direta(n) for n in ("Giassi Supermercados", "Angeloni Joinville", "Mercado Novo")], ["Giassi", "Angeloni", "Mercado Novo"],
+        self.assertEqual([S.nome_direta(n) for n in ("Giassi Supermercados", "Angeloni Exemplópolis", "Mercado Novo")], ["Giassi", "Angeloni", "Mercado Novo"],
                          "a loja com busca direta escrita do jeito dela")
 
     def test_google_sem_motivo(self):
@@ -278,10 +278,10 @@ class Bordas(BaseMapa):
         S.google_varredura = lambda *a, **k: (_ for _ in ()).throw(OSError("caiu"))
         S.google_site = lambda *a, **k: (_ for _ in ()).throw(OSError("sem rede"))
         m = S.lojas_do_mapa(cfg, ["mercados"])
-        self.assertEqual([l["nome"] for l in m["mercados"]], ["Supermercado Kuntze"], "fica o OpenStreetMap")
+        self.assertEqual([l["nome"] for l in m["mercados"]], ["Supermercado Solaris"], "fica o OpenStreetMap")
         self.assertEqual(S.ler_json(S.LOJAS_MAPA)["fontes"], ["OpenStreetMap"])
         self.assertIn(",2000,", S.ler_json(S.LOJAS_MAPA)["chave"], "raio inválido: 2 km")
-        for msg in ("mapa: O Google recusou a chave (403).", "mapa: busca por texto no Google: caiu", "mapa: site de Supermercado Kuntze no Google: sem rede"):
+        for msg in ("mapa: O Google recusou a chave (403).", "mapa: busca por texto no Google: caiu", "mapa: site de Supermercado Solaris no Google: sem rede"):
             self.assertTrue(any(msg == str(x) for x in self.log), msg)
 
     def test_varredura_ignora_lugar_sem_nome_ou_fechado(self):
@@ -379,12 +379,12 @@ class CidadeDoCep(Cenario):
     def test_cidade(self):
         S = self.S
         cache = {}
-        self.assertEqual(S.cidade_do_cep("89216-120", cache), ("Joinville", "SC"))
-        self.assertEqual(cache["_cep"], {"cep": "89216120", "cidade": "Joinville", "uf": "SC"})
+        self.assertEqual(S.cidade_do_cep("01001-000", cache), ("Exemplópolis", "SC"))
+        self.assertEqual(cache["_cep"], {"cep": "01001000", "cidade": "Exemplópolis", "uf": "SC"})
         S.FOLHETOS_TESTE = None
         pedidos = []
         S.http_json = lambda u, timeout=15: pedidos.append(u) or {"localidade": "Blumenau", "uf": "SC"}
-        self.assertEqual(S.cidade_do_cep("89216120", cache), ("Joinville", "SC"), "guardada")
+        self.assertEqual(S.cidade_do_cep("01001000", cache), ("Exemplópolis", "SC"), "guardada")
         self.assertEqual(S.cidade_do_cep("89010000", cache), ("Blumenau", "SC"))
         self.assertEqual(pedidos, ["https://viacep.com.br/ws/89010000/json/"], "o ViaCEP só com o CEP, nada mais")
         S.http_json = lambda u, timeout=15: (_ for _ in ()).throw(OSError("sem rede"))

@@ -40,7 +40,7 @@ class ApiFalsa:
         self.respostas = {}
         self.pedidos = []
         ex = exemplo()
-        cfg = dict(ex["config_exemplo"], cep="89216120")  # um CEP inventado: o Buscar e o Comparar vão à API
+        cfg = dict(ex["config_exemplo"], cep="01001000")  # um CEP inventado: o Buscar e o Comparar vão à API
         self.estado = {"config": cfg, "ofertas": ex, "usuario": {"nome": "Ana"}}
 
     async def servir(self, route):

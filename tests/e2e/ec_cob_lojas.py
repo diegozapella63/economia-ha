@@ -17,7 +17,7 @@ MERC = categoria("mercados", [
     ("merc-verde", "Mercado Verde", 9.0, {"preco_fonte": {"como": "site"}}),
     ("merc-roxo", "Mercado Roxo", 12.0, {"preco_fonte": {"como": "site"}}),
     ("merc-cinza", "Mercado Cinza", None, {"fontes": []}),
-    ("merc-ponto", "Mercado Ponto", None, {"lat": -26.3, "lon": -48.8, "fontes": [], "instagram": "https://www.instagram.com/ponto.exemplo", "folheto": True})])
+    ("merc-ponto", "Mercado Ponto", None, {"lat": -23.5, "lon": -46.6, "fontes": [], "instagram": "https://www.instagram.com/ponto.exemplo", "folheto": True})])
 MERC["fontes_mkt"] = {}
 ONL = categoria("online", [("onl-exemplo", "Loja Online Exemplo", None)])
 ONL["fontes_mkt"] = {"rappi": {"como": "nenhum"}, "ifood": {"como": "ia"}}

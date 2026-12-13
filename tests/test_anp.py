@@ -16,20 +16,20 @@ CAB = "Regiao - Sigla;Estado - Sigla;Municipio;Revenda;CNPJ da Revenda;Nome da R
 
 
 def linha(cidade, uf, posto, rua, bairro, produto, data, preco):
-    return f"S;{uf};{cidade};{posto}; 00.000.000/0001-00;{rua};10;;{bairro};89200-000;{produto};{data};{preco};;R$ / litro;BRANCA"
+    return f"S;{uf};{cidade};{posto}; 00.000.000/0001-00;{rua};10;;{bairro};01000-000;{produto};{data};{preco};;R$ / litro;BRANCA"
 
 
 GAS = "﻿" + "\n".join([CAB,
-    linha("JOINVILLE", "SC", "POSTO DA ANA LTDA", "RUA DAS FLORES", "CENTRO", "GASOLINA", "16/11/2026", "6,29"),
-    linha("JOINVILLE", "SC", "POSTO DA ANA LTDA", "RUA DAS FLORES", "CENTRO", "GASOLINA", "23/11/2026", "5,99"),
-    linha("JOINVILLE", "SC", "POSTO DO BETO LTDA", "RUA DO SOL", "GLÓRIA", "GASOLINA", "24/11/2026", "6,19"),
-    linha("JOINVILLE", "SC", "POSTO VELHO", "RUA ANTIGA", "CENTRO", "GASOLINA", "02/11/2026", "4,00"),
-    linha("JOINVILLE", "SC", "POSTO DA ANA LTDA", "RUA DAS FLORES", "CENTRO", "ETANOL", "23/11/2026", "4,19"),
-    linha("JOINVILLE", "SC", "POSTO RUIM", "RUA X", "CENTRO", "ETANOL", "99/99/2026", "4,19"),
-    linha("JOINVILLE", "SC", "POSTO RUIM", "RUA X", "CENTRO", "ETANOL", "23/11/2026", "abc"),
-    linha("JOINVILLE", "PR", "POSTO DE OUTRO ESTADO", "RUA Y", "CENTRO", "GASOLINA", "23/11/2026", "1,00"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO DA ANA LTDA", "RUA DAS FLORES", "CENTRO", "GASOLINA", "16/11/2026", "6,29"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO DA ANA LTDA", "RUA DAS FLORES", "CENTRO", "GASOLINA", "23/11/2026", "5,99"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO DO BETO LTDA", "RUA DO SOL", "GLÓRIA", "GASOLINA", "24/11/2026", "6,19"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO VELHO", "RUA ANTIGA", "CENTRO", "GASOLINA", "02/11/2026", "4,00"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO DA ANA LTDA", "RUA DAS FLORES", "CENTRO", "ETANOL", "23/11/2026", "4,19"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO RUIM", "RUA X", "CENTRO", "ETANOL", "99/99/2026", "4,19"),
+    linha("EXEMPLÓPOLIS", "SC", "POSTO RUIM", "RUA X", "CENTRO", "ETANOL", "23/11/2026", "abc"),
+    linha("EXEMPLÓPOLIS", "PR", "POSTO DE OUTRO ESTADO", "RUA Y", "CENTRO", "GASOLINA", "23/11/2026", "1,00"),
     linha("CANOAS", "RS", "POSTO DE LONGE", "RUA Z", "CENTRO", "GASOLINA", "23/11/2026", "5,50"), "linha quebrada"])
-DIESEL = "\n".join([CAB, linha("JOINVILLE", "SC", "POSTO DO BETO LTDA", "RUA DO SOL", "GLÓRIA", "DIESEL S10", "23/11/2026", "6,05")])
+DIESEL = "\n".join([CAB, linha("EXEMPLÓPOLIS", "SC", "POSTO DO BETO LTDA", "RUA DO SOL", "GLÓRIA", "DIESEL S10", "23/11/2026", "6,05")])
 
 
 class AnpFalsa:
@@ -63,15 +63,15 @@ class Base(unittest.TestCase):
         self.S, self.pasta, self.log = servidor({"OFERTAS_ANP": self.anp.url})
         self.addCleanup(limpa, self.pasta)
         self.addCleanup(self.anp.fechar)
-        self.S.gravar_json(self.S.FOLHETOS, {"_cep": {"cep": "89200000", "cidade": "Joinville", "uf": "SC"}})
-        self.S.gravar_config({"cep": "89200-000", "raio_km": 2, "categorias": ["mercados"], "lista": [], "correria": True})
+        self.S.gravar_json(self.S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "SC"}})
+        self.S.gravar_config({"cep": "01000-000", "raio_km": 2, "categorias": ["mercados"], "lista": [], "correria": True})
 
 
 class Modulo(Base):
     def test_ler_so_a_cidade_e_o_resumo(self):
         A = self.S.anp
-        ls = A.ler(GAS.split("\n"), "Joinville", "sc")
-        self.assertEqual(len(ls), 5, "só Joinville/SC, com data e preço que valem")
+        ls = A.ler(GAS.split("\n"), "Exemplópolis", "sc")
+        self.assertEqual(len(ls), 5, "só Exemplópolis/SC, com data e preço que valem")
         self.assertEqual(ls[1], {"posto": "Posto Da Ana Ltda", "bairro": "Centro", "rua": "Rua Das Flores 10", "bandeira": "Branca", "produto": "gasolina", "data": "2026-11-23", "preco": 5.99})
         r = A.resumo(ls)
         g = r["gasolina"]
@@ -80,20 +80,20 @@ class Modulo(Base):
         self.assertEqual(r["etanol"]["media"], 4.19)
         self.assertEqual(A.resumo([]), {})
         with self.assertRaises(ValueError):
-            A.ler(["a;b;c", "1;2;3"], "Joinville", "SC")
+            A.ler(["a;b;c", "1;2;3"], "Exemplópolis", "SC")
         self.assertEqual([A.produto(x) for x in ("Álcool", "gasolina comum", "Aditivada", "S10", "GNV", "querosene", None)],
                          ["etanol", "gasolina", "gasolina aditivada", "diesel s10", "gnv", "", ""])
         self.assertEqual((A.nome_produto("diesel s10"), A.nome_produto("glp")), ("Diesel S10", "Glp"))
         self.assertEqual((A._preco("6.190,00"), A._preco("5.99"), A._preco("0,01")), (0.0, 5.99, 0.0))
-        muitas = [CAB] + [linha("JOINVILLE", "SC", f"POSTO {i}", "RUA", "CENTRO", "GASOLINA", "23/11/2026", "6,00") for i in range(A.MAX_LINHAS + 5)]
-        self.assertEqual(len(A.ler(muitas, "Joinville", "SC")), A.MAX_LINHAS)
+        muitas = [CAB] + [linha("EXEMPLÓPOLIS", "SC", f"POSTO {i}", "RUA", "CENTRO", "GASOLINA", "23/11/2026", "6,00") for i in range(A.MAX_LINHAS + 5)]
+        self.assertEqual(len(A.ler(muitas, "Exemplópolis", "SC")), A.MAX_LINHAS)
 
     def test_baixar_linha_a_linha_e_o_limite(self):
         A = self.S.anp
-        self.assertEqual(len(A.baixar(self.anp.url + "/ultimas-4-semanas-gasolina-etanol.csv", "Joinville", "SC")), 5)
-        self.assertEqual(A.baixar(self.anp.url + "/ultimas-4-semanas-diesel-gnv.csv", "Joinville", "SC")[0]["bairro"], "Glória", "em latin-1 também")
+        self.assertEqual(len(A.baixar(self.anp.url + "/ultimas-4-semanas-gasolina-etanol.csv", "Exemplópolis", "SC")), 5)
+        self.assertEqual(A.baixar(self.anp.url + "/ultimas-4-semanas-diesel-gnv.csv", "Exemplópolis", "SC")[0]["bairro"], "Glória", "em latin-1 também")
         with unittest.mock.patch.object(A, "LIMITE", 100), self.assertRaises(ValueError):
-            A.baixar(self.anp.url + "/ultimas-4-semanas-gasolina-etanol.csv", "Joinville", "SC")
+            A.baixar(self.anp.url + "/ultimas-4-semanas-gasolina-etanol.csv", "Exemplópolis", "SC")
 
 
 class Servidor(Base):
@@ -103,7 +103,7 @@ class Servidor(Base):
         self.assertEqual(self.anp.pedidos, [])
         e = S.combustivel_estado(buscar=True, esperar=True)
         self.assertEqual([(p["nome"], p["media"], p["n"]) for p in e["produtos"]], [("Gasolina", 6.09, 2), ("Etanol", 4.19, 1), ("Diesel S10", 6.05, 1)])
-        self.assertEqual((e["cidade"], e["uf"], e["buscando"], e["erro"]), ("Joinville", "SC", False, ""))
+        self.assertEqual((e["cidade"], e["uf"], e["buscando"], e["erro"]), ("Exemplópolis", "SC", False, ""))
         guardado = S.ler_json(S.COMBUSTIVEL)
         self.assertEqual(len(guardado["linhas"]), 6)
         self.assertNotIn("Canoas", json.dumps(guardado), "só a cidade da casa fica guardada")
@@ -126,7 +126,7 @@ class Servidor(Base):
         self.assertEqual(S.combustivel_estado(buscar=True)["erro"], "Falta o CEP da casa, em Configurações › Casa.")
         with self.assertRaises(S.ErroFerramenta):
             S._ferr_combustivel({}, {}, {})
-        S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89200000", "cidade": "Joinville", "uf": "SC"}})
+        S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "SC"}})
         self.anp.robots = b"User-agent: *\nDisallow: /\n"
         self.assertEqual(S.combustivel_estado(buscar=True, esperar=True)["erro"], "O site da ANP não deixa programas abrirem esse arquivo agora.")
         S._robots_agreg.clear()
@@ -143,12 +143,12 @@ class Servidor(Base):
         while S.COMB["rodando"] and datetime.now() < fim:
             pass
         t = S.usar_ferramenta("combustivel", {}, "Claude").split("\n")
-        self.assertEqual(t[0], "Preços dos postos em Joinville pela pesquisa semanal da ANP (nem todo posto entra toda semana):")
+        self.assertEqual(t[0], "Preços dos postos em Exemplópolis pela pesquisa semanal da ANP (nem todo posto entra toda semana):")
         self.assertEqual(t[1:4], ["Gasolina: média R$ 6,09 em 2 postos (coleta de 24/11). Os mais baratos:", "- R$ 5,99: Posto Da Ana Ltda (Rua Das Flores 10, Centro), 23/11",
                                   "- R$ 6,19: Posto Do Beto Ltda (Rua Do Sol 10, Glória)"])
         t = S.usar_ferramenta("combustivel", {"produto": "álcool"}, "Claude").split("\n")
         self.assertEqual(t[1:], ["Etanol: média R$ 4,19 em 1 posto (coleta de 23/11). Os mais baratos:", "- R$ 4,19: Posto Da Ana Ltda (Rua Das Flores 10, Centro)"])
-        self.assertIn("não tem gnv pesquisado em Joinville", S.usar_ferramenta("combustivel", {"produto": "gnv"}, "Claude"))
+        self.assertIn("não tem gnv pesquisado em Exemplópolis", S.usar_ferramenta("combustivel", {"produto": "gnv"}, "Claude"))
         with self.assertRaises(S.ErroFerramenta) as cm:
             S.usar_ferramenta("combustivel", {"produto": "querosene"}, "Claude")
         self.assertIn("produto: gasolina", str(cm.exception))

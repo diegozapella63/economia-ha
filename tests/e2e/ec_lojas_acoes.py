@@ -13,8 +13,8 @@ def prepara(lojas):
     lojas.regioes["super-koch"] = "koch01"
     lojas.catalogo["super-koch"] = [prod("Leite Integral Tirol 1L", 4.59, "Laticínios/Leites")]
     lojas.rotas["/overpass"] = lambda p: {"elements": [
-        {"type": "node", "lat": -26.3045, "lon": -48.85, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy", "addr:street": "Rua das Flores", "addr:housenumber": "100"}},
-        {"type": "node", "lat": -26.309, "lon": -48.85, "tags": {"name": "Super Koch", "shop": "supermarket", "website": b + "/super-koch/"}}]}
+        {"type": "node", "lat": -23.5045, "lon": -46.65, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy", "addr:street": "Rua das Flores", "addr:housenumber": "100"}},
+        {"type": "node", "lat": -23.509, "lon": -46.65, "tags": {"name": "Super Koch", "shop": "supermarket", "website": b + "/super-koch/"}}]}
 
 
 async def linha(pg, nome):

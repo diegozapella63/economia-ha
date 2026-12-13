@@ -47,13 +47,13 @@ class Base(Cenario):
 class TestaSite(Base):
     def test_robots_e_vtex(self):
         S, b = self.S, self.lojas.base
-        r = S.testa_site(b + "/farmavida", "89216-120")
+        r = S.testa_site(b + "/farmavida", "01001-000")
         self.assertEqual((r["vtex"], r["permite"], r["paginas"]), (False, False, True), "proíbe /api/: só as páginas")
         self.assertEqual(r["sitemaps"], [b + "/farmavida/sitemap.xml"])
         self.assertFalse(self.lojas.pedidos_de("/farmavida/api/"), "o robots.txt proíbe: nem pergunta")
-        r = S.testa_site(b + "/super-koch", "89216120")
+        r = S.testa_site(b + "/super-koch", "01001000")
         self.assertEqual((r["vtex"], r["permite"]), (True, True))
-        self.assertTrue(self.lojas.pedidos_de("/super-koch/api/checkout/pub/regions?country=BRA&postalCode=89216120"))
+        self.assertTrue(self.lojas.pedidos_de("/super-koch/api/checkout/pub/regions?country=BRA&postalCode=01001000"))
 
     def test_erros(self):
         S, b, lj = self.S, self.lojas.base, self.lojas
@@ -102,9 +102,9 @@ class TestaSite(Base):
 
     def test_site_das_redes(self):
         S = self.S
-        self.assertEqual(S.site_da_rede("Atacadão Joinville", "Joinville"), "https://www.atacadao.com.br")
+        self.assertEqual(S.site_da_rede("Atacadão Exemplópolis", "Exemplópolis"), "https://www.atacadao.com.br")
         self.assertIsNone(S.site_da_rede("Atacadão Dia a Dia"), "outra rede com o mesmo começo")
-        self.assertEqual(S.site_da_rede("FarmaSesi - Itoupava Norte"), "https://www.farmasesi.com.br")
+        self.assertEqual(S.site_da_rede("FarmaSesi - Centro"), "https://www.farmasesi.com.br")
         self.assertEqual(S.site_da_rede("Drogaria Catarinense Floresta"), "https://www.drogariacatarinense.com.br")
         self.assertIsNone(S.site_da_rede("Farmácia do Zé"))
         self.assertEqual(S.origem_de("https://www.Loja.com.br/ofertas?x=1"), "https://www.loja.com.br")
@@ -389,11 +389,11 @@ class SitesDasLojas(Base):
             return (401, {"error": "unauthorized"})
         self.assertEqual((p.query["country"], p.query["search_lang"]), (["BR"], ["pt-br"]))
         q = p.query["q"][0]
-        if q.startswith("Mercado Kuntze"):
-            return {"web": {"results": [{"url": "https://www.facebook.com/kuntze", "title": "Kuntze"}, {"url": "https://www.guiamais.com.br/kuntze", "title": "Kuntze"},
+        if q.startswith("Mercado Solaris"):
+            return {"web": {"results": [{"url": "https://www.facebook.com/solaris", "title": "Solaris"}, {"url": "https://www.guiamais.com.br/solaris", "title": "Solaris"},
                                         {"url": "https://www.outrosite.com.br/", "title": "Outra coisa"},
-                                        {"url": "https://www.kuntze.com.br/", "title": "Kuntze Supermercados"}]}}
-        if q.startswith("Giassi"):
+                                        {"url": "https://www.solaris.com.br/", "title": "Solaris Supermercados"}]}}
+        if q.startswith(("Giassi", "supermercado site oficial")):
             return {"web": {"results": [{"url": "https://www.giassi.com.br", "title": "Giassi"}]}}
         return {"web": {"results": []}}
 
@@ -402,10 +402,10 @@ class SitesDasLojas(Base):
         self.assertEqual(S.testar_brave(), {"ok": False, "msg": "Falta a chave do Brave."})
         S.grava_segredos({"brave": {"key": "chave-brave"}})
         self.assertEqual(S.testar_brave(), {"ok": True, "msg": "Pronta: o app procura o site das lojas que o mapa não traz."})
-        self.assertEqual(S.site_pelo_brave("Mercado Kuntze", "Joinville", "chave-brave"), "https://www.kuntze.com.br/",
+        self.assertEqual(S.site_pelo_brave("Mercado Solaris", "Exemplópolis", "chave-brave"), "https://www.solaris.com.br/",
                          "pula rede social, guia e site sem o nome da loja")
         n = len(self.lojas.pedidos)
-        self.assertIsNone(S.site_pelo_brave("Supermercado Joinville", "Joinville", "chave-brave"))
+        self.assertIsNone(S.site_pelo_brave("Supermercado Exemplópolis", "Exemplópolis", "chave-brave"))
         self.assertEqual(len(self.lojas.pedidos), n, "nome só com palavras genéricas: nem busca")
         S.grava_segredos({"brave": {"key": "errada"}})
         self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave recusou a chave (401). Confira em Mais › Configurações › Integrações."})
@@ -416,16 +416,16 @@ class SitesDasLojas(Base):
         S, ha = self.S, self.ha
         S.grava_segredos({"brave": {"key": "chave-brave"}})
         cfg = self.config()
-        lojas = [{"nome": "Mercado Kuntze"}, {"nome": "Açougue Boi Dourado", "endereco": "Rua A, 1"}, {"nome": "Mercearia Dona Maria"}]
+        lojas = [{"nome": "Mercado Solaris"}, {"nome": "Açougue Boi Dourado", "endereco": "Rua A, 1"}, {"nome": "Mercearia Dona Maria"}]
         ha.responde_ia("sites das lojas", {"lojas": [{"n": 1, "site": "https://www.instagram.com/boidourado"}, {"n": 2, "site": "https://donamaria.com.br"}]})
         r = S.sites_por_ia(cfg, lojas)
-        self.assertEqual(r, {"mercado kuntze": "https://www.kuntze.com.br/", "mercearia dona maria": "https://donamaria.com.br"},
+        self.assertEqual(r, {"mercado solaris": "https://www.solaris.com.br/", "mercearia dona maria": "https://donamaria.com.br"},
                          "Instagram não é site")
         pedido = ha.chamadas_ia[0]["instructions"]
-        self.assertIn("lojas de Joinville (SC)", pedido)
+        self.assertIn("lojas de Exemplópolis (SC)", pedido)
         self.assertIn("1) Açougue Boi Dourado (Rua A, 1); 2) Mercearia Dona Maria", pedido, "a IA só para as que o Brave não achou")
         cache = S.ler_json(S.SITES_IA)
-        self.assertEqual((cache["mercado kuntze"]["via"], cache["acougue boi dourado"]["via"], cache["acougue boi dourado"]["site"]), ("brave", "ia", None))
+        self.assertEqual((cache["mercado solaris"]["via"], cache["acougue boi dourado"]["via"], cache["acougue boi dourado"]["site"]), ("brave", "ia", None))
         n = len(ha.chamadas_ia), len(self.lojas.pedidos_de("/brave"))
         S.sites_por_ia(cfg, lojas)
         self.assertEqual((len(ha.chamadas_ia), len(self.lojas.pedidos_de("/brave"))), n, "guardado 30 dias, também o \"não tem\"")
@@ -442,7 +442,7 @@ class TesteDePreco(Base):
         S = self.S
         cfg = cfg or self.config()
         memo, cache_f = S.ler_json(S.LOJAS_SITE, {}) or {}, S.ler_json(S.FOLHETOS, {}) or {}
-        st = S.testa_preco_loja(cat, nome, l, memo, "Joinville", cache_f, cfg, [0], forcar)
+        st = S.testa_preco_loja(cat, nome, l, memo, "Exemplópolis", cache_f, cfg, [0], forcar)
         return st
 
     def test_cada_caminho(self):

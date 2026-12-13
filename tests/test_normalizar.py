@@ -40,7 +40,7 @@ class Lojas(Base):
         self.assertEqual((b["fontes"], "site" in b), (["Site"], False), "sem fontes: Site; site sem https fica de fora")
 
     def test_nome_da_loja_com_busca_direta(self):
-        cat, _ = self.n({"lojas": [{"rede": "Giassi Supermercados - Joinville"}]})
+        cat, _ = self.n({"lojas": [{"rede": "Giassi Supermercados - Exemplópolis"}]})
         self.assertEqual(cat["redes"], [{"id": "merc-giassi", "nome": "Giassi", "curto": "Giassi"}])
 
     def test_lojas_da_mais_perto_para_a_mais_longe(self):

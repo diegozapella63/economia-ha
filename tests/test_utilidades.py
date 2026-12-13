@@ -193,20 +193,20 @@ class Lojas(Base):
     def test_chave_e_mesma_loja(self):
         S = self.S
         self.assertEqual(S.chave_loja("Droga Raia"), "raia")
-        self.assertEqual(S.chave_loja("Supermercado Imperatriz - Joinville"), "imperatriz")
+        self.assertEqual(S.chave_loja("Supermercado Imperatriz - Exemplópolis"), "imperatriz")
         self.assertTrue(S.mesma_loja("Droga Raia", "Raia"))
         self.assertTrue(S.mesma_loja("Giassi Supermercados", "Giassi"))
         self.assertFalse(S.mesma_loja("Giassi", "Angeloni"))
 
     def test_mesmo_lugar(self):
         S = self.S
-        a, b = {"lat": -26.30, "lon": -48.85}, {"lat": -26.3005, "lon": -48.8502}
+        a, b = {"lat": -23.50, "lon": -46.65}, {"lat": -23.5005, "lon": -46.6502}
         self.assertTrue(S.mesmo_lugar(a, b, "Supermercado Imperatriz", "Supermercado Impeatriz"))
-        self.assertFalse(S.mesmo_lugar(a, {"lat": -26.32, "lon": -48.85}, "Imperatriz", "Imperatriz"), "longe demais")
+        self.assertFalse(S.mesmo_lugar(a, {"lat": -23.52, "lon": -46.65}, "Imperatriz", "Imperatriz"), "longe demais")
         self.assertFalse(S.mesmo_lugar(a, {"lat": None}, "x", "x"))
 
     def test_km_entre(self):
-        self.assertAlmostEqual(self.S.km_entre(-26.30, -48.85, -26.31, -48.85), 1.1, places=1)
+        self.assertAlmostEqual(self.S.km_entre(-23.50, -46.65, -23.51, -46.65), 1.1, places=1)
 
     def test_marketplace(self):
         S = self.S
@@ -219,7 +219,7 @@ class Lojas(Base):
 
     def test_nome_bonito(self):
         S = self.S
-        self.assertEqual(S.nome_bonito("DROGARIA DROGÃO JOINVILLE"), "Drogaria Drogão Joinville")
+        self.assertEqual(S.nome_bonito("DROGARIA DROGÃO EXEMPLÓPOLIS"), "Drogaria Drogão Exemplópolis")
         self.assertEqual(S.nome_bonito("CASA DE CARNES DO ZÉ"), "Casa de Carnes do Zé")
         self.assertEqual(S.nome_bonito("Giassi"), "Giassi")
 

@@ -5,7 +5,7 @@ import unittest
 
 from apoio import Cenario, categoria
 
-LAT, LON = -26.30, -48.85
+LAT, LON = -23.50, -46.65
 KM = 0.009  # ~1 km em latitude
 
 

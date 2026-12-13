@@ -217,7 +217,7 @@ O servidor só aceita conexões do ingress (`172.30.32.2`). Para testar fora do 
 
 ```json
 {
-  "cep": "89200-000",
+  "cep": "01000-000",
   "raio_km": 2,
   "categorias": ["farmacias", "mercados", "petshops"],
   "lojas": {"ignorar": ["raia"], "manter": ["imperatriz"], "adicionar": [{"categoria": "mercados", "nome": "Mercado Salles", "site": "https://www.mercadosalles.com.br/ofertas"}]},

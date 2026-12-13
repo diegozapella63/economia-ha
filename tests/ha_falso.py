@@ -61,7 +61,7 @@ class HAFalso:
         self.ws_comandos = []
         self._uid = 0
         self._trava = threading.Lock()
-        self.estados["zone.home"] = estado("zone.home", "0", latitude=-26.30, longitude=-48.85, friendly_name="Casa")
+        self.estados["zone.home"] = estado("zone.home", "0", latitude=-23.50, longitude=-46.65, friendly_name="Casa")
 
     # ----- atalhos para montar o cenário -----
     def tarefa_ia(self, entidade, nome, anexos=True):

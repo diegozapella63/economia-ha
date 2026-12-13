@@ -318,13 +318,13 @@ class Ferramentas(Cenario):
         S = self.S
         o = json.loads(self.usa("opcoes"))
         self.assertEqual((o["raio_km"], o["tipos"], o["listas_prontas"], o["nunca_mostrar"]), (2, ["mercados", "online"], False, []))
-        t = self.usa("mudar_opcoes", cep="89200000", raio_km=5, adultos=2, gatos=1, listas_prontas=True, sensores=True)
-        self.assertEqual(t, "Opções mudadas: CEP 89200-000; raio de 5 km; adultos 2; gatos 1; listas prontas ligado; sensores ligados. Para os preços da região nova, economia_buscar_agora.")
+        t = self.usa("mudar_opcoes", cep="01000000", raio_km=5, adultos=2, gatos=1, listas_prontas=True, sensores=True)
+        self.assertEqual(t, "Opções mudadas: CEP 01000-000; raio de 5 km; adultos 2; gatos 1; listas prontas ligado; sensores ligados. Para os preços da região nova, economia_buscar_agora.")
         c = S.ler_config()
-        self.assertEqual((c["cep"], c["raio_km"], c["perfil"]["adultos"], c["perfil"]["pets"]["gato"], c["opcoes"]["listas"], c["sensores"]), ("89200-000", 5, 2, 1, True, True))
+        self.assertEqual((c["cep"], c["raio_km"], c["perfil"]["adultos"], c["perfil"]["pets"]["gato"], c["opcoes"]["listas"], c["sensores"]), ("01000-000", 5, 2, 1, True, True))
         velho = {"perfil": {}}
         S.aplicar_diario(velho, S.DIARIO[-1])
-        self.assertEqual((velho["cep"], velho["perfil"]["adultos"]), ("89200-000", 2), "a página com a revisão velha refaz")
+        self.assertEqual((velho["cep"], velho["perfil"]["adultos"]), ("01000-000", 2), "a página com a revisão velha refaz")
         for args, erro in ((dict(cep="123"), "8 números"), (dict(raio_km=50), "de 1 a 30"), (dict(tipos=["bares"]), "pelo menos um"), (dict(bebes=-1), "de 0 a 20"),
                            (dict(encartes="sim"), "true ou false"), (dict(remedios_do_cronologia=1), "true ou false"), (dict(sensores="x"), "true ou false"), ({}, "Nada a mudar")):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
@@ -908,9 +908,9 @@ class FerramentasPelaAPI(Servidor):
         st, d = self.ferr()
         self.assertEqual(st, 200)
         # 1.63.0: a rota do cartão Combustível (sem CEP na cidade guardada, só diz o que falta ou o que há)
-        self.S.combustivel_cidade = lambda cfg=None: ("Joinville", "SC")
+        self.S.combustivel_cidade = lambda cfg=None: ("Exemplópolis", "SC")
         st, c = self.pede("GET", "/api/combustivel")
-        self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Joinville", [], False))
+        self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Exemplópolis", [], False))
         self.assertEqual(len(d["ferramentas"]), 33)  # 1.76.0: com a promocoes
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.103.1
+
+- O **Testar** da chave do Brave faz uma busca qualquer, sem o nome de uma loja ou de uma cidade.
+
 ## 1.103.0
 
 - **Agora**: as listas prontas ficam num cartão **Listas**, que fecha pelo título. No computador, o cupom de economia fica à esquerda e, à direita, o Listas em cima das **Oportunidades**, que também viram um cartão que fecha. No celular, o Listas vem antes do cupom.
@@ -1247,8 +1251,8 @@ O EconomIA fica igual aos outros apps da família:
 
 ## 0.15.6
 
-- **Loja repetida.** A mesma loja vinha duas vezes quando o OpenStreetMap e o Google escrevem o nome diferente ("Supermercado Impeatriz", com erro de digitação, e "Supermercado Imperatriz - Joinville"). Agora:
-  - o que vem depois do traço (" - Joinville", " - Glória") não conta na comparação;
+- **Loja repetida.** A mesma loja vinha duas vezes quando o OpenStreetMap e o Google escrevem o nome diferente ("Supermercado Impeatriz", com erro de digitação, e "Supermercado Imperatriz - Exemplópolis"). Agora:
+  - o que vem depois do traço (" - Exemplópolis", " - Glória") não conta na comparação;
   - duas lojas a até 150 m uma da outra com nomes quase iguais são a mesma;
   - fica o nome do Google, e as repetidas que já estavam na lista saem no próximo Encontrar lojas ou Buscar.
 - Mercado da região que também está em Mercados (perto de casa), como o Giassi, não aparece de novo em Online.
@@ -1303,7 +1307,7 @@ O EconomIA fica igual aos outros apps da família:
 
 - "Como foi testado" mostra qual site e qual página foram testados ("O site drogao….com.br não publica a lista de produtos", "Não achei preços no texto da página …").
 - Quando o "site" da loja no Google ou no OpenStreetMap é Instagram, Facebook, WhatsApp, Linktree ou iFood, o app não testa como site e diz isso no "Como foi testado".
-- Lojas registradas antes com o nome todo em maiúsculas ("DROGARIA DROGÃO JOINVILLE") passam a aparecer com o nome normal.
+- Lojas registradas antes com o nome todo em maiúsculas ("DROGARIA DROGÃO EXEMPLÓPOLIS") passam a aparecer com o nome normal.
 - Texto do erro do site mais limpo: "recusou o acesso de programas (erro 403). Tento de novo amanhã."
 
 ## 0.14.5
@@ -1316,13 +1320,13 @@ O EconomIA fica igual aos outros apps da família:
 
 - **Pet shop não aparece mais em Farmácias.** O Google marca como farmácia o pet shop que vende remédio (Vanilla Pet Center) e a farmácia veterinária (Animal Farma). Agora valem o tipo principal da loja no Google e o nome (pet, vet, veterinária, animal, agropecuária). As que o mapa já tinha registrado saem da lista no próximo Encontrar lojas ou Buscar.
 - **FarmaSesi** reconhecida pelo nome, com o site farmasesi.com.br, mesmo sem o Google.
-- Redes de farmácia com o nome da filial depois ("FarmaSesi - Itoupava Norte", "Drogaria Catarinense Floresta") também são reconhecidas: Raia, Drogasil, Pague Menos, Nissei, Panvel, Catarinense, São João e FarmaSesi.
+- Redes de farmácia com o nome da filial depois ("FarmaSesi - Centro", "Drogaria Catarinense Floresta") também são reconhecidas: Raia, Drogasil, Pague Menos, Nissei, Panvel, Catarinense, São João e FarmaSesi.
 
 ## 0.14.3
 
 - **Mais lojas do Google.** Além das 20 lojas mais perto de cada tipo, o Encontrar lojas procura também por "farmácia", "drogaria", "supermercado", "mercado" e "pet shop" no Google Maps, página a página, até a distância escolhida. Entram lojas que antes ficavam de fora, como a Drogaria Drogão.
 - **Site das lojas que o mapa trouxe sem site.** Quando a loja veio só do OpenStreetMap, o app pergunta ao Google o site dela (como a Farmácia Fique Bem). A resposta fica guardada por 30 dias, para não gastar a cota do Google.
-- Nomes em maiúsculas no Google aparecem normais ("DROGARIA DROGÃO JOINVILLE" vira "Drogaria Drogão Joinville").
+- Nomes em maiúsculas no Google aparecem normais ("DROGARIA DROGÃO EXEMPLÓPOLIS" vira "Drogaria Drogão Exemplópolis").
 - "Como foi testado" diz quando o site **fechou a conexão sem responder ao EconomIA** (no navegador ele abre: é a proteção do site contra programas, como acontece com a Droga Raia). Nos outros erros, mostra o detalhe técnico, para dar para entender o que houve.
 
 ## 0.14.2
@@ -1386,7 +1390,7 @@ O EconomIA fica igual aos outros apps da família:
 
 - **Lojas do raio pelo mapa.** As lojas perto de casa vêm da localização da zona Casa do Home Assistant e do OpenStreetMap, com endereço e distância certos, e de rede entra a filial mais perto. Antes, era a IA que estimava, e por isso aparecia a Droga Raia da Getúlio Vargas em vez da que fica do lado de casa, e a Farmácia Preço Popular ficava de fora. A IA recebe a lista pronta e só procura os preços. O mapa é atualizado uma vez por semana.
 - **Google Places (opcional)**, em Mais › Integrações: com uma chave, o app usa também o Google Maps para achar as lojas pequenas que o OpenStreetMap não tem.
-- **Folheto automático**: sai o quadro "Folhetos de encarte". Toda loja que você acompanha e que não tem preço pelo site tem o folheto da semana procurado sozinho no Kimbino e no Seus Folhetos, logo depois do site. Nomes como "Komprão Koch Atacadista" e "Atacadão Joinville" são achados como "komprao" e "atacadao". A loja mostra "Folheto da semana até 04/11".
+- **Folheto automático**: sai o quadro "Folhetos de encarte". Toda loja que você acompanha e que não tem preço pelo site tem o folheto da semana procurado sozinho no Kimbino e no Seus Folhetos, logo depois do site. Nomes como "Komprão Koch Atacadista" e "Atacadão Exemplópolis" são achados como "komprao" e "atacadao". A loja mostra "Folheto da semana até 04/11".
 - **Inativas**: lojas desmarcadas vão para o fim de cada grupo, num bloco "Inativas" fechado.
 - **Como o EconomIA busca os preços**: o passo a passo fica no fim de Mais › Lojas.
 - Loja cadastrada por você que a busca também achou aparece uma vez só, com o "remover".

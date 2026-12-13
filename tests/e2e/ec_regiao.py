@@ -14,11 +14,11 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "
     {"id": "online", "nome": "Online", "singular": "Online",
      "redes": [{"id": "onli-rede-entrega", "nome": "Rede Entrega"}, {"id": "onli-rede-comum", "nome": "Rede Comum"},
                {"id": "onli-rede-longe", "nome": "Rede Longe"}],
-     "lojas": [{"rede": "onli-rede-entrega", "regional": True, "distancia_km": 8.0, "fontes": ["Mapa"], "lat": -26.37, "lon": -48.85,
-                "entrega": {"atende": True, "passos": ["✓ O site entrega.exemplo tem a consulta de entrega por CEP.", "✓ Entrega no CEP 89216-120."]}},
+     "lojas": [{"rede": "onli-rede-entrega", "regional": True, "distancia_km": 8.0, "fontes": ["Mapa"], "lat": -23.57, "lon": -46.65,
+                "entrega": {"atende": True, "passos": ["✓ O site entrega.exemplo tem a consulta de entrega por CEP.", "✓ Entrega no CEP 01001-000."]}},
                {"rede": "onli-rede-comum", "regional": True, "distancia_km": 6.0, "fontes": ["Mapa"], "entrega": {"atende": None, "passos": PASSOS_SEM}},
                {"rede": "onli-rede-longe", "regional": True, "distancia_km": 9.0, "fontes": ["Mapa"],
-                "entrega": {"atende": False, "passos": ["✗ Não entrega no CEP 89216-120."]}}], "cupons": [], "ofertas": []}]}
+                "entrega": {"atende": False, "passos": ["✗ Não entrega no CEP 01001-000."]}}], "cupons": [], "ofertas": []}]}
 
 
 def antes(S):

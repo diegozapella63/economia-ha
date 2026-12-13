@@ -12,8 +12,8 @@ from base_e2e import CEP, App, categoria, check, pagina, resumo
 from por_dentro import por_dentro
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
-    categoria("mercados", [("merc-azul", "Mercado Azul", 0.8, {"endereco": "Rua A, 10", "lat": -26.30, "lon": -48.84}),
-                           ("merc-verde", "Mercado Verde", 2.5, {"lat": -26.32, "lon": -48.86}), ("merc-sem", "Mercado Sem Distância", None)]),
+    categoria("mercados", [("merc-azul", "Mercado Azul", 0.8, {"endereco": "Rua A, 10", "lat": -23.50, "lon": -46.64}),
+                           ("merc-verde", "Mercado Verde", 2.5, {"lat": -23.52, "lon": -46.66}), ("merc-sem", "Mercado Sem Distância", None)]),
     categoria("online", [("onl-exemplo", "Loja Online Exemplo", None)])],
     "lista": [{"produto": "Arroz de Exemplo", "precos": {"merc-azul": 20, "merc-verde": 22}},
               {"produto": "Feijão de Exemplo", "precos": {"merc-sem": 5}},

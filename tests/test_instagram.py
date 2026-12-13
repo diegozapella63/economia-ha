@@ -13,7 +13,7 @@ TOKEN = "EAAG-chave-do-instagram-secreta"
 class Base(Cenario):
     def setUp(self):
         super().setUp()
-        self.contas = {"kuntze_oficial": self.posts()}
+        self.contas = {"solaris_oficial": self.posts()}
         self.erro = None
         self.validade = {"expires_at": 0}
         self.lojas.rotas["/graph/me/accounts"] = lambda p: self.resp(p, {"data": [{"name": "Página sem IG"}, {"name": "Minha página",
@@ -100,9 +100,9 @@ class Conta(Base):
 
     def test_handle(self):
         S = self.S
-        for u, h in (("https://www.instagram.com/Mercado_BoiDourado/", "mercado_boidourado"), ("@kuntze.oficial.", "kuntze.oficial"),
-                     ("instagram.com/kuntze?igsh=1", "kuntze"), ("https://www.instagram.com/p/AAA/", None), ("https://www.instagram.com/reel/x", None),
-                     ("@a", None), ("https://kuntze.com.br", None), (None, None)):
+        for u, h in (("https://www.instagram.com/Mercado_BoiDourado/", "mercado_boidourado"), ("@solaris.oficial.", "solaris.oficial"),
+                     ("instagram.com/solaris?igsh=1", "solaris"), ("https://www.instagram.com/p/AAA/", None), ("https://www.instagram.com/reel/x", None),
+                     ("@a", None), ("https://solaris.com.br", None), (None, None)):
             self.assertEqual(S.insta_handle(u), h, u)
 
 
@@ -111,7 +111,7 @@ class Posts(Base):
         S = self.S
         self.chave()
         cache = {}
-        posts, erro = S.insta_posts("kuntze_oficial", cache)
+        posts, erro = S.insta_posts("solaris_oficial", cache)
         self.assertIsNone(erro)
         self.assertEqual(len(posts), 5)
         enc = S.posts_encarte(posts)
@@ -119,9 +119,9 @@ class Posts(Base):
                                                                ("2", [self.lojas.base + "/ig/c1.jpg", self.lojas.base + "/ig/c2.jpg"])],
                          "só imagem e carrossel, dos últimos 8 dias, com legenda de oferta; o vídeo do carrossel fica de fora")
         n = len(self.lojas.pedidos)
-        S.insta_posts("kuntze_oficial", cache)
+        S.insta_posts("solaris_oficial", cache)
         self.assertEqual(len(self.lojas.pedidos), n, "guardado por 12 horas")
-        S.insta_posts("kuntze_oficial", cache, forcar=True)
+        S.insta_posts("solaris_oficial", cache, forcar=True)
         self.assertGreater(len(self.lojas.pedidos), n)
         posts, erro = S.insta_posts("nao_existe", cache)
         self.assertEqual(posts, [])
@@ -130,22 +130,22 @@ class Posts(Base):
 
     def test_lojas_com_instagram(self):
         S = self.S
-        cfg = {"raio_km": 2, "lojas": {"ignorar": ["merc-ignorada"], "adicionar": [{"nome": "Kuntze, Centro", "categoria": "mercados", "site": "@kuntze_oficial"},
+        cfg = {"raio_km": 2, "lojas": {"ignorar": ["merc-ignorada"], "adicionar": [{"nome": "Solaris, Centro", "categoria": "mercados", "site": "@solaris_oficial"},
                                                                                   {"nome": "Sem Insta", "categoria": "mercados", "site": "https://x.com.br"}]}}
         cats = [categoria("mercados", [("merc-boi", "Boi Dourado", 1.0, {"social": "https://www.instagram.com/boidourado/"}),
-                                       ("merc-kuntze", "Kuntze", 1.0, {"instagram_perfil": "@kuntze_oficial"}),
+                                       ("merc-solaris", "Solaris", 1.0, {"instagram_perfil": "@solaris_oficial"}),
                                        ("merc-ignorada", "Ignorada", 1.0, {"social": "https://instagram.com/ignorada"}),
                                        ("merc-longe", "Longe", 9.0, {"social": "https://instagram.com/longe"})]),
                 categoria("petshops", [("pets-cao", "Cão", 1.0, {"social": "https://instagram.com/cao"})])]
         r = S.lojas_instagram(cfg, ["mercados"], cats)
-        self.assertEqual(r, [{"nome": "Kuntze", "categoria": "mercados", "handle": "kuntze_oficial"},
+        self.assertEqual(r, [{"nome": "Solaris", "categoria": "mercados", "handle": "solaris_oficial"},
                              {"nome": "Boi Dourado", "categoria": "mercados", "handle": "boidourado"}])
 
     def test_le_os_posts_novos_e_guarda(self):
         S, ha = self.S, self.ha
         self.chave()
         cfg = self.config(lista=[{"produto": "Picanha"}, {"produto": "Café"}],
-                          lojas={"adicionar": [{"nome": "Kuntze", "categoria": "mercados", "site": "https://www.instagram.com/kuntze_oficial/"}]})
+                          lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "https://www.instagram.com/solaris_oficial/"}]})
         ate = (datetime.strptime(S.hoje_br(), "%Y-%m-%d") + timedelta(days=3)).strftime("%Y-%m-%d")
 
         def le(corpo):
@@ -153,7 +153,7 @@ class Posts(Base):
                 return {"validade": ate, "ofertas": [{"produto": "Picanha Bovina kg", "preco": 49.9, "unidade": "kg"}],
                         "lista": [{"item": 1, "precos": [{"preco": 49.9}]}, {"item": 9, "precos": [{"preco": 1}]}]}
             return {"validade": None, "ofertas": []}
-        ha.responde_ia("Instagram Kuntze", le)
+        ha.responde_ia("Instagram Solaris", le)
         out = S.busca_instagram(cfg, ["mercados"], {})
         self.assertEqual(len(ha.chamadas_ia), 2, "os 2 posts de oferta")
         self.assertIn("Legenda do post: Ofertas de sexta!", ha.chamadas_ia[0]["instructions"])
@@ -162,7 +162,7 @@ class Posts(Base):
         cat, parcial = out[0]
         loja = cat["lojas"][0]
         self.assertEqual((loja["fontes"], loja["instagram"], loja["instagram_ate"]), (["Instagram"], "https://www.instagram.com/p/AAA/", ate))
-        self.assertEqual(parcial["Picanha"]["precos"], {"merc-kuntze": 49.9})
+        self.assertEqual(parcial["Picanha"]["precos"], {"merc-solaris": 49.9})
         lidos = S.ler_json(S.INSTAGRAM)["lidos"]
         self.assertEqual(lidos["1"]["ate"], ate)
         self.assertIsNone(lidos["2"]["r"], "sem ofertas: guardado como lido, sem resultado")
@@ -171,7 +171,7 @@ class Posts(Base):
         # na próxima busca: o que já foi lido, sem IA
         out = S.busca_instagram(cfg, ["mercados"], {})
         self.assertEqual((len(out), len(ha.chamadas_ia)), (1, 2))
-        self.assertEqual(S.busca_instagram(cfg, ["mercados"], {"mercados": ["Kuntze"]}), [], "loja com preço pelo site fica de fora")
+        self.assertEqual(S.busca_instagram(cfg, ["mercados"], {"mercados": ["Solaris"]}), [], "loja com preço pelo site fica de fora")
         self.assertEqual(len(S.busca_instagram(cfg, ["mercados"], {}, ler=False)), 1)
         # a chave só vai para a Graph API
         self.assertNotIn(TOKEN, ha.tudo_que_chegou())
@@ -180,7 +180,7 @@ class Posts(Base):
     def test_post_vencido_e_limite_por_busca(self):
         S, ha = self.S, self.ha
         self.chave()
-        cfg = self.config(lista=[{"produto": "Picanha"}], lojas={"adicionar": [{"nome": "Kuntze", "categoria": "mercados", "site": "@kuntze_oficial"}]})
+        cfg = self.config(lista=[{"produto": "Picanha"}], lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]})
         ha.responde_ia("Instagram", {"validade": "2020-01-01", "ofertas": [{"produto": "Picanha", "preco": 40}]})
         self.assertEqual(S.busca_instagram(cfg, ["mercados"], {}, max_novos=1), [])
         self.assertEqual(len(ha.chamadas_ia), 1, "até max_novos posts novos por busca")
@@ -224,9 +224,9 @@ class Bordas(Base):
     def test_conta_com_erro_e_imagens_que_nao_baixam(self):
         S, ha = self.S, self.ha
         self.chave()
-        self.contas["kuntze_oficial"] = [dict(p, media_url=self.lojas.base + "/sumiu.jpg") for p in self.posts()[:1]]
+        self.contas["solaris_oficial"] = [dict(p, media_url=self.lojas.base + "/sumiu.jpg") for p in self.posts()[:1]]
         lojas = {"adicionar": [{"nome": "Sem Conta", "categoria": "mercados", "site": "@nao_existe"},
-                               {"nome": "Kuntze", "categoria": "mercados", "site": "@kuntze_oficial"}]}
+                               {"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]}
         self.assertEqual(S.busca_instagram(self.config(lojas=lojas), ["mercados"], {}), [])
         self.assertEqual(ha.chamadas_ia, [], "a imagem não baixou: nada para a IA")
         self.assertTrue(any("Instagram de Sem Conta (@nao_existe): conta não encontrada" in str(m) for m in self.log))
@@ -234,9 +234,9 @@ class Bordas(Base):
     def test_ia_que_falha_para_a_loja(self):
         S, ha = self.S, self.ha
         self.chave()
-        ha.responde_ia("Instagram Kuntze", __import__("ha_falso").Erro(500, "falhou"))
-        cfg = self.config(lojas={"adicionar": [{"nome": "Kuntze", "categoria": "mercados", "site": "@kuntze_oficial"}]})
+        ha.responde_ia("Instagram Solaris", __import__("ha_falso").Erro(500, "falhou"))
+        cfg = self.config(lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]})
         self.assertEqual(S.busca_instagram(cfg, ["mercados"], {}), [])
         self.assertEqual(len(ha.chamadas_ia), 1, "a IA falhou: não tenta o outro post da mesma loja")
-        self.assertTrue(any("Instagram de Kuntze: A IA do Home Assistant recusou o pedido (500)" in str(m) for m in self.log))
+        self.assertTrue(any("Instagram de Solaris: A IA do Home Assistant recusou o pedido (500)" in str(m) for m in self.log))
         self.assertEqual(S.ler_json(S.INSTAGRAM).get("lidos"), {}, "nada fica como lido")

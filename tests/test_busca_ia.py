@@ -34,7 +34,7 @@ class Busca(Cenario):
         self.lojas.catalogo["giassi"] = [prod("Coxinha da Asa de Frango Resfriada Kg", 21.90, AVES, "kg", 1),
                                          prod("Café Pilão Tradicional 500g", 19.90, "Mercearia/Café")]
         self.lojas.rotas["/overpass"] = lambda p: {"elements": [
-            {"type": "node", "lat": -26.3045, "lon": -48.85, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy",
+            {"type": "node", "lat": -23.5045, "lon": -46.65, "tags": {"name": "Farmácia Bem Estar", "amenity": "pharmacy",
                                                                       "addr:street": "Rua das Flores", "addr:housenumber": "100"}}]}
         self.momentos = []
 
@@ -545,12 +545,12 @@ class BuscaBordas(Cenario):
         import base64
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA[:2], opcoes={"itens_sem_preco": False})
-        ha.responde_ia("encarte Mercado Kuntze", {"validade": "2099-01-10", "ofertas": [{"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
+        ha.responde_ia("encarte Mercado Solaris", {"validade": "2099-01-10", "ofertas": [{"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
                                                   "lista": [{"item": 2, "base": {"quantidade": 500, "unidade": "g"}, "precos": [{"preco": 15.98}]}]})
         foto = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 64).decode()
 
         def mercados(corpo):
-            job = S.comeca_encarte({"imagens": [foto], "loja": "Mercado Kuntze", "categoria": "mercados"})
+            job = S.comeca_encarte({"imagens": [foto], "loja": "Mercado Solaris", "categoria": "mercados"})
             self.espera(lambda: S.LEITURAS[job]["status"] != "lendo", msg="o encarte não terminou")
             self.assertEqual(S.LEITURAS[job]["status"], "pronto")
             return pagina_mercados(corpo)
@@ -559,9 +559,9 @@ class BuscaBordas(Cenario):
         self.assertIsNone(S.BUSCA["erro"])
         of = S.ler_json(S.OFERTAS)
         merc = next(c for c in of["categorias"] if c["id"] == "mercados")
-        self.assertIn("Mercado Kuntze", [r["nome"] for r in merc["redes"]])
+        self.assertIn("Mercado Solaris", [r["nome"] for r in merc["redes"]])
         self.assertIn("Picanha kg", [o["produto"] for o in merc["ofertas"]])
-        self.assertEqual(next(i for i in of["lista"] if i["produto"] == "Café Pilão 500 g")["precos"]["merc-mercado-kuntze"], 15.98)
+        self.assertEqual(next(i for i in of["lista"] if i["produto"] == "Café Pilão 500 g")["precos"]["merc-mercado-solaris"], 15.98)
         self.assertIn("merc-bistek", next(i for i in of["lista"] if i["produto"] == "Coxinha da asa")["precos"], "o da busca também fica")
         self.assertEqual(S._MESCLAS_NA_BUSCA, [], "o que foi juntado não fica para a próxima busca")
 

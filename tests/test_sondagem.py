@@ -19,7 +19,7 @@ class Base(Cenario):
 
     def prova(self, nome, l, cat="farmacias", cfg=None, forcar=False, cache_f=None):
         cfg = cfg or self.config()
-        return self.S.testa_preco_loja(cat, nome, l, {}, "Joinville", cache_f if cache_f is not None else {}, cfg, [0], forcar)
+        return self.S.testa_preco_loja(cat, nome, l, {}, "Exemplópolis", cache_f if cache_f is not None else {}, cfg, [0], forcar)
 
     def sem_api(self, pasta):
         self.lojas.paginas[f"/{pasta}/robots.txt"] = (200, "User-agent: *\nDisallow: /api/\n", "text/plain")
@@ -126,7 +126,7 @@ class SiteQueBarraProgramas(Base):
         st = self.prova("Farmácia Protegida", {"site": b + "/protegido/"})
         self.assertIn("é a proteção do site contra acesso de programas.", st["passos"][0])
         self.assertEqual(self.ultimo(st), "✓ O preço desta loja vem da busca na web da IA, que pesquisa em seu nome.")
-        self.assertTrue(S.testa_site(b + "/raia", "89216120")["bloqueio"])
+        self.assertTrue(S.testa_site(b + "/raia", "01001000")["bloqueio"])
 
     def test_robots_que_proibe_e_erro_que_passa(self):
         lj, b = self.lojas, self.b
@@ -139,7 +139,7 @@ class SiteQueBarraProgramas(Base):
         self.assertEqual(st["passos"][0], f"✗ O site 127.0.0.1:{lj.porta}/instavel respondeu com erro 500. Tento de novo amanhã.",
                          "erro que passa: tenta amanhã")
         self.assertEqual(self.ultimo(st), "Preço só pela busca na web com IA.", "não é bloqueio: o aviso de sempre")
-        self.assertFalse(self.S.testa_site(b + "/instavel", "89216120").get("bloqueio"))
+        self.assertFalse(self.S.testa_site(b + "/instavel", "01001000").get("bloqueio"))
 
     def test_marketplace_que_barra(self):
         S, lj, b = self.S, self.lojas, self.b

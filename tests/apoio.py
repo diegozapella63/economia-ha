@@ -31,7 +31,7 @@ from ha_falso import cala_desistencia
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(RAIZ, "economia", "app")
-CEP = "89216120"
+CEP = "01001000"
 
 
 def norm(t):
@@ -164,7 +164,7 @@ class LojasFalsas:
         return dict(self.env(), OFERTAS_OVERPASS=self.base + "/overpass", OFERTAS_GOOGLE_PLACES=self.base + "/google/nearby",
                     OFERTAS_GOOGLE_TEXTO=self.base + "/google/texto", OFERTAS_BRAVE=self.base + "/brave",
                     OFERTAS_GRAPH=self.base + "/graph", OFERTAS_SHOPEE_API=self.base + "/shopee", OFERTAS_ALIEXPRESS_API=self.base + "/aliexpress",
-                    OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-26.3000,-48.8500")
+                    OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-23.5000,-46.6500")
 
     # ----- respostas -----
     def _get(self, h):

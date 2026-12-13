@@ -29,7 +29,7 @@ async def main():
     ha.pipelines = {"pipelines": [{"id": "p1", "name": "Casa", "stt_engine": "stt.home_assistant_cloud", "stt_language": "pt-BR"}], "preferred_pipeline": "p1"}
     ha.responde_ia("ler lista", ler_lista)
     ha.responde_ia("falar", {"itens": [{"produto": "Café 500 g", "quantidade": "2"}, {"produto": "Detergente"}]})
-    ha.responde_ia("encarte Mercado Kuntze", {"validade": None, "ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}, {"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
+    ha.responde_ia("encarte Mercado Solaris", {"validade": None, "ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}, {"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
                                               "lista": [{"item": 2, "precos": [{"preco": 15.98}]}]})
     ha.responde_ia("ler cupons", {"cupons": [{"loja": "Panvel", "beneficio": "20% em Colgate", "condicao": "Ativado no app", "valido_ate": "2099-01-31"},
                                              {"loja": "Loja Desconhecida", "codigo": "X10", "beneficio": "R$ 10 acima de R$ 80"}]})
@@ -133,12 +133,12 @@ async def main():
             await pg.wait_for_timeout(400)
             check(await pg.input_value("#encLoja") == "Giassi" and await pg.locator("#encBox .sug-box").count() == 0, "tocar preenche o campo e fecha")
             check(await pg.text_content("#encMsg") == "Diga de qual loja é o encarte.", "o toque não cai no botão de baixo")
-            await pg.fill("#encLoja", "Mercado Kuntze")
+            await pg.fill("#encLoja", "Mercado Solaris")
             await pg.click("#encLer")
             await espera(pg, "() => /Li 2 ofertas/.test(document.getElementById('encMsg').textContent)")
-            check(await pg.text_content("#encMsg") == "Li 2 ofertas do Mercado Kuntze. 1 item da sua lista ganhou preço: Café Pilão 500 g.", f"resultado do encarte ({await pg.text_content('#encMsg')})")
+            check(await pg.text_content("#encMsg") == "Li 2 ofertas do Mercado Solaris. 1 item da sua lista ganhou preço: Café Pilão 500 g.", f"resultado do encarte ({await pg.text_content('#encMsg')})")
             await espera(pg, "() => /Picanha/.test(document.getElementById('deals').textContent)")
-            check("Mercado Kuntze" in await pg.text_content("#filters"), "a loja do encarte entra nos filtros")
+            check("Mercado Solaris" in await pg.text_content("#filters"), "a loja do encarte entra nos filtros")
             await pg.locator("#v-ofertas").screenshot(path=SHOTS + "/ecia-encarte.png")
             # ----- prints da carteira de cupons -----
             await abrir_mais(pg, "lojas")

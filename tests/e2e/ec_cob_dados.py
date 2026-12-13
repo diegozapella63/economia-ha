@@ -25,7 +25,7 @@ MOCK = """() => { const f0 = window.fetch; window.R = {};
   window.cfg = () => JSON.parse(JSON.stringify(ECO_T.estado));
   return true; }"""
 
-V = [{"nome": "v1.json", "quando": "2026-11-01T10:00:00-03:00", "motivo": "automática", "itens": 1, "cep": "89200-000"},
+V = [{"nome": "v1.json", "quando": "2026-11-01T10:00:00-03:00", "motivo": "automática", "itens": 1, "cep": "01000-000"},
      {"nome": "v2.json", "quando": "2026-10-31T09:00:00-03:00", "motivo": "antes de importar", "itens": 3}]
 BK = {"disponivel": True, "backups": [{"nome": "economia_1.zip", "quando": "2026-11-01T10:00:00-03:00", "tamanho": 2 * 1048576},
                                       {"nome": "economia_2.zip", "quando": "2026-10-30T10:00:00-03:00", "tamanho": 300}]}
@@ -56,7 +56,7 @@ async def main():
               r.push(await toca('#jnCorpo [data-ver-sim]'), T.JN); R['api/versoes'] = null; R['api/versoes/restaurar'] = null;
               return r; }""", V)
             check(r[0] == "Ainda não há versões anteriores." and r[1] == "Não consegui ler as versões.", f"sem nenhuma; sem conexão ({r[:2]})")
-            check("automática · 1 item · CEP 89200-000" in r[2] and "antes de importar · 3 itens" in r[2], f"as versões ({r[2]})")
+            check("automática · 1 item · CEP 01000-000" in r[2] and "antes de importar · 3 itens" in r[2], f"as versões ({r[2]})")
             check("Voltar para esta versão?" in r[3] and r[4] is True, f"o Voltar para esta versão e o Cancelar ({r[3:5]})")
             check(r[5] == "Versão estragada de exemplo." and r[6] == "Não deu para restaurar." and r[7] == "", f"recusada; a que sumiu ({r[5:8]})")
             check(r[8] == "Versão restaurada" and r[9] is None, f"restaurada ({r[8:]})")
