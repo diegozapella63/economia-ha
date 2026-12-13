@@ -14,7 +14,7 @@ def prepara(lojas):
 
 
 async def item(pg, nome):
-    return (await pg.locator("#wish > li.item", has_text=nome).first.inner_text()).replace("\xa0", " ")
+    return (await pg.locator("#wish li.item", has_text=nome).first.inner_text()).replace("\xa0", " ")
 
 
 async def main():
@@ -67,7 +67,7 @@ async def main():
             await pg.fill("#novoItem", "Detergente Ypê neutro")
             await pg.click('#addForm button[type="submit"]')
             await pg.wait_for_timeout(800)
-            det = pg.locator("#wish > li.item", has_text="Detergente Ypê neutro")
+            det = pg.locator("#wish li.item", has_text="Detergente Ypê neutro")
             check("SEM PREÇO AINDA" in (await det.inner_text()).upper(), "item novo sem preço")
             # 1.36.7: Buscar item, da largura e da altura do botão de baixo (o Comprei hoje)
             bx = [await det.locator(".i-busca").bounding_box(), await det.locator("[data-comprei]").bounding_box()]

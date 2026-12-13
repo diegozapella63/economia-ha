@@ -16,6 +16,7 @@ Rotas:
 - POST /api/buscar   começa a busca agora
 - POST /api/buscar-itens   {"itens": [...]} busca só esses itens da lista e junta ao resultado
 - GET  /api/reposicao/fontes   Reposição: os remédios do CronologIA e os consumíveis do InventarIA, com a chave de cada um ligada
+- GET  /api/gostos   1.105.0: os amados e os odiados do InventarIA (o coração na lista, o que nunca é sugerido)
 - GET  /api/uso-ia   chamadas de IA por dia, tipo e resultado (e sensor.economia_ia_hoje, se ligado)
 - GET  /api/voz/status   se o Falar está pronto e com qual fala para texto
 - POST /api/voz   áudio PCM 16 kHz, 16 bits, mono → {"texto"} pela fala para texto do Home Assistant
@@ -1642,6 +1643,7 @@ def descreve_casa(cfg):
     if not bichos:
         excluir.append("produtos para animais")
     excluir += [f"etiqueta {t}" for t in (p.get("nunca") or [])]
+    excluir += odiados_da_busca(cfg)  # 1.105.0: as marcas e os produtos odiados (o InventarIA)
     restr = p.get("restricoes") or []
     return "; ".join(partes), excluir, restr, p.get("interesses") or []
 
@@ -7427,12 +7429,13 @@ def instrucoes_focada(cfg, itens, cats):
     entrega = "online" in cats and entrega_ligada(cfg)
     assin = [ASSINATURAS.get(a, a) for a in (on.get("assinaturas") or [])]
     numerados = [f"{k}) {n}" for k, n in enumerate(itens, 1)]
+    odiados = odiados_da_busca(cfg)  # 1.105.0
     return f"""Preciso do preço atual ({hoje_br()}) destes itens de uma lista de compras, para o CEP {cfg.get('cep')}, no Brasil: {'; '.join(numerados)}.
 
 Use a busca na web agora e procure item por item: no site e no app das lojas, em encartes, no Google Shopping e em comparadores de preço. Use só o que encontrar: não invente preços. {REGRA_SEM_BUSCA}
 
 Onde procurar: {', '.join(locais) or 'nenhuma loja física'}{f' num raio de {cfg.get("raio_km") or 2} km do CEP' if locais else ''}{('; e online em ' + ', '.join(mkts) + ' com entrega no CEP') if mkts else ''}{'; e em mercados que entregam no CEP, mesmo fora do raio (categoria "online")' if entrega else ''}.
-Assinaturas do morador: {', '.join(assin) or 'nenhuma'}.
+Assinaturas do morador: {', '.join(assin) or 'nenhuma'}.{(chr(10) + 'Não traga: ' + ', '.join(odiados) + '.') if odiados else ''}
 Se o item for genérico (por exemplo "pó lava louça"), procure as marcas mais vendidas e diga em "obs" qual produto e tamanho é cada preço. Traga até 4 preços por item, de lojas diferentes.
 "categoria" é {', '.join(f'"{c}"' for c in cats)}. Online, informe "frete" (0 se grátis; "carrinho" se a loja só mostra no carrinho) e "prazo_dias". {PAGINA_PRODUTO}
 
@@ -8318,10 +8321,11 @@ def redes_acompanhadas(cfg, of):
 
 def dados_lista(cfg=None, of=None):
     cfg = (ler_json(CONFIG, {}) or {}) if cfg is None else cfg
-    of = (ler_json(OFERTAS, {}) or {}) if of is None else of
+    of = sem_odiados((ler_json(OFERTAS, {}) or {}) if of is None else of, cfg)  # 1.105.0
     info, acompanha = redes_acompanhadas(cfg, of)
     precos = precos_da_lista(cfg, of)
     socios = set(cfg.get("clubes") or [])
+    amados = amados_da_lista(cfg, of)  # 1.105.0: o amado de cada item (o nome, o porquê e o preço dele)
     itens = []
     for it in cfg.get("lista") or []:
         prod = it.get("produto") if isinstance(it, dict) else str(it)
@@ -8336,9 +8340,16 @@ def dados_lista(cfg=None, of=None):
         if len(compras) >= 2:
             ds = [datetime.strptime(d, "%Y-%m-%d") for d in compras]
             ritmo = max(1, round(sum((ds[k] - ds[k - 1]).days for k in range(1, len(ds))) / (len(ds) - 1)))
-        itens.append({"produto": prod, "quantidade": qtd_item(it), "mais_barato": ps[0] if ps else None, "precos": ps,
-                      "economia": (round(ps[-1]["preco"] - ps[0]["preco"], 2) or None) if len(ps) > 1 else None,
-                      "compras": compras, "compra_a_cada_dias": ritmo})
+        item = {"produto": prod, "quantidade": qtd_item(it), "mais_barato": ps[0] if ps else None, "precos": ps,
+                "economia": (round(ps[-1]["preco"] - ps[0]["preco"], 2) or None) if len(ps) > 1 else None,
+                "compras": compras, "compra_a_cada_dias": ritmo}
+        am = amados.get(prod)
+        if am:
+            lojas = {info[r]["nome"] for r in am["redes"] if r in info}
+            ond = next((p for p in ps if p["loja"] in lojas), None)
+            item["amado"] = {"nome": am["nome"], **({"porque": am["porque"]} if am.get("porque") else {}),
+                             **({"loja": ond["loja"], "preco": ond["preco"]} if ond else {})}
+        itens.append(item)
     return itens, of.get("gerado_em")
 
 
@@ -8429,7 +8440,7 @@ MAX_REPOR_CHAT = 40
 def contexto_chat(tela, cfg=None, of=None):
     """O que a IA sabe do app: a data, a tela aberta, a casa, a lista com os preços, o que mais se compra, ofertas e cupons."""
     cfg = ler_config() if cfg is None else cfg
-    of = (ler_json(OFERTAS, {}) or {}) if of is None else of
+    of = sem_odiados((ler_json(OFERTAS, {}) or {}) if of is None else of, cfg)  # 1.105.0
     itens, gerado = dados_lista(cfg, of)
     info, acompanha = redes_acompanhadas(cfg, of)
     hoje = hoje_br()
@@ -8459,6 +8470,11 @@ def contexto_chat(tela, cfg=None, of=None):
         if (cfg.get("opcoes") or {}).get("listas") is True else None
     if prontas:
         linhas.append("Listas prontas: " + ", ".join(prontas.values()) + ".")
+    g = gostos_casa(cfg)  # 1.105.0: o que a casa ama (o porquê) e o que odeia (nunca sugerir), do InventarIA
+    if g["amados"]:
+        linhas.append("Vocês amam: " + "; ".join(a["nome"] + (f' ({a["porque"]})' if a.get("porque") else "") for a in g["amados"][:30]) + ".")
+    if g["odiados"]:
+        linhas.append("Nunca sugira (odiados): " + "; ".join(("a marca " if o["tipo"] == "marca" else "") + o["nome"] for o in g["odiados"][:30]) + ".")
     if itens:
         linhas.append(f"\nLista de compras ({len(itens)} itens):")
         for i in itens[:MAX_ITENS_CHAT]:
@@ -8473,6 +8489,10 @@ def contexto_chat(tela, cfg=None, of=None):
                               + (f" (também {outros})" if outros else ""))
             else:
                 partes.append("sem preço na última busca")
+            if i.get("amado"):  # 1.105.0
+                a = i["amado"]
+                partes.append(f'vocês amam {a["nome"]}' + (f' ({a["porque"]})' if a.get("porque") else "")
+                              + (f', {br_preco(a["preco"])} no {a["loja"]}' if a.get("preco") else ""))
             if i["compras"]:
                 n = len(i["compras"])
                 partes.append(("comprado 1 vez" if n == 1 else f"comprado {n} vezes") + f', a última em {br_data(i["compras"][-1])}'
@@ -8988,8 +9008,147 @@ def consumiveis_inventario():
         itens = [{"nome": " ".join(str(c.get("nome") or "").split())[:120], "detalhe": " ".join(str(c.get("categoria") or "").split())[:60],
                   **({"dias": dias(c)} if dias(c) else {})}
                  for c in d["consumiveis"][:500] if isinstance(c, dict) and str(c.get("nome") or "").strip()]
-        return {"itens": itens, "aviso": ""}
+        return {"itens": itens, "aviso": "", "gostos": _gostos_limpos(d)}
     return {"itens": [], "aviso": "O InventarIA não respondeu."}
+
+
+# ---------- 1.105.0 (o dono, no InventarIA 1.178.0: "Amados e odiados"; "eu poder odiar uma marca um produto para nunca
+# sugerir"): o que a casa ama e o que odeia, do /api/integracao/consumiveis do InventarIA (`gostos` e `odiados`). Os amados
+# ganham o coração e a conta do preço na lista; os odiados (os consumíveis com o Odiei, as marcas e os produtos) nunca são
+# sugeridos: saem dos preços, dos similares e das sugestões, e vão no «Não traga» da busca. Nada fica guardado aqui. ----------
+SEM_GOSTOS = {"amados": [], "odiados": []}
+GOSTOS = {"em": 0.0, "dados": None, "lendo": False}
+GOSTOS_SEG = 60
+_GOSTOS_TRAVA = threading.Lock()
+
+
+def _gostos_limpos(d):
+    """{amados: [{nome, porque?, categoria?}], odiados: [{tipo: marca | produto, nome, porque?}]} do que o InventarIA mandou:
+    os consumíveis com o Amei e o Odiei (os arquivados juntos: continuam amados ou odiados) e as marcas e os produtos."""
+    curto = lambda v, n: " ".join(str(v or "").split())[:n]
+    amados, odiados, vistos = [], [], set()
+    for g in (d.get("gostos") if isinstance(d.get("gostos"), list) else [])[:500]:
+        nome = curto(g.get("nome"), 120) if isinstance(g, dict) else ""
+        if not nome or g.get("gosto") not in ("amei", "odiei") or (g["gosto"], norm(nome)) in vistos:
+            continue
+        vistos.add((g["gosto"], norm(nome)))
+        x = {"nome": nome, **({"porque": curto(g.get("porque"), 300)} if curto(g.get("porque"), 300) else {})}
+        if g["gosto"] == "amei":
+            amados.append({**x, **({"categoria": curto(g.get("categoria"), 60)} if curto(g.get("categoria"), 60) else {})})
+        else:
+            odiados.append({"tipo": "produto", **x})
+    for o in (d.get("odiados") if isinstance(d.get("odiados"), list) else [])[:200]:
+        nome = curto(o.get("nome"), 80) if isinstance(o, dict) else ""
+        if not nome or o.get("tipo") not in ("marca", "produto") or ("odiei", norm(nome)) in vistos:
+            continue
+        vistos.add(("odiei", norm(nome)))
+        odiados.append({"tipo": o["tipo"], "nome": nome, **({"porque": curto(o.get("porque"), 300)} if curto(o.get("porque"), 300) else {})})
+    return {"amados": amados, "odiados": odiados}
+
+
+def _ler_gostos():
+    f = consumiveis_inventario()
+    with _GOSTOS_TRAVA:
+        GOSTOS.update(em=time.time(), dados=f.get("gostos") or SEM_GOSTOS, lendo=False)
+    return GOSTOS["dados"]
+
+
+def gostos_casa(cfg=None, esperar=False):
+    """Os amados e os odiados da casa, só com os Consumíveis do InventarIA ligados (Opções › Reposição) e o InventarIA na
+    casa. Lidos de novo depois de GOSTOS_SEG: com `esperar` (a rota da página) ou na primeira vez, na hora; senão, o que já
+    veio, e a leitura nova em segundo plano (as buscas, os sensores e as ferramentas não esperam o InventarIA)."""
+    cfg = ler_config() if cfg is None else cfg
+    if not repor_ligado(cfg, "inventario") or _integracao_de("inventario") is None:
+        return SEM_GOSTOS
+    with _GOSTOS_TRAVA:
+        dados, velho, lendo = GOSTOS["dados"], time.time() - GOSTOS["em"] >= GOSTOS_SEG, GOSTOS["lendo"]
+        if dados is not None and velho and not esperar and not lendo:
+            GOSTOS["lendo"] = True
+    if dados is None or (velho and esperar):
+        return _ler_gostos()
+    if velho and not lendo:
+        threading.Thread(target=_ler_gostos, daemon=True).start()
+    return dados
+
+
+def _no_item(chave, item):
+    """A marca ou o produto que a pessoa escreveu no próprio item da lista ("Sabão Rex") vale: ela pediu."""
+    return bool(chave) and set(chave) <= set(_chave_parecida(item or ""))
+
+
+def odiado_em(texto, odiados, item=""):
+    """O odiado (a marca ou o produto) que está no nome de uma oferta: todas as palavras dele, inteiras, sem o plural;
+    None se nenhum, ou se ele está no nome do item."""
+    t = set(_chave_parecida(texto or ""))
+    for o in odiados or []:
+        k = _chave_parecida(o["nome"])
+        if k and set(k) <= t and not _no_item(k, item):
+            return o
+    return None
+
+
+def odiados_da_busca(cfg, gostos=None):
+    """O «Não traga» das buscas: as marcas e os produtos odiados, menos os que estão no nome de um item da lista."""
+    g = gostos_casa(cfg) if gostos is None else gostos
+    itens = [nome_item(i) for i in cfg.get("lista") or [] if nome_item(i)]
+    return [("a marca " if o["tipo"] == "marca" else "o produto ") + o["nome"] for o in g["odiados"]
+            if not any(_no_item(_chave_parecida(o["nome"]), n) for n in itens)]
+
+
+def amado_de(produto, amados):
+    """O amado que é deste item da lista: o igual ou o parecido (o nome_parecido: "Sabonete" acha "Sabonete Rex Aveia")."""
+    n = nome_parecido(produto, [a["nome"] for a in amados or []])
+    return next((a for a in amados if a["nome"] == n), None) if n else None
+
+
+def oferta_amada(amado, obs, produto):
+    """Esta oferta é o que vocês amam? As palavras do amado que não estão no item (a marca, a variante) no nome dela."""
+    resto = set(_chave_parecida(amado["nome"])) - set(_chave_parecida(produto))
+    return bool(resto) and resto <= set(_chave_parecida(obs or ""))
+
+
+def sem_odiados(of, cfg=None, gostos=None):
+    """As ofertas sem o que a casa odeia (o «nunca sugerir» do dono): os preços, os outros tamanhos, os similares e as
+    promoções com uma marca ou um produto odiado no nome; fica o que a pessoa escreveu no próprio item. Uma cópia: o
+    ofertas.json não muda (tirado o Odiei lá, tudo volta)."""
+    g = gostos_casa(cfg) if gostos is None else gostos
+    od = g.get("odiados") or []
+    if not od or not isinstance(of, dict):
+        return of
+    of = copy.deepcopy(of)
+    for i in of.get("lista") or []:
+        if not isinstance(i, dict):
+            continue
+        prod = str(i.get("produto") or "")
+        if isinstance(i.get("precos"), dict):
+            i["precos"] = {r: v for r, v in i["precos"].items() if not (isinstance(v, dict) and odiado_em(v.get("obs"), od, prod))}
+        for k, campo in (("tamanhos", "embalagem"), ("similares", "nome")):
+            if isinstance(i.get(k), list):
+                i[k] = [x for x in i[k] if not (isinstance(x, dict) and odiado_em(x.get(campo), od, prod))]
+    for c in of.get("categorias") or []:
+        if isinstance(c, dict) and isinstance(c.get("ofertas"), list):
+            c["ofertas"] = [o for o in c["ofertas"] if not (isinstance(o, dict) and odiado_em(o.get("produto"), od))]
+    return of
+
+
+def amados_da_lista(cfg, of, gostos=None):
+    """{produto: {nome, porque?, redes}} dos itens da lista que têm um amado (o coração e o porquê na tela); `redes`, as
+    lojas cujo preço é o amado (a marca ou a variante dele no nome da oferta), para a conta contra o mais barato."""
+    g = gostos_casa(cfg) if gostos is None else gostos
+    am = g.get("amados") or []
+    if not am:
+        return {}
+    precos = {i.get("produto"): i.get("precos") for i in (of or {}).get("lista") or [] if isinstance(i, dict)}
+    out = {}
+    for i in cfg.get("lista") or []:
+        p = nome_item(i)
+        a = amado_de(p, am) if p else None
+        if not a:
+            continue
+        pr = precos.get(p) if isinstance(precos.get(p), dict) else {}
+        out[p] = {"nome": a["nome"], **({"porque": a["porque"]} if a.get("porque") else {}),
+                  "redes": [r for r, v in pr.items() if isinstance(v, dict) and oferta_amada(a, v.get("obs"), p)]}
+    return out
 
 
 def inventario_comprado(nome, dias=None):
@@ -10866,7 +11025,7 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
         log(f"CorrerIA ({cliente}): buscar_agora")
         return texto
     gravar = next(f["grava"] for f in FERRAMENTAS_CORRERIA if f["nome"] == nome)
-    of = ler_json(OFERTAS, {}) or {}
+    of = sem_odiados(ler_json(OFERTAS, {}) or {})  # 1.105.0: a IA também nunca sugere um odiado
     if not gravar:
         return FERR_IMPL[nome](a, ler_config(), of)
     fora = {}
@@ -11119,9 +11278,13 @@ class Painel(BaseHTTPRequestHandler):
                 return self._enviar(304, b"", tipo, "public, max-age=31536000, immutable", {"ETag": etag, "Vary": "Accept-Encoding"})
             self._enviar(200, corpo, tipo, "public, max-age=31536000, immutable", {"ETag": etag})
         elif rota == "/api/estado":
+            cfg_e = ler_json(CONFIG, {}) or {}
+            gostos = gostos_casa(cfg_e)  # 1.105.0: os amados e os odiados do InventarIA
+            of_e = sem_odiados(ler_json(OFERTAS), cfg_e, gostos)
             self._json(200, {
                 "config": ler_json(CONFIG),
-                "ofertas": ler_json(OFERTAS),
+                "ofertas": of_e,
+                "amados": amados_da_lista(cfg_e, of_e, gostos),
                 "comparacoes": comparacoes(),
                 "carrinho": sorted(v["nome"] for v in todas_diretas().values() if v.get("nome")),  # 1.104.0: as lojas com o Simular carrinho
                 "usuario":self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or None,
@@ -11169,6 +11332,8 @@ class Painel(BaseHTTPRequestHandler):
                              "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario")}, "brave": {"tem_chave": bool(brave_chave())},
                              "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")), "url_retorno": str(ml.get("url_retorno") or ""),
                                     "conectado": ml_ligado(), "autorizar": ml_autorizar_url(ml), "erro": _ml["erro"]}})
+        elif rota == "/api/gostos":  # 1.105.0: os amados e os odiados, lidos do InventarIA agora
+            self._json(200, gostos_casa(ler_config(), esperar=True))
         elif rota == "/api/corrigir":
             t = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("texto") or [""])[0][:120]
             self._json(200, {"texto": corrige_texto(t)})

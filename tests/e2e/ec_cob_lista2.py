@@ -63,7 +63,7 @@ async def main():
               const k = T.norm('Arroz de Exemplo'); T.RES_ABERTO[k] = true; T.pintaLista();
               const h = document.querySelector('#wish .i-head[data-fechar]'); h.dispatchEvent(new KeyboardEvent('keydown', {key: 'x', bubbles: true}));
               r.push(!!T.RES_ABERTO[k]); h.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); r.push(!!T.RES_ABERTO[k]);
-              const li = document.querySelector('#wish > li[data-k]'); T.entraComparar(); li.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true})); r.push(T.SELL);
+              const li = document.querySelector('#wish li[data-k]'); T.entraComparar(); li.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true})); r.push(T.SELL);
               document.getElementById('cmpBtn').click(); r.push(T.CMP); await dorme(200);
               T.CMP = null; document.getElementById('cmpGo').disabled = false; document.getElementById('cmpGo').click();
               T.ui.lista = 'completa'; T.pintaLista(); return r; }""")

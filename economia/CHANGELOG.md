@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.105.0
+
+- **Amados e odiados**, do InventarIA (1.178.0 ou mais novo, com **Consumíveis do InventarIA** ligado): o item da lista que vocês amam ganha o coração e o porquê. Com preço, a conta: «O que vocês amam sai R$ 5,49 (Giassi), 17% a mais que o mais barato: R$ 4,69.». Na lista resumida, o coração ao lado do nome.
+- O que vocês odeiam nunca é sugerido: a marca ou o produto odiado sai dos preços, dos tamanhos, dos similares e das ofertas, e a busca de preços não traz. O que você escreveu na lista com a marca continua.
+- A Conversa com a IA e o CorrerIA sabem o que vocês amam e o que odeiam.
+- **Adicionar e abrir outro** na **Nova reposição** e no **Novo item** que o CorrerIA abre: adiciona e deixa a janela aberta, limpa, para o próximo.
+- Com o **Agrupar por Nenhum**, a lista fica num cartão só, **Itens**, que fecha como os grupos, com o **Abrir tudo** e o **Fechar tudo**.
+- Os botões voltam a ter o ícone: quando falta lugar, o nome quebra a linha e a letra diminui antes de o ícone sair.
+
 ## 1.104.3
 
 - No aviso das lojas, saiu o «Escolha quem recebe» embaixo das pessoas: os botões já dizem.

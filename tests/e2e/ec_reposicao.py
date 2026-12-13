@@ -218,6 +218,28 @@ async def tudo(p, inv):
         check(await pg.is_visible("#sairJn") and await pg.is_visible("#janela"), "o Voltar na janela com mudança pergunta, e a janela fica")
         await pg.click("#sairDescartar"); await pg.wait_for_timeout(300)
         check(await pg.is_hidden("#janela") and not [r for r in app.config_salva()["reposicao"] if r["nome"] == "Detergente"], "Descartar fecha sem salvar")
+        # 1.105.0 (o dono: "Cadê os adicionar e abrir outra? Tem um monte de lugar faltando"): na nova, o Adicionar e abrir
+        # outro à esquerda do Adicionar, do mesmo tamanho; grava e deixa a janela aberta, limpa, com o A cada de antes
+        await nova(pg)
+        bt = await pg.evaluate("""() => { const o = document.getElementById('repOutro'), a = document.getElementById('repSalvar'), ro = o.getBoundingClientRect(), ra = a.getBoundingClientRect();
+          return [o.hidden, o.textContent.trim(), o.querySelectorAll('svg').length, Math.round(ro.width) === Math.round(ra.width), Math.round(ro.top) === Math.round(ra.top), ro.left < ra.left]; }""")
+        check(bt == [False, "Adicionar e abrir outro", 1, True, True, True], f"o Adicionar e abrir outro, com o ícone, à esquerda do Adicionar ({bt})")
+        await pg.fill("#repNome", "Esponja de aço")
+        await pg.fill("#repCada", "3")
+        await pg.click("#repOutro")
+        check(await aviso(pg) == "Adicionado. Pode adicionar o próximo.", f"o aviso do próximo ({await aviso(pg)})")
+        check(await pg.is_visible("#janela") and await pg.input_value("#repNome") == "" and await pg.input_value("#repCada") == "3", "a janela fica, sem o nome, com o A cada")
+        await pg.wait_for_timeout(400)
+        check([r for r in app.config_salva()["reposicao"] if r["nome"] == "Esponja de aço"], "guardada")
+        await pg.click("#jnX")
+        check(await pg.is_hidden("#janela"), "sem mudança depois, o X fecha direto")
+        esp = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Esponja de aço"][0]
+        await pg.click(f'#repLista [data-rep="{esp["id"]}"]')
+        await espera(pg, JANELA)
+        check(await pg.locator("#repOutro").is_hidden(), "ao editar, sem o Adicionar e abrir outro")
+        await pg.click("#repApagar")
+        await fechada(pg)
+        await pg.wait_for_timeout(400)
         # ---- Opções › Reposição: as chaves
         await abrir_mais(pg, "opcoes")
         await espera(pg, "() => document.getElementById('opRepCronSt').textContent !== ''")
@@ -354,8 +376,9 @@ async def outras(p, inv):
             check(cab[0] == cab[1] == cab[2] and cab[3] == cab[4] and cab[5], f"{tag}: A cada e a unidade na mesma linha, da altura do campo ({cab})")
             # 1.98.0 (o PADROES.md: o botão do pé na largura da janela, também no computador; o dono, com o print da janela
             # larga: o formulário preso em 560 px e o Adicionar com 280): o formulário e o Adicionar na largura da janela
-            lg = await pg.evaluate("() => { const c = document.getElementById('jnCorpo').getBoundingClientRect(), f = document.getElementById('repForm').getBoundingClientRect(), s = document.getElementById('repSalvar').getBoundingClientRect(); return [Math.round(c.width), Math.round(f.width), Math.round(s.width)]; }")
-            check(lg[0] - lg[1] < 60 and abs(lg[1] - lg[2]) <= 1, f"{tag}: o formulário e o Adicionar na largura da janela ({lg})")
+            lg = await pg.evaluate("() => { const c = document.getElementById('jnCorpo').getBoundingClientRect(), f = document.getElementById('repForm').getBoundingClientRect(), s = document.getElementById('repSalvar').getBoundingClientRect(), o = document.getElementById('repOutro').getBoundingClientRect(); return [Math.round(c.width), Math.round(f.width), Math.round(s.right - o.left), Math.round(o.width - s.width)]; }")
+            # 1.105.0: na nova, o Adicionar e abrir outro e o Adicionar dividem a largura, do mesmo tamanho
+            check(lg[0] - lg[1] < 60 and abs(lg[1] - lg[2]) <= 1 and abs(lg[3]) <= 1, f"{tag}: o formulário, e o Adicionar e abrir outro com o Adicionar, na largura da janela ({lg})")
             await pg.screenshot(path=f"{SHOTS}/ec-reposicao-nova-{largura}.png")
             await pg.click("#jnX")
             await fechada(pg)

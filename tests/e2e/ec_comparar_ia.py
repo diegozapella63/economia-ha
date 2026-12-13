@@ -55,8 +55,8 @@ async def main():
             # ----- marcar de dois itens: a melhor compra do frango e o filé -----
             await btn.click()
             await pg.wait_for_timeout(200)
-            frango = pg.locator("#wish > li.item", has_text="Peito de frango").filter(has_not_text="Filé").first
-            file_ = pg.locator("#wish > li.item", has_text="Filé de peito de frango").first
+            frango = pg.locator("#wish li.item", has_text="Peito de frango").filter(has_not_text="Filé").first
+            file_ = pg.locator("#wish li.item", has_text="Filé de peito de frango").first
             paginas = len(b.contexts[0].pages)
             await frango.locator(".i-best").click()
             await pg.wait_for_timeout(200)

@@ -145,6 +145,7 @@ class InventarioFalso:
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
         dono = self
         self.pedidos, self.consumiveis, self.status = [], consumiveis, 200
+        self.extra = {}  # 1.105.0: o que mais vai na resposta (os gostos e os odiados)
 
         class H(BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -159,7 +160,7 @@ class InventarioFalso:
                 self.wfile.write(dado)
 
             def do_GET(self):
-                self._manda(200, {"versao": "1.87.0", "ligado": True, "consumiveis": dono.consumiveis})
+                self._manda(200, dict({"versao": "1.87.0", "ligado": True, "consumiveis": dono.consumiveis}, **dono.extra))
 
             def do_POST(self):
                 corpo = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")

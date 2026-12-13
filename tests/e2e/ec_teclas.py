@@ -64,7 +64,9 @@ async def main():
         for _ in range(4):
             await pg.keyboard.press("Tab")
             paradas.append(await foco())
-        check(paradas == ["repCada", "repUn", "repSalvar", "repNome"], f"o Tab anda só dentro da janela e volta ao começo ({paradas})")
+        check(paradas == ["repCada", "repUn", "repOutro", "repSalvar"], f"o Tab anda só dentro da janela (também no Adicionar e abrir outro, 1.105.0) ({paradas})")
+        await pg.keyboard.press("Tab")
+        check(await foco() == "repNome", "do último, o Tab volta ao começo")
         await pg.keyboard.press("Shift+Tab")
         check(await foco() == "repSalvar", "o Shift+Tab do primeiro vai ao último")
         await pg.hover("#repSalvar")

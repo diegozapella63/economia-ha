@@ -29,7 +29,7 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": 
 
 
 async def item(pg, nome):
-    return pg.locator("#wish > li.item", has_text=nome).first
+    return pg.locator("#wish li.item", has_text=nome).first
 
 
 async def txt(loc):

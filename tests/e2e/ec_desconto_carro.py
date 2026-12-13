@@ -26,7 +26,7 @@ async def main():
             b, pg = await pagina(p)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
-            arroz = pg.locator("#wish > li", has_text="Arroz 5 kg")
+            arroz = pg.locator("#wish li.item", has_text="Arroz 5 kg")
             check("Fort" in await arroz.locator(".i-best").inner_text(), "sem desconto, o arroz mais barato é o do Fort")
             # ----- o desconto da loja -----
             await abrir_mais(pg, "lojas")

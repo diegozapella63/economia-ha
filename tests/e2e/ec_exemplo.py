@@ -70,7 +70,7 @@ async def main():
         # ----- o exemplo no alto -----
         check((await pg.text_content("#banner")).startswith("Exemplo."), "sem o add-on, o aviso «Exemplo.» no alto")
         check(await pg.text_content("#screenTitle") == "Agora", "abre no Agora")
-        check(await pg.locator("#wish > li").count() > 0, f"a lista do exemplo ({await pg.locator('#wish > li').count()} itens)")
+        check(await pg.locator("#wish li.item").count() > 0, f"a lista do exemplo ({await pg.locator('#wish li.item').count()} itens)")
         check("Cupom de economia" in await pg.text_content("#recibo"), "o cupom de economia do exemplo")
         await pg.screenshot(path=os.path.join(SHOTS, "ecexemplo-agora.png"))
 
@@ -88,12 +88,12 @@ async def main():
         check(await pg.locator("#fotoItens .chip").all_text_contents() == ["Qtd. 2 pacotes", "Já na lista"],
               f"a quantidade e o que já está na lista ({await pg.locator('#fotoItens .chip').all_text_contents()})")
         check("No Home Assistant, a IA do seu HA lê a foto de verdade." in await pg.text_content("#fotoMsg"), "o aviso do exemplo")
-        antes = await pg.locator("#wish > li").count()
+        antes = await pg.locator("#wish li.item").count()
         await pg.click("#fotoAdd")
         await pg.wait_for_timeout(300)
         lista = await pg.evaluate("() => JSON.parse(localStorage.getItem('ofertas-bairro:v3')).lista.map((x) => x.produto)")
-        check(await pg.locator("#wish > li").count() == antes + 2 and "Café" in lista and "Pão de forma" in lista,
-              f"Adicionar à lista põe os dois que faltavam ({antes} → {await pg.locator('#wish > li').count()})")
+        check(await pg.locator("#wish li.item").count() == antes + 2 and "Café" in lista and "Pão de forma" in lista,
+              f"Adicionar à lista põe os dois que faltavam ({antes} → {await pg.locator('#wish li.item').count()})")
 
         # ----- Falar: no exemplo, sem microfone (http), a gravação é de mentira e a fala volta pronta -----
         await pg.click("#falarBtn")
@@ -165,13 +165,13 @@ async def main():
         await espera(pg, "() => !document.getElementById('janela').hidden && document.getElementById('jnTitTxt').textContent === 'Versões anteriores'")
         check("No Home Assistant, aqui aparecem as cópias." in await pg.text_content("#jnCorpo"), "Ver versões abre a janela com o aviso do exemplo")
         await pg.click("#jnX")
-        n = await pg.locator("#wish > li").count()
+        n = await pg.locator("#wish li.item").count()
         await pg.click("#zeroBtn")
         await avisa("#zeroSim", "No Home Assistant, este botão apaga tudo (com uma cópia em Versões anteriores).")
         check(await pg.locator("#zeroBtn").is_visible() and await pg.locator("#zeroConf").is_hidden(), "a confirmação fecha e nada é apagado")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await pg.click('.tabbar [data-view="lista"]')
-        check(await pg.locator("#wish > li").count() == n, "a lista continua igual")
+        check(await pg.locator("#wish li.item").count() == n, "a lista continua igual")
 
         # ----- Integrações, Opções, Casa e Lojas no exemplo -----
         await abrir_mais(pg, "integracoes")

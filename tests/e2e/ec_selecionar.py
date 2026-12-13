@@ -31,7 +31,7 @@ def item(app, nome):
 
 
 async def marcar(pg, nome):
-    await pg.locator("#wish > li.sel", has_text=nome).locator("button").click()
+    await pg.locator("#wish li.sel", has_text=nome).locator("button").click()
     await pg.wait_for_timeout(120)
 
 
@@ -44,11 +44,11 @@ async def main():
                 tag = f"{largura} px {'escuro' if escuro else 'claro'}"
                 b, pg = await pagina(p, largura=largura, altura=844, escuro=escuro)
                 await pg.goto(app.url)
-                await espera(pg, "() => document.querySelectorAll('#wish > li.item').length >= 2")
+                await espera(pg, "() => document.querySelectorAll('#wish li.item').length >= 2")
                 check(await pg.locator("#selBtn").is_visible(), f"{tag}: o Selecionar na barra da lista")
                 await pg.click("#selBtn")
                 await espera(pg, "() => document.documentElement.classList.contains('selecionando')")
-                linhas = pg.locator("#wish > li.sel")
+                linhas = pg.locator("#wish li.sel")
                 check(await linhas.count() == len(app.config_salva()["lista"]), f"{tag}: uma linha por item")
                 check(limpo(await pg.inner_text("#selN")) == "Toque nos itens", f"{tag}: nada marcado ainda")
                 check(await pg.locator("#selComprei").is_disabled() and await pg.locator("#selAlterar").is_disabled(), f"{tag}: sem marcar, os botões ficam inativos")
@@ -58,7 +58,7 @@ async def main():
                 n = await linhas.count()
                 check(limpo(await pg.inner_text("#selN")) == f"{n} selecionados" and limpo(await pg.inner_text("#selTodos")) == "Nenhum", f"{tag}: Todos marca todos")
                 await pg.click("#selTodos")
-                check(await pg.locator("#wish > li.sel.on").count() == 0, f"{tag}: Nenhum desmarca")
+                check(await pg.locator("#wish li.sel.on").count() == 0, f"{tag}: Nenhum desmarca")
                 ruins = await pg.evaluate(FORA)
                 check(not ruins, f"{tag}: nada para fora da tela {ruins}")
                 if largura == 390:
@@ -108,7 +108,7 @@ async def main():
                     await pg.wait_for_timeout(500)
                     check(item(app, "Arroz 5 kg") is not None, "o Desfazer devolve o Arroz")
                     # segurar o dedo começa com o item marcado; o Voltar do celular sai
-                    await pg.locator("#wish > li", has_text="Café torrado").first.dispatch_event("contextmenu")
+                    await pg.locator("#wish li.item", has_text="Café torrado").first.dispatch_event("contextmenu")
                     await espera(pg, "() => document.documentElement.classList.contains('selecionando')")
                     check(limpo(await pg.inner_text("#selN")) == "1 selecionado", "segurar o dedo marca o item")
                     await pg.go_back()
@@ -134,7 +134,7 @@ async def main():
             await pg.goto(app.url)
             await espera(pg, "() => document.querySelectorAll('#listasBar .pick').length >= 2")
             await pg.locator("#listasBar .pick", has_text="Semanal").click()
-            await espera(pg, "() => document.querySelectorAll('#wish > li.item').length === 3")
+            await espera(pg, "() => document.querySelectorAll('#wish li.item').length === 3")
             await pg.click("#selBtn")
             await marcar(pg, "Café torrado")
             await pg.click("#selAlterar")
@@ -145,7 +145,7 @@ async def main():
             await pg.click("#selSalvar")
             await pg.wait_for_timeout(500)
             check(item(app, "Café torrado em grãos").get("listas") == ["mensal"], "o Café vai para a Mensal")
-            check(await pg.locator("#wish > li.item").count() == 2, "e sai da Semanal")
+            check(await pg.locator("#wish li.item").count() == 2, "e sai da Semanal")
             # Comprei hoje numa lista pronta marca como comprado nela
             await pg.click("#selBtn")
             await marcar(pg, "Arroz 5 kg")

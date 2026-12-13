@@ -105,7 +105,7 @@ async def main():
             await espera(pg, "() => !document.getElementById('buscar').disabled", 30000)
             await pg.click('.tabbar [data-view="lista"]')
             await espera(pg, "() => /4,59/.test(document.getElementById('wish').textContent)")
-            leite = (await pg.locator("#wish > li.item", has_text="Leite integral").inner_text()).replace("\xa0", " ")
+            leite = (await pg.locator("#wish li.item", has_text="Leite integral").inner_text()).replace("\xa0", " ")
             check("Super Koch" in leite and "R$ 4,59" in leite, "a loja achada pelo mapa já traz o preço pelo site, sem IA")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()

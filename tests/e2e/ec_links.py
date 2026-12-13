@@ -40,7 +40,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)
-            alc = pg.locator("#wish > li.item", has_text="Álcool").first
+            alc = pg.locator("#wish li.item", has_text="Álcool").first
             best = alc.locator("a.i-best")
             check(await best.get_attribute("href") == "https://www.americanas.com.br/busca/alcool" and "Procurar" in await best.inner_text(),
                   f"Americanas pela IA: Procurar na busca da Americanas ({await best.get_attribute('href')})")

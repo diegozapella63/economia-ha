@@ -31,7 +31,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)
-            frango = pg.locator("#wish > li.item", has_text="Peito de frango").first
+            frango = pg.locator("#wish li.item", has_text="Peito de frango").first
             best = limpo(await frango.locator(".i-best").inner_text())
             check("Peito de frango 2 kg por R$ 29,80 · Atacado Sol" in best and "18 kg" not in best, f"2 pessoas, 2 meses de estoque: sem a caixa de 18 kg ({best})")
             await frango.locator("details.i-det").first.evaluate("d => { d.open = true; }")
@@ -57,7 +57,7 @@ async def main():
             await pg.wait_for_timeout(800)
             e = next(i for i in app.config_salva()["lista"] if i["produto"] == "Peito de frango").get("escolha")
             check(e and e.get("q") == 18, f"escolher a caixa fica salvo ({e})")
-            frango = pg.locator("#wish > li.item", has_text="Peito de frango").first
+            frango = pg.locator("#wish li.item", has_text="Peito de frango").first
             check("SUA ESCOLHA" in limpo(await frango.locator(".i-best").inner_text()).upper() and await frango.locator("details.i-fora").count() == 0, "vira Sua escolha")
             await frango.locator("[data-desescolher]").click()
             await pg.wait_for_timeout(700)
@@ -73,7 +73,7 @@ async def main():
             await pg.wait_for_timeout(600)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)
-            frango = pg.locator("#wish > li.item", has_text="Peito de frango").first
+            frango = pg.locator("#wish li.item", has_text="Peito de frango").first
             best = limpo(await frango.locator(".i-best").inner_text())
             check("Peito de frango bandeja 1 kg por R$ 16,90" in best, f"1 pessoa, 1 mês: o de 2 kg duraria uns 35 dias, mais que o mês; fica a bandeja de 1 kg ({best})")
             await pg.reload()

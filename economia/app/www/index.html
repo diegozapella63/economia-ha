@@ -284,7 +284,7 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 /* 1.66.0: Criar backup e Ver backups lado a lado, do mesmo tamanho; sem o ícone onde não cabe */
 #mp-dados .row-form.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #mp-dados .row-form.dois > *{width:auto;min-width:0;white-space:nowrap;padding:12px 10px}
-@media (max-width:359px){#mp-dados .row-form.dois > * > svg{display:none}}
+/* 1.105.0 (o dono: "Botões devem ter ícone"): o Criar backup e o Ver backups ficam com o ícone; o semcorte.js quebra o nome antes */
 @media (min-width:1000px){#mp-dados .row-form.dois{grid-template-columns:280px 280px;justify-content:end}#mp-dados .row-form.dois > *{width:280px}}
 .hint{font-size:12.5px;color:var(--muted)}
 .hint.ok{color:var(--accent)}
@@ -520,6 +520,11 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-save{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
 .rhythm{font-size:13px;color:var(--muted)}
 .rhythm.soon{color:var(--deal);font-weight:600}
+/* 1.105.0 (o dono, no InventarIA: "Amados e odiados"): o coração do que vocês amam, com o porquê, e a conta do preço */
+.i-amado{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--muted);margin:0}
+.i-amado svg{width:16px;height:16px;flex:none;margin-top:1px;fill:var(--deal);stroke:none}
+.i-amado b{color:var(--ink);font-weight:600}
+.i-mini-amado{display:inline-flex;flex:none}.i-mini-amado svg{width:14px;height:14px;fill:var(--deal);stroke:none}
 .i-best{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-soft);border-radius:9px;padding:8px 10px}
 .i-best .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .i-best .por{color:var(--ink)}
@@ -586,12 +591,13 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .lista-barra .seg.vis-lista button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* a auditoria UX de 9/12 (o PADROES.md, «O texto de um botão nunca é cortado»): no celular, o Comparar e o Selecionar
    perdem o ícone e ficam com o nome (antes, o nome sumia); sem lugar, a linha quebra */
-@media (max-width:430px){.lista-barra > .ghost.big.cmp-btn{gap:0;padding:0 8px}.lista-barra > .ghost.big.cmp-btn svg{display:none}}
+/* 1.105.0 (o dono: "Botões devem ter ícone"): o ícone fica; o semcorte.js quebra o nome e diminui a letra antes de tirar */
+@media (max-width:430px){.lista-barra > .ghost.big.cmp-btn{padding:0 8px}}
 /* 1.85.0 (o dono: "Em todos os buscar e selecionar que tem padroniza o fechar e abrir"; o PADROES.md: sem busca, na linha da
    contagem, logo à esquerda do Selecionar): o Abrir tudo e o Fechar tudo dos grupos do Agrupar por; no celular, só o ícone */
 .lista-barra > .dobrar-tudo{flex:none;white-space:nowrap}
 @media (max-width:430px){.lista-barra{gap:4px}.lista-barra > .dobrar-tudo .dt-l{display:none}.lista-barra > .dobrar-tudo{padding:0 6px}.lista-barra > .ghost.big.cmp-btn{padding:0 6px}.lista-barra .seg.vis-lista button{width:36px}}
-@media (max-width:380px){.lista-barra{flex-wrap:wrap;row-gap:0}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn{gap:0;padding:0 6px}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn svg{display:none}}  /* até 380 px, o Selecionar só com o ícone (o nome fica no texto, para o leitor de tela) */  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
+@media (max-width:380px){.lista-barra{flex-wrap:wrap;row-gap:0}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn{padding:0 6px}}  /* até 380 px, o Selecionar só com o ícone (o nome fica no texto, para o leitor de tela) */  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
 /* 1.56.0: Agrupar por, no padrão da família (o dos Consumíveis do InventarIA): o título pequeno que fecha o bloco (fechado, o
    escolhido ao lado), as escolhas numa barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos */
 /* 1.57.0 (PADROES.md, "O alto das listas"): a linha igual nos apps: 40 px, o ícone de 18 px na cor do app, o nome em 15 px,
@@ -922,7 +928,7 @@ li.escolhida{border-color:var(--accent) !important}
 .jn-tit > .fl-val{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:400}
 .jn-campo.fechado > .jn-tit > .fl-val{display:block}
 .jn-campo.fechado > :not(.jn-tit){display:none}
-.jn-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jn-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .jn-acoes > *{width:auto;min-width:0}
 .jn-acoes > :only-child{grid-column:1 / -1} /* 1.87.2: o Salvar sozinho na largura da janela (sem o Cancelar: o X, o fundo e o Voltar fecham) */
 .rep-cada > input.field{flex:0 0 4.6em;width:4.6em;text-align:center}
@@ -938,6 +944,15 @@ li.escolhida{border-color:var(--accent) !important}
 @media (min-width:1000px){#repLista:not(.rep-vazia) .rep-nova{display:none}}
 .jn-acoes:has(> #repApagar:not([hidden])){grid-template-columns:50px minmax(0,1fr)}
 .jn-acoes:has(> #repApagar[hidden]) > #repSalvar{grid-column:1 / -1}
+/* 1.105.0 (o dono: "Cadê os adicionar e abrir outra?"): o Adicionar e abrir outro e o Adicionar, do mesmo tamanho */
+.jn-acoes:has(> #repOutro:not([hidden])) > #repSalvar{grid-column:auto}
+#addForm:has(> #addOutro:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#addForm:has(> #addOutro:not([hidden])) > .field{grid-column:1 / -1}
+/* o Adicionar ao lado do outro também no celular (a regra de até 599 px punha o Adicionar na linha toda) */
+#addForm:has(> #addOutro:not([hidden])) > :is(.btn, .ghost.big){grid-column:auto}
+/* os dois do mesmo tamanho: o nome em duas linhas justas, com o ícone, nos 50 px (a regra das fileiras de botões punha
+   o min-width: fit-content e o nowrap, e o Adicionar e abrir outro passava por baixo do Adicionar) */
+#repForm .jn-acoes > #repOutro,#repForm .jn-acoes:has(> #repOutro:not([hidden])) > #repSalvar,#addForm > #addOutro,#addForm:has(> #addOutro:not([hidden])) > .btn{min-width:0;white-space:normal;line-height:1.12;padding-top:3px;padding-bottom:3px;text-wrap:balance;justify-content:center}
 #repApagar{padding:0;justify-content:center}
 #repApagar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 1.98.0: Mais › Combustíveis, um cartão por combustível; no computador, dois por linha, da altura do maior */
@@ -1900,6 +1915,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <form class="row-form" id="addForm" novalidate>
         <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
         <select class="field" id="novoSetor" aria-label="Onde comprar" hidden></select>
+        <button class="ghost big outro" type="button" id="addOutro" hidden>Adicionar e abrir outro</button>
         <button class="btn nova" type="submit">Adicionar</button>
       </form>
       <p class="hint" id="addMsg" aria-live="polite"></p>
@@ -2087,7 +2103,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
-        <div class="row-form jn-acoes"><button type="button" class="ghost big perigo so-ic" id="repApagar" aria-label="Apagar" title="Apagar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
+        <div class="row-form jn-acoes"><button type="button" class="ghost big perigo so-ic" id="repApagar" aria-label="Apagar" title="Apagar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button><button type="button" class="ghost big outro" id="repOutro" hidden>Adicionar e abrir outro</button><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
       </form></div>
     </div>
     <div class="mais-painel" id="mp-combustivel" aria-label="Combustíveis" hidden><!-- 1.98.0: era um cartão de Mais › Casa -->
@@ -4368,10 +4384,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 <script>
 /* semcorte.js: igual em todos os apps (tools/iguais.py; o PADROES.md, «O texto de um botão nunca é cortado»).
    O dono, com os prints do Lançamentos e do Recebimento cortados no celular: "os textos nunca devem cortar nos botões,
-   em todos os apps, coloca no padrão". Numa fileira de botões (os do mesmo pai) em que um nome não cabe:
-     1. os botões da fileira perdem o ícone, todos juntos (ficam iguais);
-     2. se ainda não cabe, o nome vai para a linha de baixo, entre as palavras;
-     3. se ainda não cabe (uma palavra sozinha), a letra da fileira diminui aos poucos, até 80%;
+   em todos os apps, coloca no padrão". E (o dono, com o print do Adicionar e abrir outro sem o ícone: "Botões devem ter
+   ícone"): o ícone fica até o fim. Numa fileira de botões (os do mesmo pai) em que um nome não cabe:
+     1. o nome vai para a linha de baixo, entre as palavras, com o ícone, na altura de antes;
+     2. se ainda não cabe (uma palavra sozinha, ou mais linhas do que a altura), a letra da fileira diminui aos poucos,
+        até 80%;
+     3. se ainda não cabe, os botões da fileira perdem o ícone, todos juntos (ficam iguais);
      4. e, se nem assim, a palavra quebra: nunca o «…» nem a letra comida pela borda.
    Quando a largura muda (a tela girou, o zoom), confere tudo do começo: o botão que voltou a caber volta ao de sempre.
    Quando a tela muda (o app desenhou de novo), só sobe: o botão novo de uma fileira ajudada fica igual aos outros, e a
@@ -4400,14 +4418,17 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     + ".sc-parte, .sc-parte * { overflow-wrap: anywhere !important; word-break: break-word !important; }\n";
   var ests = new WeakMap(); // a raiz → { botoes, pedido, tudo, mo, folha, tag, largura } (também a conferida sem observar)
   var raizes = new WeakSet(); // as raízes observadas
-  var estado = new WeakMap(); // o botão → { n: o passo (1 a 4), k: a letra, letra: a de antes, antes: o estilo de antes }
+  var estado = new WeakMap(); // o botão → { n: o passo (1 a 4), k: a letra, letra: a de antes, antes: o estilo de antes, alto: a altura de antes }
 
   function temTexto(b) { return !!(b.textContent || "").trim(); }
 
-  // o nome passa da borda do botão (ou de uma parte dele que corta, como o «…»)?
+  // o nome passa da borda do botão (ou de uma parte dele que corta, como o «…»)? Na linha de baixo, também quando o nome
+  // pede mais linhas do que cabem na altura de antes (o botão cresceria)
   function corta(b) {
     if (!b.getClientRects().length) return false; // escondido
     if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2) return true;
+    var e = estado.get(b);
+    if (e && e.alto && b.classList.contains("sc-quebra") && b.offsetHeight > e.alto + 1) return true;
     var dentro = b.querySelectorAll("*");
     for (var i = 0; i < dentro.length; i++) {
       var e = dentro[i];
@@ -4434,31 +4455,41 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     estado.delete(b);
   }
 
-  // põe o botão no passo n (com a letra k no passo 3 em diante): só o que falta
-  function por(b, n, k) {
+  // põe o botão no passo n (com a letra k no passo 3 em diante): só o que falta; h0 é a altura de antes, medida pelo
+  // aplicar antes de a fileira mudar
+  function por(b, n, k, h0) {
     var e = estado.get(b);
     if (!e) {
       e = { n: 0, k: 1, letra: 0, antes: null };
       estado.set(b, e);
     }
-    if (n >= 1 && !b.classList.contains("sc-sem-ic")) b.classList.add("sc-sem-ic");
-    if (n >= 2 && !b.classList.contains("sc-quebra")) {
+    if (n >= 1 && !b.classList.contains("sc-quebra")) {
       guardar(b, e);
-      var h = b.offsetHeight;
-      if (h) b.style.setProperty("min-height", h + "px", "important");
+      var h = h0 || b.offsetHeight;
+      if (h) {
+        b.style.setProperty("min-height", h + "px", "important");
+        e.alto = h;
+      }
       b.classList.add("sc-quebra");
     }
-    if (n >= 3 && e.k !== k) {
+    if (n >= 2 && e.k !== k) {
       guardar(b, e);
       if (!e.letra) e.letra = parseFloat(getComputedStyle(b).fontSize) || 0;
       if (e.letra) b.style.setProperty("font-size", (e.letra * k).toFixed(2) + "px", "important");
       e.k = k;
     }
+    if (n >= 3 && !b.classList.contains("sc-sem-ic")) b.classList.add("sc-sem-ic");
     if (n >= 4 && !b.classList.contains("sc-parte")) b.classList.add("sc-parte");
     if (n > e.n) e.n = n;
   }
 
-  function aplicar(f, n, k) { f.forEach(function (b) { por(b, n, k); }); }
+  // as alturas de antes, todas medidas antes de mudar um botão: numa fileira esticada, o primeiro que vai para a linha de
+  // baixo cresce os outros, e o seguinte guardava a altura já crescida (a fileira ficava presa nela e perdia o ícone e a
+  // palavra à toa)
+  function aplicar(f, n, k) {
+    var hs = f.map(function (b) { return n >= 1 && !b.classList.contains("sc-quebra") ? b.offsetHeight : 0; });
+    f.forEach(function (b, i) { por(b, n, k, hs[i]); });
+  }
   function algum(f) { return f.some(corta); }
 
   // ------------------------------------------------------------------ numa linha quando cabe
@@ -4501,14 +4532,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return false;
   }
 
-  // a fileira sobe de passo até nenhum botão cortar (ou até o último)
+  // a fileira sobe de passo até nenhum botão cortar (ou até o último): a linha de baixo, a letra até 80%, sem o ícone e a
+  // palavra que quebra
   function subir(f, n, k) {
     aplicar(f, n, k);
     while (n < 4 && algum(f)) {
-      if (n < 3) n++;
-      else if (k - PASSO >= MIN - 1e-9) k = Math.round((k - PASSO) * 100) / 100;
-      else n = 4;
-      if (n === 3 && k === 1) k = 1 - PASSO;
+      if (n === 1) {
+        n = 2;
+        if (k === 1) k = 1 - PASSO;
+      } else if (n === 2 && k - PASSO >= MIN - 1e-9) k = Math.round((k - PASSO) * 100) / 100;
+      else n++;
       aplicar(f, n, k);
     }
   }
@@ -5094,7 +5127,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.104.3';
+  var VERSAO = '1.105.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6247,6 +6280,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         var buscando = buscaItem === x.it.produto, sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
         return '<li class="item wait" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto) + '<p class="i-prod">' + esc(x.it.produto) + '</p></div>'
           + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
+          + blocoAmado(x, [])
           // 1.103.0 (o dono: "buscar item deve ficar ao lado do comprei e a quantidade acima"; do Quis dizer: "nao entendi, feio
           // demais assim"): o quadro só com o aviso e a sugestão numa linha dela; embaixo, a quantidade e, lado a lado, o Buscar
           // item e o Comprei hoje
@@ -6267,6 +6301,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var onde = D.categorias.filter(function(c){ return conta[c.id]; }).map(function(c){ return plural(conta[c.id], c.id); }).join(' e ');
       return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + (eco > 0.004 ? '<span class="i-save num" title="' + (dc ? 'Comparado ao próximo mais barato por ' + esc(dc.un) : 'Comparado à segunda loja mais barata') + '">economia de ' + ecoTxt + '</span>' : '') + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
+        + blocoAmado(x, p)
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
         + (es ? caixaEscolha(x, es, best, dc) : dc
           ? abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span></span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b))
@@ -6291,8 +6326,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '</li>';
     };
     var como = agruparLista(itens), fech = ui.gruposLista || {};
-    $('wish').innerHTML = !como ? itens.map(cartao).join('') : gruposLista(itens, como).map(function(g){
-      var id = como + ':' + g.k, off = !!fech[id];
+    // 1.105.0 (o dono: "Abrir e fechar tudo deve sempre aparecer, mesmo quando marcado nenhum, padrão, todos os apps"): no
+    // Nenhum, a lista num cartão só, Itens, que fecha como um grupo (nenhum:todos), e o Abrir tudo aparece
+    var gs = como ? gruposLista(itens, como) : [{k:'todos', nome:'Itens', ic:'list', itens:itens}];
+    $('wish').innerHTML = gs.map(function(g){
+      var id = (como || 'nenhum') + ':' + g.k, off = !!fech[id];
       // 1.88.0 (o PADROES.md, «Cada grupo é um cartão, com o título dentro»): o grupo é um cartão com o título e os itens
       // dele numa lista de dentro (.grp-itens), separados pela linha fina
       return '<li class="wish-grp' + (off ? ' fechado' : '') + '"><button type="button" class="grp-h" tabindex="-1" data-grupo="' + esc(id) + '" aria-expanded="' + !off + '"><span class="grp-ic">' + icAg(g.ic) + '</span><b>' + esc(g.nome) + '</b><span class="grp-n">' + (g.itens.length === 1 ? '1 item' : g.itens.length + ' itens') + '</span></button>'
@@ -6373,7 +6411,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function linhaResumida(x, p, soon){
     var r = p.length ? precoResumido(x, p) : null, k = norm(x.it.produto);
     return '<li class="item mini" data-k="' + esc(k) + '"><button type="button" class="i-mini" data-abrir="' + esc(k) + '" aria-expanded="false">' + iconeItem(x.it.produto, p.length ? G[p[0].id].cat : null)
-      + '<span class="i-prod">' + esc(x.it.produto) + '</span>' + (soon ? '<span class="soon-dot" title="' + esc(x.r.txt || '') + '"></span>' : '')
+      + '<span class="i-prod">' + esc(x.it.produto) + '</span>' + (AMADOS[x.it.produto] ? '<span class="i-mini-amado" title="Vocês amam">' + ICO_AMADO + '</span>' : '') + (soon ? '<span class="soon-dot" title="' + esc(x.r.txt || '') + '"></span>' : '')
       + (r ? '<span class="i-mini-v num"><b>' + brl.format(r.v) + '</b><small>' + esc(r.onde) + '</small></span>'
         : '<span class="i-mini-v sem"><b>' + (buscaItem === x.it.produto ? 'Buscando…' : 'Sem preço ainda') + '</b></span>') + '</button></li>';
   }
@@ -7868,6 +7906,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   $('addForm').addEventListener('submit', function(e){
     e.preventDefault();
+    var outro = ADD_OUTRO; ADD_OUTRO = false;
     var nome = $('novoItem').value.trim(), msg = $('addMsg');
     if (nome.length < 3){ msg.className = 'hint err'; msg.textContent = 'Escreva o nome do produto, com tamanho ou dosagem se tiver.'; recusar($('novoItem')); return; }
     if (!podePor()){ msg.className = 'hint err'; msg.textContent = porBloqueado(); return; }
@@ -7875,12 +7914,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (jaTem && listaAtual() && !naListaAtual(jaTem)){  // já está em outra lista ou em Nenhuma: entra na lista aberta
       jaTem.listas = arr(jaTem.listas).concat([listaAtual()]); $('novoItem').value = ''; sugFechar();
       msg.className = 'hint ok'; msg.textContent = '"' + jaTem.produto + '" entrou em ' + nomeLista(listaAtual()) + '.';
-      salvar('Adicionado a ' + nomeLista(listaAtual())); pintaLista(); return;
+      if (outro) OUTRO_AVISO = true;
+      salvar(outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado a ' + nomeLista(listaAtual())); pintaLista(); return;
     }
     if (jaTem){ msg.className = 'hint err'; msg.textContent = listasOn() && arr(jaTem.listas).length ? 'Esse produto já está em ' + jaTem.listas.map(nomeLista).join(', ') + '.' : 'Esse produto já está na lista.'; return; }
     var voltou = entraNaLista(nome, $('novoSetor').value); $('novoItem').value = ''; $('novoSetor').value = ''; sugFechar();
     msg.className = 'hint ok'; msg.textContent = '"' + nome + '" ' + (voltou ? 'voltou para a lista, com as compras de antes.' : 'entrou na lista.'); pintaHist();
-    salvar('Adicionado à lista'); pintaLista(); pintaOfertasTela();
+    if (outro) OUTRO_AVISO = true;
+    salvar(outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado à lista'); pintaLista(); pintaOfertasTela();
     if (!voltou) perguntaCorrecao(nome);
   });
   // ===== "Quis dizer…?": palavra que nenhum produto das lojas usa, trocada pela mais parecida do vocabulário aprendido =====
@@ -8721,6 +8762,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // SALVAR"): a Nova reposição com o Adicionar; a que já existe, com o Salvar
     $('repSalvar').innerHTML = bIc(r ? 'check' : 'plus') + (r ? 'Salvar' : 'Adicionar');
     $('repApagar').hidden = !r;
+    $('repOutro').hidden = !!r;  // 1.105.0: só na nova
     pintaReposicao(); pintaCada();
   }
   // 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a Nova reposição e o toque num item abrem o formulário na janela
@@ -8792,8 +8834,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var k = norm(this.value), f = repFontes();
     if (REP_ORIGEM && !f[REP_ORIGEM].itens.some(function(i){ return norm(i.nome) === k; })) REP_ORIGEM = '';
   });
+  // 1.105.0 (o dono: "Cadê os adicionar e abrir outra? Tem um monte de lugar faltando"; o PADROES.md, «Adicionar e abrir
+  // outro»): grava e deixa a janela aberta, limpa, com o A cada de antes; na janela do CorrerIA, avisa o adicionado
+  var REP_OUTRO = false, ADD_OUTRO = false, OUTRO_AVISO = false;
+  $('repOutro').addEventListener('click', function(){ REP_OUTRO = true; if (REP_FORM.requestSubmit) REP_FORM.requestSubmit(); else $('repSalvar').click(); });
+  $('addOutro').addEventListener('click', function(){ ADD_OUTRO = true; $('addForm').requestSubmit(); });
   $('repForm').addEventListener('submit', function(e){
     e.preventDefault();
+    var outro = REP_OUTRO && !REP_EDIT; REP_OUTRO = false;
     var nome = $('repNome').value.replace(/\s+/g, ' ').trim().slice(0, 120), n = Math.round(Number(String($('repCada').value).replace(',', '.'))), un = $('repUn').value;
     if (!nome){ toast('Escreva o item.'); recusar($('repNome')); return; }
     if (!(n >= 1 && n <= 365)){ toast('A cada quanto? De 1 a 365.'); recusar($('repCada')); return; }
@@ -8808,6 +8856,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       estado.reposicao.push(r);
     }
     var novo = !REP_EDIT;
+    if (outro && JN){
+      var cada = $('repCada').value, un = $('repUn').value;
+      repEditar(null); REP_ORIGEM = '';
+      $('repCada').value = cada; $('repUn').value = un; pintaCada();
+      JN.foto = fotoJn();
+      OUTRO_AVISO = true;
+      salvar('Adicionado. Pode adicionar o próximo.');
+      return;
+    }
     fechaJanela();
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
@@ -8952,6 +9009,21 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // 1.24.0: Benefícios do clube: a IA procura o que o clube da loja dá (guardado no servidor, por loja); com a IA ligada
   var CLUBES_BEN = {}, CLUBE_BUSCA = null, CLUBE_ABERTO = {};
   var BUSCAS_SITE = {};  // 1.36.3: {loja: a busca do site, com {} no lugar das palavras}, das lojas em que ela funcionou no teste
+  var AMADOS = {};  // 1.105.0: {produto: {nome, porque?, redes}}, os amados do InventarIA (o servidor diz quais lojas têm o amado)
+  var ICO_AMADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.8 1.2 5.4 3.1 1.6-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+  // o coração com o porquê e, com preço, a conta do amado contra o mais barato do item (os preços do mesmo tamanho)
+  function blocoAmado(x, p){
+    var am = AMADOS[x.it.produto];
+    if (!am) return '';
+    var quem = norm(am.nome) === norm(x.it.produto) ? '' : ' ' + esc(am.nome);
+    var h = '<p class="i-amado">' + ICO_AMADO + '<span>Vocês amam' + quem + (am.porque ? ': ' + esc(am.porque) : '') + '</span></p>';
+    var a = (p || []).filter(function(y){ return arr(am.redes).indexOf(y.id) >= 0; })[0], best = (p || [])[0];
+    if (!a || !best) return h;
+    if (a === best) return h + '<p class="i-amado num"><span>O que vocês amam é o mais barato: <b>' + brl.format(a.v) + '</b> (' + esc(G[a.id].nome) + ').</span></p>';
+    var pct = Math.round((a.v - best.v) / best.v * 100);
+    return h + '<p class="i-amado num"><span>O que vocês amam sai <b>' + brl.format(a.v) + '</b> (' + esc(G[a.id].nome) + '), ' + pct + '% a mais que o mais barato: '
+      + brl.format(best.v) + (best.obs ? ', ' + esc(best.obs) : '') + '.</span></p>';
+  }
   var SIM_SALVOS = {};  // 1.28.0: {item: {em, itens}}, os similares que uma busca de antes achou (o servidor guarda)
   // 1.95.0 (o PADROES.md, «O botão que põe também tira»): o nome que cada similar vira na lista (o nomeDoItem), para o
   // Pôr na lista dele dizer Tirar da lista quando ele já está nela
@@ -9254,6 +9326,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var fim = function(msg){
       TESTANDO = null;
       fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
+        AMADOS = api.amados || {};
         if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); tudo(); }
         else pintaLojas();
         if (msg) toast(msg);
@@ -10034,7 +10107,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     estado.lista.forEach(function(i){ if (naListaAtual(i)) antes[norm(i.produto)] = true; });
     abreJanela('Novo item', 'h-lista', '', null, true);
     $('jnCorpo').appendChild($('addBloq')); $('jnCorpo').appendChild($('addArea'));
-    JN.aoFechar = function(){ sugFechar(); casa.parentNode.insertBefore($('addBloq'), casa); casa.parentNode.insertBefore($('addArea'), casa); };
+    $('addOutro').hidden = false;  // 1.105.0: na janela, o Adicionar e abrir outro (na lista da tela, um atrás do outro já)
+    JN.aoFechar = function(){ sugFechar(); $('addOutro').hidden = true; casa.parentNode.insertBefore($('addBloq'), casa); casa.parentNode.insertBefore($('addArea'), casa); };
     JN.foto = fotoJn(); JN.salvar = function(){ $('addForm').requestSubmit(); };
     return function(){ return estado.lista.filter(function(i){ return naListaAtual(i) && !antes[norm(i.produto)]; }).map(function(i){ return i.produto; }); };
   }
@@ -10058,14 +10132,25 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     NOVO.novos = NOVO_ABRE[NOVO.tipo]();
     var depois = JN.aoFechar;
     // fechou sem nada novo: o X, o Cancelar, o Descartar, o Esc; a Nova reposição fecha antes de gravar e avisa no novoGravou
-    JN.aoFechar = function(){ depois(); if (!NOVO.novos().length) fimNovo('fechou'); };
+    JN.aoFechar = function(){ depois(); if (!novosNaoVistos().length) fimNovo('fechou'); };
     avisaNovo({novo:'pronto', tipo:NOVO.tipo});
   }
   // depois de cada gravação (o salvar): o que entrou desde que a janela abriu foi salvo; sem gravar e com a janela já
   // fechada (a Nova reposição), fecha sem salvar
+  // 1.105.0: o que entrou e ainda não foi avisado (o Adicionar e abrir outro avisa o adicionado e deixa a janela aberta)
+  function novosNaoVistos(){
+    var v = NOVO.vistos || (NOVO.vistos = {});
+    return NOVO.novos().filter(function(x){ return !v[x]; });
+  }
   function novoGravou(ok){
+    var outro = OUTRO_AVISO; OUTRO_AVISO = false;
     if (!NOVO || !NOVO.novos || NOVO.fim) return;
-    var n = NOVO.novos();
+    var n = novosNaoVistos();
+    if (ok && n.length && outro && JN){
+      n.forEach(function(x){ NOVO.vistos[x] = true; });
+      avisaNovo({novo:'adicionado', tipo:NOVO.tipo, nome:n.length === 1 ? n[0] : n.length + ' itens'});
+      return;
+    }
     if (ok && n.length) fimNovo('salvo', n);
     else if (!JN) fimNovo('fechou');
   }
@@ -10581,6 +10666,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var itens = itensParaComprar(), x = itens.filter(function(y){ return norm(y.it.produto) === k; })[0];
     if (!x) return;
     var como = agruparLista(itens);
+    if (!como && ui.gruposLista && ui.gruposLista['nenhum:todos']){ delete ui.gruposLista['nenhum:todos']; salvarUI(); }  // 1.105.0
     if (como){
       var g = gruposLista(itens, como).filter(function(g){ return g.itens.indexOf(x) >= 0; })[0];
       if (g && ui.gruposLista && ui.gruposLista[como + ':' + g.k]){ delete ui.gruposLista[como + ':' + g.k]; salvarUI(); }
@@ -10687,7 +10773,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function recarrega(comp){
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
-      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {};
+      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
       if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); if (!comp) toast('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);
@@ -10757,11 +10843,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   T_IC.upload = '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'; T_IC.columns = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>';
   var B_PAL = [[/^Salvar|^Guardar/, 'check'], [/^Testar/, 'refresh'], [/^Apagar|^Limpar|^Tirar/, 'trash'], [/^Conectar/, 'link'], [/^Cancelar|^Fechar/, 'x'],
     [/^Adicionar|^Pôr|^Nova/, 'plus'], [/IA$|^Ler/, 'spark'], [/^Buscar|^Procurar/, 'search'], [/^Importar/, 'upload'], [/^Comparar/, 'columns'],
-    [/^Preencher/, 'edit'], [/^Completa|^Resumida/, 'list'], [/^Já /, 'check']];
+    [/^Preencher/, 'edit'], [/^Completa|^Resumida/, 'list'], [/^Já /, 'check'],
+    // 1.105.0 (o dono: "Cadê os ícones no botão adicionar? Todo. Botões devem ter ícone"): os que faltavam
+    [/^Esconder|^Só esta|^Nunca|^Nada de/, 'x'], [/^Mover/, 'columns'], [/^Editar|^Ajustar/, 'edit'], [/^Começar de novo/, 'refresh'],
+    [/^Mostrar/, 'search'], [/^Digitalizar/, 'spark']];
   function bIc(k){ return '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + T_IC[k] + '</svg>'; }
   function iconesBotoes(raiz){
     Array.prototype.forEach.call((raiz || document).querySelectorAll('button'), function(b){
-      if (b.querySelector('svg') || b.closest('.tabbar, .cmp-dia, .uso-chart')) return;
+      // 1.105.0: os links de texto (o Desfazer do aviso, o Editar da lista) ficam como estão
+      if (b.querySelector('svg') || b.closest('.tabbar, .cmp-dia, .uso-chart') || b.classList.contains('link') || b.classList.contains('linkbtn')) return;
       var t = b.textContent.trim();
       if (t.length < 2) return;
       for (var i = 0; i < B_PAL.length; i++) if (B_PAL[i][0].test(t)){ b.insertAdjacentHTML('afterbegin', '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + T_IC[B_PAL[i][1]] + '</svg>'); return; }
@@ -10832,6 +10922,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     cfgParesObservar();
     if (haAndroid()) ['encArq', 'fotoArq', 'cupArq'].forEach(function(id){ var x = $(id); if (x) x.multiple = false; });  // 1.55.0: uma foto de cada vez lá
     iconesTitulos(); iconesGrupos(); iconesBotoes(); aplicaDobras(); marcaAbas();
+    // 1.105.0 (o dono: "Todo. Botões devem ter ícone"): também nos botões desenhados depois (as janelas, as confirmações, as
+    // listas), uma vez por quadro
+    var icPend = false;
+    new MutationObserver(function(){
+      if (icPend) return;
+      icPend = true;
+      requestAnimationFrame(function(){ icPend = false; iconesBotoes(); });
+    }).observe(document.body, { childList: true, subtree: true });
     $('hello').innerHTML = '<button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora">' + ICONE_APP + 'Econom<span>IA</span></button>' + (usuario ? '<span class="eb-sep"> · </span>Olá, ' + esc(usuario) : '');
     pintaSync(); tudo(); irPara(ui.view, ui.maisTela);
     carregaListas(); carregaIAs(); carregaUso(); carregaVoz(); carregaMemoria();
@@ -10859,7 +10957,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     .then(function(r){ var ct = r.headers.get('content-type') || ''; if (!r.ok || ct.indexOf('json') < 0) throw new Error('sem add-on'); return r.json(); })
     .then(function(api){
       clearTimeout(limite);
-      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; CORRERIA_ST = api.correria || null;
+      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
       pintaAtalho(api.atalho);
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
       estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar();

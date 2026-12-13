@@ -93,7 +93,16 @@ async def main():
                 await pg.wait_for_timeout(300)
                 await pg.click('#listaAgrupar [data-agrupar="nenhum"]')
                 await pg.wait_for_timeout(300)
-                check(await pg.locator("#wish > li.wish-grp").count() == 0 and await pg.locator("#wish > li.item").count() == 5, f"{w}: de volta ao Nenhum")
+                # 1.105.0 (o dono: "Abrir e fechar tudo deve sempre aparecer, mesmo quando marcado nenhum"): um cartão só, Itens
+                gs = await pg.evaluate(GRUPOS)
+                check(len(gs) == 1 and gs[0][0] == "Itens" and gs[0][1] == "5 itens" and await pg.locator("#wish li.item").count() == 5, f"{w}: de volta ao Nenhum, um cartão só ({gs})")
+                check(await pg.locator("#listaDobrar:not([hidden])").count() == 1, f"{w}: no Nenhum, o Abrir tudo à vista")
+                await pg.click("#listaDobrar")
+                await pg.wait_for_timeout(300)
+                check((await pg.evaluate(GRUPOS))[0][2] == [] and await pg.get_attribute("#wish > li.wish-grp .grp-h", "aria-expanded") == "false", f"{w}: o Fechar tudo fecha o Itens")
+                await pg.click("#listaDobrar")
+                await pg.wait_for_timeout(300)
+                check(len((await pg.evaluate(GRUPOS))[0][2]) == 5, f"{w}: o Abrir tudo abre de novo")
                 await b.close()
     resumo()
 

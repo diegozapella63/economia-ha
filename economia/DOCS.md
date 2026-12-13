@@ -40,7 +40,7 @@ Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a
 
 Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtro de água, a ração, o remédio de todo mês.
 
-- **Nova reposição**, no fim da lista, abre a janela: escreva o item, escolha **A cada** quantos dias, semanas ou meses (de 1 a 365) e toque em **Salvar**. O tempo começa a contar do dia em que o item entrou.
+- **Nova reposição**, no fim da lista, abre a janela: escreva o item, escolha **A cada** quantos dias, semanas ou meses (de 1 a 365) e toque em **Adicionar**. O tempo começa a contar do dia em que o item entrou. **Adicionar e abrir outro** adiciona e deixa a janela aberta, sem o nome, com o mesmo **A cada**.
 - **Na hora**, o item aparece no cartão **Hora de repor**, no alto do **Agora**: **Pôr na lista** leva para a lista de compras e **Já tenho** só recomeça a contagem. Os dois contam de novo a partir de hoje.
 - A tela mostra os itens do que volta antes para o que volta depois. Toque num item para mudar o nome ou o **A cada**, na mesma janela (o tempo não recomeça); o **X** apaga.
 - **Pelo CorrerIA** (WhatsApp, Claude e Gemini): ver a Reposição e o que está na hora, pôr um item com o intervalo, mudar o intervalo e dizer que já foi reposto.
@@ -114,6 +114,14 @@ Ligue em **Mais › Configurações › Opções › Listas** (vem desligado). N
 
 No começo dos botões de cada item, **−** e **+** escolhem quantas unidades você leva (de 1 a 99). O preço mostra o total e quanto sai cada uma ("R$ 163,80 · 2 × R$ 81,90"), e a economia, o Cupom de economia do Início e o Roteiro contam a quantidade. O melhor tamanho também: levando 2 de 1 kg, o pacote de 2 kg dura o mesmo que a sua compra de sempre. Quando a sua escolha é uma embalagem (um fardo, um galão), ela vale como está. A quantidade vai junto no Exportar e volta no Importar.
 
+## Amados e odiados
+
+Com o InventarIA (1.178.0 ou mais novo) e **Consumíveis do InventarIA** ligado em **Mais › Configurações › Opções › Reposição**, o EconomIA lê o que vocês marcaram lá com **Amei** e **Odiei**.
+
+- **Amados**: o item da lista parecido com um amado ganha o coração, o nome do amado e o porquê. Com preço numa loja, a conta contra o mais barato do item: «O que vocês amam sai R$ 5,49 (Giassi), 17% a mais que o mais barato: R$ 4,69.». Na lista resumida, o coração fica ao lado do nome.
+- **Odiados** (um produto ou uma marca): nunca são sugeridos. O preço, o tamanho, o similar e a oferta com o nome deles saem da tela, e a busca de preços pede para não trazer. Se o item da lista já diz a marca odiada, ele continua: foi você que pediu.
+- A Conversa com a IA e o CorrerIA sabem dos dois.
+
 ## Lista completa ou resumida
 
 Acima dos itens, escolha **Completa** (cada item com o cartão inteiro: os preços das lojas, os tamanhos, os similares) ou **Resumida** (uma linha por item: o nome, o preço escolhido e onde comprar). O preço da resumida é a sua escolha, a melhor compra (quando compensa outro tamanho) ou o mais barato; o ponto colorido marca o que está acabando. Toque numa linha para abrir o cartão ali mesmo e no nome dele para fechar. A escolha fica guardada no aparelho.
@@ -144,7 +152,7 @@ As lojas online valem com qualquer setor. O campo aparece quando mais de um seto
 
 ### Agrupar por
 
-Embaixo de Completa e Resumida: **Onde comprar** (Mercado, Farmácia, Pet shop; aparece com mais de um setor ligado; de início), **Loja** (a loja do preço escolhido; o que ainda não tem preço fica no fim) ou **Nenhum** (a ordem de sempre). Cada grupo é um cartão, com o nome e os itens dentro, separados por uma linha fina; mostra quantos itens e fecha num toque no nome; o **Abrir tudo** e o **Fechar tudo**, na linha da contagem, ao lado do **Selecionar**, abrem e fecham todos (no celular, só o ícone); o título **Agrupar por** fecha o bloco e mostra ao lado o escolhido. O aparelho lembra.
+Embaixo de Completa e Resumida: **Onde comprar** (Mercado, Farmácia, Pet shop; aparece com mais de um setor ligado; de início), **Loja** (a loja do preço escolhido; o que ainda não tem preço fica no fim) ou **Nenhum** (a ordem de sempre, num cartão só, **Itens**). Cada grupo é um cartão, com o nome e os itens dentro, separados por uma linha fina; mostra quantos itens e fecha num toque no nome; o **Abrir tudo** e o **Fechar tudo**, na linha da contagem, ao lado do **Selecionar**, abrem e fecham todos (no celular, só o ícone); o título **Agrupar por** fecha o bloco e mostra ao lado o escolhido. O aparelho lembra.
 
 ### Selecionar
 
@@ -370,7 +378,7 @@ A **CorrerIA** é o app da família que põe os apps da casa no WhatsApp e em qu
 
 Pela CorrerIA dá para ver a lista com o preço mais barato de cada item, perguntar onde um produto está mais barato, saber se o preço de hoje é bom de verdade (o **histórico de preços**: o app guarda o menor preço de cada item da lista a cada busca, desde a versão 1.58.0), ver as ofertas (por tipo de loja, loja ou produto) e os cupons, ver os **itens da lista em oferta** agora (com a loja, o preço, o de antes e até quando), pôr e tirar itens da lista, anotar compras, mudar a quantidade e onde comprar (mercado, farmácia ou pet shop) de um item, criar uma lista pronta, guardar um cupom que você recebeu, ver as lojas e deixar de acompanhar uma (ou voltar) e começar a busca de preços sem abrir o app. As mudanças seguem as mesmas regras da tela: o item tirado fica no histórico e volta com as compras. Os preços são os da última busca do app. A tela avisa "Sua lista foi atualizada pela CorrerIA", e o quadro mostra o último uso. Desligar fecha o acesso na hora.
 
-O **Adicionar** do CorrerIA (o botão ao lado do Tela cheia) mostra o que dá para criar aqui: um **item** da lista de compras e uma **reposição**. O toque abre a janela de cadastro do próprio EconomIA por cima do CorrerIA, a mesma do app, com os atalhos do Agora (o Histórico, o Código de barras e as fotos). O item entra na lista aberta. Salvou, a janela fecha; o X, o Cancelar, o Esc e o Voltar fecham sem salvar (com a pergunta, se você mudou algo). Com as listas prontas ligadas e nenhuma lista criada, o item não aparece. O CorrerIA só abre a janela depois de você abrir o EconomIA uma vez; antes disso, ele leva você ao app, já no lugar de adicionar.
+O **Adicionar** do CorrerIA (o botão ao lado do Tela cheia) mostra o que dá para criar aqui: um **item** da lista de compras e uma **reposição**. O toque abre a janela de cadastro do próprio EconomIA por cima do CorrerIA, a mesma do app, com os atalhos do Agora (o Histórico, o Código de barras e as fotos). O item entra na lista aberta. Salvou, a janela fecha; o **Adicionar e abrir outro** adiciona e deixa a janela aberta para o próximo, e o CorrerIA mostra o que entrou. O X, o Cancelar, o Esc e o Voltar fecham sem salvar (com a pergunta, se você mudou algo). Com as listas prontas ligadas e nenhuma lista criada, o item não aparece. O CorrerIA só abre a janela depois de você abrir o EconomIA uma vez; antes disso, ele leva você ao app, já no lugar de adicionar.
 
 Também dá para ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a casa, as listas prontas, os encartes, a Reposição pelos outros apps e os sensores), **esconder uma oferta** ou mostrar de novo, pôr ou tirar uma palavra do **Nunca mostrar**, ligar o **preço de clube** de uma loja, pôr ou tirar o **desconto fixo** de uma loja, ligar o **combustível no roteiro** (o consumo, o combustível e o preço do litro), **escolher a loja** de um item (ou voltar ao mais barato), apagar um cupom guardado, tirar um item da Reposição, renomear, recomeçar ou apagar uma **lista pronta** e **fazer um backup**.
 

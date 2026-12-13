@@ -107,7 +107,7 @@ async def main():
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)
             # 1.28.0: sem a busca direta não há similares: o cartão nem oferece o Buscar similares
-            carne = pg.locator("#wish > li.item", has_text="Carne moída").first
+            carne = pg.locator("#wish li.item", has_text="Carne moída").first
             check(await carne.locator(".i-sim").count() == 0 and await carne.locator(".i-rebusca").count() == 1, "Similares sem busca direta: sem o Buscar similares")
             await pg.evaluate("document.getElementById('toast').hidden = true")
             await carne.screenshot(path=SHOTS + "/ecdl-similares.png")
@@ -124,7 +124,7 @@ async def main():
             await pg.click("#opDiretas")
             await pg.wait_for_timeout(400)
             await pg.click('.tabbar [data-view="lista"]')
-            check(await pg.locator("#wish > li.item", has_text="Carne moída").first.locator(".i-sim").get_attribute("aria-pressed") == "false", "com busca direta: o Similares, desligado")
+            check(await pg.locator("#wish li.item", has_text="Carne moída").first.locator(".i-sim").get_attribute("aria-pressed") == "false", "com busca direta: o Similares, desligado")
             # ----- aba Online ligada: as opções dela voltam, e a Shopee pela IA quando marcada -----
             c = app.config_salva()  # a busca ainda não trouxe nada online: liga a aba pela config, como o Salvar de Configurações › Casa
             c["categorias"] = ["mercados", "online"]

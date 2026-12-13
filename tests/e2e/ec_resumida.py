@@ -15,7 +15,7 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
 
 
 async def linhas(pg):
-    return await pg.evaluate("""() => [...document.querySelectorAll('#wish > li')].map(li => li.classList.contains('mini')
+    return await pg.evaluate("""() => [...document.querySelectorAll('#wish li.item')].map(li => li.classList.contains('mini')
       ? ['mini', li.querySelector('.i-prod').textContent, (li.querySelector('.i-mini-v b') || {}).textContent || '', (li.querySelector('.i-mini-v small') || {}).textContent || '']
       : ['cartao', li.querySelector('.i-prod').textContent]).map(x => x.map(s => s.replace(/\\u00a0/g, ' ')))""")
 
@@ -37,9 +37,9 @@ async def main():
             check(await pg.get_attribute('#visLista [data-vis="completa"]', "aria-pressed") == "true", "começa na completa")
             check([x[0] for x in await linhas(pg)] == ["cartao"] * 3, "completa: os cartões de sempre")
             # Buscar de novo, no pé do cartão com preço; o sem preço tem o Buscar item
-            arroz = pg.locator("#wish > li.item", has_text="Arroz 5 kg")
+            arroz = pg.locator("#wish li.item", has_text="Arroz 5 kg")
             check((await arroz.locator(".i-botoes .i-rebusca").inner_text()).strip() == "Buscar de novo", "Buscar de novo nos botões do cartão")
-            check(await pg.locator("#wish > li.item", has_text="Bolacha").locator(".i-rebusca").count() == 0, "o item sem preço tem o Buscar item")
+            check(await pg.locator("#wish li.item", has_text="Bolacha").locator(".i-rebusca").count() == 0, "o item sem preço tem o Buscar item")
             async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
                 await arroz.locator(".i-rebusca").click()
             check(json.loads((await rq.value).post_data) == {"itens": ["Arroz 5 kg"]}, "procura só aquele item")
@@ -51,7 +51,7 @@ async def main():
             ls = await linhas(pg)
             check(ls == [["mini", "Arroz 5 kg", "R$ 22,90", "Fort"], ["mini", "Café torrado em grãos", "R$ 95,80", "Fort"], ["mini", "Bolacha recheada", "Sem preço ainda", ""]],
                   f"resumida: o item, o preço (a sua escolha, no café) e onde comprar ({ls})")
-            alt = await pg.evaluate("[...document.querySelectorAll('#wish > li.mini')].map(li => li.getBoundingClientRect().height)")
+            alt = await pg.evaluate("[...document.querySelectorAll('#wish li.mini')].map(li => li.getBoundingClientRect().height)")
             check(all(h <= 62 for h in alt), f"cada linha baixa ({alt})")
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura")
             await shot(pg, "lista-resumida")
@@ -59,7 +59,7 @@ async def main():
             await pg.locator("#wish .i-mini", has_text="Café").click()
             await pg.wait_for_timeout(300)
             check([x[0] for x in await linhas(pg)] == ["mini", "cartao", "mini"], "o café abre, os outros ficam resumidos")
-            cafe = pg.locator("#wish > li.item:not(.mini)")
+            cafe = pg.locator("#wish li.item:not(.mini)")
             check("SUA ESCOLHA" in (await cafe.inner_text()).upper() and await cafe.locator(".i-rebusca").count() == 1, "o cartão inteiro, com o Buscar de novo")
             await shot(pg, "lista-resumida-aberta")
             await cafe.locator(".i-actions [data-d=\"1\"]").click()  # um botão do cartão não fecha

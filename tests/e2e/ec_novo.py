@@ -122,6 +122,33 @@ async def main():
             check("Café torrado 500 g" in [i["produto"] for i in config_salva(app)["lista"]], "o item está na lista do servidor")
             check(await fr.evaluate("() => document.getElementById('janela').hidden"), "depois do salvo, a janela fecha")
 
+            # ----- 1.105.0 (o dono: "Cadê os adicionar e abrir outra? Tem um monte de lugar faltando"): o Adicionar e abrir
+            # outro avisa o adicionado e deixa a janela aberta, limpa; o Adicionar depois fecha com o salvo do que faltava -----
+            fr = await quadro(pg, "?novo=item&janela=1")
+            bt = await fr.evaluate("""() => { const o = document.getElementById('addOutro'), a = document.querySelector('#addForm button[type=submit]'),
+              ro = o.getBoundingClientRect(), ra = a.getBoundingClientRect();
+              return [o.hidden, o.textContent.trim(), Math.round(ro.width) === Math.round(ra.width), Math.round(ro.top) === Math.round(ra.top), ro.left < ra.left]; }""")
+            check(bt == [False, "Adicionar e abrir outro", True, True, True], f"o Adicionar e abrir outro à esquerda do Adicionar, do mesmo tamanho ({bt})")
+            await fr.fill("#novoItem", "Feijão preto 1 kg")
+            await fr.click("#addOutro")
+            await espera_aviso(pg, 2)
+            check((await avisos(pg))[1:] == [{"novo": "adicionado", "tipo": "item", "nome": "Feijão preto 1 kg"}], f"o adicionado, com o nome ({await avisos(pg)})")
+            check(await fr.evaluate("() => !document.getElementById('janela').hidden && document.getElementById('novoItem').value === ''"),
+                  "a janela fica aberta, com o campo limpo")
+            check("Adicionado. Pode adicionar o próximo." in await fr.evaluate("() => document.getElementById('toast').textContent"), "o aviso do próximo")
+            check("Feijão preto 1 kg" in [i["produto"] for i in config_salva(app)["lista"]], "o item no servidor")
+            await fr.fill("#novoItem", "Lentilha 500 g")
+            await fr.click("#addForm button[type=submit]")
+            await espera_aviso(pg, 3)
+            check((await avisos(pg))[2:] == [{"novo": "salvo", "tipo": "item", "nome": "Lentilha 500 g"}], f"o Adicionar depois: o salvo só do novo ({await avisos(pg)})")
+            fr = await quadro(pg, "?novo=item&janela=1")
+            await fr.fill("#novoItem", "Grão-de-bico 500 g")
+            await fr.click("#addOutro")
+            await espera_aviso(pg, 2)
+            await fr.click("#jnX")
+            await espera_aviso(pg, 3)
+            check([a["novo"] for a in await avisos(pg)] == ["pronto", "adicionado", "fechou"], f"o outro e o X: o adicionado e o fechou ({await avisos(pg)})")
+
             # ----- a ordem fechar sem mudança: fecha e avisa -----
             fr = await quadro(pg, "?novo=item&janela=1")
             await pg.evaluate("() => manda({novo: 'outra coisa'})")
@@ -194,6 +221,18 @@ async def main():
             check((await avisos(pg))[1:] == [{"novo": "salvo", "tipo": "reposicao", "nome": "Filtro de água"}], f"a reposição: salvo ({await avisos(pg)})")
             rep = [(r["nome"], r["cada"], r["unidade"]) for r in config_salva(app).get("reposicao", [])]
             check(("Filtro de água", 6, "dia") in rep, f"a reposição no servidor ({rep})")
+            # 1.105.0: o Adicionar e abrir outro da Nova reposição, com o A cada de antes
+            fr = await quadro(pg, "?novo=reposicao&janela=1")
+            await fr.fill("#repNome", "Vela do filtro")
+            await fr.fill("#repCada", "9")
+            await fr.click("#repOutro")
+            await espera_aviso(pg, 2)
+            check((await avisos(pg))[1:] == [{"novo": "adicionado", "tipo": "reposicao", "nome": "Vela do filtro"}], f"a reposição: o adicionado ({await avisos(pg)})")
+            check(await fr.evaluate("() => [!document.getElementById('janela').hidden, document.getElementById('repNome').value, document.getElementById('repCada').value]") == [True, "", "9"],
+                  "a janela fica aberta, sem o nome e com o A cada de antes")
+            await fr.click("#jnX")
+            await espera_aviso(pg, 3)
+            check((await avisos(pg))[2:] == [{"novo": "fechou", "tipo": "reposicao"}], f"o X depois, sem mudança: fecha sem perguntar ({await avisos(pg)})")
 
             # ----- um tipo que o app não tem -----
             await quadro(pg, "?novo=carro&janela=1")

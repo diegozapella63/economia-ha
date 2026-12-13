@@ -1,7 +1,7 @@
 # 1.93.0 (o dono, com os prints do Lançamentos e do Recebimento cortados no celular: "os textos nunca devem cortar nos
 # botões, em todos os apps, coloca no padrão"): o pagina/semcorte.js (igual em todos os apps) confere os botões quando a
-# tela muda. Uma fileira que não cabe (a letra maior do celular) perde o ícone, leva o nome para a linha de baixo e, se
-# preciso, diminui a letra: nenhum botão corta o texto. E a janela sem a linha dobrada no alto (o dono: "E essas linhas
+# tela muda. Uma fileira que não cabe (a letra maior do celular) leva o nome para a linha de baixo, diminui a letra e só
+# então perde o ícone (1.105.0, o dono: "Botões devem ter ícone"): nenhum botão corta o texto. E a janela sem a linha dobrada no alto (o dono: "E essas linhas
 # duplicadas no topo da tela?"). Na página sozinha (o modo exemplo do ec_exemplo), 320 px.
 import asyncio
 
@@ -30,8 +30,10 @@ async def main():
             check(await pg.evaluate(CORTADOS, SEL) == [], f"em {onde}, nenhum botão corta o texto")
         await pg.click('.tabbar [data-view="lista"]')
         await pg.evaluate(FILEIRA)
-        await espera(pg, "() => [...document.querySelectorAll('#sc-teste > button')].every(b => b.classList.contains('sc-sem-ic'))")
-        check(await pg.evaluate(CORTADOS, "#sc-teste > button") == [], "a fileira grande: nenhum botão corta, sem o ícone")
+        await espera(pg, "() => [...document.querySelectorAll('#sc-teste > button')].every(b => b.classList.contains('sc-quebra'))")
+        check(await pg.evaluate(CORTADOS, "#sc-teste > button") == [], "a fileira grande: nenhum botão corta")
+        check(await pg.evaluate("() => [...document.querySelectorAll('#sc-teste > button')].every(b => parseFloat(b.style.fontSize) < 20 && (!b.classList.contains('sc-sem-ic') || parseFloat(b.style.fontSize) <= 16.01))"),
+              "a letra diminui primeiro; o ícone sai só com ela em 80%")
         await shot(pg, "semcorte-fileira")
         # a janela da família: o Abrir tudo no cabeçalho, logo antes do X, e nenhuma linha fina embaixo dele (1.97.1)
         await abrir_mais(pg, "reposicao")

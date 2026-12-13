@@ -37,7 +37,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)
-            item = lambda nome: pg.locator("#wish > li.item", has_text=nome).first  # noqa: E731
+            item = lambda nome: pg.locator("#wish li.item", has_text=nome).first  # noqa: E731
             # ----- por quilo, não por 400 g -----
             frango = item("Peito de frango")
             best = limpo(await frango.locator(".i-best").inner_text())

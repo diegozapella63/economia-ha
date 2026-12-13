@@ -28,7 +28,7 @@ def limpo(s):
 
 
 async def nomes(pg):
-    return [limpo(x) for x in await pg.locator("#wish > li .i-prod").all_inner_texts()]
+    return [limpo(x) for x in await pg.locator("#wish li.item .i-prod").all_inner_texts()]
 
 
 async def barra(pg):
@@ -116,7 +116,7 @@ async def main():
             check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "+ Nova"] and await nomes(pg) == ["Arroz 5 kg"], f"o café foi para a semanal ({await barra(pg)})")
             # numa lista, "tirar desta lista": sem outra lista, o item sai da lista e fica no histórico (nada vai para Nenhuma)
             await abre(pg, "Compra semanal")
-            leite = pg.locator("#wish > li.item", has_text="Leite integral")
+            leite = pg.locator("#wish li.item", has_text="Leite integral")
             check((await leite.locator('[data-rm]').inner_text()).strip() == "Tirar desta lista", "o remover vira tirar desta lista")
             await leite.locator('[data-rm]').click()
             await pg.wait_for_timeout(300)
@@ -202,7 +202,7 @@ async def main():
             check(await pg.locator("#listasExtra [data-lrecomecar]").count() == 0 and await pg.locator("#wishComprados details").count() == 0,
                   "nada comprado: sem Comprados nem Começar de novo")
             check(limpo(await pg.inner_text("#heroValor")) == "R$ 15,90", f"o cupom com o arroz e o café ({await pg.inner_text('#heroValor')})")
-            await pg.locator("#wish > li.item", has_text="Café torrado").locator("[data-comprei]").click()
+            await pg.locator("#wish li.item", has_text="Café torrado").locator("[data-comprei]").click()
             await pg.wait_for_timeout(400)
             semc = next(x for x in app.config_salva()["listas"] if x["id"] == sem["id"])
             check(len(semc.get("comprados") or []) == 1 and sorted(await nomes(pg)) == ["Arroz 5 kg", "Leite integral"], f"o café saiu do que falta ({await nomes(pg)})")
@@ -224,7 +224,7 @@ async def main():
             check(len(await nomes(pg)) == 3 and await pg.locator("#wishComprados details").count() == 0, "Desmarcar: de volta ao que falta")
             # tudo comprado; Começar de novo desmarca tudo
             for nome in ("Café torrado", "Arroz 5 kg", "Leite integral"):
-                await pg.locator("#wish > li.item", has_text=nome).locator("[data-comprei]").click()
+                await pg.locator("#wish li.item", has_text=nome).locator("[data-comprei]").click()
                 await pg.wait_for_timeout(300)
             check("Tudo comprado" in await pg.inner_text("#wish") and await pg.inner_text("#wishComprados summary") == "Comprados (3)", "tudo comprado")
             check(await barra(pg) == ["Compra semanal 3", "Compra mensal 1", "+ Nova"], f"a lista continua com os 3 ({await barra(pg)})")

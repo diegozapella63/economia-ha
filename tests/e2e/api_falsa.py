@@ -41,7 +41,7 @@ class ApiFalsa:
         self.pedidos = []
         ex = exemplo()
         cfg = dict(ex["config_exemplo"], cep="01001000")  # um CEP inventado: o Buscar e o Comparar vão à API
-        self.estado = {"config": cfg, "ofertas": ex, "usuario": {"nome": "Ana"}}
+        self.estado = {"config": cfg, "ofertas": ex, "usuario": "Ana"}  # o nome, como o X-Remote-User-Display-Name
 
     async def servir(self, route):
         url = route.request.url

@@ -33,7 +33,7 @@ def antes(S):
 
 
 async def item(pg, nome):
-    return pg.locator("#wish > li.item", has_text=nome).first
+    return pg.locator("#wish li.item", has_text=nome).first
 
 
 async def main():
@@ -49,7 +49,7 @@ async def main():
             await pg.wait_for_timeout(1500)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(500)
-            check(await pg.locator("#wish > li.item").count() == 4, "4 itens na lista")
+            check(await pg.locator("#wish li.item").count() == 4, "4 itens na lista")
             cox = await item(pg, "Coxinha da asa")
             check((await cox.locator(".i-ic").inner_text()).strip() == "🍗", "ícone do frango")
             check((await (await item(pg, "Carne moída")).locator(".i-ic").inner_text()).strip() == "🥩", "ícone da carne")
@@ -105,7 +105,7 @@ async def main():
             check("similares" not in it and "escolha" not in it, f"config sem similares e sem a escolha do similar ({it})")
             # Buscar similares num item sem eles: grava e já busca o item; o grupo abre com o que veio
             await (await item(pg, "Carne moída")).locator(".i-sim").click()
-            await pg.wait_for_function("() => [...document.querySelectorAll('#wish > li.item')].some(li => /Carne moída/.test(li.textContent) && li.querySelector('details.i-det[data-det^=\"sim|\"]'))", timeout=30000)
+            await pg.wait_for_function("() => [...document.querySelectorAll('#wish li.item')].some(li => /Carne moída/.test(li.textContent) && li.querySelector('details.i-det[data-det^=\"sim|\"]'))", timeout=30000)
             await pg.wait_for_timeout(500)
             carne = await item(pg, "Carne moída")
             sc = carne.locator("details.i-det", has_text="Similares (")
@@ -134,7 +134,7 @@ async def main():
             check(await sc.locator(".sim-acoes button").all_inner_texts() == ["Pôr na lista", "Trocar por este"], "as duas ações embaixo do similar")
             await sc.locator("[data-simpor]").click()
             await pg.wait_for_timeout(600)
-            check(any(i["produto"] == "Acém moído bovino" for i in app.config_salva()["lista"]) and await pg.locator("#wish > li.item", has_text="Acém moído bovino").count() >= 1,
+            check(any(i["produto"] == "Acém moído bovino" for i in app.config_salva()["lista"]) and await pg.locator("#wish li.item", has_text="Acém moído bovino").count() >= 1,
                   "Pôr na lista: o acém entrou como item novo, só o item (1.32.0: sem o Kg)")
             # 1.95.0 (o PADROES.md, «O botão que põe também tira»): na lista, o mesmo botão diz Tirar da lista e tira, com o Desfazer
             simpor = (await item(pg, "Carne moída")).locator(".sim-list li", has_text="Acém Moído Bovino Kg").locator("[data-simpor]")
@@ -152,7 +152,7 @@ async def main():
             await carne.locator(".sim-list li", has_text="Acém Moído Bovino Kg").locator("[data-simtroca]").click()
             await pg.wait_for_timeout(500)
             check(any(i["produto"] == "Carne moída bovina de primeira" for i in app.config_salva()["lista"]), "já na lista: não troca")
-            await pg.locator("#wish > li.item", has_text="Acém moído bovino").filter(has_not_text="Carne moída").locator("button.rm").click()
+            await pg.locator("#wish li.item", has_text="Acém moído bovino").filter(has_not_text="Carne moída").locator("button.rm").click()
             await pg.wait_for_timeout(600)
             # Trocar por este: a coxinha (similares guardados, na hora) vira o frango inteiro, com as compras; a coxinha vai para o histórico
             await (await item(pg, "Coxinha da asa")).locator(".i-sim").click()
@@ -246,7 +246,7 @@ async def main():
             check("Última compra em" in await (await item(pg, "Arroz Tio João")).inner_text(), "mostra a última compra")
             await (await item(pg, "Arroz Tio João")).locator("button.rm").click()
             await pg.wait_for_timeout(900)
-            check(await pg.locator("#wish > li.item", has_text="Arroz Tio João").count() == 0, "removido da lista")
+            check(await pg.locator("#wish li.item", has_text="Arroz Tio João").count() == 0, "removido da lista")
             check(await pg.text_content("#histN") == "3", f"contador do histórico (o arroz, a coxinha trocada e o acém tirado) ({await pg.text_content('#histN')})")
             await pg.click("#histBtn")
             await pg.wait_for_timeout(300)
@@ -260,15 +260,15 @@ async def main():
             check("voltou para a lista" in await pg.text_content("#addMsg"), "avisa que voltou")
 
             # ----- Limpar lista (com confirmação) -----
-            n = await pg.locator("#wish > li.item").count()
+            n = await pg.locator("#wish li.item").count()
             await pg.click("#limpar")
             check(await pg.locator("#limparConf").is_visible(), "Limpar pede confirmação")
             await pg.click("#limparNao")
-            check(await pg.locator("#wish > li.item").count() == n, "Cancelar não tira nada")
+            check(await pg.locator("#wish li.item").count() == n, "Cancelar não tira nada")
             await pg.click("#limpar")
             await pg.click("#limparSim")
             await pg.wait_for_timeout(1000)
-            check(await pg.locator("#wish > li.item").count() == 0, "Tirar tudo esvazia a lista")
+            check(await pg.locator("#wish li.item").count() == 0, "Tirar tudo esvazia a lista")
             c = app.config_salva()
             check(len(c.get("lista") or []) == 0 and len(c.get("historico") or []) >= n, "os itens foram para o histórico")
             check(await pg.locator("#sync").is_hidden(), "1.36.0: com a lista vazia, a última busca some")

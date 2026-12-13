@@ -174,7 +174,7 @@ async def main():
             await pg.wait_for_timeout(500)
             check(app.config_salva()["sync"]["enviar_novos"] is False, "Itens novos daqui vão para lá: desligado")
             await pg.click('.tabbar [data-view="lista"]')
-            pao = pg.locator("#wish > li.item", has_text="Pão francês")
+            pao = pg.locator("#wish li.item", has_text="Pão francês")
             # 1.103.0: a linha sem o «Veio do Home Assistant» (o ec_buscar confere)
             check(await pao.count() == 1, "o item da lista do HA entrou na Minha lista")
             check(not pg.erros, f"sem erros na página {pg.erros}")

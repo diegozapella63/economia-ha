@@ -84,7 +84,7 @@ async def main():
             await espera(pg, "() => document.getElementById('janela').hidden")
             check(await pg.locator("#mp-dados").is_visible(), "o Voltar fecha a janela e fica em Dados")
             await pg.click('.tabbar [data-view="lista"]')
-            check(await pg.locator("#wish > li.item").count() == 3, "a Minha lista mostra os itens de volta")
+            check(await pg.locator("#wish li.item").count() == 3, "a Minha lista mostra os itens de volta")
             # ----- importar -----
             await abre_dados(pg)
             await pg.set_input_files("#impArq", [{"name": "x.json", "mimeType": "application/json", "buffer": b"{quebrado"}])
@@ -171,7 +171,7 @@ async def main():
             vs = app.api("GET", "api/versoes")["versoes"]
             check(vs[0]["motivo"] == "antes de começar do zero" and vs[0]["itens"] == 2, "uma versão antes, com tudo")
             await pg.click('.tabbar [data-view="lista"]')
-            check(await pg.locator("#wish > li.item").count() == 0, "a Minha lista fica vazia")
+            check(await pg.locator("#wish li.item").count() == 0, "a Minha lista fica vazia")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 
