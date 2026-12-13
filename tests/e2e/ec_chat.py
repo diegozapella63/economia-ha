@@ -78,7 +78,12 @@ async def main():
             check(vz == "center" and abs(ed["x"] + ed["width"] / 2 - 195) <= 1.5, f"1.46.0: o texto de cima e o Editar perguntas também no meio ({vz}, {ed})")
             check(await pg.locator("#chatSug [data-chat-sug] svg").count() == 6, "cada uma com o ✨")
             check(await pg.evaluate("() => { const l = document.querySelector('#chatSug .chat-sug-l'); return l.scrollWidth <= l.clientWidth + 1; }"), "sem rolar de lado")
-            check(await pg.is_disabled("#chatNova"), "sem conversa: Nova conversa inativa")
+            # 1.107.0 (o dono: "no economia acho que o chat e o falar também estão fora do padrão, dos outros apps"): como nos
+            # outros apps, sem conversa não há o Nova conversa; o título com o ícone, o X sem fundo e o microfone sem o círculo
+            check(await pg.locator("#chatNova").is_hidden(), "sem conversa: sem o Nova conversa")
+            cab = await pg.evaluate("""() => [document.querySelectorAll('#chatTit .h-ic svg').length, getComputedStyle(document.getElementById('chatFechar')).backgroundColor,
+                getComputedStyle(document.getElementById('chatMic')).backgroundColor]""")
+            check(cab == [1, "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"], f"o ícone no título, o X e o microfone sem fundo ({cab})")
             check(await pg.locator("#chatMic").is_visible() and await pg.locator("#chatEnv").is_hidden(), "1.38.0: com a caixa vazia, o microfone no lugar do Enviar")
             await pg.fill("#chatTxt", "oi")
             check(await pg.locator("#chatEnv").is_visible() and await pg.locator("#chatMic").is_hidden(), "escrevendo, o Enviar no lugar do microfone")

@@ -48,10 +48,10 @@ async def main():
             check(await pg.locator("#chatTxt").evaluate("(e) => getComputedStyle(e).resize") != "vertical", "a caixa da Conversa fica de fora")
             await pg.locator("#fotoTxt").scroll_into_view_if_needed()
             await pg.screenshot(path=f"{SHOTS}/ec-campos-390.png")
-            # a ação do meio só com o ícone, no meio da barra
-            meio = await pg.evaluate("""() => { const b = document.getElementById('buscar'), t = document.getElementById('buscarTxt'), c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
-              return [t.textContent, Math.round(t.getBoundingClientRect().width), Math.round(Math.abs(c(b.querySelector('.pill')) - c(document.querySelector('.tabbar [data-view="mais"]'))))]; }""")
-            check(meio[0] == "Buscar" and meio[1] <= 1 and meio[2] <= 3, f"Buscar só com o ícone, no meio da barra ({meio})")
+            # 1.107.0 (o dono: "padronizar o botão novo lá embaixo… igual o resto dos apps"): o + no meio da barra, só o ícone
+            meio = await pg.evaluate("""() => { const b = document.getElementById('tabAdd'), t = b.querySelector('.so-leitor'), c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+              return [b.getAttribute('aria-label'), Math.round(t.getBoundingClientRect().width), Math.round(Math.abs(c(b.querySelector('.pill')) - c(document.querySelector('.tabbar [data-view="mais"]')))), !!b.querySelector('.pill svg path[d="M12 5v14M5 12h14"]')]; }""")
+            check(meio[0] == "Adicionar item" and meio[1] <= 1 and meio[2] <= 3 and meio[3], f"o + só com o ícone, no meio da barra ({meio})")
             # os botões de Mais › Configurações › Integrações
             await abrir_mais(pg, "integracoes")
             await pg.wait_for_timeout(500)

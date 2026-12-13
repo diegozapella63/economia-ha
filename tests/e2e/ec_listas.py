@@ -14,7 +14,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, abrir_mais, categoria, check, pagina, resumo, shot
+from base_e2e import CEP, App, abrir_mais, categoria, check, espera, pagina, resumo, shot
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
            "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)])],
@@ -47,7 +47,7 @@ def de(app, lid):
 async def nova(pg, nome):
     await pg.click('#listasBar [data-lnova]')
     await pg.fill("#listaNome", nome)
-    await pg.click('#listaForm button[type="submit"]')
+    await pg.click('#listaForm button.btn[type="submit"]')
     await pg.wait_for_timeout(400)
 
 
@@ -71,19 +71,24 @@ async def main():
             check(app.config_salva().get("opcoes", {}).get("listas") is True, "ligada e guardada")
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(300)
-            check(await barra(pg) == ["Nenhuma 3", "+ Nova"], f"a barra: Nenhuma (os de antes, sem Todas) e + Nova ({await barra(pg)})")
+            check(await barra(pg) == ["Nenhuma 3", "Nova lista"], f"a barra: Nenhuma (os de antes, sem Todas) e Nova lista ({await barra(pg)})")
+            # 1.107.0 (o dono: "Botão nova deve estar alinhado com os outros botões"): os botões numa grade, do mesmo tamanho,
+            # 50 px; o Nova lista é um deles, com o + e cheio no laranja do Nova
+            gr = await pg.evaluate("""() => { const bs = [...document.querySelectorAll('#listasBar .pick')].map((b) => b.getBoundingClientRect()), n = document.querySelector('#listasBar .lista-nova');
+                return [new Set(bs.map((r) => Math.round(r.width))).size, bs.every((r) => Math.round(r.height) === 50), !!n.querySelector('svg'), getComputedStyle(n).backgroundColor]; }""")
+            check(gr == [1, True, True, "rgb(200, 60, 10)"], f"a grade: do mesmo tamanho, 50 px, o Nova lista com o + e laranja ({gr})")
             # 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"): o
             # cartão Listas, que fecha pelo título; no celular, antes do cupom
             ordem = await pg.evaluate("() => [...document.querySelector('#v-lista .hero').children].filter(e => !e.hidden).map(e => e.id || e.className)")
             check(ordem[:2] == ["listasWrap", "recibo-wrap"] and await pg.inner_text("#h-listas") == "Listas"
                   and "panel" in await pg.get_attribute("#listasWrap", "class"), f"o cartão Listas antes do cupom ({ordem})")
             check(await pg.locator("#listasExtra [data-lmover]").count() == 0, "sem outra lista, nada de Mover itens")
-            check(await pg.locator("#addArea").is_hidden() and await pg.inner_text("#addBloq") == "Crie uma lista para pôr itens.",
-                  "sem lista, nada entra: Crie uma lista")
+            check(await pg.locator("#addArea").is_hidden() and await pg.locator("#addBloq").is_hidden(),
+                  "sem lista, nada entra (1.107.0: sem o texto no cartão)")
             await shot(pg, "listas-sem-lista")
             # criar a Compra semanal: abre nela, vazia
             await nova(pg, "Compra semanal")
-            check(await barra(pg) == ["Nenhuma 3", "Compra semanal 0", "+ Nova"], f"criada e aberta ({await barra(pg)})")
+            check(await barra(pg) == ["Nenhuma 3", "Compra semanal 0", "Nova lista"], f"criada e aberta ({await barra(pg)})")
             check(await pg.get_attribute('#listasBar [data-la]:not([data-la=""])', "aria-pressed") == "true", "a lista nova fica aberta")
             check("Nada em Compra semanal ainda" in await pg.inner_text("#wish"), "vazia: diz como pôr itens")
             check(await pg.locator("#addArea").is_visible() and await pg.locator("#addBloq").is_hidden(), "com a lista aberta, o Adicionar volta")
@@ -98,7 +103,7 @@ async def main():
             check(sorted(await nomes(pg)) == ["Leite integral", "Pão de forma"], f"a semanal com o novo e o de Nenhuma ({await nomes(pg)})")
             sem = app.config_salva()["listas"][0]
             check(sem["nome"] == "Compra semanal" and de(app, sem["id"]) == ["Pão de forma", "Leite integral"], "guardado em cada item")
-            check(await barra(pg) == ["Nenhuma 2", "Compra semanal 2", "+ Nova"], f"o pão saiu de Nenhuma ({await barra(pg)})")
+            check(await barra(pg) == ["Nenhuma 2", "Compra semanal 2", "Nova lista"], f"o pão saiu de Nenhuma ({await barra(pg)})")
             # o cupom de economia segue a lista aberta: só o pão (8,50 contra 9,90)
             eco = limpo(await pg.inner_text("#heroValor"))
             check(eco == "R$ 1,40", f"o cupom só com a semanal ({eco})")
@@ -106,14 +111,15 @@ async def main():
             # Nenhuma: só os que não estão em lista nenhuma; nada entra nela, e o Mover passa para uma lista
             await abre(pg, "Nenhuma")
             check(await nomes(pg) == ["Café torrado em grãos", "Arroz 5 kg"] and limpo(await pg.inner_text("#heroValor")) != "R$ 1,40", f"Nenhuma: os 2 sem lista ({await nomes(pg)})")
-            check(await pg.locator("#addArea").is_hidden() and await pg.inner_text("#addBloq") == "Abra uma lista para pôr itens.", "em Nenhuma, nada entra")
+            check(await pg.locator("#addArea").is_hidden() and await pg.locator("#addBloq").is_hidden(), "em Nenhuma, nada entra (1.107.0: sem o texto no cartão)")
             check(await pg.locator("#wish .i-listas, #wish .lst-b").count() == 0, "os itens sem os botões das listas")
             await pg.click("#listasExtra [data-lmover]")
             await pg.wait_for_timeout(200)
-            await pg.locator("#listasExtra .lm-itens label", has_text="Café torrado").click()
-            await pg.click("#listasExtra [data-lmok]")
+            await pg.locator("#jnCorpo .lm-itens label", has_text="Café torrado").click()
+            await pg.locator("#jnCorpo .lm-alvos .pick", has_text="Compra semanal").click()
+            await pg.click("#jnCorpo [data-lmok]")
             await pg.wait_for_timeout(400)
-            check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "+ Nova"] and await nomes(pg) == ["Arroz 5 kg"], f"o café foi para a semanal ({await barra(pg)})")
+            check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "Nova lista"] and await nomes(pg) == ["Arroz 5 kg"], f"o café foi para a semanal ({await barra(pg)})")
             # numa lista, "tirar desta lista": sem outra lista, o item sai da lista e fica no histórico (nada vai para Nenhuma)
             await abre(pg, "Compra semanal")
             leite = pg.locator("#wish li.item", has_text="Leite integral")
@@ -121,13 +127,13 @@ async def main():
             await leite.locator('[data-rm]').click()
             await pg.wait_for_timeout(300)
             c = app.config_salva()
-            check("Leite integral" not in await nomes(pg) and await barra(pg) == ["Nenhuma 1", "Compra semanal 2", "+ Nova"]
+            check("Leite integral" not in await nomes(pg) and await barra(pg) == ["Nenhuma 1", "Compra semanal 2", "Nova lista"]
                   and not any(i["produto"] == "Leite integral" for i in c["lista"]) and any(h["produto"] == "Leite integral" for h in c["historico"]),
                   f"saiu da lista e ficou no histórico ({await barra(pg)})")
             await pg.fill("#novoItem", "Leite integral")
             await pg.click('#addForm button[type="submit"]')
             await pg.wait_for_timeout(300)
-            check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "+ Nova"], "de volta do histórico, na semanal")
+            check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "Nova lista"], "de volta do histórico, na semanal")
             # a lista aberta fica guardada no aparelho
             await pg.reload()
             await pg.wait_for_timeout(1200)
@@ -164,31 +170,47 @@ async def main():
             await abre(pg, "Compra semanal")
             await pg.click("#listasExtra [data-lmover]")
             await pg.wait_for_timeout(300)
-            alvos = [limpo(x) for x in await pg.locator("#listasExtra .lista-mover .pick").all_inner_texts()]
+            alvos = [limpo(x) for x in await pg.locator("#jnCorpo .lm-alvos .pick").all_inner_texts()]
             check(alvos == ["Compra mensal"], f"Mover para: as outras listas, sem Nenhuma ({alvos})")
-            check(await pg.locator("#listasExtra [data-lmok]").is_disabled(), "sem item marcado, o Mover espera")
-            await pg.locator("#listasExtra .lm-itens label", has_text="Pão de forma").click()
-            await pg.locator("#listasExtra .lista-mover .pick", has_text="Compra mensal").click()
+            check(await pg.locator("#jnCorpo [data-lmok]").is_disabled(), "sem item marcado, o Mover espera")
+            await pg.locator("#jnCorpo .lm-itens label", has_text="Pão de forma").click()
+            await pg.locator("#jnCorpo .lm-alvos .pick", has_text="Compra mensal").click()
             await pg.wait_for_timeout(200)
-            check(await pg.inner_text("#listasExtra [data-lmok]") == "Mover 1 item", "o botão diz quantos")
-            med = await pg.evaluate("[...document.querySelectorAll('#listasExtra .lm-fim > *')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })")
-            check(len(med) == 2 and med[0] == med[1] and med[0][1] == 50, f"Mover e Cancelar lado a lado, do mesmo tamanho ({med})")
+            check(await pg.inner_text("#jnCorpo [data-lmok]") == "Mover 1 item", "o botão diz quantos")
+            # 1.107.0 (o dono: "Parece que tá tudo fora do padrão"): o Mover itens numa janela da família: o título com o
+            # ícone, o Mover para e os Itens que fecham pelo título, e só o Mover verde na largura (sem o Cancelar)
+            med = await pg.evaluate("""() => [document.getElementById('jnTitTxt').textContent, document.querySelectorAll('#jnIc svg').length,
+                [...document.querySelectorAll('#jnCorpo .jn-campo.dobravel > .jn-tit')].map((t) => t.childNodes[1].textContent.trim()),
+                [...document.querySelectorAll('#jnCorpo .lm-fim > *')].map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), Math.round(r.height)]; }),
+                document.querySelectorAll('#jnCorpo [data-lx]').length]""")
+            check(med == ["Mover itens", 1, ["Mover para", "Itens"], [["Mover 1 item", 50]], 0], f"a janela Mover itens, com os campos e só o Mover ({med})")
             await shot(pg, "listas-mover")
-            await pg.click("#listasExtra [data-lmok]")
+            await pg.click("#jnCorpo [data-lmok]")
             await pg.wait_for_timeout(400)
             check(de(app, sem["id"]) == ["Café torrado em grãos", "Leite integral"] and de(app, men["id"]) == ["Pão de forma"], "o pão foi para a mensal e saiu da semanal")
-            check(await barra(pg) == ["Nenhuma 1", "Compra semanal 2", "Compra mensal 1", "+ Nova"] and sorted(await nomes(pg)) == ["Café torrado em grãos", "Leite integral"],
+            check(await barra(pg) == ["Nenhuma 1", "Compra semanal 2", "Compra mensal 1", "Nova lista"] and sorted(await nomes(pg)) == ["Café torrado em grãos", "Leite integral"],
                   f"a barra conta ({await barra(pg)})")
             # de Nenhuma, Marcar todos para a semanal: vazia, Nenhuma some e a semanal fica aberta
             await abre(pg, "Nenhuma")
+            # 1.107.0 (o dono: "Se eu aperto em voltar aqui não deve sair do app e sim apertar o cancelar"): o Voltar do
+            # celular no Mover itens faz o Cancelar, sem sair do app; o Mover pelo botão tira a entrada do histórico
+            antes = await pg.evaluate("history.length")
             await pg.click("#listasExtra [data-lmover]")
-            await pg.click("#listasExtra [data-lmtodos]")
-            await pg.locator("#listasExtra .lista-mover .pick", has_text="Compra semanal").click()
+            await espera(pg, "() => !!document.querySelector('#jnCorpo .lista-mover') && !!(history.state && history.state.janela)")
+            await pg.go_back()
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            check(await pg.locator("#listasBar").is_visible() and not await pg.evaluate("!!(history.state && history.state.janela)"),
+                  "o Voltar fecha o Mover itens e fica no app")
+            await pg.click("#listasExtra [data-lmover]")
+            await pg.click("#jnCorpo [data-lmtodos]")
+            await pg.locator("#jnCorpo .lm-alvos .pick", has_text="Compra semanal").click()
             await pg.wait_for_timeout(200)
-            check(await pg.inner_text("#listasExtra [data-lmok]") == "Mover 1 item", "Marcar todos")
-            await pg.click("#listasExtra [data-lmok]")
+            check(await pg.inner_text("#jnCorpo [data-lmok]") == "Mover 1 item", "Marcar todos")
+            await pg.click("#jnCorpo [data-lmok]")
             await pg.wait_for_timeout(400)
-            check(sorted(de(app, sem["id"])) == ["Arroz 5 kg", "Café torrado em grãos", "Leite integral"] and await barra(pg) == ["Compra semanal 3", "Compra mensal 1", "+ Nova"],
+            check(not await pg.evaluate("!!(history.state && history.state.janela)") and await pg.evaluate("history.length") >= antes and await pg.locator("#janela").is_hidden(),
+                  "o Mover pelo botão fecha a janela e tira a entrada")
+            check(sorted(de(app, sem["id"])) == ["Arroz 5 kg", "Café torrado em grãos", "Leite integral"] and await barra(pg) == ["Compra semanal 3", "Compra mensal 1", "Nova lista"],
                   f"Nenhuma ficou vazia e some ({await barra(pg)})")
             check(await pg.get_attribute('#listasBar [aria-pressed="true"]', "data-la") == sem["id"], "abre a primeira lista")
             await pg.click('.tabbar [data-view="roteiro"]')
@@ -227,7 +249,7 @@ async def main():
                 await pg.locator("#wish li.item", has_text=nome).locator("[data-comprei]").click()
                 await pg.wait_for_timeout(300)
             check("Tudo comprado" in await pg.inner_text("#wish") and await pg.inner_text("#wishComprados summary") == "Comprados (3)", "tudo comprado")
-            check(await barra(pg) == ["Compra semanal 3", "Compra mensal 1", "+ Nova"], f"a lista continua com os 3 ({await barra(pg)})")
+            check(await barra(pg) == ["Compra semanal 3", "Compra mensal 1", "Nova lista"], f"a lista continua com os 3 ({await barra(pg)})")
             await shot(pg, "listas-comprados")
             await pg.click("#listasExtra [data-lrecomecar]")
             await pg.wait_for_timeout(400)
@@ -249,19 +271,19 @@ async def main():
             await pg.click('#listaForm [data-lic="🛒"]')
             check(await pg.locator('#listaForm [data-lic][aria-pressed="true"]').count() == 0, "tocar de novo tira o ícone")
             await pg.click('#listaForm [data-lic="🛒"]')
-            med = await pg.evaluate("[...document.querySelectorAll('#listaForm .row-form > *')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })")
-            check(len(med) == 2 and med[0] == med[1] and med[0][2] == 50, f"Salvar e Cancelar lado a lado, do mesmo tamanho ({med})")
+            med = await pg.evaluate("[...document.querySelectorAll('#listaForm .row-form > *')].map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), Math.round(r.height)]; })")
+            check(med == [["Salvar", 50]] and await pg.inner_text("#jnTitTxt") == "Editar lista", f"a janela Editar lista, só o Salvar na largura, sem o Cancelar ({med})")
             await shot(pg, "listas-editar")
-            await pg.click('#listaForm button[type="submit"]')
+            await pg.click('#listaForm button.btn[type="submit"]')
             await pg.wait_for_timeout(300)
-            check(await barra(pg) == ["🛒 Semanal 3", "Compra mensal 1", "+ Nova"], f"com o nome e o ícone novos ({await barra(pg)})")
+            check(await barra(pg) == ["🛒 Semanal 3", "Compra mensal 1", "Nova lista"], f"com o nome e o ícone novos ({await barra(pg)})")
             check(app.config_salva()["listas"][0].get("icone") == "🛒", "o ícone fica guardado na lista")
             await pg.click('#listasExtra [data-ldel]')
-            check("Os itens não são apagados" in await pg.inner_text("#listasExtra"), "Apagar pergunta antes")
-            await pg.click('#listasExtra [data-lapagar]')
+            check("Os itens não são apagados" in await pg.inner_text("#jnCorpo") and await pg.inner_text("#jnTitTxt") == "Apagar lista", "Apagar pergunta antes, numa janela")
+            await pg.click('#jnCorpo [data-lapagar]')
             await pg.wait_for_timeout(400)
             c = app.config_salva()
-            check(await barra(pg) == ["Nenhuma 3", "Compra mensal 1", "+ Nova"] and len(await nomes(pg)) == 3 and [x["nome"] for x in c["listas"]] == ["Compra mensal"]
+            check(await barra(pg) == ["Nenhuma 3", "Compra mensal 1", "Nova lista"] and len(await nomes(pg)) == 3 and [x["nome"] for x in c["listas"]] == ["Compra mensal"]
                   and c["roteiro"]["listas"] == [], f"apagada: os itens dela vão para Nenhuma, aberta, para passar a outra lista ({await barra(pg)})")
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura")
             await b.close()
@@ -274,7 +296,7 @@ async def main():
             await pg.click('#listaForm [data-lic="🧴"]')
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "320 px: os ícones cabem")
             await shot(pg, "listas-nova-320")
-            await pg.click('#listaForm button[type="submit"]')
+            await pg.click('#listaForm button.btn[type="submit"]')
             await pg.wait_for_timeout(400)
             check("🧴 Compra mensal do mercado 0" in await barra(pg), f"criada com o ícone ({await barra(pg)})")
             await abre(pg, "Nenhuma")
@@ -282,6 +304,8 @@ async def main():
             await pg.wait_for_timeout(300)
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "320 px: a barra rola de lado, nada passa da largura")
             await shot(pg, "listas-320")
+            await pg.go_back()
+            await espera(pg, "() => document.getElementById('janela').hidden")
             # desligar esconde tudo, sem apagar
             await abrir_mais(pg, "opcoes")
             await pg.locator('label[for="opListas"]').click()

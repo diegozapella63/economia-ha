@@ -59,9 +59,15 @@ JANELA = "() => !document.getElementById('janela').hidden && document.getElement
 
 
 async def nova(pg):
-    """1.67.0: a Nova reposição, no fim da lista, abre o formulário na janela. 1.98.0: no computador, o Adicionar do alto
-    (o botão do fim fica só no celular)."""
-    await pg.click("#repNova" if await pg.locator("#repNova").is_visible() else '.top-acts [data-acao="adicionar"]')
+    """1.67.0: a Nova reposição abre o formulário na janela. 1.107.0 (o dono: "padronizar o botão novo lá embaixo e também lá
+    em cima igual o resto dos apps"): o + do meio da barra no celular e o Adicionar do alto no computador; o botão do fim só
+    com a lista vazia."""
+    if await pg.locator("#repNova").is_visible():
+        await pg.click("#repNova")
+    elif await pg.locator('.top-acts [data-acao="adicionar"]').is_visible():
+        await pg.click('.top-acts [data-acao="adicionar"]')
+    else:
+        await pg.click("#tabAdd")
     await espera(pg, JANELA)
 
 
@@ -131,9 +137,15 @@ async def tudo(p, inv):
             return [!l.hidden, document.getElementById('repBusca').placeholder, !d.hidden && d.textContent.trim(), l.contains(d),
                     [...document.querySelectorAll('#repAgrupar [data-rep-agrupar]')].map((b) => [b.dataset.repAgrupar, b.getAttribute('aria-pressed')]),
                     [...document.querySelectorAll('#repLista .rep-grp')].map((g) => Number(g.querySelector('.sec-n').textContent)).reduce((a, b) => a + b, 0),
-                    document.querySelectorAll('#repLista .rep-grp #repNova').length, !!document.querySelector('#repLista .rep-grp:last-child #repNova')]; }""")
-        check(alto2 == [True, "Procurar", "Fechar tudo", True, [["categoria", "true"], ["quando", "false"], ["origem", "false"], ["nenhum", "false"]], 3, 1, True],
-              f"o Procurar e o Fechar tudo na mesma linha, o Agrupar por na Categoria, os 3 itens nos grupos e a Nova reposição no último ({alto2})")
+                    document.querySelectorAll('#repLista #repNova').length, document.getElementById('tabAdd').getAttribute('aria-label')]; }""")
+        check(alto2 == [True, "Procurar", "Fechar tudo", True, [["categoria", "true"], ["quando", "false"], ["origem", "false"], ["nenhum", "false"]], 3, 0, "Nova reposição"],
+              f"o Procurar e o Fechar tudo na mesma linha, o Agrupar por na Categoria, os 3 itens nos grupos; sem a Nova reposição no fim, o + do meio é ela ({alto2})")
+        # 1.107.0 (o dono: "Esse agrupar por com fonte menor está horrível, nem que separe em duas linhas"): no celular, as
+        # quatro escolhas em duas linhas, com a letra de sempre (a do título do campo), o ícone e nada cortado
+        ag = await pg.evaluate("""() => { const bs = [...document.querySelectorAll('#repAgrupar [data-rep-agrupar]')], tops = new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+            return [tops.size, bs.map((b) => getComputedStyle(b.querySelector('span')).fontSize), bs.every((b) => b.querySelector('svg') && getComputedStyle(b.querySelector('svg')).display !== 'none'),
+                    bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length, bs.every((b) => Math.round(b.getBoundingClientRect().height) >= 50)]; }""")
+        check(ag[0] == 2 and len(set(ag[1])) == 1 and float(ag[1][0][:-2]) >= 14 and ag[2] and ag[3] == 0 and ag[4], f"o Agrupar por em duas linhas, a letra de 14 px, com o ícone, nada cortado, 50 px ({ag})")
         # 1.106.0 (o dono: "acho que a tela tá fora dos padrões… compara com os outros"): a linha como a dos postos (10 px em
         # cima e embaixo, a de baixo com 14 px) e o Procurar com o fundo cinza, não o da página
         lin = await pg.evaluate("""() => { const r = document.querySelector('#repLista .hist-row'), s = getComputedStyle(r), m = getComputedStyle(r.querySelector('.hist-add small'));
@@ -154,11 +166,9 @@ async def tudo(p, inv):
         ls = await pg.evaluate(LINHAS)
         check(ls == [["Leite integral", "A cada 1 semana · em 7 dias"], ["Ração 15 kg", "A cada 30 dias · em 20 dias"], ["Filtro de água", "A cada 6 meses · em " + mais_meses(HOJE, 6).strftime("%d/%m")]],
               f"os itens, do que volta antes para o que volta depois ({ls})")
-        # 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a lista primeiro e, no fim, a Nova reposição, na largura do cartão
-        nv = await pg.evaluate("""() => { const b = document.getElementById('repNova'), l = document.getElementById('repLista'), c = b.closest('.panel').getBoundingClientRect(), r = b.getBoundingClientRect();
-            return [b.textContent.trim(), !!b.querySelector('svg'), Math.round(r.height), r.top >= b.closest('.panel').querySelector('.rep-lista').getBoundingClientRect().bottom - 1, Math.round(c.right - r.right) === Math.round(r.left - c.left), Math.round(r.width) >= Math.round(c.width) - 50,
-                    document.querySelectorAll('#mp-reposicao .field:not([type="search"])').length - document.querySelectorAll('#repFormCasa .field').length]; }""")
-        check(nv[:5] == ["Nova reposição", True, 50, True, True] and nv[5] and nv[6] == 0, f"a Nova reposição no fim da lista, com o ícone, 50 px, na largura do cartão; nenhum campo à vista ({nv})")
+        # 1.107.0: com a lista, sem a Nova reposição no fim (o + do meio cria) e nenhum campo à vista
+        nv = await pg.evaluate("""() => [document.querySelectorAll('#repNova').length, document.querySelectorAll('#mp-reposicao .field:not([type="search"])').length - document.querySelectorAll('#repFormCasa .field').length]""")
+        check(nv == [0, 0], f"sem a Nova reposição no fim da lista; nenhum campo à vista ({nv})")
         await nova(pg)
         check((await pg.locator("#jnTitTxt").inner_text()).strip() == "Nova reposição" and await pg.locator("#jnIc svg").count() == 1, "a janela Nova reposição, com o ícone")
         check(await pg.locator("#repFonte").is_hidden(), "sem as chaves de Opções, nada de escolher de outro app")
@@ -367,14 +377,16 @@ async def outras(p, inv):
             await abrir_mais(pg, "reposicao", pc)
             await pg.wait_for_timeout(500)
             check(len(await pg.evaluate(LINHAS)) == 3 and await pg.evaluate(FORA) <= 0, f"{tag}: a tela Reposição")
-            nv = await pg.evaluate("() => { const r = document.getElementById('repNova').getBoundingClientRect(), c = document.getElementById('repNova').closest('.panel').getBoundingClientRect(); return [Math.round(r.width), Math.round(c.right - r.right)]; }")
-            # 1.98.0 (o dono: "nova reposição deve sair daqui, já tem o adicionar lá em cima"): no computador, o botão do fim
-            # some e o Adicionar do alto é a Nova reposição; no celular, que não tem o Adicionar do alto, ele fica
+            nv = await pg.locator("#repNova").count()
+            # 1.98.0 (o dono: "nova reposição deve sair daqui, já tem o adicionar lá em cima"); 1.107.0 (o dono: "padronizar o
+            # botão novo lá embaixo e também lá em cima igual o resto dos apps"): sem o botão do fim; o Adicionar do alto (no
+            # computador) e o + do meio da barra (no celular) são a Nova reposição
             if pc:
                 txt = (await pg.inner_text('.top-acts [data-acao="adicionar"]')).strip()
-                check(nv[0] == 0 and txt == "Nova reposição", f"{tag}: sem o botão do fim; o Adicionar do alto diz Nova reposição ({nv} {txt})")
+                check(nv == 0 and txt == "Nova reposição", f"{tag}: sem o botão do fim; o Adicionar do alto diz Nova reposição ({nv} {txt})")
             else:
-                check(nv[1] < 40 and nv[0] > 200, f"{tag}: a Nova reposição na largura do cartão ({nv})")
+                lbl = await pg.get_attribute("#tabAdd", "aria-label")
+                check(nv == 0 and lbl == "Nova reposição" and await pg.locator("#tabAdd").is_visible(), f"{tag}: sem o botão do fim; o + do meio é a Nova reposição ({nv} {lbl})")
             await pg.locator("#mp-reposicao").screenshot(path=f"{SHOTS}/ec-reposicao-{largura}.png")
             await nova(pg)
             check(await pg.locator("#repFonte").is_hidden() and await pg.evaluate(FORA) <= 0, f"{tag}: sem os outros apps na casa, sem a escolha; a janela sem passar da largura")

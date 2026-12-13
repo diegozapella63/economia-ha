@@ -64,7 +64,7 @@ async def main():
             # "ou": vale o mais em conta dos dois lados
             ou = (await (await item(pg, "ou asinha")).locator(".i-best").inner_text()).replace("\xa0", " ")
             check("R$ 18,50" in ou, f"coxinha ou asinha: a asinha ganha ({ou[:40]})")
-            check('coxinha da asa ou asinha' in (await pg.text_content("#wishDica")).lower(), "a dica do 'ou' aparece em cima da lista")
+            check(await pg.locator("#wishDica").count() == 0, "1.107.0 (o dono: \"Tira fora tudo isso\"): sem a dica em cima da lista")
             await shot(pg, "ecl-lista", full_page=True)
 
             # ----- Similares (1.28.0: tudo o que a busca achou na seção, num grupo recolhido como o Comparar tamanhos) -----

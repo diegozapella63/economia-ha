@@ -1,5 +1,19 @@
 # Mudanças
 
+## 1.107.0
+
+- O botão do meio da barra de baixo é o **+**, como nos outros apps: no Agora abre o **Adicionar item** e em Mais › Reposição abre a **Nova reposição**. A **Nova reposição** do fim da lista só aparece com a lista vazia.
+- O **Buscar ofertas** saiu do meio da barra e fica no **Agora**, embaixo do cupom de economia (no computador, continua no alto).
+- O **Agrupar por** da Reposição e da lista não diminui mais a letra para caber: no celular, com quatro escolhas, elas ficam em duas linhas, com o ícone.
+- Em Mais › Lojas › **Cupons do app**, o **Tirar foto** abre a câmera do app: tire um print atrás do outro e toque em **Pronto**. O **Escolher prints** continua ao lado.
+- O **Falar** abre a janela **Falar**, como nos outros apps: o microfone, o tempo e só o **Pronto** embaixo. O **Pronto** fecha a janela, e os itens ditos aparecem no Adicionar item para conferir. Gravando, o Voltar do celular só para de gravar.
+- A **Conversa** como nos outros apps: o ícone no título, o X e o microfone sem o fundo, e o **Nova conversa** só aparece depois da primeira mensagem.
+- Os vãos entre os blocos no padrão: o Buscar ofertas a 18 px do cupom, e nas Ofertas as abas sem a linha a mais antes do Procurar.
+- No cartão **Listas**, os botões ficam numa grade, todos do mesmo tamanho, e o **Nova lista** (com o +, em laranja) é um deles.
+- **Mover itens**, **Nova lista**, **Editar** e **Apagar lista** abrem numa janela, como nos outros apps: o título com o ícone, os campos com título que fecham (o Mover para, os Itens com o **Todos**, o Ícone) e o botão verde na largura, sem o Cancelar. O X, o toque fora e o Voltar do celular fecham, sem sair do app. A **Nova lista** tem o **Adicionar e abrir outro**.
+- No Agora, o **Fechar tudo** e o **Abrir tudo** ficam no alto, antes das Listas e das Oportunidades.
+- Saíram as dicas em cima da lista («Pode escrever só o produto…») e o «Abra uma lista para pôr itens.» do cartão (o aviso aparece só quando você tenta pôr um item sem lista aberta).
+
 ## 1.106.0
 
 - **Combustíveis**: cada posto tem o **Mapa**, que abre o endereço dele no Google Maps.

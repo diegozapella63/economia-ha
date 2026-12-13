@@ -37,7 +37,7 @@ async def main():
            "lista": [{"produto": "Leite integral"}, {"produto": "Café Pilão 500 g"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS), ha=ha) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], permissoes=["microphone"])
+            b, pg = await pagina(p, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], permissoes=["microphone", "camera"])
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
@@ -93,12 +93,40 @@ async def main():
             # ----- Falar -----
             await espera(pg, "() => !document.getElementById('falarBtn').hidden")
             check(await pg.locator(".cab-topo .mic-top.so-voz").is_visible(), "o microfone aparece no alto (o HA tem fala para texto)")
+            # 1.107.0 (o dono: "no economia acho que o chat e o falar também estão fora do padrão, dos outros apps"): o Falar abre
+            # a janela Falar, como nos outros apps: o título com o ícone, o círculo e, embaixo, só o Pronto verde
             await pg.click("#falarBtn")
             await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")
+            jn = await pg.evaluate("""() => [!document.getElementById('janela').hidden, document.getElementById('jnTitTxt').textContent, document.querySelectorAll('#jnIc svg').length,
+                !!document.querySelector('#jnCorpo #vozBox'), [...document.querySelectorAll('#jnCorpo button.btn, #jnCorpo .ghost')].map((b) => b.textContent.trim()),
+                getComputedStyle(document.getElementById('vozPronto')).backgroundColor, Math.round(document.getElementById('vozPronto').getBoundingClientRect().height)]""")
+            check(jn[:5] == [True, "Falar", 1, True, ["Pronto"]] and jn[5] == "rgb(26, 127, 55)" and jn[6] == 50, f"a janela Falar, com o ícone, o círculo e só o Pronto verde ({jn})")
             check(await pg.locator("#vozBox .vz-ok").is_visible() and await pg.locator("#vozBox .vz-mic").is_hidden(), "gravando: o botão vira o de pronto")
             await pg.locator("#vozBox").screenshot(path=SHOTS + "/ecia-ouvindo.png")
+            await pg.screenshot(path=SHOTS + "/ecia-falar-janela.png")
+            # o Voltar gravando só para de gravar; o seguinte fecha a janela
+            await pg.go_back()
+            await espera(pg, "() => !/Ouvindo/.test(document.getElementById('vozEstado').textContent)")
+            check(not await pg.locator("#janela").is_hidden(), "o Voltar gravando: para, e a janela fica")
+            await pg.go_back()
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            check(await pg.evaluate("() => !(history.state && (history.state.janela || history.state.gravando))") and await pg.locator("#fotoBox #vozBox").count() == 1
+                  and await pg.locator("#fotoBox").is_hidden(), "o segundo Voltar fecha a janela; o círculo volta para o Adicionar item, com a caixa fechada")
+            # o X gravando fecha a janela e tira as duas entradas do histórico
+            await pg.click("#falarBtn")
+            await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")
+            await pg.click("#jnX")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            await pg.wait_for_timeout(400)
+            check(await pg.evaluate("() => !(history.state && (history.state.janela || history.state.gravando))"), "o X gravando: fecha e não sobra entrada no histórico")
+            # o Pronto: fecha a janela, e o que foi dito vai para o Adicionar item
+            await pg.click("#falarBtn")
+            await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")
             await pg.wait_for_timeout(1500)
-            await pg.click("#vozMic")
+            await pg.click("#vozPronto")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            await pg.wait_for_timeout(400)
+            check(await pg.evaluate("() => !(history.state && (history.state.janela || history.state.gravando))"), "o Pronto fecha a janela sem sobrar entrada no histórico")
             await espera(pg, "() => !document.getElementById('vozOuvido').hidden")
             check(await pg.text_content("#vozOuvido span") == "“leite integral e café”", "mostra o que ouviu")
             await espera(pg, "() => /Detergente/.test(document.getElementById('fotoItens').innerHTML)")
@@ -142,6 +170,24 @@ async def main():
             await pg.locator("#v-ofertas").screenshot(path=SHOTS + "/ecia-encarte.png")
             # ----- prints da carteira de cupons -----
             await abrir_mais(pg, "lojas")
+            # 1.107.0 (o dono: "Aqui nos cupons ter opção de tirar a foto"): o Tirar foto é a câmera do app, que fica aberta
+            # para o próximo print até o Pronto; ao lado, o Escolher prints
+            fontes = await pg.evaluate("() => [...document.querySelectorAll('#cupMeus .cup-fontes > *')].map((b) => [b.textContent.trim(), !!b.querySelector('svg'), Math.round(b.getBoundingClientRect().height)])")
+            check(fontes == [["Tirar foto", True, 50], ["Escolher prints", True, 50]], f"o Tirar foto e o Escolher prints, com o ícone ({fontes})")
+            await pg.click("#cupFoto")
+            await espera(pg, "() => !document.getElementById('codCamUI').hidden && document.getElementById('codVideo').readyState >= 2")
+            check(await pg.locator("#codCamGal").is_hidden() and await pg.get_attribute("#codCamUI", "aria-label") == "Tirar foto", "a câmera do app, sem o Escolher foto do código")
+            await pg.click("#codCamFoto")
+            await espera(pg, "() => !document.getElementById('codCamPronto').hidden")
+            await pg.click("#codCamFoto")
+            await espera(pg, "() => /^2 fotos/.test(document.getElementById('codCamDica').textContent)")
+            check(await pg.locator("#codCamUI").is_visible(), "a câmera fica aberta para o próximo print")
+            await pg.click("#codCamPronto")
+            await espera(pg, "() => document.getElementById('codCamUI').hidden && document.querySelectorAll('#cupPrev .foto-th').length === 2")
+            check(await pg.text_content("#cupMsg") == "2 prints. Junte todos e toque em Digitalizar com IA.", "as duas fotos nos prints, prontas para ler")
+            document_hist = await pg.evaluate("() => !!(history.state && history.state.cam)")
+            check(not document_hist, "o Pronto tira a entrada da câmera do histórico")
+            await pg.click("#cupFechar")
             await pg.set_input_files("#cupArq", [{"name": "cup.png", "mimeType": "image/png", "buffer": IMG}])
             await espera(pg, "() => !document.getElementById('cupBox').hidden")
             await pg.click("#cupLer")

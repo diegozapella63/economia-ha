@@ -24,7 +24,7 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "opcoes": {"listas"
 # toca no botão (pelo seletor, dentro do #listasWrap) e devolve o aviso que apareceu (ou "")
 TOCA = """() => { window.toca = async (sel, raiz = '#listasWrap') => {
   const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-  const b = document.querySelector(raiz + ' ' + sel); if (!b) return 'sem ' + sel;
+  const b = document.querySelector(raiz + ' ' + sel) || document.querySelector('#jnCorpo ' + sel); if (!b) return 'sem ' + sel;  // 1.107.0: ou na janela
   b.click(); await dorme(120); return t.hidden ? '' : t.textContent.trim(); };
   window.envia = async (nome) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
     document.getElementById('listaNome').value = nome; document.getElementById('listaForm').requestSubmit(); await dorme(120);
@@ -51,7 +51,7 @@ async def main():
             check(r == "", f"o Começar de novo de uma lista que não existe ({r})")
 
             # -- Mover itens: um destino só (já escolhido), marcar todos, desmarcar, um item, mover
-            r = await pg.evaluate("""async () => { const T = ECO_T, txt = (s) => (document.querySelector('#listasWrap ' + s) || {}).textContent;
+            r = await pg.evaluate("""async () => { const T = ECO_T, txt = (s) => (document.querySelector('#listasWrap ' + s) || document.querySelector('#jnCorpo ' + s) || {}).textContent;
               await toca('[data-lmover]'); const r = [T.LISTA_ED.alvo, txt('[data-lmok]'), document.querySelector('[data-lmok]').disabled];
               await toca('[data-lmtodos]'); r.push(txt('[data-lmok]'), txt('[data-lmtodos]'));
               await toca('[data-lmtodos]'); r.push(txt('[data-lmok]'));
@@ -60,7 +60,7 @@ async def main():
               await toca('[data-lmalvo="mensal"]'); r.push(T.LISTA_ED.alvo);
               r.push(await toca('[data-lmok]'), JSON.stringify(T.estado.lista[0].listas));
               return r; }""")
-            check(r == ["mensal", "Mover", True, "Mover 2 itens", "Desmarcar todos", "Mover", "Mover 1 item", "mensal",
+            check(r == ["mensal", "Mover", True, "Mover 2 itens", "Todos", "Mover", "Mover 1 item", "mensal",
                         '"Arroz de Exemplo" foi para Compra mensal', '["mensal"]'], f"o Mover itens ({r})")
             # mover sem destino: o item fica sem lista
             r = await pg.evaluate("""async () => { const T = ECO_T; T.ui.listaAtual = 'mensal'; T.LISTA_ED = {mover: 'mensal', alvo: '', sel: {'feijao de exemplo': true}};
@@ -80,13 +80,23 @@ async def main():
             r = await pg.evaluate("""async () => { const T = ECO_T; T.estado.listas[0].icone = '🛒'; T.LISTA_ED = {renomear: 'semanal'}; T.pintaListas();
               const ic = T.LISTA_ED.icone, m = await envia('Compra da semana'); return [ic, m, T.estado.listas[0].icone]; }""")
             check(r == ["🛒", "Lista salva", "🛒"], f"o Editar com o ícone ({r})")
-            # outro formulário dentro das listas não conta; o Cancelar fecha
+            # outro formulário dentro das listas não conta; o X da janela fecha (1.107.0: sem o Cancelar)
             r = await pg.evaluate("""async () => { const T = ECO_T, f = document.createElement('form'); f.id = 'outro'; document.getElementById('listasExtra').appendChild(f);
               f.addEventListener('submit', (e) => e.preventDefault()); f.requestSubmit(); await dorme(50);
-              T.LISTA_ED = {novo: true}; T.pintaListas(); await toca('[data-lx]'); return T.LISTA_ED; }""")
-            check(r is None, f"o Cancelar ({r})")
+              T.LISTA_ED = {novo: true}; T.pintaListas(); const lx = document.querySelectorAll('#jnCorpo [data-lx]').length;
+              document.getElementById('jnX').click(); await dorme(120); return [lx, T.LISTA_ED, document.getElementById('janela').hidden]; }""")
+            check(r == [0, None, True], f"o X fecha a Nova lista ({r})")
+            # 1.107.0: os campos da janela fecham pelo título (o aparelho lembra) e o Adicionar e abrir outro deixa a janela aberta, limpa
+            r = await pg.evaluate("""async () => { const T = ECO_T; await toca('[data-lnova]'); const t = document.querySelector('#jnCorpo [data-ldobra="icone"]');
+              t.click(); const a = [t.parentNode.classList.contains('fechado'), t.getAttribute('aria-expanded'), T.ui.listaFech.indexOf('icone') >= 0];
+              t.click(); a.push(T.ui.listaFech.indexOf('icone') >= 0);
+              document.getElementById('listaNome').value = 'Feira'; document.querySelector('#listaForm [data-loutro]').click(); await dorme(150);
+              a.push(document.getElementById('toast').textContent.trim(), !document.getElementById('janela').hidden, document.getElementById('listaNome').value, !!(T.LISTA_ED && T.LISTA_ED.novo),
+                     T.estado.listas.some((l) => l.nome === 'Feira'));
+              document.getElementById('jnX').click(); await dorme(120); return a; }""")
+            check(r == [True, "false", True, False, "Adicionado. Pode adicionar o próximo.", True, "", True, True], f"os campos que fecham e o Adicionar e abrir outro ({r})")
             # a lista nova com um nome sem letras: o id «lista-…»
-            r = await pg.evaluate("""async () => { const T = ECO_T; await toca('[data-lnova]'); return document.querySelector('#listaForm [type=submit]').textContent.trim(); }""")
+            r = await pg.evaluate("""async () => { const T = ECO_T; await toca('[data-lnova]'); return document.querySelector('#listaForm .btn[type=submit]').textContent.trim(); }""")
             check(r == "Adicionar", f"a lista nova com o Adicionar (1.87.3) ({r})")
             r = await pg.evaluate("""async () => { const T = ECO_T; const m = await envia('!!!');
               const l = T.estado.listas[T.estado.listas.length - 1]; return [m, l.id.indexOf('lista-') === 0, T.ui.listaAtual === l.id]; }""")
