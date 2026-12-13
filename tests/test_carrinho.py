@@ -66,7 +66,7 @@ class Carrinho(unittest.TestCase):
 
     def test_o_que_nao_da(self):
         S, c = self.S, self.cfg
-        casos = [("bistek", c, self.itens("Café 500 g"), "não deixa simular"), ("giassi", {"cep": "123"}, self.itens("Café 500 g"), "Falta o CEP"),
+        casos = [("bistek", c, self.itens("Café 500 g"), "não deixa simular"), ("giassi", {"cep": "123"}, self.itens("Café 500 g"), "Mais › Configurações › Casa"),
                  ("giassi", c, [], "Nenhum item"), ("giassi", c, "café", "Nenhum item"), ("giassi", c, self.itens("Feijão") + [None, {"produto": ""}], "Faça uma busca")]
         for loja, cfg, itens, frase in casos:
             with self.assertRaises(ValueError, msg=frase) as e:

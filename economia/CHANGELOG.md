@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.104.1
+
+- Simular carrinho sem o CEP salvo: o aviso diz o lugar certo, **Mais › Configurações › Casa**.
+
 ## 1.104.0
 
 - **Simular carrinho** no Roteiro: numa parada no Giassi, no Angeloni ou em outra loja com o mesmo site, o botão põe os itens da parada no carrinho do site da loja, pelo seu CEP, sem comprar. Aparecem o preço de agora, o que está fora do estoque, o frete de entregar e o de retirar na loja, o frete grátis e as promoções do carrinho.

@@ -3551,7 +3551,7 @@ def simular_carrinho(cfg, rid, itens):
     nome = (todas_diretas().get(k) or {}).get("nome") or k
     cep = re.sub(r"\D", "", str(cfg.get("cep") or ""))
     if len(cep) != 8:
-        raise ValueError("Falta o CEP: escreva em Mais › Configurações › Região.")
+        raise ValueError("Falta o CEP da casa: salve em Mais › Configurações › Casa.")
     if not isinstance(itens, list) or not itens:
         raise ValueError("Nenhum item para pôr no carrinho.")
     vend = vendedor_vtex(k, cep)
