@@ -36,7 +36,8 @@ async def main():
         await pg.click("#fotoLer")
         await espera(pg, "() => document.getElementById('fotoMsg').textContent === 'A IA não entendeu a mensagem.'", 12000)
         check(await pg.locator("#fotoLer").is_enabled(), "o erro da leitura aparece, e dá para tentar de novo")
-        await pg.click("#fotoFechar")
+        await pg.click("#textoBtn")  # 1.109.0: o quadrinho fecha a caixa (sem o Fechar)
+        check(await pg.locator("#fotoBox").is_hidden(), "o Colar mensagem fecha no mesmo quadrinho")
         await fecha_janela(pg)
 
         # ----- o encarte: as ofertas lidas e os itens que ganharam preço; depois, nenhuma oferta legível -----

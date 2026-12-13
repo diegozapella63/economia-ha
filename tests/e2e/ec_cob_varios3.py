@@ -67,9 +67,9 @@ async def main():
               T.CMP = null; T.saiComparar(fim); r.push(n);
               T.CMP = {sel: {}}; history.replaceState({tela: history.state && history.state.tela}, ''); T.saiComparar(fim); r.push(n, T.CMP);
               history.pushState({cmp: true}, ''); T.entraComparar(); r.push(!!T.CMP); T.saiComparar(); await dorme(200);
-              const sel = document.getElementById('novoSetor'); sel.innerHTML += '<option value="petshops">Pet shops</option>'; sel.value = 'petshops';
-              T.pintaSetorAdd(); r.push([...sel.options].map((o) => o.value).indexOf('petshops') >= 0, sel.value);
-              sel.value = ''; T.pintaSetorAdd();
+              const sel = document.getElementById('novoSetor'); sel.value = 'petshops';  // 1.109.0: os botões do Onde comprar
+              T.pintaSetorAdd(); r.push([...document.querySelectorAll('#novoSetorEsc [data-v]')].map((o) => o.dataset.v).indexOf('petshops') >= 0, sel.value);
+              T.poeSetorAdd('');
               r.push(T.seletorQtd({i: 0, it: {produto: 'Arroz', qtd: 99}}).indexOf('aria-label="Mais" disabled') >= 0);
               T.HIST_ABERTO = true; T.pintaHist(); document.getElementById('histLista').dispatchEvent(new MouseEvent('click', {bubbles: true})); T.HIST_ABERTO = false; T.pintaHist();
               return r; }""")

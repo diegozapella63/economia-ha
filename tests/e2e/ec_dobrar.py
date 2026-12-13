@@ -74,7 +74,7 @@ async def main():
 
         # ----- numa janela com dois campos que fecham: o botão no cabeçalho, logo antes do X (1.97.1) -----
         await abrir_mais(pg, "reposicao")
-        await pg.click("#repNova" if await pg.locator("#repNova").is_visible() else "#tabAdd")
+        await pg.click("#tabAdd")  # 1.109.0: nem com a lista vazia há a Nova reposição no fim
         await espera(pg, "() => !document.getElementById('janela').hidden")
         # 1.98.0 (o dono: "se tem expandir, o abrir tudo e fechar DEVE APARECER SEMPRE"): com um campo só que fecha, já aparece
         await espera(pg, "() => { const b = document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab'); return b && !b.hidden; }")

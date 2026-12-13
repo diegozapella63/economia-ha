@@ -41,7 +41,8 @@ COMPARA = """async (resp) => { const f0 = window.fetch, t = document.getElementB
     return Promise.resolve({ok: resp.ok, json: () => Promise.resolve(resp.j)}); };
   t.hidden = true; t.textContent = '';
   try { ECO_T.comparar('merc-azul|Café de Exemplo · 500 g'); await dorme(150); } finally { window.fetch = f0; }
-  return [t.hidden ? '' : t.textContent.trim(), ECO_T.comparando]; }"""
+  const c = ECO_T.COMPARANDO['merc-azul|Café de Exemplo · 500 g'] || null; ECO_T.COMPARANDO = {};
+  return [t.hidden ? '' : t.textContent.trim(), c]; }"""
 
 
 async def main():
@@ -106,16 +107,17 @@ async def main():
             # -- Procurar nas outras lojas
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], cep = T.estado.cep;
               T.estado.cep = ''; t.hidden = true; T.comparar('x'); r.push(t.textContent, T.ui.maisTela); T.estado.cep = cep; T.irPara('ofertas');
-              T.BUSCANDO = true; t.hidden = true; T.comparar('x'); r.push(t.textContent); T.BUSCANDO = false; return r; }""")
-            check(r == ["Salve o CEP antes de buscar.", "config", "Já tem uma busca rodando. Espere ela terminar."], f"sem CEP; com uma busca rodando ({r})")
+              T.COMPARANDO = {x: 'fila'}; t.hidden = true; T.comparar('x'); r.push(t.textContent); T.COMPARANDO = {}; return r; }""")
+            # 1.109.0: a oferta que já está na fila só diz o andamento (antes: «Já tem uma busca rodando»)
+            check(r == ["Salve o CEP antes de buscar.", "config", "Na fila: começa quando a busca de agora terminar."], f"sem CEP; a oferta já na fila ({r})")
             c = await pg.evaluate(COMPARA, {"ok": False, "j": {"erro": "Recusada de exemplo."}})
             check(c == ["Recusada de exemplo.", None], f"o Procurar recusado ({c})")
             c = await pg.evaluate(COMPARA, {"ok": False, "j": {}})
             check(c == ["Não deu para começar a busca.", None], f"o Procurar recusado sem o porquê ({c})")
             c = await pg.evaluate(COMPARA, "cai")
             check(c[1] is None, f"o Procurar sem conexão ({c})")
-            c = await pg.evaluate(COMPARA, {"ok": True, "j": {"ja_rodando": True}})
-            check(c[1] is None and c[0] in ("Já tem uma busca rodando. Espere ela terminar.", "Ofertas atualizadas"), f"o Procurar com outra rodando ({c})")
+            c = await pg.evaluate(COMPARA, {"ok": True, "j": {"ok": True, "fila": True}})
+            check(c[0] == "Na fila: começa quando a busca de agora terminar." and c[1] in ("fila", None), f"o Procurar com outra rodando: na fila ({c})")
 
             # -- os cupons: o seu (com o produto), o vencido e o Copiar sem a área de transferência
             r = await pg.evaluate("""async () => { const T = ECO_T; T.pintaCupons();

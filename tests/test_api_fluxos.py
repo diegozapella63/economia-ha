@@ -123,24 +123,24 @@ class Buscar(Servidor):
             return {"lojas": [{"rede": "Bistek", "distancia_km": 1.5}], "lista": [{"item": 2, "precos": [{"rede": "Bistek", "preco": 8.9}]}]}
         ha.responde_ia("EconomIA: mercados", devagar)
         st, d = self.pede("POST", "/api/buscar")
-        self.assertEqual((st, d), (202, {"ok": True}))
+        self.assertEqual((st, d), (202, {"ok": True, "fila": False}))
         b = self.espera("/api/busca", lambda b: b.get("etapa") == "mercados")
         self.assertEqual((b["rodando"], b["atual"], b["total"], b["erro"]), (True, 1, 1, None), "o andamento enquanto a IA pensa")
         st, d = self.pede("POST", "/api/buscar")
-        self.assertEqual((st, d), (202, {"ok": True, "ja_rodando": True}), "uma busca de cada vez")
+        self.assertEqual((st, d), (202, {"ok": True, "fila": True}), "1.109.0: uma busca de cada vez; a outra espera na fila")
         st, d = self.pede("POST", "/api/lojas-mapa/atualizar", {})
         self.assertEqual(d, {"ok": False, "msg": "Espere a busca terminar."})
         st, e = self.pede("GET", "/api/estado")
         self.assertTrue(e["busca"]["rodando"])
         solta.set()
-        b = self.espera("/api/busca", lambda b: not b["rodando"])
+        b = self.espera("/api/busca", lambda b: not b["rodando"] and not b["fila"])  # a da fila roda depois da primeira
         self.assertEqual((b["erro"], b["etapa"], b["chamadas_ia"]), (None, None, 1))
         self.assertTrue(b["terminou_em"])
         st, e = self.pede("GET", "/api/estado")
         lista = {i["produto"]: i for i in e["ofertas"]["lista"]}
         self.assertEqual(lista["Abacaxi"]["precos"], {"merc-bistek": 8.9})
         self.assertEqual(self.S.valor_total(lista["Coxinha da asa"]["precos"]["merc-giassi"]), 21.9)
-        self.assertEqual(e["uso_ia"]["hoje"]["chamadas"], 1)
+        self.assertEqual(e["uso_ia"]["hoje"]["chamadas"], 2, "a primeira e a que esperou na fila")
 
     def test_buscar_itens(self):
         ha = self.ha

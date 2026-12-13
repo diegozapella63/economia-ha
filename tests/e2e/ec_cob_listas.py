@@ -144,11 +144,11 @@ async def main():
 
             # -- os similares
             si = await pg.evaluate("""() => { const T = ECO_T, it = {produto: 'Arroz de Exemplo', similares: true}, x = {it: it, i: 0}, p = T.precosDe('Arroz de Exemplo');
-              const info = T.itemCru('Arroz de Exemplo'), s0 = info.similares, d0 = T.estado.opcoes.lojas_diretas, b0 = T.buscaItem, sv0 = T.SIM_SALVOS;
+              const info = T.itemCru('Arroz de Exemplo'), s0 = info.similares, d0 = T.estado.opcoes.lojas_diretas, b0 = T.BUSCA_IT, sv0 = T.SIM_SALVOS;
               const txt = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
               const r = [T.blocoSimilares({it: {produto: 'Arroz de Exemplo'}, i: 0}, p)];
               info.similares = []; T.estado.opcoes.lojas_diretas = false; r.push(txt(T.blocoSimilares(x, p)));
-              T.estado.opcoes.lojas_diretas = true; T.buscaItem = 'Arroz de Exemplo'; r.push(txt(T.blocoSimilares(x, p))); T.buscaItem = null;
+              T.estado.opcoes.lojas_diretas = true; T.BUSCA_IT = {[T.norm('Arroz de Exemplo')]: {nome: 'Arroz de Exemplo', estado: 'buscando', msg: ''}}; r.push(txt(T.blocoSimilares(x, p))); T.BUSCA_IT = {};
               r.push(txt(T.blocoSimilares(x, p)));
               info.similares = [{rede: 'merc-azul', nome: 'Óleo Parecido 1 L', preco: 9, quantidade: 1, unidade: 'L'}]; r.push(txt(T.blocoSimilares(x, p)));
               info.similares = [{rede: 'merc-azul', nome: 'Fita Parecida 10 m', preco: 9, quantidade: 10, unidade: 'm'}]; r.push(txt(T.blocoSimilares(x, [])));
@@ -158,7 +158,7 @@ async def main():
               info.similares = [{rede: 'merc-azul', nome: 'Arroz Caro 5 kg', preco: 30, quantidade: 5, unidade: 'kg'}]; r.push(txt(T.blocoSimilares(x, p)));
               info.similares = []; T.SIM_SALVOS = {'Arroz de Exemplo': {em: '2026-10-01', itens: [{rede: 'merc-azul', nome: 'Arroz Guardado 5 kg', preco: 14, quantidade: 5, unidade: 'kg'}]}};
               r.push(txt(T.blocoSimilares(x, p)));
-              info.similares = s0; T.estado.opcoes.lojas_diretas = d0; T.buscaItem = b0; T.SIM_SALVOS = sv0; return r; }""")
+              info.similares = s0; T.estado.opcoes.lojas_diretas = d0; T.BUSCA_IT = b0; T.SIM_SALVOS = sv0; return r; }""")
             check(si[0] == "", "sem os similares pedidos, nada")
             check(si[1].startswith("Os similares vêm da busca direta") and si[2] == "Buscando similares…" and si[3].startswith("Nenhum similar na última busca"),
                   f"sem similares ({si[1:4]})")

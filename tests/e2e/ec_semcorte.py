@@ -37,7 +37,7 @@ async def main():
         await shot(pg, "semcorte-fileira")
         # a janela da família: o Abrir tudo no cabeçalho, logo antes do X, e nenhuma linha fina embaixo dele (1.97.1)
         await abrir_mais(pg, "reposicao")
-        await pg.click("#repNova")
+        await pg.click("#tabAdd")  # 1.109.0: a lista vazia sem a Nova reposição no fim; o + da barra é ela
         await espera(pg, "() => !document.getElementById('janela').hidden")
         # o dobrartudo.js põe o botão depois que a janela aparece (o MutationObserver); no GitHub, mais lento
         await espera(pg, "() => !!document.querySelector('#janela .jn-cab > .dobrar-tudo.dt-cab')")

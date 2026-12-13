@@ -37,8 +37,8 @@ async def main():
               T.ui.lista = 'completa'; T.pintaLista(); r.push(document.getElementById('wish').textContent.indexOf('Quis dizer') >= 0);
               const fe = T.estado.lista.find((it) => it.produto === 'Feijão de Exemplo'); fe.escolha = {rede: 'rede-sumida'}; T.pintaLista(); r.push(document.getElementById('wish').textContent.indexOf('Sua escolha (a loja) não veio') >= 0);
               delete fe.escolha;
-              T.ui.lista = 'resumida'; T.buscaItem = 'Abacaxii'; T.pintaLista(); r.push(document.getElementById('wish').textContent.indexOf('Buscando…') >= 0);
-              T.buscaItem = null; T.ui.lista = 'completa'; T.pintaLista(); return r; }""")
+              T.ui.lista = 'resumida'; T.BUSCA_IT = {[T.norm('Abacaxii')]: {nome: 'Abacaxii', estado: 'buscando', msg: ''}}; T.pintaLista(); r.push(document.getElementById('wish').textContent.indexOf('Buscando…') >= 0);
+              T.BUSCA_IT = {}; T.ui.lista = 'completa'; T.pintaLista(); return r; }""")
             check(r[0] is True, "o «Quis dizer» da busca que não achou")
             check(r[1] is True and r[2] is True, f"a escolha de uma loja que sumiu; o Buscando… na resumida ({r})")
 

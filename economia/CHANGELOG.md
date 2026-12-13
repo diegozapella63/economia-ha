@@ -1,5 +1,20 @@
 # Mudanças
 
+## 1.109.0
+
+- **CEP**: em Mais › Configurações › Casa, embaixo do CEP aparecem a rua, o bairro e a cidade (pela BrasilAPI), para conferir. Na **Loja que não apareceu** (Mais › Lojas), o CEP preenche o endereço; complete o número. O endereço fica na linha da loja e vai junto na busca com IA. Sem internet, os campos ficam como você escreveu.
+- O CorrerIA mostra o endereço de um CEP (o da casa ou o de uma loja), e o CEP novo da casa vem com o endereço.
+- **Reposição**: o consumível do InventarIA que tem foto lá aparece com ela à esquerda da linha (com o InventarIA 1.179.2 ou mais novo).
+- **Reposição**: com a lista vazia, saiu o **Nova reposição** do fim do cartão; o do alto (no computador) e o **+** da barra (no celular) fazem o mesmo.
+- **Buscar item**: dá para buscar vários itens ao mesmo tempo. O que não começa na hora espera na fila, e cada card diz se está **Na fila** ou **Buscando…**; o preço e o erro de cada um aparecem no card dele, e tocar de novo no que já está buscando só diz o andamento. O mesmo vale para o **Buscar ofertas** e o **Comparar preço** de cada oferta (e para o CorrerIA): nada é recusado. Uma busca que trava solta a vez sozinha depois de alguns minutos.
+- **Buscar item**: quando a loja escreve o produto de outro jeito (por exemplo, "detergente em pó para lava-louças" para quem escreveu "sabão em pó para lava-louças"), a busca tenta de novo sem o tamanho e a embalagem, depois só com a marca e o tipo, e depois só com o tipo; o que vier assim aparece como **Parecido**, para você conferir. Se as lojas não responderem, o card diz **As lojas não responderam. Tente de novo.**, em vez de "não achei".
+- **Novo item**: o **Colar mensagem**, o **Histórico** e o **Código de barras** abrem e fecham no mesmo toque, marcados enquanto abertos, e abrir um fecha os outros. O **Voltar** do celular fecha só a caixa aberta. A janela abre sempre com tudo fechado, e a caixa da mensagem não tem mais o **Fechar**.
+- Saiu o **Ler com IA** do alto, no computador: ler foto ou mensagem é pelos quadrinhos do **Novo item**.
+- **Novo item**: o **Onde comprar** e a **Lista** viraram botões (o escolhido fica cheio na cor do app), como nos outros apps.
+- **Mover itens**: o **Mover para** e o **Todos** com os botões do mesmo tamanho dos outros.
+- **Roteiro**: no computador, a **Lista** da Preparação fica numa linha só dela, embaixo do Paradas e do O que comprar.
+- **Roteiro**: saiu, por enquanto, o **Somar o combustível da ida e volta de carro** (o preço dos postos continua no cartão Combustível). O que você tinha escrito fica guardado.
+
 ## 1.108.0
 
 - O **+** da barra de baixo (no computador, o **Adicionar item** do alto, ou o **F2**) abre a janela **Novo item**, como nos outros apps: no alto, os quadrinhos (**Escolher fotos**, **Colar mensagem**, **Falar**, **Histórico** e **Código de barras**); depois, o **Item** e o **Onde comprar** (que fecha); embaixo, **Adicionar e abrir outro** e **Adicionar**. Ela abre na lista que o Agora mostra (com mais de uma lista, dá para trocar). O cartão **Itens da lista** agora é só a lista.

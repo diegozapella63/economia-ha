@@ -60,11 +60,9 @@ JANELA = "() => !document.getElementById('janela').hidden && document.getElement
 
 async def nova(pg):
     """1.67.0: a Nova reposição abre o formulário na janela. 1.107.0 (o dono: "padronizar o botão novo lá embaixo e também lá
-    em cima igual o resto dos apps"): o + do meio da barra no celular e o Adicionar do alto no computador; o botão do fim só
-    com a lista vazia."""
-    if await pg.locator("#repNova").is_visible():
-        await pg.click("#repNova")
-    elif await pg.locator('.top-acts [data-acao="adicionar"]').is_visible():
+    em cima igual o resto dos apps"): o + do meio da barra no celular e o Adicionar do alto no computador. 1.109.0 (o dono:
+    "deletar o nova reposição debaixo, já tem o de cima"): nem com a lista vazia há o botão do fim."""
+    if await pg.locator('.top-acts [data-acao="adicionar"]').is_visible():
         await pg.click('.top-acts [data-acao="adicionar"]')
     else:
         await pg.click("#tabAdd")

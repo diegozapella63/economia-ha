@@ -153,7 +153,7 @@ async def adicionar(pg, nome, onde=None, outro=False):
     """Abre o Novo item (se fechado), escreve o nome e toca no Adicionar (outro: no Adicionar e abrir outro)."""
     await novo_item(pg)
     if onde is not None:
-        await pg.select_option("#novoSetor", onde)
+        await pg.click(f'#novoSetorEsc [data-v="{onde}"]')  # 1.109.0: o Onde comprar em botões
     await pg.fill("#novoItem", nome)
     await pg.click("#addOutro" if outro else "#addOk")
 

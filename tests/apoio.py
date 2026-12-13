@@ -100,6 +100,11 @@ class LojasFalsas:
         self.ml = {"acesso": None, "refresh": None, "n": 0, "app": "123456", "segredo": "segredo-ml",
                    "codigo": "TG-abc123", "volta": "https://www.google.com", "status_previsor": 200}
         self.pedidos = []  # (método, caminho, cabeçalhos)
+        # 1.109.0: a BrasilAPI de mentira (endereços inventados); outro CEP: 404; o 05999999: fora do ar (500)
+        self.ceps = {"01001000": {"street": "Rua das Flores", "neighborhood": "Jardim Exemplo", "city": "Exemplópolis", "state": "SP",
+                                  "location": {"type": "Point", "coordinates": {"longitude": "-46.6500", "latitude": "-23.5000"}}},
+                     "01002000": {"street": "Avenida dos Ipês", "neighborhood": "Vila Nova", "city": "Exemplópolis", "state": "SP",
+                                  "location": {"type": "Point", "coordinates": {}}}}
         self._srv = None
 
     # ----- servidor -----
@@ -157,7 +162,7 @@ class LojasFalsas:
 
     def env(self):
         return {"OFERTAS_VTEX_TESTE": self.base, "OFERTAS_ML_API": self.base + "/ml", "OFERTAS_ML_AUTH": self.base + "/ml-auth",
-                "OFERTAS_OFF": self.base + "/off"}
+                "OFERTAS_OFF": self.base + "/off", "OFERTAS_BRASILAPI": self.base + "/brasilapi"}
 
     def env_servicos(self):
         """env() mais o mapa (Overpass, Google), Brave, Instagram, Shopee, sites de encartes e a casa, todos aqui."""
@@ -178,6 +183,13 @@ class LojasFalsas:
                 return None
             st, corpo, tipo = pg[:3]
             return h._out(corpo, st, tipo, pg[3] if len(pg) > 3 else None)
+        if caminho.startswith("/brasilapi/cep/v2/"):
+            d = caminho.rsplit("/", 1)[-1]
+            if d == "05999999":
+                return h._out({"message": "fora do ar"}, 500)
+            if d in self.ceps:
+                return h._out(dict(self.ceps[d], cep=d, service="open-cep"))
+            return h._out({"name": "CepPromiseError", "message": "Todos os serviços de CEP retornaram erro.", "type": "service_error"}, 404)
         if caminho.startswith("/ml/sites/MLB/domain_discovery/search"):
             if h.headers.get("Authorization") != f"Bearer {self.ml['acesso']}":
                 return h._out({"message": "invalid access token", "error": "unauthorized", "status": 401}, 401)
@@ -276,7 +288,7 @@ def servidor(env=None):
     for k in ("OFERTAS_VTEX_TESTE", "OFERTAS_ML_API", "OFERTAS_ML_AUTH", "OFERTAS_OFF", "OFERTAS_SHOPEE_API", "OFERTAS_OVERPASS",
               "OFERTAS_GOOGLE_PLACES", "OFERTAS_GOOGLE_TEXTO", "OFERTAS_BRAVE", "OFERTAS_GRAPH", "OFERTAS_FOLHETOS_TESTE",
               "OFERTAS_CASA", "OFERTAS_ANP", "OFERTAS_ITENS", "OFERTAS_VOZ_SIMULADA", "OFERTAS_ESPERA_COTA", "OFERTAS_SYNC_SEG", "OFERTAS_AUTO_ENCARTES",
-              "SUPERVISOR_TOKEN", "HASSIO_TOKEN"):
+              "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN"):
         os.environ.pop(k, None)
     os.environ.update(env or {})
     if APP not in sys.path:

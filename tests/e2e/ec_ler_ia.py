@@ -92,7 +92,8 @@ async def main():
             await espera(pg, "() => document.getElementById('fotoMsg').classList.contains('err')")
             check(await pg.text_content("#fotoMsg") == "A IA do Home Assistant recusou o pedido (500): Internal Server Error", "erro da IA aparece")
             check(not await pg.is_disabled("#fotoLer"), "dá para tentar de novo")
-            await pg.click("#fotoFechar")
+            await pg.click("#textoBtn")  # 1.109.0: o quadrinho fecha a caixa (sem o Fechar)
+            check(await pg.locator("#fotoBox").is_hidden(), "o Colar mensagem fecha no mesmo quadrinho")
             # ----- Falar -----
             await espera(pg, "() => !document.getElementById('falarBtn').hidden")
             check(await pg.locator(".cab-topo .mic-top.so-voz").is_visible(), "o microfone aparece no alto (o HA tem fala para texto)")
@@ -140,7 +141,6 @@ async def main():
                   f"o áudio PCM vai para a fala para texto do assistente preferido ({len(stt[3])} bytes)")
             check(ha.chamadas_ia[-1]["task_name"] == "EconomIA: falar" and "leite integral e café" in ha.chamadas_ia[-1]["instructions"], "a IA separa os itens da fala")
             await pg.locator("#fotoBox").screenshot(path=SHOTS + "/ecia-falar.png")
-            await pg.click("#fotoFechar")
             await fecha_janela(pg)
             # ----- encarte ou print de preços (Ofertas) -----
             await pg.click('.tabbar [data-view="ofertas"]')

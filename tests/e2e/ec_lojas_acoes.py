@@ -75,7 +75,7 @@ async def main():
             # ----- Adicionar loja que não apareceu -----
             await pg.fill("#novaLoja", "ab")
             await pg.click('#addLoja button[type="submit"]')
-            check(await pg.text_content("#lojaMsg") == "Escreva o nome da loja e, se souber, a rua.", "nome curto")
+            check(await pg.text_content("#lojaMsg") == "Escreva o nome da loja.", "nome curto")
             await pg.fill("#novaLoja", "Mercado da Esquina")
             await pg.select_option("#novaLojaCat", "mercados")
             await pg.fill("#novaLojaSite", "não é site")

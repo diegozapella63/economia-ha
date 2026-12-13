@@ -240,6 +240,10 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .row-form .field{flex:1 1 200px}
 #addLoja{display:grid;grid-template-columns:minmax(0,1fr) minmax(8.5rem,max-content);align-items:stretch}
 #addLoja > *{min-width:0;width:100%}
+/* 1.109.0: o CEP e o endereço da loja numa linha só, na largura do formulário; o CEP do tamanho dos 9 caracteres */
+#addLoja > .loja-end{grid-column:1/-1;display:grid;grid-template-columns:7.25rem minmax(0,1fr);gap:8px}
+#addLoja > .loja-end > .field{min-width:0;width:100%}
+.cep-end{margin:0}
 /* PADROES.md (o dono: "os botões de adicionar/salvar devem ficar com outra cor, verde talvez… um verde padrão que não tenha nas cores dos temas"): a ação principal em verde, as escolhas na cor do app */
 .btn{background:var(--acao,#1a7f37);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
 /* PADROES.md (o dono: "algum atalho para expandir e retrair TUDO"): o Abrir tudo e o Fechar tudo (o dobrartudo.js), na cor do app, sem caixa, à direita */
@@ -536,6 +540,10 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-best .por{color:var(--ink)}
 .i-store{font-weight:600;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
 .i-wait{font-size:13px;color:var(--muted)}
+/* 1.109.0: o erro da busca de um item, só no card dele; e o «parecido» (a loja escreve o item de outro jeito) */
+.i-wait.i-erro,.i-erro{color:var(--deal)}
+.i-erro{grid-column:1/-1;margin:6px 0 0;font-size:13px}
+.i-parecido{grid-column:1/-1;margin:2px 0 6px;font-size:13px;color:var(--muted)}
 .i-avulso{font-size:13px;color:var(--muted)}
 .i-avulso b{color:var(--ink);font-weight:600}
 .item.wait .i-best{background:var(--bg);align-items:center}
@@ -853,6 +861,9 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-chaves{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:12px 28px}
 .rot-ctrl > .sub-op{flex:1 1 100%;padding-bottom:0}
 .rot-ctrl > .group{flex:1 1 240px}
+/* 1.109.0 (o dono, com o print da Preparação no computador: "a lista deixa em uma linha exclusiva só para ela abaixo"): a
+   Lista numa linha só dela, na largura toda, embaixo do Paradas e do O que comprar (o .rot-listas de antes perdia para esta) */
+.rot-ctrl > .group.rot-listas{flex-basis:100%}
 .rot-ctrl .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
 .rot-ctrl .seg button{padding:9px 4px}
 /* 1.23.0: a Lista do roteiro, uma escolha só como Paradas e O que comprar; muitas listas quebram a linha */
@@ -925,12 +936,14 @@ li.escolhida{border-color:var(--accent) !important}
 .rep-form,.jn-form{display:flex;flex-direction:column;gap:18px;padding-top:12px}
 .jn-form .hint{margin:0}
 .jn-campo > .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+/* 1.109.0: as escolhas em botões de uma janela (o Onde comprar e a Lista do Novo item, o Mover para e o Todos do Mover itens):
+   50 px, do mesmo tamanho, numa grade até a borda do campo; a escolhida cheia na cor do app, sem o ✓ */
+.seg.escolhas,.jn-campo > .seg.escolhas{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr));gap:8px;width:100%}
+.seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 12px;border-radius:10px;font-size:14px;line-height:1.2;text-align:center}
+.seg.escolhas > button span{min-width:0;overflow-wrap:anywhere}
+.seg.escolhas > button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rep-form .field{width:100%;box-sizing:border-box}
 .rep-cada{display:flex;align-items:center;gap:8px}
-/* 1.67.0: a Nova reposição no fim da lista, na largura do cartão (280 px no computador, à direita) */
-.rep-nova{width:100%;min-height:50px;justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;margin-top:10px;
-  background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
-/* 1.98.0: no computador, o Adicionar do alto é a Nova reposição (com a lista vazia, o botão fica: .rep-vazia) */
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
 .jn-campo{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -959,8 +972,6 @@ li.escolhida{border-color:var(--accent) !important}
 #repLinha,#repAlto{margin:0}
 .sec-head h2 .sec-n{margin-left:8px;font-family:var(--font-body);font-stretch:100%;font-size:14px;font-weight:500;color:var(--muted)}
 .rep-lista .hist-row:first-child{border-top:0}
-.rep-grp > .rep-nova{margin-top:12px;width:100%}
-/* a id: o button.btn.nova.big (display:inline-flex) é mais específico que as classes */
 
 .jn-acoes:has(> #repApagar:not([hidden])){grid-template-columns:50px minmax(0,1fr)}
 .jn-acoes:has(> #repApagar[hidden]) > #repSalvar{grid-column:1 / -1}
@@ -990,6 +1001,11 @@ li.escolhida{border-color:var(--accent) !important}
    outras listas (os postos, as Oportunidades): 10 px em cima e embaixo, a linha de baixo com 14 px */
 .rep-lista .hist-row{padding:10px 0}
 .rep-lista .hist-add small{font-size:14px}
+/* 1.109.0 (o dono: "Se tem a foto você mostra aqui?"): a foto do consumível do InventarIA à esquerda da linha, como a miniatura das
+   linhas de item do InventarIA (56 px; 48 px no celular; cantos de 6 px; 14 px e 12 px até o nome); sem foto, a linha fica como era */
+.rep-foto{flex:none;width:56px;height:56px;border-radius:6px;object-fit:cover;background:var(--line);margin-right:4px;cursor:pointer}
+@media (max-width:480px){.rep-foto{width:48px;height:48px;margin-right:2px}}
+.rep-lista .hist-add b{overflow-wrap:break-word;max-width:100%}
 /* 1.106.0 (o dono: "ter opção de abrir no mapa o endereço"): o Mapa de cada posto, como o das lojas */
 .comb-p > .map-a{align-self:flex-start;margin-top:4px}
 /* 1.108.0: o − e o + de um dia na linha da Reposição (os do InventarIA: 40 px, redondos, à direita); com menos de 380 px, o ⋯ */
@@ -1574,8 +1590,6 @@ input.field,select.field{min-height:var(--altura)}
 .panel.settings .set-row{border-top:0}
 .panel.settings .opts > li{border-bottom:0}
 .sub-op{padding:0 0 14px 26px}
-.rot-carro{display:flex;flex-direction:column;gap:12px}.rot-carro > .group{margin:0}.rot-carro .hint{margin:0}
-.rot-carro-campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.rot-carro-campos .field{width:100%;min-height:50px}
 .sub-box{padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
 .sub-box > .set-row:first-child{padding-top:0}
 .sub-box .set-row{padding:10px 0}
@@ -1873,7 +1887,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div class="cab-topo"><p class="eyebrow" id="hello"><button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora"><svg class="app-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h20v22.5l-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2z" fill="var(--accent)"/><rect x="3" y="2.5" width="26" height="4" rx="2" fill="currentColor"/><path d="M9 10.5h7M9 13.5h5" stroke="var(--on-accent)" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 10.5h2.5M19.5 13.5h3.5" stroke="var(--on-accent)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 16.6h14" stroke="var(--on-accent)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 1.3"/><text x="16" y="24.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="10.5" fill="var(--on-accent)">%</text></svg>Econom<span>IA</span></button></p><button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button></div>
     <div class="top-acts">
       <button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button>
-      <button type="button" class="mic-top so-ia ia-top" data-acao="ler" aria-label="Ler com IA" title="Ler com IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="top-lbl">Ler com IA</span></button>
       <button type="button" class="mic-top busca-top" data-acao="buscar" id="buscarTop" title="Buscar ofertas"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="top-lbl" id="buscarTopTxt">Buscar ofertas</span></button>
       <button type="button" class="btn nova" data-acao="adicionar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="adicionarTxt">Adicionar item</span></button>
     </div>
@@ -1990,7 +2003,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div id="addArea">
       <p class="hint add-bloq" id="addBloq" hidden></p>
       <div class="jn-campo dobravel" data-acampo="trazer"><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="trazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Trazer de foto, mensagem ou histórico<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-      <div class="ler-tiles"><label class="ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ler-tile so-ia" id="textoBtn" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ler-tile hist-btn" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n" id="histN" hidden></span></button><button type="button" class="ler-tile hist-btn" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
+      <div class="ler-tiles"><label class="ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ler-tile so-ia" id="textoBtn" aria-expanded="false" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ler-tile hist-btn" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n" id="histN" hidden></span></button><button type="button" class="ler-tile hist-btn" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
       <input type="file" id="fotoArq" class="arq" accept="image/*" multiple>
       <div class="hist-box" id="histBox" hidden>
         <h3>Histórico</h3>
@@ -2022,7 +2035,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <p class="voz-dica" id="vozDica"></p>
         </div>
         <p class="ouvido" id="vozOuvido" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span></span></p>
-        <div class="row-form"><button type="button" class="btn" id="fotoLer" hidden>Digitalizar com IA</button><button type="button" class="ghost big" id="fotoFechar">Fechar</button></div>
+        <div class="row-form"><button type="button" class="btn" id="fotoLer" hidden>Digitalizar com IA</button></div>
         <p class="hint" id="fotoMsg" aria-live="polite"></p>
         <ul class="foto-itens" id="fotoItens"></ul>
         <div class="row-form" id="fotoAddRow" hidden><button type="button" class="btn nova" id="fotoAdd">Adicionar à lista</button></div>
@@ -2032,9 +2045,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="jn-campo"><label class="jn-tit" for="novoItem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
           <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar"></div>
         <div class="jn-campo dobravel" data-acampo="onde" id="addOnde" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="onde"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-6h4v6"/></svg>Onde comprar<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-          <select class="field" id="novoSetor" aria-label="Onde comprar"></select></div>
+          <div class="seg escolhas" id="novoSetorEsc" role="group" aria-label="Onde comprar"></div><input type="hidden" id="novoSetor" value=""></div>
         <div class="jn-campo dobravel" data-acampo="lista" id="addLista" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-          <select class="field" id="novoLista" aria-label="Lista"></select></div>
+          <div class="seg escolhas" id="novoListaEsc" role="group" aria-label="Lista"></div><input type="hidden" id="novoLista" value=""></div>
         <p class="hint" id="addMsg" aria-live="polite"></p>
         <div class="row-form jn-acoes"><button class="ghost big outro" type="button" id="addOutro">Adicionar e abrir outro</button><button class="btn" type="submit" id="addOk">Adicionar</button></div>
       </form>
@@ -2056,16 +2069,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
         <div class="rot-chaves">
         <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" role="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
-        <label class="set-line" id="rotCarroRow"><input type="checkbox" class="switch" role="switch" id="rotCarro"><span>Somar o combustível da ida e volta de carro</span></label>
         </div>
-        <div class="sub-op" id="rotCarroOp" hidden><div class="sub-box rot-carro">
-          <div class="group"><h3>Combustível</h3><div class="seg" id="rotComb" role="group" aria-label="Combustível"></div></div>
-          <div class="rot-carro-campos">
-            <label class="jn-campo"><span class="jn-tit">Km por litro</span><input class="field num" id="rotKml" type="text" inputmode="decimal" maxlength="4" autocomplete="off" enterkeyhint="done"></label>
-            <label class="jn-campo"><span class="jn-tit">Preço do litro</span><input class="field num" id="rotLitro" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Média da ANP" enterkeyhint="done"></label>
-          </div>
-          <p class="hint" id="rotLitroHint"></p>
-        </div></div>
       </div>
     </section>
     <section class="panel" aria-labelledby="h-rot" id="roteiro">
@@ -2106,6 +2110,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
                 <option value="5">até 5 km</option>
               </select>
             </div>
+            <p class="hint cep-end" id="cepEnd" aria-live="polite" hidden></p><!-- 1.109.0: a rua, o bairro e a cidade do CEP (a BrasilAPI) -->
             <div class="picks" id="catsCfg" role="group" aria-label="O que acompanhar"></div>
             <div class="row-form"><button type="button" class="ghost big" id="acharLojas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button></div>
             <p class="hint" id="ondeMsg" aria-live="polite"></p>
@@ -2212,6 +2217,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <form class="row-form" id="addLoja" novalidate>
           <input class="field" id="novaLoja" name="novaLoja" placeholder="Loja que não apareceu, ex.: Mercado da esquina" aria-label="Nome da loja">
           <select class="field" id="novaLojaCat" name="novaLojaCat" aria-label="Tipo de loja"></select>
+          <div class="loja-end"><!-- 1.109.0: o CEP preenche o endereço (a BrasilAPI); a pessoa completa o número -->
+            <input class="field mono" id="novaLojaCep" name="novaLojaCep" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="CEP" aria-label="CEP da loja (opcional)">
+            <input class="field" id="novaLojaEnd" name="novaLojaEnd" type="text" maxlength="160" autocomplete="off" placeholder="Endereço (opcional)" aria-label="Endereço da loja">
+          </div>
           <input class="field" id="novaLojaSite" name="novaLojaSite" type="url" inputmode="url" placeholder="Site de ofertas (opcional), ex.: mercadosalles.com.br/ofertas" aria-label="Site de ofertas da loja">
           <button class="btn nova" type="submit">Adicionar</button>
         </form>
@@ -4966,6 +4975,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
       roteiro: {paradas:Math.min(4, Math.max(1, Math.round(Number(ro.paradas)) || 2)), escopo:ro.escopo === 'acabando' ? 'acabando' : 'tudo', online:ro.online !== false,
         // 1.70.0 (a ideia combinada: o custo do deslocamento): o carro, desligado de início; o litro vazio usa a média da ANP
+        // 1.109.0: o carro saiu do Roteiro (o dono: "Essa parte de combustível no roteiro pode tirar por hora"); o guardado fica
         carro:(function(k){ k = k && typeof k === 'object' ? k : {}; var km = Number(k.km_l), li = Number(k.litro); return {ligado:k.ligado === true, km_l:km >= 3 && km <= 40 ? km : 10, combustivel:['gasolina', 'etanol', 'diesel'].indexOf(k.combustivel) >= 0 ? k.combustivel : 'gasolina', litro:li >= 1 && li <= 20 ? li : null}; })(ro.carro),
         listas:arr(ro.listas).filter(function(id, k, a){ return (idsListas[id] || id === NENHUMA) && a.indexOf(id) === k; }).filter(function(_, k, a){ return a.length === 1; })},  // uma lista (1.23.0); vazio: a da Minha lista, ou a primeira
       listas: listas,
@@ -5204,7 +5214,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.108.0';
+  var VERSAO = '1.109.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5446,7 +5456,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         : '<button type="button" class="ghost big ic-btn d-btn" data-act="mostrar" data-id="' + esc(id) + '"' + (oc.tag ? ' data-tag="' + oc.tag + '"' : '') + (oc.termo ? ' data-termo="' + esc(oc.termo) + '"' : '') + '>Mostrar de novo</button>';
     } else {
       acao = abreLink(linkOferta(o), 'ghost big ic-btn d-btn d-abrir', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Abrir na loja')
-        + '<button type="button" class="ghost big ic-btn d-btn" data-act="comparar" data-id="' + esc(id) + '"' + (comparando === id ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (comparando === id ? 'Comparando…' : 'Comparar preço') + '</button>'
+        + '<button type="button" class="ghost big ic-btn d-btn" data-act="comparar" data-id="' + esc(id) + '"' + (COMPARANDO[id] ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (COMPARANDO[id] ? (COMPARANDO[id] === 'fila' ? 'Na fila' : 'Comparando…') : 'Comparar preço') + '</button>'
         + (iaOn() ? '<button type="button" class="ghost big ic-btn d-btn so-ia" data-act="avaliar" data-id="' + esc(id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Vale a pena?</button>' : '')
         + '<button type="button" class="ghost big ic-btn d-btn" data-act="menu" data-id="' + esc(id) + '" aria-expanded="' + (menuAberto === id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3.3 4.4M6.5 6.6A13 13 0 0 0 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 4.5-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Não mostrar</button>';
     }
@@ -5473,11 +5483,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   // Comparar preço: o mesmo produto nas outras lojas (o servidor procura como no Buscar item, sem pôr na lista).
   // O preço de cada loja vale no tamanho da oferta ("equivale"); outro tamanho aparece com o tamanho dela.
-  var COMP = {}, comparando = null;
+  // 1.109.0: o Comparar de cada oferta tem o seu estado (id -> 'fila' ou 'buscando'), do /api/busca; antes, um comparando só
+  var COMP = {}, COMPARANDO = {};
   function precoDaOferta(o){ return Number(o.preco_oferta) + (typeof o.frete === 'number' ? o.frete : 0); }
   function blocoComparar(o, id){
     var c = COMP[id];
-    if (!c || comparando === id) return '';
+    if (!c || COMPARANDO[id]) return '';
     var ps = arr(c.precos), alvo = precoDaOferta(o);
     if (!ps.length) return '';  // 1.108.0 (o dono, com o print das Ofertas: "Tira fora esse texto inútil"): sem o «Não achei em outras lojas»
     var baratos = ps.filter(function(p){ return p.equivale < alvo - 0.005; });
@@ -5499,15 +5510,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function comparar(id){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão procura o mesmo produto nas outras lojas.'); return; }
     if (!estado.cep){ abrirMais('config', 'casa'); toast('Salve o CEP antes de buscar.'); return; }
-    if (BUSCANDO){ toast('Já tem uma busca rodando. Espere ela terminar.'); return; }
-    comparando = id; CMP_ABERTO[id] = true; menuAberto = null; pintaDeals(); botaoBusca(true, 'Começando');
-    var solta = function(){ comparando = null; pintaDeals(); };
+    if (COMPARANDO[id]){ toast(COMPARANDO[id] === 'fila' ? 'Na fila: começa quando a busca de agora terminar.' : 'Procurando nas outras lojas…'); return; }
+    COMPARANDO[id] = 'pede'; CMP_ABERTO[id] = true;  // pede: o servidor ainda não respondeu
+    menuAberto = null; pintaDeals();  // 1.109.0: o Buscar ofertas não gira com o Comparar de uma oferta (o botão dela diz)
+    var solta = function(){ delete COMPARANDO[id]; pintaDeals(); };
     fetch('api/comparar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:id})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
         if (!x.ok){ solta(); mostraBusca({erro:x.j.erro || 'Não deu para começar a busca.'}); toast(x.j.erro || 'Não deu para começar a busca.'); return; }
-        if (x.j.ja_rodando){ solta(); toast('Já tem uma busca rodando. Espere ela terminar.'); acompanhaBusca(false); return; }
-        toast('Procurando nas outras lojas. Leva cerca de 1 minuto.'); acompanhaBusca(false);
+        COMPARANDO[id] = x.j.fila ? 'fila' : 'buscando'; pintaDeals();
+        toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Procurando nas outras lojas. Leva cerca de 1 minuto.'); acompanhaBusca(false);
       })
       .catch(function(){ solta(); mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
   }
@@ -5843,7 +5855,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var todos = similaresDe(x.it);
     // os similares só vêm da busca direta nas lojas: desligada em Mais › Configurações › Opções, não há busca que os traga
     if (!todos.length && !estado.opcoes.lojas_diretas) return '<p class="i-sub sim-vazio">Os similares vêm da busca direta nas lojas, desligada em Mais › Configurações › Opções.</p>';
-    if (!todos.length) return '<p class="i-sub sim-vazio">' + (buscaItem === x.it.produto ? 'Buscando similares…' : 'Nenhum similar na última busca. Eles vêm da mesma seção das lojas com busca no próprio site.') + '</p>';
+    if (!todos.length) return '<p class="i-sub sim-vazio">' + (itBuscando(x.it.produto) ? 'Buscando similares…' : 'Nenhum similar na última busca. Eles vêm da mesma seção das lojas com busca no próprio site.') + '</p>';
     var ref = best && b ? best.v / Number(b.quantidade) : null;
     var pu = function(s){ return Number(s.preco) / Number(s.quantidade); };
     var mesma = function(s){ return !b || s.unidade === b.unidade; };
@@ -5901,13 +5913,22 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   // 1.35.0: o setor do item no pé do cartão (só com mais de um setor ligado): automático, mercado, farmácia ou pet shop
   function setoresLigados(){ return Object.keys(SETORES).filter(function(c){ return estado.categorias.indexOf(c) >= 0; }); }
+  /* 1.109.0 (o dono: "deixar em formato de botões, igual os outros apps"; o PADROES.md, «Escolhas em botões»): o Onde comprar
+     e a Lista do Novo item são botões com a borda, do mesmo tamanho, numa grade até a borda do campo (no computador, numa linha
+     quando cabem, pelo semcorte.js); o escolhido fica cheio na cor do app. O valor fica num campo escondido (#novoSetor,
+     #novoLista), como o da caixa de antes. O Onde comprar tem no máximo 4 (Qualquer e os 3 setores); a Lista, uma por lista. */
+  function escolhasHtml(ops, v){
+    return ops.map(function(o){ return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (o[0] === v) + '"><span>' + esc(o[1]) + '</span></button>'; }).join('');
+  }
   function pintaSetorAdd(){  // antes do Adicionar: Qualquer, Mercado, Farmácia ou Pet shop (cada item pode ser de um lugar)
-    var sel = $('novoSetor'), v = SETORES[sel.value] ? sel.value : '', cs = setoresLigados();
+    var v = SETORES[$('novoSetor').value] ? $('novoSetor').value : '', cs = setoresLigados();
     $('addOnde').hidden = cs.length < 2;  // 1.108.0: o campo Onde comprar da janela Novo item
     if (v && cs.indexOf(v) < 0) cs.push(v);
-    sel.innerHTML = '<option value="">Qualquer</option>' + cs.map(function(c){ return '<option value="' + c + '"' + (c === v ? ' selected' : '') + '>' + esc(SETORES[c]) + '</option>'; }).join('');
+    $('novoSetor').value = v;
+    $('novoSetorEsc').innerHTML = escolhasHtml([['', 'Qualquer']].concat(cs.map(function(c){ return [c, SETORES[c]]; })), v);
     pintaCamposAdd();
   }
+  function poeSetorAdd(v){ $('novoSetor').value = v; pintaSetorAdd(); }
   function seletorSetor(x){
     var s = SETORES[x.it.setor] ? x.it.setor : '';
     if (!s && setoresLigados().length < 2) return '';
@@ -6127,7 +6148,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '<button type="button" class="hist-mais hist-tirar" data-hist-rm="' + i + '" tabindex="-1" aria-label="Tirar ' + esc(x.produto) + ' do histórico" title="Tirar do histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li>';
     }).join('');
   }
-  $('histBtn').addEventListener('click', function(){ HIST_ABERTO = !HIST_ABERTO; pintaHist(); });
+  $('histBtn').addEventListener('click', function(){ if (!HIST_ABERTO) fechaPaineis('hist'); HIST_ABERTO = !HIST_ABERTO; pintaHist(); });
   $('novoItem').addEventListener('input', function(){ if (HIST_ABERTO) pintaHist(); });
   $('histLista').addEventListener('click', function(e){
     var rm = e.target.closest('[data-hist-rm]');
@@ -6255,10 +6276,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       tit = 'Mover itens';
       var its = estado.lista.filter(function(it){ return emLista(it, ed.mover); }), alvos = alvosMover(ed.mover), k = Object.keys(ed.sel).filter(function(p){ return ed.sel[p]; }).length;
       corpo = '<div class="jn-form lista-mover">'
-        + campoLista('para', IC_L.para, 'Mover para', ed.alvo != null ? rotuloLista(ed.alvo) : 'Nenhuma', '<div class="listas-bar lm-alvos" role="group" aria-label="Mover para">' + alvos.map(function(id){
-            return '<button type="button" class="pick" data-lmalvo="' + esc(id) + '" aria-pressed="' + (ed.alvo === id) + '"><span>' + esc(rotuloLista(id)) + '</span></button>';
+        // 1.109.0 (o dono: "padronizar tamanho dos botões ali do mover para e o TODOS"): as escolhas da família (.seg.escolhas),
+        // 50 px, do mesmo tamanho, a escolhida cheia na cor do app (sem o ✓, como a Lista do Novo item)
+        + campoLista('para', IC_L.para, 'Mover para', ed.alvo != null ? rotuloLista(ed.alvo) : 'Nenhuma', '<div class="seg escolhas lm-alvos" role="group" aria-label="Mover para">' + alvos.map(function(id){
+            return '<button type="button" data-lmalvo="' + esc(id) + '" aria-pressed="' + (ed.alvo === id) + '"><span>' + esc(rotuloLista(id)) + '</span></button>';
           }).join('') + '</div>')
-        + campoLista('itens', IC_L.lista, 'Itens', k + ' de ' + its.length, '<div class="lm-todos"><button type="button" class="pick" data-lmtodos="1" aria-pressed="' + (k === its.length && k > 0) + '">' + IC_L.todos + 'Todos</button></div>'
+        + campoLista('itens', IC_L.lista, 'Itens', k + ' de ' + its.length, '<div class="seg escolhas lm-todos"><button type="button" data-lmtodos="1" aria-pressed="' + (k === its.length && k > 0) + '">' + IC_L.todos + 'Todos</button></div>'
           + '<ul class="foto-itens lm-itens">' + its.map(function(it){
             var kk = norm(it.produto);
             return '<li><label class="set-line"><input type="checkbox" data-lmit="' + esc(kk) + '"' + (ed.sel[kk] ? ' checked' : '') + '><span>' + esc(it.produto) + '</span></label></li>';
@@ -6404,7 +6427,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var botoes = function(mais){ return '<div class="i-botoes">' + mais + seletorSetor(x) + tirar + '</div>'; };
       if (!p.length){
         var procurou = arr((D.relatorio || {}).sem_preco).map(norm).indexOf(norm(x.it.produto)) >= 0;
-        var buscando = buscaItem === x.it.produto, sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
+        var buscando = itBuscando(x.it.produto), erroB = itErro(x.it.produto), sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
         return '<li class="item wait" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto) + '<p class="i-prod">' + esc(x.it.produto) + '</p></div>'
           + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
           + blocoAmado(x, [])
@@ -6412,9 +6435,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           // demais assim"): o quadro só com o aviso e a sugestão numa linha dela; embaixo, a quantidade e, lado a lado, o Buscar
           // item e o Comprei hoje
           + '<div class="i-best"><span class="lbl">Sem preço ainda</span>'
-          + (procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
+          + (erroB ? '<span class="i-wait i-erro" role="status">' + esc(erroB) + '</span>' : itNada(x.it.produto) ? '<span class="i-wait">' + esc(itNada(x.it.produto)) + '</span>' : procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
           + '</div>'
-          + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscaitem="' + x.i + '"' + (buscando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? 'Buscando…' : 'Buscar item') + '</button>' + comprei + '</div>'
+          + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscaitem="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar item') + '</button>' + comprei + '</div>'
           + botoes('') + '</li>';
       }
       var best = p[0], conta = {}, mt = melhorTamanho(x.it, x.r, p), dc = mt && mt.principal ? mt.dica : null;
@@ -6429,6 +6452,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + (eco > 0.004 ? '<span class="i-save num" title="' + (dc ? 'Comparado ao próximo mais barato por ' + esc(dc.un) : 'Comparado à segunda loja mais barata') + '">economia de ' + ecoTxt + '</span>' : '') + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
         + blocoAmado(x, p)
+        + parecidoTxt(x, p)
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
         + (es ? caixaEscolha(x, es, best, dc) : dc
           ? abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span></span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b))
@@ -6446,9 +6470,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + blocoHistorico(x)
         + blocoSimilares(x, p)
         + acoes
-        + botoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscaitem="' + x.i + '"' + (buscaItem === x.it.produto ? ' disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscando…' : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
+        + botoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscaitem="' + x.i + '"' + (itBuscando(x.it.produto) ? ' aria-busy="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + itBuscaTxt(x.it.produto) : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
           // 1.28.0: os similares (a mesma seção da loja) só vêm da busca direta; ligados, o mesmo lugar os esconde
-          + (estado.opcoes.lojas_diretas || x.it.similares ? '<button type="button" class="ghost big ic-btn i-sim" data-sim="' + x.i + '" aria-pressed="' + !!x.it.similares + '" aria-label="' + (x.it.similares ? 'Esconder os similares' : 'Buscar similares') + '"' + (buscaItem === x.it.produto ? ' disabled' : '') + '>' + (x.it.similares ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5.5-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg>') + 'Similares</button>' : ''))
+          + (estado.opcoes.lojas_diretas || x.it.similares ? '<button type="button" class="ghost big ic-btn i-sim" data-sim="' + x.i + '" aria-pressed="' + !!x.it.similares + '" aria-label="' + (x.it.similares ? 'Esconder os similares' : 'Buscar similares') + '"' + (itBuscando(x.it.produto) ? ' disabled' : '') + '>' + (x.it.similares ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5.5-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg>') + 'Similares</button>' : ''))
+        + (itErro(x.it.produto) ? '<p class="i-erro" role="status">' + esc(itErro(x.it.produto)) + '</p>' : '')  // 1.109.0: o erro da busca deste item, só nele
         + '<p class="i-foot">Em ' + onde + quandoPrecos(p) + '</p>'  // 1.36.7: no fim, embaixo dos botões
         + '</li>';
     };
@@ -6540,7 +6565,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return '<li class="item mini" data-k="' + esc(k) + '"><button type="button" class="i-mini" data-abrir="' + esc(k) + '" aria-expanded="false">' + iconeItem(x.it.produto, p.length ? G[p[0].id].cat : null)
       + '<span class="i-prod">' + esc(x.it.produto) + '</span>' + (AMADOS[x.it.produto] ? '<span class="i-mini-amado" title="Vocês amam">' + ICO_AMADO + '</span>' : '') + (soon ? '<span class="soon-dot" title="' + esc(x.r.txt || '') + '"></span>' : '')
       + (r ? '<span class="i-mini-v num"><b>' + brl.format(r.v) + '</b><small>' + esc(r.onde) + '</small></span>'
-        : '<span class="i-mini-v sem"><b>' + (buscaItem === x.it.produto ? 'Buscando…' : 'Sem preço ainda') + '</b></span>') + '</button></li>';
+        : '<span class="i-mini-v sem"><b>' + (itBuscando(x.it.produto) ? itBuscaTxt(x.it.produto) : 'Sem preço ainda') + '</b></span>') + '</button></li>';
   }
   // ----- 1.54.0 (o dono, sobre o Selecionar do OdisseIA: "veja se os outros apps estão assim"): Selecionar, como no
   // InventarIA, no ResolvIA e no GerencIA: Selecionar (ou segurar o dedo num item), marcar vários (ou Todos) e, de uma vez,
@@ -6931,8 +6956,22 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // Escolher fotos junta quantas fotos quiser (até 8); a IA só lê ao tocar em Digitalizar com IA
   var fotosSel = [], leituraT = null, MAX_FOTOS = 8;
   var ICO_MAIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  /* 1.109.0 (o dono: "botão de codigo de barras eu clico ele aparece, clico de novo ele some, porque colar mensagem não é a
+     mesma coisa?"): o Colar mensagem, o Histórico e o Código de barras abrem e fecham no mesmo toque, com o quadrinho marcado
+     enquanto aberto (aria-expanded); abrir um fecha os outros (e a caixa das fotos). O Voltar do celular fecha só a caixa
+     aberta (o popstate da janela). O Escolher fotos e o Falar saem da janela (a câmera, os arquivos, a janela Falar) e ficam
+     como eram. E a caixa não tem mais o Fechar (o dono: "só de abrir novo item já mostra o digitalizar"): o Novo item abre
+     sempre com tudo fechado (fechaPaineis em abreItemJn), menos na volta do Falar, com o que foi dito para conferir. */
+  function painelAberto(){ return !$('fotoBox').hidden ? ($('fotoTxt').hidden ? 'fotos' : 'texto') : HIST_ABERTO ? 'hist' : COD.aberto ? 'cod' : ''; }
+  function fechaPaineis(menos){
+    if (menos !== 'foto' && !$('fotoBox').hidden && !VOZ_CASA) abreFoto(false);
+    if (menos !== 'hist' && HIST_ABERTO){ HIST_ABERTO = false; pintaHist(); }
+    if (menos !== 'cod' && COD.aberto) abreCod(false);
+  }
   function abreFoto(modo){
     clearTimeout(leituraT);
+    $('textoBtn').setAttribute('aria-expanded', String(modo === 'texto'));
+    if (modo) fechaPaineis('foto');
     if (modo !== 'voz') pararFala();
     $('fotoItens').replaceChildren(); $('fotoAddRow').hidden = true; $('fotoMsg').textContent = ''; $('fotoLer').disabled = false;
     $('vozBox').hidden = modo !== 'voz'; $('vozOuvido').hidden = true;
@@ -6957,11 +6996,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('fotoPrev').addEventListener('click', function(e){
     var b = e.target.closest('.foto-rm'); if (!b) return;
     fotosSel.splice(Number(b.dataset.i), 1);
+    if (!fotosSel.length){ abreFoto(false); return; }  // 1.109.0: sem o Fechar, a caixa sai com a última foto
     $('fotoItens').replaceChildren(); $('fotoAddRow').hidden = true;
     pintaFotos();
   });
-  $('textoBtn').addEventListener('click', function(){ abreFoto('texto'); });
-  $('fotoFechar').addEventListener('click', function(){ abreFoto(false); });
+  $('textoBtn').addEventListener('click', function(){ abreFoto(painelAberto() === 'texto' ? false : 'texto'); });
   function reduz(f){
     return new Promise(function(ok, falha){
       var url = URL.createObjectURL(f), img = new Image();
@@ -7546,7 +7585,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }
       VOZ_PRONTO = false;
       $('fotoBox').hidden = !manda; if (!manda) b.hidden = true;  // o X, o Voltar ou nada gravado: a caixa some
-      if (manda || doAdd) depoisDaJanela(function(){ abreAdd(true); if (manda){ abreCampoAdd('trazer'); $('fotoBox').scrollIntoView({block:'nearest'}); } });
+      if (manda || doAdd) depoisDaJanela(function(){ ADD_FALA = manda; abreAdd(true); ADD_FALA = false; if (manda){ abreCampoAdd('trazer'); $('fotoBox').scrollIntoView({block:'nearest'}); } });
       // a entrada da gravação e a da janela saem num Voltar só (dois history.back seguidos se atropelam)
       if (dois){ GRAV_VOLTA = true; JN_VOLTA = true; try { history.go(-2); } catch(e){ GRAV_VOLTA = false; JN_VOLTA = null; } return true; }
       return false;
@@ -7607,12 +7646,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   $('vozMic').addEventListener('click', function(){ if (vozRec === 'on'){ if (VOZ_CASA) prontoFala(); else terminaFala(); } else if (vozRec === 'off') comecaFala(); });
   $('falarBtn').addEventListener('click', function(){ abreFala(); });
-  // ações do alto (Falar no celular e no computador; Ler com IA e Adicionar item no computador)
+  // ações do alto (Falar no celular e no computador; Adicionar item no computador). 1.109.0: o Ler com IA saiu (o dono: "pode
+  // tirar o LER COM IA, já que no adicionar já tem a opção"): ler foto ou mensagem é pelos quadrinhos do Novo item
   document.addEventListener('click', function(e){
     var b = e.target.closest('[data-acao]'); if (!b) return;
     var a = b.dataset.acao;
     if (a === 'falar') abreFala();
-    else if (a === 'ler'){ abreAdd(true); if (JN && JN.add){ abreCampoAdd('trazer'); abreFoto('texto'); $('fotoTxt').focus(); } }  // 1.108.0: na janela Novo item
     else if (a === 'adicionar') adicionarAgora();
     else if (a === 'buscar'){ $('buscar').click(); }  // 1.98.0: o Buscar ofertas do alto, no computador
     else if (a === 'chat'){ if (CHAT.aberto) fechaChat(); else abreChat(); }
@@ -8079,7 +8118,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado a ' + nomeLista(alvo)); return;
     }
     if (jaTem){ msg.className = 'hint err'; msg.textContent = listasOn() && arr(jaTem.listas).length ? 'Esse produto já está em ' + jaTem.listas.map(nomeLista).join(', ') + '.' : 'Esse produto já está na lista.'; return; }
-    var voltou = entraNaLista(nome, $('novoSetor').value); $('novoItem').value = ''; $('novoSetor').value = ''; sugFechar();
+    var voltou = entraNaLista(nome, $('novoSetor').value); $('novoItem').value = ''; poeSetorAdd(''); sugFechar();
     msg.className = 'hint ok'; msg.textContent = '"' + nome + '" ' + (voltou ? 'voltou para a lista, com as compras de antes.' : 'entrou na lista.'); pintaHist();
     var gravou = addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : voltou ? '"' + nome + '" voltou para a lista' : alvo ? 'Adicionado a ' + nomeLista(alvo) : 'Adicionado à lista');
     pintaOfertasTela();
@@ -8131,11 +8170,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var COD = {aberto:false, ean:null};
   function codMsg(t, cls){ var m = $('codMsg'); m.className = 'hint' + (cls ? ' ' + cls : ''); m.textContent = t; }
   function abreCod(sim){
+    if (sim) fechaPaineis('cod');
     COD.aberto = sim; $('codBox').hidden = !sim; $('codBtn').setAttribute('aria-expanded', String(sim));
-    if (sim && HIST_ABERTO){ HIST_ABERTO = false; pintaHist(); }
   }
   $('codBtn').addEventListener('click', function(){ abreCod(!COD.aberto); });
-  $('histBtn').addEventListener('click', function(){ if (HIST_ABERTO && COD.aberto) abreCod(false); });
   $('codArq').addEventListener('change', function(){
     var f = this.files && this.files[0]; this.value = '';
     if (CAM) fechaCam();
@@ -8383,47 +8421,6 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return estado.lista.filter(function(it){ return principal ? paraComprar(it) : !ls.length || ls.some(function(id){ return emLista(it, id) && !comprado(it, id); }); }).map(function(it){ var p = precosDe(it.produto), r = ritmo(it.compras), es = escolhaDe(it, p) || compensaDe(it, p, r); return {it:it, r:r, p:es ? [es.y] : p, n:vezesDe(it, es), auto:!!(es && es.auto)}; })
       .filter(function(x){ return estado.roteiro.escopo !== 'acabando' || (x.r.dias != null && x.r.dias <= 7); });
   }
-  // 1.70.0 (a ideia combinada: o custo do deslocamento): o combustível da ida e volta de carro, quando ligado no Roteiro.
-  // Os km: de casa à primeira loja, de uma loja à outra (em linha reta pelo mapa) e da última de volta, vezes RUAS (o desvio
-  // das ruas); o litro: o escrito, ou a média da ANP na cidade (a mesma de Mais › Combustíveis)
-  var RUAS = 1.3, COMBS = [['gasolina', 'Gasolina'], ['etanol', 'Etanol'], ['diesel', 'Diesel']];
-  function kmEntre(a, b){
-    var r = Math.PI / 180, x = Math.pow(Math.sin((b.lat - a.lat) * r / 2), 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin((b.lon - a.lon) * r / 2), 2);
-    return 2 * 6371 * Math.asin(Math.sqrt(x));
-  }
-  function kmRota(ids){
-    if (!ids.length) return 0;
-    var reta = distLoja(ids[0]) + distLoja(ids[ids.length - 1]);
-    for (var i = 1; i < ids.length; i++){
-      var a = LOJA[ids[i - 1]], b = LOJA[ids[i]];
-      reta += a && b && a.lat != null && a.lon != null && b.lat != null && b.lon != null ? kmEntre(a, b) : (distLoja(ids[i - 1]) + distLoja(ids[i])) / 2;
-    }
-    return reta * RUAS;
-  }
-  function precoLitro(){
-    var c = estado.roteiro.carro;
-    if (c.litro) return {v:c.litro, anp:false};
-    var p = COMB && arr(COMB.produtos).filter(function(x){ return x.produto === c.combustivel; })[0];
-    return p && p.media ? {v:p.media, anp:true} : null;
-  }
-  function custoDesloc(ids){
-    var c = estado.roteiro.carro, pl = c.ligado && ids.length ? precoLitro() : null;
-    if (!pl) return null;
-    var k = kmRota(ids);
-    return {km:k, v:Math.round(k / c.km_l * pl.v * 100) / 100};
-  }
-  // o preço do combustível para o Roteiro: o guardado; sem ele, pede a busca (a mesma de Mais › Combustíveis)
-  var COMB_ROT = false, COMB_ROT_FIM = false;  // 1.79.3: a busca do Roteiro já respondeu (com ou sem preços)
-  function carregaCombRot(){
-    if (COMB_ROT || (COMB && !COMB.buscando && (arr(COMB.produtos).length || COMB_ROT_FIM))) return;
-    if (MODO !== 'addon'){ COMB = combEx(); return; }
-    COMB_ROT = true;
-    fetch('api/combustivel?buscar=1', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
-      COMB = j; COMB_ROT = false; COMB_ROT_FIM = !j.buscando;
-      if (j.buscando) setTimeout(function(){ if (estado.roteiro.carro.ligado && ui.view === 'roteiro') carregaCombRot(); }, 3000);
-      if (ui.view === 'roteiro') pintaRoteiro();
-    }).catch(function(){ COMB_ROT = false; });
-  }
   function avaliaPlano(itens, combo, online){
     var pl = {lojas:{}, online:[], fora:[], total:0, cobre:0};
     itens.forEach(function(x){
@@ -8437,8 +8434,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     pl.total = Math.round(pl.total * 100) / 100;
     pl.ids = Object.keys(pl.lojas).sort(function(a, b){ return distLoja(a) - distLoja(b); });
     pl.dist = pl.ids.reduce(function(s, id){ return s + distLoja(id); }, 0);
-    pl.desloc = custoDesloc(pl.ids);
-    pl.custo = Math.round((pl.total + (pl.desloc ? pl.desloc.v : 0)) * 100) / 100;  // 1.70.0: os produtos e o combustível
+    pl.custo = pl.total;  // 1.109.0: só os produtos (o combustível da ida e volta saiu do Roteiro)
     return pl;
   }
   function melhorPlano(a, b){
@@ -8510,19 +8506,6 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('rotEscopo').innerHTML = [['tudo', 'Lista toda'], ['acabando', 'Acabando']].map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ro.escopo === t[0]) + '">' + t[1] + '</button>'; }).join('');
     $('rotOnline').checked = ro.online;
     $('rotOnlineRow').hidden = estado.categorias.indexOf('online') < 0;
-    // 1.70.0: o carro (desligado de início); ligado, o quadro recuado com o combustível, os km por litro e o preço do litro
-    var ca = ro.carro;
-    $('rotCarro').checked = ca.ligado; $('rotCarroOp').hidden = !ca.ligado;
-    if (ca.ligado){
-      carregaCombRot();
-      $('rotComb').innerHTML = COMBS.map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ca.combustivel === t[0]) + '">' + t[1] + '</button>'; }).join('');
-      if (document.activeElement !== $('rotKml')) $('rotKml').value = String(ca.km_l).replace('.', ',');
-      if (document.activeElement !== $('rotLitro')) $('rotLitro').value = ca.litro ? String(ca.litro.toFixed(2)).replace('.', ',') : '';
-      var pli = precoLitro(), nomeC = COMBS.filter(function(t){ return t[0] === ca.combustivel; })[0][1];
-      $('rotLitroHint').textContent = ca.litro ? '' : pli ? nomeC + ': ' + brl.format(pli.v) + ' o litro, a média da ANP' + (COMB && COMB.cidade ? ' em ' + COMB.cidade : '') + '.'
-        : COMB && COMB.buscando ? 'Buscando o preço do combustível…' : 'Sem o preço da ANP para ' + nomeC.toLowerCase() + ': escreva o preço do litro.';
-      $('rotLitroHint').hidden = !$('rotLitroHint').textContent;
-    }
     var ls = listasOn() ? estado.listas : [];
     $('rotListasG').hidden = !ls.length;
     var sel = listaRoteiro();  // 1.25.1: uma lista ou Nenhuma, sem Todas
@@ -8582,10 +8565,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (rotVer != null) c.porK.forEach(function(r){ if (r.k === rotVer) ver = r; });
     var pl = ver.pl, n = pl.ids.length, eco = economiaPlano(pl);
     var h = '<div class="rot-total"><span class="lbl">Total</span><span class="por num">' + brl.format(pl.custo) + '</span><span class="rot-sub">'
-      + (n ? 'em ' + paradasTxt(n) : 'sem sair de casa') + (pl.online.length && n ? ' + pedido online' : '') + (eco > 0 ? ' · economia de ' + brl.format(eco) + ' sobre o preço médio' : '') + '</span>'
-      // 1.70.0: com o carro, quanto é dos produtos e quanto é do combustível
-      + (pl.desloc ? '<span class="rot-sub num">' + brl.format(pl.total) + ' nos produtos + ' + brl.format(pl.desloc.v) + ' de combustível (' + km(pl.desloc.km) + ', ida e volta)</span>' : '') + '</div>';
-    if (estado.roteiro.carro.ligado && n && !pl.desloc) h += '<p class="i-nota">Sem o preço do combustível, o total ainda não conta a ida e volta.</p>';
+      + (n ? 'em ' + paradasTxt(n) : 'sem sair de casa') + (pl.online.length && n ? ' + pedido online' : '') + (eco > 0 ? ' · economia de ' + brl.format(eco) + ' sobre o preço médio' : '') + '</span></div>';
     if (ver === c.rec && c.max.ids.length > n && c.max.cobre === pl.cobre){
       var dif = pl.custo - c.max.custo;
       h += '<p class="i-nota">' + esc(dif > 0.004 ? 'Com ' + paradasTxt(c.max.ids.length) + ' a economia sobe só ' + brl.format(dif) + ', por isso recomendo ' + paradasTxt(n) + '. Compare as opções abaixo.' : 'Mais paradas não baixariam o total.') + '</p>';
@@ -8619,27 +8599,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       ops.push('<li><button type="button" class="rot-op" data-rotk="' + r.k + '" aria-pressed="' + (r === ver) + '"><span>' + (m ? paradasTxt(m) : 'Só online') + (r === c.rec ? ' · recomendado' : '') + '</span><span class="num">' + brl.format(r.pl.custo) + (falta ? ' · sem ' + falta + (falta > 1 ? ' itens' : ' item') : economiaPlano(r.pl) > 0 ? ' · economia de ' + brl.format(economiaPlano(r.pl)) : '') + '</span></button></li>');
     });
     if (ops.length > 1) h += '<div class="group"><h3>Compare</h3><ul class="rot-ops">' + ops.join('') + '</ul></div>';
-    if (!pl.desloc && c.ideal.n > n && c.ideal.total < pl.total - 0.004) h += '<p class="hint">Sem limite de paradas: ' + c.ideal.n + ' lojas, ' + brl.format(c.ideal.total) + '.</p>';
+    if (c.ideal.n > n && c.ideal.total < pl.total - 0.004) h += '<p class="hint">Sem limite de paradas: ' + c.ideal.n + ' lojas, ' + brl.format(c.ideal.total) + '.</p>';
     el.innerHTML = h; iconesGrupos(el);
   }
   $('rotParadas').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.paradas = Number(b.dataset.v); rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
   $('rotEscopo').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.escopo = b.dataset.v; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
   $('rotOnline').addEventListener('change', function(){ estado.roteiro.online = this.checked; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
-  // 1.70.0: o carro do Roteiro
-  $('rotCarro').addEventListener('change', function(){ estado.roteiro.carro.ligado = this.checked; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
-  $('rotComb').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.carro.combustivel = b.dataset.v; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
-  $('rotKml').addEventListener('change', function(){
-    var n = Math.round(Number(this.value.replace(',', '.')) * 10) / 10;
-    if (n >= 3 && n <= 40){ estado.roteiro.carro.km_l = n; rotVer = null; salvar(); } else toast('Km por litro: de 3 a 40.');
-    pintaRoteiro(); pintaHero();
-  });
-  $('rotLitro').addEventListener('change', function(){
-    var t = this.value.trim(), n = Math.round(Number(t.replace(/[^\d,.]/g, '').replace(',', '.')) * 100) / 100;
-    if (!t) estado.roteiro.carro.litro = null;
-    else if (n >= 1 && n <= 20) estado.roteiro.carro.litro = n;
-    else { toast('Preço do litro: de R$ 1 a R$ 20. Vazio usa a média da ANP.'); pintaRoteiro(); return; }
-    rotVer = null; salvar(); pintaRoteiro(); pintaHero();
-  });
   // a lista do roteiro: uma lista pronta ou Nenhuma (os itens sem lista), uma escolha só (1.23.0); sem Todas (1.25.1).
   // Sem escolha guardada, a lista aberta na Minha lista, ou a primeira
   function idsRoteiro(){ return estado.listas.map(function(l){ return l.id; }).concat(temNenhuma() ? [NENHUMA] : []); }
@@ -8897,31 +8862,42 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     salvar(false);
     toastDesfazer(x.nome + ': ' + repCadaTxt(x).toLowerCase() + ', ' + repQuando(x).replace(/<[^>]+>/g, '').replace(/^Hora/, 'hora'));
   }
+  // 1.109.0 (o dono, em Mais › Reposição: "Se tem a foto você mostra aqui?"): o consumível do InventarIA com foto (o `foto` da
+  // lista é o id dele lá); o servidor pede a miniatura ao InventarIA, guarda e manda (o navegador só fala com o EconomIA). Os
+  // remédios do CronologIA e os itens da pessoa não têm foto; a que não carrega sai da linha e não é pedida de novo
+  var REP_FOTO_FALHOU = {};
+  function repFotos(){
+    var m = {};
+    repFontes().inventario.itens.forEach(function(i){ if (i && i.foto && i.nome && !REP_FOTO_FALHOU[i.foto]) m[norm(i.nome)] = String(i.foto); });
+    return m;
+  }
   function pintaRepLista(todos){
     var q = dobraTxt(REP_Q), como = repAgrupar(), ic = ($('menu-reposicao').querySelector('.h-ic') || {}).innerHTML || '';
     var vis = todos.filter(function(r){ return !q || dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')).indexOf(q) >= 0; });
+    var fotos = repFotos();
     var linha = function(r){
-      return '<li class="hist-row"><button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
+      var ft = r.origem === 'inventario' && fotos[norm(r.nome)];  // 1.109.0: a foto do consumível, quando há
+      return '<li class="hist-row">' + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-rep="' + r.id + '" data-foto="' + esc(ft) + '">' : '')
+        + '<button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
         + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>' + repBotoes(r) + '</li>';
     };
-    var nova = '<button type="button" class="btn nova big rep-nova" id="repNova" data-rep-nova>' + bIc('plus') + 'Nova reposição</button>';
-    var cartao = function(id, nome, n, corpo, ultimo){
+    var cartao = function(id, nome, n, corpo){
       return '<section class="panel rep-grp" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + ic + '</span>' + esc(nome)
-        + (n != null ? '<span class="sec-n">' + n + '</span>' : '') + '</h2></div>' + corpo + (ultimo ? nova : '') + '</section>';
+        + (n != null ? '<span class="sec-n">' + n + '</span>' : '') + '</h2></div>' + corpo + '</section>';
     };
     var h;
     // 1.107.0 (o dono: "padronizar o botão novo lá embaixo… igual o resto dos apps"): o + do meio (e o Adicionar do alto no
-    // computador) cria a reposição; a Nova reposição do fim só com a lista vazia
-    if (!todos.length) h = cartao('h-rep', 'Itens da reposição', null, '<p class="sec-meta">O que você compra de tempos em tempos. Na hora de comprar, o item aparece no Agora.</p>', true);
-    else if (como === 'nenhum') h = vis.length ? cartao('h-rep', 'Itens da reposição', vis.length, '<ul class="rep-lista">' + vis.map(linha).join('') + '</ul>', false) : '';
+    // computador) cria a reposição. 1.109.0 (o dono, com a lista vazia: "deletar o nova reposição debaixo, já tem o de cima"):
+    // nem com a lista vazia há a Nova reposição no fim; o cartão fica só com a frase
+    if (!todos.length) h = cartao('h-rep', 'Itens da reposição', null, '<p class="sec-meta">O que você compra de tempos em tempos. Na hora de comprar, o item aparece no Agora.</p>');
+    else if (como === 'nenhum') h = vis.length ? cartao('h-rep', 'Itens da reposição', vis.length, '<ul class="rep-lista">' + vis.map(linha).join('') + '</ul>') : '';
     else {
       var gs = {}, ordem = [];
       vis.forEach(function(r){ var g = repGrupo(r, como); if (!gs[g[0]]){ gs[g[0]] = {nome:g[1], itens:[]}; ordem.push(g[0]); } gs[g[0]].itens.push(r); });
       ordem.sort(function(a, b){ return (REP_ORDEM[a] || 5) - (REP_ORDEM[b] || 5) || gs[a].nome.localeCompare(gs[b].nome, 'pt-BR'); });
-      h = ordem.map(function(k){ return cartao('h-repg-' + como + '-' + k, gs[k].nome, gs[k].itens.length, '<ul class="rep-lista">' + gs[k].itens.map(linha).join('') + '</ul>', false); }).join('');
+      h = ordem.map(function(k){ return cartao('h-repg-' + como + '-' + k, gs[k].nome, gs[k].itens.length, '<ul class="rep-lista">' + gs[k].itens.map(linha).join('') + '</ul>'); }).join('');
     }
     $('repLista').innerHTML = h;
-    $('repLista').classList.toggle('rep-vazia', !todos.length);
     $('repLinha').hidden = !todos.length; $('repAlto').hidden = !todos.length;
     $('repNada').hidden = !todos.length || vis.length > 0;
     if (todos.length) pintaRepAgrupar();
@@ -9109,11 +9085,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fechaJanela();
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
+  $('repLista').addEventListener('error', function(e){
+    var im = e.target;
+    if (im && im.classList && im.classList.contains('rep-foto')){ REP_FOTO_FALHOU[im.dataset.foto] = true; im.remove(); }
+  }, true);
   $('repLista').addEventListener('click', function(e){
     var ed = e.target.closest('[data-rep]'), dia = e.target.closest('[data-rep-dias]'), menu = e.target.closest('[data-rep-dmenu]');
     if (dia){ if (!dia.disabled) repPasso(repDe(dia.dataset.id), Number(dia.dataset.repDias)); return; }
     if (menu){ abreRepDias(menu.dataset.repDmenu); return; }
-    if (e.target.closest('[data-rep-nova]')){ abreRep(null); return; }
     if (ed && repDe(ed.dataset.rep)) abreRep(repDe(ed.dataset.rep));
   });
   $('repAgoraLista').addEventListener('click', function(e){
@@ -9446,7 +9425,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       estado.lojas.adicionar.forEach(function(a, i){  // cadastrada e ainda sem dados: também sem localização
         if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && norm(a.nome).indexOf(TERMO_LOJA) < 0)) return;
         // a loja adicionada à mão (e o encarte do site dela) só entra na busca com IA
-        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">Tirar</button><span class="r-sub"><span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
+        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">Tirar</button><span class="r-sub">' + (a.endereco ? '<span>' + esc(a.endereco) + '</span>' : '') + '<span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
           + '<span class="loja-botoes">' + botaoDescDe(descChave(a.nome), a.nome) + '</span></span></li>');  // 1.100.0: o Desconto também aqui
       });
       var mktOn = [], mktOff = [];
@@ -9728,14 +9707,31 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var b = e.target.closest('.rm[data-loja]'); if (!b) return;
     estado.lojas.adicionar.splice(Number(b.dataset.loja), 1); salvar('Loja removida'); pintaLojas();
   });
+  // 1.109.0: o CEP da loja preenche o endereço (se está vazio ou ainda é o de outro CEP); a pessoa completa o número
+  $('novaLojaCep').addEventListener('input', function(){
+    this.value = mascara(this.value);
+    var cep = this.value;
+    if (cep.length !== 9) return;
+    enderecoCep(cep, function(j){
+      var end = $('novaLojaEnd'), msg = $('lojaMsg');
+      if (cep !== $('novaLojaCep').value || !j) return;
+      if (!j.ok){ msg.className = 'hint err'; msg.textContent = 'Não achei esse CEP: escreva o endereço.'; return; }
+      if (!end.value.trim() || end.value === end.dataset.doCep) end.value = end.dataset.doCep = j.endereco;
+      if (msg.classList.contains('err')){ msg.className = 'hint'; msg.textContent = ''; }
+    });
+  });
   $('addLoja').addEventListener('submit', function(e){
     e.preventDefault();
     var nome = $('novaLoja').value.trim(), msg = $('lojaMsg');
-    if (nome.length < 3){ msg.className = 'hint err'; msg.textContent = 'Escreva o nome da loja e, se souber, a rua.'; return; }
+    if (nome.length < 3){ msg.className = 'hint err'; msg.textContent = 'Escreva o nome da loja.'; return; }  // 1.109.0: a rua tem o campo dela
     var site = $('novaLojaSite').value.trim();
     if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
     if (site && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(site)){ msg.className = 'hint err'; msg.textContent = 'O site de ofertas não parece um endereço válido.'; return; }
-    estado.lojas.adicionar.push(site ? {categoria:$('novaLojaCat').value, nome:nome, site:site} : {categoria:$('novaLojaCat').value, nome:nome}); $('novaLoja').value = ''; $('novaLojaSite').value = '';
+    var nova = {categoria:$('novaLojaCat').value, nome:nome}, cepL = mascara($('novaLojaCep').value), endL = $('novaLojaEnd').value.replace(/\s+/g, ' ').trim();
+    if (site) nova.site = site;
+    if (cepL.length === 9) nova.cep = cepL;  // 1.109.0: o CEP e o endereço da loja, para a busca com IA
+    if (endL) nova.endereco = endL;
+    estado.lojas.adicionar.push(nova); $('novaLoja').value = ''; $('novaLojaSite').value = ''; $('novaLojaCep').value = ''; $('novaLojaEnd').value = $('novaLojaEnd').dataset.doCep = '';
     msg.className = 'hint ok'; msg.textContent = !iaOn() ? '"' + nome + '" adicionada.' : '"' + nome + '" entra na próxima busca' + (site ? ', com o encarte do site.' : '.');
     salvar('Loja adicionada'); pintaLojas();
   });
@@ -9862,6 +9858,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (typeof pintaOpLojas === 'function') pintaOpLojas();
     var p = estado.perfil, r = estado.cotidiano;
     if (estado.cep && document.activeElement !== $('cep')) $('cep').value = estado.cep;
+    pintaCepCasa();
     $('raio').value = String(estado.raio_km);
     // a auditoria UX de 9/12 (o PADROES.md, «Escolhas em botões»): os tipos de loja em botões com a borda, de 50 px, como os
     // outros grupos do Perfil (eram as caixinhas do navegador); a escolha vale no Salvar do Onde
@@ -10354,6 +10351,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (JN_VOLTA){ JN_VOLTA = null; if (JN_DEPOIS){ var f = JN_DEPOIS; JN_DEPOIS = null; f(); } return; }
     // 1.72.1 (o dono: "O voltar deve fechar a tela"): com a pergunta aberta, o Voltar fecha a janela sem salvar
     if (JN && !histJn() && sairAberto()){ $('sairJn').hidden = true; JN.foto = null; fechaJanela(true); return; }
+    // 1.109.0: no Novo item, com uma caixa aberta (Colar mensagem, Histórico, Código de barras, fotos), o Voltar fecha só ela
+    if (JN && JN.add && !histJn() && painelAberto() && !VOZ_CASA){
+      fechaPaineis();
+      JN_PULA++;
+      try { history.forward(); } catch(e){ JN_PULA--; }
+      return;
+    }
     if (JN && !histJn() && mudouJn()){
       $('sairJn').hidden = false;
       JN_PULA++;
@@ -10368,7 +10372,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      o app não tem: {novo: 'fechou', tipo, erro: 'tipo'}). A ordem {novo: 'fechar'} da página em volta é o X (com a pergunta
      já aberta, fecha sem salvar, como o Voltar). Cada tipo abre a janela e devolve a função que diz o que entrou desde
      então (os nomes). ----- */
-  var ADD_LISTA = null;
+  var ADD_LISTA = null, ADD_FALA = false;
   function listaDoAdd(){ return JN && JN.add && ADD_LISTA != null ? ADD_LISTA : listaAtual(); }
   function itensPorLista(){  // produto em cada lista (ou sem lista): o que entrou desde que a janela abriu
     var o = {};
@@ -10382,12 +10386,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     JN.add = true;
     $('addMsg').textContent = ''; $('addMsg').className = 'hint';
     $('jnCorpo').appendChild($('addArea'));
+    if (ADD_FALA) ADD_FALA = false; else fechaPaineis();  // 1.109.0: tudo fechado, menos o que o Falar trouxe para conferir
     pintaSetorAdd(); pintaListaAdd(); pintaHist();
     JN.aoFechar = function(){
       sugFechar(); ADD_OUTRO = false;
-      if (COD.aberto) abreCod(false);
-      if (HIST_ABERTO){ HIST_ABERTO = false; pintaHist(); }
-      if (!$('fotoBox').hidden && !VOZ_CASA) abreFoto(false);
+      fechaPaineis();
       $('addCasa').appendChild($('addArea')); ADD_LISTA = null;
     };
     JN.fotoDe = function(){ return [$('novoItem').value, $('novoSetor').value, $('novoLista').value].join('|'); };
@@ -10396,20 +10399,21 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   // a Lista da janela: com as listas ligadas e mais de uma; fechado, «· o nome» ao lado do título
   function pintaListaAdd(){
-    var s = $('novoLista'), ls = listasOn() ? estado.listas : [];
+    var ls = listasOn() ? estado.listas : [];
     $('addLista').hidden = ls.length < 2;
-    s.innerHTML = ls.map(function(l){ return '<option value="' + esc(l.id) + '"' + (l.id === ADD_LISTA ? ' selected' : '') + '>' + esc(rotuloLista(l.id)) + '</option>'; }).join('');
+    $('novoLista').value = ls.some(function(l){ return l.id === ADD_LISTA; }) ? ADD_LISTA : '';
+    $('novoListaEsc').innerHTML = escolhasHtml(ls.map(function(l){ return [l.id, rotuloLista(l.id)]; }), ADD_LISTA);
     pintaCamposAdd();
   }
-  $('novoLista').addEventListener('change', function(){ ADD_LISTA = this.value; pintaCamposAdd(); });
-  $('novoSetor').addEventListener('change', pintaCamposAdd);
+  $('novoListaEsc').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b){ ADD_LISTA = b.dataset.v; pintaListaAdd(); } });
+  $('novoSetorEsc').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b) poeSetorAdd(b.dataset.v); });
   // os campos da janela que fecham pelo título (o aparelho lembra os fechados, como o A cada da Reposição)
   function pintaCamposAdd(){
     var f = camposFechados();
     Array.prototype.forEach.call($('addArea').querySelectorAll('[data-acampo]'), function(c){
-      var k = c.dataset.acampo, fe = f.indexOf('add-' + k) >= 0, tt = c.querySelector('[data-adobra]'), v = tt.querySelector('.fl-val'), s = c.querySelector('select');
+      var k = c.dataset.acampo, fe = f.indexOf('add-' + k) >= 0, tt = c.querySelector('[data-adobra]'), v = tt.querySelector('.fl-val'), s = c.querySelector('.escolhas');
       c.classList.toggle('fechado', fe); tt.setAttribute('aria-expanded', String(!fe));
-      if (v && s) v.textContent = '· ' + ((s.options[s.selectedIndex] || {}).text || 'Nenhuma');
+      if (v && s) v.textContent = '· ' + ((s.querySelector('[aria-pressed="true"]') || {}).textContent || 'Nenhuma');
     });
   }
   function abreCampoAdd(k){ var c = $('addArea').querySelector('[data-acampo="' + k + '"]'); if (c){ c.classList.remove('fechado'); c.querySelector('[data-adobra]').setAttribute('aria-expanded', 'true'); } }
@@ -10875,6 +10879,32 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('estoque').addEventListener('change', function(){ estado.cotidiano.estoque = this.value; salvar(); pintaLista(); });
 
   function mascara(v){ var d = v.replace(/\D/g, '').slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; }
+  // 1.109.0 (o dono escolheu a BrasilAPI: "o endereço da casa e das lojas pelo CEP, para o Roteiro e as lojas perto de casa"):
+  // o CEP com os 8 números traz a rua, o bairro e a cidade (o api/cep, guardado no servidor e aqui); sem internet, nada
+  // aparece e o campo fica à mão. No exemplo, um endereço inventado
+  var CEP_END;
+  function enderecoCep(cep, cb){
+    CEP_END = CEP_END || {};
+    var d = String(cep || '').replace(/\D/g, '');
+    if (d.length !== 8){ cb(null); return; }
+    if (CEP_END[d]){ cb(CEP_END[d]); return; }
+    if (MODO !== 'addon'){ cb(CEP_END[d] = {ok:true, cep:mascara(d), rua:'Rua das Flores', bairro:'Centro', cidade:'Exemplópolis', uf:'SP', endereco:'Rua das Flores, Centro, Exemplópolis - SP'}); return; }
+    fetch('api/cep?cep=' + d, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      var ok = j && (j.ok || j.nada) ? j : null;
+      if (ok) CEP_END[d] = ok;
+      cb(ok);
+    }).catch(function(){ cb(null); });
+  }
+  function pintaCepCasa(){
+    var cep = $('cep').value;
+    enderecoCep(cep, function(j){
+      var el = $('cepEnd');
+      if (cep !== $('cep').value) return;  // já mudou de novo
+      el.textContent = !j ? '' : j.ok ? j.endereco : 'Não achei esse CEP. Confira os números.';
+      el.className = 'hint cep-end' + (j && !j.ok ? ' err' : '');
+      el.hidden = !el.textContent;
+    });
+  }
   function catsMarcadas(){ return Array.prototype.map.call($('catsCfg').querySelectorAll('.pick[aria-pressed="true"]:not([data-v="postos"])'), function(b){ return b.dataset.v; }); }
   // 1.98.0 (o dono, com o print do Onde: "o salvar daqui não faz sentido nenhum"): o CEP (com os 8 números), a distância e
   // os tipos de loja se salvam sozinhos, como as outras opções; o CEP pela metade não vale, e o aviso diz
@@ -10889,7 +10919,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     estado.cep = novoCep; estado.raio_km = raio; estado.categorias = cats;
     salvar('Endereço salvo'); tudo();
   }
-  $('cep').addEventListener('input', function(){ this.value = mascara(this.value); if (this.value.length === 9) salvaOnde(false); });
+  $('cep').addEventListener('input', function(){ this.value = mascara(this.value); if (this.value.length === 9) salvaOnde(false); pintaCepCasa(); });
   $('cep').addEventListener('change', function(){ salvaOnde(true); });
   $('raio').addEventListener('change', function(){ salvaOnde(false); });
   $('catsCfg').addEventListener('click', function(e){
@@ -11035,34 +11065,80 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('lado').addEventListener('keydown', function(e){ if (e.target.id === 'ladoBuscaIn' && e.key === 'Escape' && LADO_Q){ e.preventDefault(); e.stopPropagation(); LADO_Q = ''; e.target.value = ''; aplicaBuscaLado(); } });
 
   // ----- busca na hora -----
-  var buscaT = null, buscaItem = null;
+  // 1.109.0 (o dono: "não deixa eu buscar mais de um ao mesmo tempo, e daí enquanto buscava um cliquei no outro e daí os dois
+  // pararam de buscar"): antes, um buscaItem só (o segundo toque tirava o «Buscando» do primeiro) e o servidor recusava o
+  // segundo (ja_rodando). Agora cada item tem o seu estado (BUSCA_IT, do /api/busca: fila, buscando, pronto ou erro, com a
+  // mensagem): o servidor põe na fila o que não começa agora, o card diz «Na fila» ou «Buscando…», o preço chega no card dele
+  // (pelo nome, mesmo com a lista redesenhada) e o erro fica só nele. O toque no item que já está buscando só diz o andamento
+  var buscaT = null, BUSCA_IT = {}, PARECIDOS = {};
+  function itBusca(nome){ var e = BUSCA_IT[norm(nome)]; return e ? e.estado : ''; }
+  function itBuscando(nome){ var s = itBusca(nome); return s === 'fila' || s === 'buscando'; }
+  function itBuscaTxt(nome){ return itBusca(nome) === 'fila' ? 'Na fila' : 'Buscando…'; }
+  function itErro(nome){ var e = BUSCA_IT[norm(nome)]; return e && e.estado === 'erro' ? e.msg || 'A busca falhou. Tente de novo.' : ''; }
+  function itNada(nome){ var e = BUSCA_IT[norm(nome)]; return e && e.estado === 'pronto' ? e.msg : ''; }
+  // 1.109.0 (o dono: "não acha um lava louça em pó?"): o que veio pela busca mais solta (a loja escreve de outro jeito) é parecido
+  function parecidoTxt(x, p){
+    var em = arr(PARECIDOS[norm(x.it.produto)]), nomes = [];
+    p.forEach(function(y){ var n = G[y.id] && G[y.id].nome; if (n && em.indexOf(n) >= 0 && nomes.indexOf(n) < 0) nomes.push(n); });
+    return nomes.length ? '<p class="i-parecido">Parecido' + (nomes.length < p.length ? ' em ' + esc(nomes.join(', ')) : '') + ': a loja não tem com esse nome. Veja se serve.</p>' : '';
+  }
   function buscarItem(nome){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão procura o preço só deste item.'); return; }
     if (!estado.cep){ abrirMais('config', 'casa'); toast('Salve o CEP antes de buscar.'); return; }
-    buscaItem = nome; pintaLista(); botaoBusca(true, 'Começando');
+    if (itBuscando(nome)){ toast(itBusca(nome) === 'fila' ? nome + ' está na fila: começa quando a busca de agora terminar.' : 'Procurando o preço de ' + nome + '…'); return; }
+    var k = norm(nome);
+    BUSCA_IT[k] = {nome:nome, estado:'fila', msg:'', local:true}; pintaLista();  // local: o servidor ainda não sabe
     fetch('api/buscar-itens', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({itens:[nome]})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ buscaItem = null; pintaLista(); mostraBusca({erro:x.j.erro || 'Não deu para começar a busca.'}); return; }
-        if (x.j.ja_rodando){ buscaItem = null; pintaLista(); toast('Já tem uma busca rodando. Espere ela terminar.'); acompanhaBusca(false); return; }
-        toast('Procurando o preço de ' + nome + '. Leva cerca de 1 minuto.'); acompanhaBusca(false);
+        if (!x.ok){ BUSCA_IT[k] = {nome:nome, estado:'erro', msg:x.j.erro || 'Não deu para começar a busca.', local:true}; pintaLista(); return; }
+        var e = (x.j.itens || {})[nome] || {estado:'buscando'};
+        BUSCA_IT[k] = {nome:nome, estado:e.estado, msg:e.msg || ''}; pintaLista();
+        toast(e.estado === 'fila' ? nome + ' entrou na fila: começa quando a busca de agora terminar.' : 'Procurando o preço de ' + nome + '. Leva cerca de 1 minuto.');
+        acompanhaBusca(false);
       })
-      .catch(function(){ buscaItem = null; pintaLista(); mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
+      .catch(function(){ BUSCA_IT[k] = {nome:nome, estado:'erro', msg:'Sem conexão com o Home Assistant. Tente de novo.', local:true}; pintaLista(); });
+  }
+  function comparacoesDaBusca(st){  // o Comparar de cada oferta pelo /api/busca; devolve uma que terminou agora (ou null)
+    var agora = {}, fim = null, cmp = arr(st.comparando);
+    cmp.forEach(function(id, i){ agora[id] = i === 0 && st.rodando && st.tipo === 'comparar' ? 'buscando' : 'fila'; });
+    Object.keys(COMPARANDO).forEach(function(id){ if (!agora[id]){ if (COMPARANDO[id] === 'pede') agora[id] = 'pede'; else fim = fim || id; } });
+    var mudou = JSON.stringify(agora) !== JSON.stringify(COMPARANDO);
+    COMPARANDO = agora;
+    if (mudou && !fim) pintaDeals();
+    return fim;
+  }
+  function itensDaBusca(st){  // o estado de cada item no /api/busca; devolve se algum terminou agora
+    var antes = BUSCA_IT, novo = {}, terminou = false, mudou = false;
+    Object.keys(st.itens || {}).forEach(function(n){
+      var e = st.itens[n] || {}, k = norm(n), a = antes[k];
+      if (a && (a.estado === 'fila' || a.estado === 'buscando') && (e.estado === 'pronto' || e.estado === 'erro')) terminou = true;
+      if (e.estado === 'pronto' && !e.msg) return;  // achou: o preço é o aviso
+      novo[k] = {nome:n, estado:e.estado, msg:e.msg || ''};
+    });
+    Object.keys(antes).forEach(function(k){ if (!novo[k] && antes[k].local) novo[k] = antes[k]; });  // o que o servidor não soube fica
+    mudou = JSON.stringify(novo) !== JSON.stringify(antes);
+    BUSCA_IT = novo;
+    if (mudou) pintaLista();
+    return terminou;
   }
   function botaoBusca(rodando, txt){
     var b = $('buscar');
     b.disabled = rodando; b.classList.toggle('girando', rodando);
     b.querySelector('.ic-busca').toggleAttribute('hidden', rodando); b.querySelector('.ic-gira').toggleAttribute('hidden', !rodando);  // svg: sem a propriedade hidden
-    $('buscarTxt').textContent = rodando ? (txt === 'Começando' ? 'Começando…' : 'Buscando ofertas…') : 'Buscar ofertas';
+    $('buscarTxt').textContent = rodando ? (txt === 'Começando' ? 'Começando…' : txt === 'Na fila' ? 'Na fila…' : 'Buscando ofertas…') : 'Buscar ofertas';
     var t = $('buscarTop'); t.disabled = rodando; t.classList.toggle('girando', rodando);
     t.querySelector('.ic-busca').toggleAttribute('hidden', rodando); t.querySelector('.ic-gira').toggleAttribute('hidden', !rodando);
-    $('buscarTopTxt').textContent = rodando ? 'Buscando…' : 'Buscar ofertas';
+    $('buscarTopTxt').textContent = rodando ? (txt === 'Na fila' ? 'Na fila…' : 'Buscando…') : 'Buscar ofertas';
     if (BUSCANDO !== rodando){ BUSCANDO = rodando; pintaLado(); if (D && estado) pintaSync(); }
   }
   function mostraBusca(st, inicial){
     var m = $('buscaMsg');
+    if (st.tipo === 'itens') st = Object.assign({}, st, {erro:null, avisos:[]});  // 1.109.0: o erro e o «não achei» ficam no card do item
+    // 1.109.0: o Buscar ofertas gira só com a busca de tudo (rodando ou na fila); a de um item fica no card dele
+    var tudo = st.tudo != null ? st.tudo : st.rodando ? 'buscando' : '';
     if (st.rodando){
-      botaoBusca(true, 'Buscando');
+      botaoBusca(!!tudo, tudo === 'fila' ? 'Na fila' : 'Buscando');
       m.hidden = false; m.className = 'busca-msg';
       m.textContent = 'Buscando ' + (st.etapa || 'ofertas') + (st.total > 1 ? ' (' + st.atual + ' de ' + st.total + ')' : '') + '. Leva alguns minutos; pode continuar usando o painel.';
       return;
@@ -11078,10 +11154,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     clearTimeout(buscaT);
     fetch('api/busca', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(st){
       mostraBusca(st, inicial);
-      if (st.rodando) buscaT = setTimeout(function(){ acompanhaBusca(false); }, 3000);
-      else {
-        if (buscaItem){ buscaItem = null; pintaLista(); }
-        var comp = comparando; comparando = null;
+      var terminou = itensDaBusca(st), comp = comparacoesDaBusca(st);
+      var anda = st.rodando || st.fila > 0 || Object.keys(BUSCA_IT).some(function(k){ return itBuscando(BUSCA_IT[k].nome); });
+      if (anda){
+        buscaT = setTimeout(function(){ acompanhaBusca(false); }, 3000);
+        // 1.109.0: o item ou a oferta que terminou mostra o resultado sem esperar os da fila
+        if ((terminou || comp) && !inicial) recarrega(comp);
+      } else {
         if (!inicial && !st.erro) recarrega(comp);
         else if (comp) pintaDeals();
       }
@@ -11090,7 +11169,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function recarrega(comp){
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
-      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
+      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
       if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); if (!comp) toast('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);
@@ -11102,7 +11181,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     botaoBusca(true, 'Começando');
     fetch('api/buscar', {method:'POST'})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
-      .then(function(x){ if (!x.ok){ mostraBusca({erro:x.j.erro || 'Não deu para começar a busca.'}); return; } toast('Buscando os preços…'); acompanhaBusca(false); })
+      .then(function(x){ if (!x.ok){ mostraBusca({erro:x.j.erro || 'Não deu para começar a busca.'}); return; } toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Buscando os preços…'); acompanhaBusca(false); })
       .catch(function(){ mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
   });
 
@@ -11274,7 +11353,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     .then(function(r){ var ct = r.headers.get('content-type') || ''; if (!r.ok || ct.indexOf('json') < 0) throw new Error('sem add-on'); return r.json(); })
     .then(function(api){
       clearTimeout(limite);
-      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
+      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
       pintaAtalho(api.atalho);
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
       estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar();

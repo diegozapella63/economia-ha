@@ -40,8 +40,6 @@ async def main():
             check(n["roteiro"]["listas"] == ["semanal"], f"o roteiro: a repetida e a que não existe saem ({n['roteiro']['listas']})")
             dois = await pg.evaluate("(c) => ECO_T.normaliza(c).roteiro.listas", {**ESTRANHO, "listas": ESTRANHO["listas"] + [{"id": "mensal", "nome": "Compra mensal"}], "roteiro": {"listas": ["semanal", "mensal"]}})
             check(dois == [], f"o roteiro com duas listas fica sem nenhuma ({dois})")
-            km = await pg.evaluate("ECO_T.kmEntre({lat: -23.5, lon: -46.65}, {lat: -23.51, lon: -46.65})")
-            check(1.0 < km < 1.2, f"kmEntre: um centésimo de grau de latitude, 1,1 km ({km:.2f})")
             tag = await pg.evaluate("[ECO_T.tagPrincipal({tags: ['alimentos', 'bebe']}), ECO_T.tagPrincipal({tags: ['alimentos']}), ECO_T.tagPrincipal({})]")
             check(tag[0] == "bebe" and tag[1] is None and tag[2] is None, f"tagPrincipal: a das que nunca aparecem primeiro ({tag})")
             msgs = await pg.evaluate("""['NotAllowedError', 'NotFoundError', 'NotReadableError', 'NoApi', 'Outro'].map((n) => ECO_T.erroMicrofone({name: n}))""")
@@ -69,7 +67,7 @@ async def main():
               const ev = (id, tipo, init) => { const e = document.getElementById(id); if (!e) return id; e.dispatchEvent(tipo === 'keydown' ? new KeyboardEvent('keydown', {bubbles: true, ...init}) : new Event(tipo, {bubbles: true})); return ''; };
               document.dispatchEvent(new Event('touchcancel'));
               return [ev('cmpCancel', 'click'), ev('memBuscaX', 'click'), ev('cfgBuscaIn', 'input'), ev('cfgBuscaX', 'click'), ev('syncAcabando', 'change'),
-                ev('rotKml', 'change'), ev('repCadaTit', 'keydown', {key: 'Enter'}), ev('wish', 'keydown', {key: 'Enter'}), ev('chatArqs', 'click'),
+                ev('repCadaTit', 'keydown', {key: 'Enter'}), ev('wish', 'keydown', {key: 'Enter'}), ev('chatArqs', 'click'),
                 ev('encPrev', 'click'), ev('cupLista', 'click'), ev('pCaes', 'change')].filter(Boolean); })()""")
             check(fez == [], f"os elementos existem ({fez})")
             await pg.wait_for_timeout(400)

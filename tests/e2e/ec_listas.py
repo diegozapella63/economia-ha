@@ -125,7 +125,7 @@ async def main():
             await pg.click("#listasExtra [data-lmover]")
             await pg.wait_for_timeout(200)
             await pg.locator("#jnCorpo .lm-itens label", has_text="Café torrado").click()
-            await pg.locator("#jnCorpo .lm-alvos .pick", has_text="Compra semanal").click()
+            await pg.locator("#jnCorpo .lm-alvos button", has_text="Compra semanal").click()
             await pg.click("#jnCorpo [data-lmok]")
             await pg.wait_for_timeout(400)
             check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "Nova lista"] and await nomes(pg) == ["Arroz 5 kg"], f"o café foi para a semanal ({await barra(pg)})")
@@ -178,11 +178,11 @@ async def main():
             await abre(pg, "Compra semanal")
             await pg.click("#listasExtra [data-lmover]")
             await pg.wait_for_timeout(300)
-            alvos = [limpo(x) for x in await pg.locator("#jnCorpo .lm-alvos .pick").all_inner_texts()]
+            alvos = [limpo(x) for x in await pg.locator("#jnCorpo .lm-alvos button").all_inner_texts()]
             check(alvos == ["Compra mensal"], f"Mover para: as outras listas, sem Nenhuma ({alvos})")
             check(await pg.locator("#jnCorpo [data-lmok]").is_disabled(), "sem item marcado, o Mover espera")
             await pg.locator("#jnCorpo .lm-itens label", has_text="Pão de forma").click()
-            await pg.locator("#jnCorpo .lm-alvos .pick", has_text="Compra mensal").click()
+            await pg.locator("#jnCorpo .lm-alvos button", has_text="Compra mensal").click()
             await pg.wait_for_timeout(200)
             check(await pg.inner_text("#jnCorpo [data-lmok]") == "Mover 1 item", "o botão diz quantos")
             # 1.107.0 (o dono: "Parece que tá tudo fora do padrão"): o Mover itens numa janela da família: o título com o
@@ -211,7 +211,7 @@ async def main():
                   "o Voltar fecha o Mover itens e fica no app")
             await pg.click("#listasExtra [data-lmover]")
             await pg.click("#jnCorpo [data-lmtodos]")
-            await pg.locator("#jnCorpo .lm-alvos .pick", has_text="Compra semanal").click()
+            await pg.locator("#jnCorpo .lm-alvos button", has_text="Compra semanal").click()
             await pg.wait_for_timeout(200)
             check(await pg.inner_text("#jnCorpo [data-lmok]") == "Mover 1 item", "Marcar todos")
             await pg.click("#jnCorpo [data-lmok]")

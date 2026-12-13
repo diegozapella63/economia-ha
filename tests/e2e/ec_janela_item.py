@@ -124,7 +124,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('#listasBar [data-la="semana"]')
             await novo_item(pg)
-            await pg.select_option("#novoLista", "mes")
+            await pg.click('#novoListaEsc [data-v="mes"]')  # 1.109.0: a Lista em botões
             await adicionar(pg, "Fita Crepe Tuim")
             await pg.wait_for_timeout(700)
             it = next(i for i in app.config_salva()["lista"] if i["produto"] == "Fita Crepe Tuim")

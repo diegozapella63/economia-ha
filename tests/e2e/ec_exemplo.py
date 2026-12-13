@@ -109,7 +109,6 @@ async def main():
         nomes = await pg.locator("#fotoItens textarea").evaluate_all("(ts) => ts.map((t) => t.value)")
         check(nomes == ["Leite integral", "Café 500 g", "Detergente"], f"separa os itens falados ({nomes})")
         check("o seu assistente de voz transcreve" in await pg.text_content("#fotoMsg"), "o aviso do exemplo no Falar")
-        await pg.click("#fotoFechar")
         await fecha_janela(pg)
 
         # ----- a Conversa finge a IA -----

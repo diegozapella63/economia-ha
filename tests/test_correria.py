@@ -134,7 +134,7 @@ class Ferramentas(Cenario):
     def test_o_catalogo(self):
         S = self.S
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
+        self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
@@ -173,7 +173,7 @@ class Ferramentas(Cenario):
 
     def test_1_70_desconto_e_combustivel(self):
         """1.70.0 (as ideias combinadas com o dono: os descontos fixos por loja e o custo do deslocamento no roteiro): o desconto
-        vale no total da lista e no mais barato; o carro do Roteiro soma o combustível da ida e volta de cada loja."""
+        vale no total da lista e no mais barato. O carro do Roteiro (o combustível da ida e volta) saiu no 1.109.0."""
         S = self.S
         self.assertEqual(self.usa("desconto_loja", loja="giassi", pct=10, como="Cartão da loja"), "Desconto fixo de 10% em Giassi (Cartão da loja): vale no mais barato e no roteiro.")
         self.assertEqual(S.ler_config()["descontos"], {"giassi": {"pct": 10.0, "como": "Cartão da loja"}})
@@ -195,24 +195,11 @@ class Ferramentas(Cenario):
         # 1.100.0 (o dono: "essa opção do % desconto deve valer para qualquer loja"): a que a busca não trouxe, pelo nome
         self.assertEqual(self.usa("desconto_loja", loja="Loja Exemplo Online", pct=4), "Desconto fixo de 4% em Loja Exemplo Online: vale no mais barato e no roteiro.")
         self.usa("desconto_loja", loja="Loja Exemplo Online", tirar=True)
-        # o carro: 1 km até o Giassi, 2,6 km de ida e volta (a linha reta vezes 1,3), 10 km por litro, o litro a R$ 6
-        t = self.usa("mudar_opcoes", carro=True, consumo_km_l=10, combustivel="etanol", preco_litro=6)
-        self.assertEqual(t, "Opções mudadas: combustível no roteiro ligado; 10 km por litro; etanol; litro a R$ 6,00.")
+        # 1.109.0 (o dono: "Essa parte de combustível no roteiro pode tirar por hora"): o carro guardado não entra mais na conta
+        self.prepara(roteiro={"carro": {"ligado": True, "km_l": 10, "combustivel": "etanol", "litro": 6}})
         t = self.usa("roteiro")
-        self.assertIn("- Giassi: 1 item, R$ 19,90 + R$ 1,56 de combustível (2,6 km ida e volta)", t)
-        self.assertIn("Combustível: etanol a R$ 6,00 o litro (o preço escrito no Roteiro), 10 km por litro.", t)
-        self.assertEqual(json.loads(self.usa("opcoes"))["carro"], {"km_l": 10.0, "combustivel": "etanol", "litro": 6.0})
-        self.usa("mudar_opcoes", preco_litro=0)
-        with unittest.mock.patch.object(S, "combustivel_estado", return_value={"produtos": []}):
-            self.assertIn("falta o preço do combustível", self.usa("roteiro"))
-        with unittest.mock.patch.object(S, "combustivel_estado", return_value={"produtos": [{"produto": "etanol", "media": 4.5}]}):
-            self.assertIn("+ R$ 1,17 de combustível", self.usa("roteiro"))
-        for args, erro in ((dict(carro="sim"), "carro: true ou false"), (dict(consumo_km_l=1), "de 3 a 40"), (dict(combustivel="gnv"), "gasolina, etanol ou diesel"),
-                           (dict(preco_litro=50), "de 1 a 20")):
-            with self.assertRaisesRegex(S.ErroFerramenta, erro):
-                self.usa("mudar_opcoes", **args)
-        self.usa("mudar_opcoes", carro=False)
-        self.assertNotIn("combustível", self.usa("roteiro"))
+        self.assertIn("- Giassi: 1 item, R$ 19,90", t)
+        self.assertNotIn("combustível", t)
 
     def test_historico_precos(self):
         """1.58.0: o menor preço de cada item da lista, um por dia (gravado junto com as ofertas), e o de hoje contra a média."""
@@ -319,7 +306,8 @@ class Ferramentas(Cenario):
         o = json.loads(self.usa("opcoes"))
         self.assertEqual((o["raio_km"], o["tipos"], o["listas_prontas"], o["nunca_mostrar"]), (2, ["mercados", "online"], False, []))
         t = self.usa("mudar_opcoes", cep="01000000", raio_km=5, adultos=2, gatos=1, listas_prontas=True, sensores=True)
-        self.assertEqual(t, "Opções mudadas: CEP 01000-000; raio de 5 km; adultos 2; gatos 1; listas prontas ligado; sensores ligados. Para os preços da região nova, economia_buscar_agora.")
+        # 1.109.0: o CEP novo vem com o endereço pela BrasilAPI (a falsa não conhece este, e diz)
+        self.assertEqual(t, "Opções mudadas: CEP 01000-000 (a BrasilAPI não conhece esse CEP); raio de 5 km; adultos 2; gatos 1; listas prontas ligado; sensores ligados. Para os preços da região nova, economia_buscar_agora.")
         c = S.ler_config()
         self.assertEqual((c["cep"], c["raio_km"], c["perfil"]["adultos"], c["perfil"]["pets"]["gato"], c["opcoes"]["listas"], c["sensores"]), ("01000-000", 5, 2, 1, True, True))
         velho = {"perfil": {}}
@@ -433,8 +421,11 @@ class Ferramentas(Cenario):
         self.assertTrue(self.usa("buscar_agora").startswith("Comecei a busca de ofertas e de preços."))
         self.assertTrue(pronto.wait(5) and S.BUSCA["rodando"])
         S.BUSCA["etapa"] = "mercados"
-        self.assertEqual(self.usa("buscar_agora"), "Uma busca já está rodando (mercados). O resultado vem em economia_lista quando terminar.")
+        # 1.109.0: a mesma fila da tela: com outra rodando, espera a vez (nunca recusa)
+        self.assertEqual(self.usa("buscar_agora"), "Pus a busca de ofertas e de preços na fila: começa quando a busca de agora terminar. "
+                                                   "O resultado vem em economia_lista e economia_preco.")
         S.BUSCA.update(rodando=False, etapa=None)
+        S.FILA.clear()
         pronto.clear()
         self.assertEqual(self.usa("buscar_agora", itens=["café pilão 500 g", "nada"]).split(".")[0], "Comecei a busca de Café Pilão 500 g")
         self.assertTrue(pronto.wait(5))
@@ -938,7 +929,7 @@ class FerramentasPelaAPI(Servidor):
         self.S.combustivel_cidade = lambda cfg=None: ("Exemplópolis", "SC")
         st, c = self.pede("GET", "/api/combustivel")
         self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Exemplópolis", [], False))
-        self.assertEqual(len(d["ferramentas"]), 35)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias
+        self.assertEqual(len(d["ferramentas"]), 36)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})
         self.assertEqual((st, d), (200, {"texto": "Pus Pão de forma na lista. O preço vem na próxima busca do app."}))

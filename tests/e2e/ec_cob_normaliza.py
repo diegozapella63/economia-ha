@@ -98,15 +98,6 @@ async def main():
             check(par[4] is None and par[5] is None, f"repParecido: a outra palavra ou outra coisa, nada ({par[4:6]})")
             check(par[6] == "Sabão", f"repParecido: o nome vazio da lista fica de fora ({par[6]})")
 
-            # -- precoLitro (o custo do deslocamento: o litro escrito ou a média da ANP)
-            litro = await pg.evaluate("""(() => { const c = ECO_T.estado.roteiro.carro, comb = ECO_T.COMB, r = [];
-              c.litro = 6.1; r.push(ECO_T.precoLitro());
-              c.litro = null; c.combustivel = 'etanol'; ECO_T.COMB = {produtos: [{produto: 'gasolina', media: 6.3}, {produto: 'etanol', media: 4.2}]}; r.push(ECO_T.precoLitro());
-              c.combustivel = 'diesel'; r.push(ECO_T.precoLitro());
-              ECO_T.COMB = null; r.push(ECO_T.precoLitro());
-              ECO_T.COMB = comb; return r; })()""")
-            check(litro == [{"v": 6.1, "anp": False}, {"v": 4.2, "anp": True}, None, None], f"precoLitro ({litro})")
-
             # -- as medidas (o tamanho, o preço por unidade e o nome da unidade)
             med = await pg.evaluate("""(() => { const T = ECO_T, L = {unidade: 'L'}, K = {unidade: 'kg'}, U = {unidade: 'un'}, R = {unidade: 'un', rotulo: 'rolo'}, M = {unidade: 'm'};
               return [T.medidaTxt(0.5, L), T.medidaTxt(0.25, K), T.medidaTxt(2, R), T.medidaTxt(1, R), T.medidaTxt(1, U), T.medidaTxt(3, U), T.medidaTxt(2, M), T.medidaTxt(2, L),

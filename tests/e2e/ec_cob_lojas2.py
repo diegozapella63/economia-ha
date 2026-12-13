@@ -93,14 +93,22 @@ async def main():
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], m = () => document.getElementById('buscaMsg').textContent;
               const c0 = T.estado.cep; T.estado.cep = ''; T.buscarItem('Arroz de Exemplo'); r.push(T.ui.maisTela); T.estado.cep = c0; T.irPara('lista');
               R['GET api/busca'] = {ok: true, j: {rodando: false}};
-              R['POST api/buscar-itens'] = {ok: false, j: {}}; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(m(), T.buscaItem);
-              R['POST api/buscar-itens'] = {ok: true, j: {ja_rodando: true}}; t.hidden = true; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(t.textContent, T.buscaItem);
-              R['POST api/buscar-itens'] = 'cai'; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(m());
+              const e = () => (T.BUSCA_IT[T.norm('Arroz de Exemplo')] || {});
+              R['POST api/buscar-itens'] = {ok: false, j: {}}; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(e().msg, e().estado);
+              // 1.109.0: com outra rodando, o servidor põe na fila (nunca recusa); o card diz «Na fila» e o toque de novo só diz o andamento
+              R['POST api/buscar-itens'] = {ok: true, j: {itens: {'Arroz de Exemplo': {estado: 'fila', msg: ''}}}}; T.BUSCA_IT = {}; t.hidden = true;
+              R['GET api/busca'] = {ok: true, j: {rodando: true, tipo: 'tudo', fila: 0, itens: {'Arroz de Exemplo': {estado: 'fila', msg: ''}}}};  // como o servidor
+              T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(t.textContent, e().estado);
+              t.hidden = true; T.buscarItem('Arroz de Exemplo'); r.push(t.textContent); T.BUSCA_IT = {};
+              R['GET api/busca'] = {ok: true, j: {rodando: false}}; clearTimeout(T.buscaT);
+              R['POST api/buscar-itens'] = 'cai'; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(e().msg); T.BUSCA_IT = {};
               T.mostraBusca({rodando: true, total: 1}); r.push(m()); T.mostraBusca({rodando: true, etapa: 'mercados', total: 3, atual: 2}); r.push(m());
               T.mostraBusca({}, true); await dorme(300); delete R['POST api/buscar-itens']; delete R['GET api/busca']; return r; }""")
-            check(r[0] == "config" and r[1] == "Não deu para começar a busca." and r[2] is None, f"sem CEP; recusado ({r[:3]})")
-            check(r[3] in ("Já tem uma busca rodando. Espere ela terminar.", "Ofertas atualizadas") and r[4] is None and r[5].startswith("Sem conexão"), f"outra rodando; sem conexão ({r[3:6]})")
-            check(r[6].startswith("Buscando ofertas. Leva") and r[7].startswith("Buscando mercados (2 de 3)."), f"a busca em andamento ({r[6:]})")
+            check(r[0] == "config" and r[1] == "Não deu para começar a busca." and r[2] == "erro", f"sem CEP; recusado, o erro no item ({r[:3]})")
+            check(r[3] == "Arroz de Exemplo entrou na fila: começa quando a busca de agora terminar." and r[4] == "fila"
+                  and r[5] == "Arroz de Exemplo está na fila: começa quando a busca de agora terminar.", f"outra rodando: na fila ({r[3:6]})")
+            check(r[6].startswith("Sem conexão"), f"sem conexão, no item ({r[6]})")
+            check(r[7].startswith("Buscando ofertas. Leva") and r[8].startswith("Buscando mercados (2 de 3)."), f"a busca em andamento ({r[7:]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

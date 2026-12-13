@@ -96,14 +96,16 @@ async def main():
             check("setor" not in next(i for i in app.config_salva()["lista"] if i["produto"] == "Álcool 70"), "de volta ao automático")
             # ----- Onde comprar, ao adicionar (1.108.0: um campo da janela Novo item, que fecha pelo título) -----
             await novo_item(pg)
-            sel = pg.locator("#novoSetor")
+            sel = pg.locator("#novoSetorEsc")  # 1.109.0: escolhas em botões
             check(await sel.is_visible() and (await pg.inner_text("#addOnde .jn-tit")).startswith("Onde comprar"), "Onde comprar aparece com mais de um setor ligado")
-            ops = [limpo(x) for x in await sel.locator("option").all_inner_texts()]
+            ops = [limpo(x) for x in await sel.locator("button").all_inner_texts()]
             check(ops == ["Qualquer", "Mercado", "Farmácia"], f"as opções de onde comprar ({ops})")
+            check(await sel.locator('button[aria-pressed="true"]').all_inner_texts() == ["Qualquer"], "Qualquer de começo")
             # o Item, embaixo o Onde comprar, embaixo os botões
-            cx = {k: await pg.locator(s_).bounding_box() for k, s_ in (("nome", "#novoItem"), ("onde", "#novoSetor"), ("add", "#addOk"))}
+            cx = {k: await pg.locator(s_).bounding_box() for k, s_ in (("nome", "#novoItem"), ("onde", "#novoSetorEsc"), ("add", "#addOk"))}
             check(cx["onde"]["y"] > cx["nome"]["y"] + cx["nome"]["height"] and cx["add"]["y"] > cx["onde"]["y"] + cx["onde"]["height"], f"o Item, o Onde comprar e os botões ({cx})")
-            await pg.select_option("#novoSetor", "farmacias")
+            await pg.click('#novoSetorEsc [data-v="farmacias"]')
+            check(await sel.locator('button[aria-pressed="true"]').all_inner_texts() == ["Farmácia"], "a escolhida, marcada")
             await pg.click("#addOnde .jn-tit")
             check(await sel.is_hidden() and limpo(await pg.inner_text("#addOnde .jn-tit")) == "Onde comprar · Farmácia", f"fechado, o título diz a escolha ({await pg.inner_text('#addOnde .jn-tit')})")
             await pg.fill("#novoItem", "Dipirona 1 g")

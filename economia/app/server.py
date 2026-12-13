@@ -13,9 +13,11 @@ Rotas:
 - GET  /api/estado   configuração, ofertas e usuário do HA que abriu a página
 - PUT  /api/config   grava a configuração
 - PUT  /api/ofertas  grava um ofertas.json pronto
-- POST /api/buscar   começa a busca agora
-- POST /api/buscar-itens   {"itens": [...]} busca só esses itens da lista e junta ao resultado
+- POST /api/buscar   começa a busca agora (com outra rodando, entra na fila: {"ok", "fila"})
+- POST /api/buscar-itens   {"itens": [...]} busca só esses itens da lista e junta ao resultado (nunca recusa: {"itens": {nome: {estado, msg}}})
 - GET  /api/reposicao/fontes   Reposição: os remédios do CronologIA e os consumíveis do InventarIA, com a chave de cada um ligada
+- GET  /api/reposicao/foto?id=   1.109.0: a miniatura do consumível do InventarIA (pedida a ele e guardada um dia)
+- GET  /api/cep?cep=   1.109.0: o endereço do CEP pela BrasilAPI (guardado)
 - GET  /api/gostos   1.105.0: os amados e os odiados do InventarIA (o coração na lista, o que nunca é sugerido)
 - GET  /api/uso-ia   chamadas de IA por dia, tipo e resultado (e sensor.economia_ia_hoje, se ligado)
 - GET  /api/voz/status   se o Falar está pronto e com qual fala para texto
@@ -39,7 +41,7 @@ Rotas:
 - POST /api/zerar   Começar do zero: guarda uma versão e deixa só os ajustes (o que o app pôs na lista do HA sai de lá)
 - POST /api/cor {"cor", "cor_dia"}   a cor do app, da casa toda (só esses dois campos)
 - POST /api/importar/planilha {"xlsx": base64}   lê a planilha do Exportar → {"lista": [{"produto", "compras"}]}
-- GET  /api/busca    andamento da busca
+- GET  /api/busca    andamento da busca, a fila e o estado de cada item pedido
 - GET  /api/exportar/lista.xlsx | lista.json   exporta a lista
 - GET  /api/todos    listas de tarefas do Home Assistant
 - POST /api/sincronizar-lista   sincroniza agora com a lista do Home Assistant
@@ -370,33 +372,11 @@ def valor_loja(cfg, rede, v, socio=False, nome=None):
     return round((total - frete) * (1 - pct / 100) + frete, 2)
 
 
-# 1.70.0 (a outra ideia combinada: o custo do deslocamento no roteiro, o preço do combustível vezes os km): o carro do
-# Roteiro (roteiro.carro: {ligado, km_l, combustivel, litro}); os km são a linha reta vezes RUAS, o desvio das ruas
-CARRO_COMBUSTIVEIS = ("gasolina", "etanol", "diesel")
+# 1.109.0 (o dono: "Não entendi porque colocar aqui de novo se o preço já está na aba combustível e o tipo também"; "Essa
+# parte de combustível no roteiro pode tirar por hora"): o carro do Roteiro (1.70.0, o combustível da ida e volta) saiu da
+# conta, da tela e do CorrerIA. O guardado (roteiro.carro: {ligado, km_l, combustivel, litro}) fica no config.json, para
+# voltar; o código está no 1.108.0 (carro_cfg, preco_litro, RUAS).
 COMB_CADA = (0, 7, 15, 30)  # 1.100.0: o Buscar o preço a cada (dias; 0 é Nunca), em Opções › Combustíveis (comb_cada, com a ANP)
-RUAS = 1.3
-
-
-def carro_cfg(cfg):
-    """O carro do Roteiro, ligado; None desligado. km_l de 3 a 40 (10 sem escolha); litro: o preço escrito, ou None (a ANP)."""
-    ro = cfg.get("roteiro") if isinstance(cfg.get("roteiro"), dict) else {}
-    c = ro.get("carro") if isinstance(ro.get("carro"), dict) else {}
-    if c.get("ligado") is not True:
-        return None
-    kml = numero(c.get("km_l"))
-    litro = numero(c.get("litro"))
-    return {"km_l": kml if kml and 3 <= kml <= 40 else 10, "combustivel": c.get("combustivel") if c.get("combustivel") in CARRO_COMBUSTIVEIS else "gasolina",
-            "litro": litro if litro and 1 <= litro <= 20 else None}
-
-
-def preco_litro(carro):
-    """(preço, de onde): o escrito na tela ou a média da ANP na cidade; (None, "") sem nenhum."""
-    if carro["litro"]:
-        return carro["litro"], "o preço escrito no Roteiro"
-    for p in combustivel_estado().get("produtos") or []:
-        if p.get("produto") == carro["combustivel"] and p.get("media"):
-            return p["media"], "a média da ANP na cidade"
-    return None, ""
 
 
 UNIDADES = {"l": ("L", 1), "lt": ("L", 1), "litro": ("L", 1), "litros": ("L", 1), "ml": ("L", 0.001),
@@ -1805,6 +1785,12 @@ Responda somente com um objeto JSON, sem texto antes ou depois, neste formato:
 Etiquetas permitidas em "tags": {', '.join(sorted(TAGS))}."""
 
 
+def _cep_casa(cfg):
+    """1.109.0: « (rua, bairro, cidade - UF)» do CEP da casa, se já foi procurado (a busca não espera a BrasilAPI)."""
+    g = cep_endereco(cfg.get("cep"), rede=False)
+    return f" ({endereco_txt(g)})" if g and not g.get("nada") else ""
+
+
 def instrucoes_para(cat_id, cfg):
     if cat_id == "online":
         return instrucoes_online(cfg)
@@ -1812,7 +1798,8 @@ def instrucoes_para(cat_id, cfg):
     casa, excluir, restr, interesses = descreve_casa(cfg)
     lojas = cfg.get("lojas") or {}
     lista = itens_prompt(cfg)
-    adicionadas = [a.get("nome") + (f" (site: {a['site']})" if url_ok(a.get("site")) else "")
+    adicionadas = [a.get("nome") + (f" ({texto(a['endereco'], 160)})" if texto(a.get("endereco"), 160) else "")  # 1.109.0: o endereço pelo CEP
+                   + (f" (site: {a['site']})" if url_ok(a.get("site")) else "")
                    for a in (lojas.get("adicionar") or []) if isinstance(a, dict) and a.get("categoria") == cat_id and a.get("nome")]
     extra = ""
     if cat_id == "farmacias":
@@ -1826,7 +1813,7 @@ def instrucoes_para(cat_id, cfg):
                    for r in c.get("redes") or [] if isinstance(r, dict) and r.get("id") in socios and r.get("nome")]
         if nomes_c:
             extra += f' O morador é do clube de {", ".join(nomes_c[:8])}: traga o "preco_clube" dessas lojas sempre que a loja mostrar.'
-    return f"""Encontre ofertas e cupons válidos hoje ({hoje_br()}) de {cat['o_que']} perto do CEP {cfg.get('cep')}, num raio de {cfg.get('raio_km') or 2} km, no Brasil.
+    return f"""Encontre ofertas e cupons válidos hoje ({hoje_br()}) de {cat['o_que']} perto do CEP {cfg.get('cep')}{_cep_casa(cfg)}, num raio de {cfg.get('raio_km') or 2} km, no Brasil.
 
 Use a busca na web agora. Use só o que encontrar nas páginas: não invente lojas, preços nem cupons. {REGRA_SEM_BUSCA}
 
@@ -2185,9 +2172,14 @@ _abridor_dados = _abridor_internet()
 
 def baixar(url, limite, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": ACEITA, "Accept-Language": "pt-BR,pt;q=0.9"})
-    with _abridor_dados.open(req, timeout=timeout) as r:
-        tipo = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-        dado = r.read(limite + 1)
+    try:
+        with _abridor_dados.open(req, timeout=timeout) as r:
+            tipo = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            dado = r.read(limite + 1)
+    except OSError:
+        _conta_fonte(False)
+        raise
+    _conta_fonte(True)
     if len(dado) > limite:
         raise ValueError("arquivo grande demais")
     return dado, tipo
@@ -2720,8 +2712,14 @@ def atualiza_diretas(cfg, max_novas=6):
 
 def http_json(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": "application/json", "Accept-Language": "pt-BR,pt;q=0.9"})
-    with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
-        return json.loads(r.read(4_000_000).decode("utf-8") or "null")
+    try:
+        with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
+            d = r.read(4_000_000)
+    except OSError:
+        _conta_fonte(False)  # 1.109.0: a loja que não respondeu não vira «não achei»
+        raise
+    _conta_fonte(True)
+    return json.loads(d.decode("utf-8") or "null")
 
 
 def regiao_direta(chave, cep):
@@ -3515,8 +3513,14 @@ def loja_carrinho(rid):
 def http_post_json(url, corpo, timeout=20):
     req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), method="POST", headers={
         "User-Agent": NAVEGADOR, "Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "pt-BR,pt;q=0.9"})
-    with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
-        return json.loads(r.read(4_000_000).decode("utf-8") or "null")
+    try:
+        with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
+            d = r.read(4_000_000)
+    except OSError:
+        _conta_fonte(False)
+        raise
+    _conta_fonte(True)
+    return json.loads(d.decode("utf-8") or "null")
 
 
 def sku_vtex(chave, link):
@@ -3623,7 +3627,93 @@ def simular_carrinho(cfg, rid, itens):
     return out
 
 
-def busca_direta(cfg, itens=None, cats=("mercados",)):
+# ---------- 1.109.0 (o dono: "clico em buscar e não acha nada, não acha um lava louça em pó? coisa errada né?") ----------
+# O diagnóstico, com um lava-louças em pó comum nas lojas com busca no site: os sites responderam (200) e acharam o produto;
+# o que caía era o casamento, quando a pessoa escreve o tipo de outro jeito que a loja ("sabão em pó para lava-louças" contra
+# "Detergente em Pó para Lava-Louças"): a loja devolvia o produto certo e o tipo (a primeira palavra) não batia. O item que
+# não acha nada pelo nome inteiro é procurado de novo, cada vez mais solto (termos_relaxados): sem o tamanho e a embalagem
+# ("1 kg", "3 em 1", "pote", "refil"); a marca e o tipo (sem o que vem depois da marca ou de um "com"); só o tipo. O casamento
+# solto (casa_solto) pede a marca (quando o item tem) e as palavras do termo menos a primeira, o tipo, que é o que a loja escreve
+# de outro jeito (de 3 palavras para cima; com menos, todas), com a palavra parecida só até 2 letras de diferença ("louça" e
+# "louças", não "lavagem"); "lava-roupas em pó" não é "lava-louças em pó". Nunca deixa de fora uma
+# restrição ("sem lactose"). O achado assim é «parecido» (PARECIDOS, por loja; não ensina o código de barras nem a seção) e
+# a tela diz. Só no Buscar item (até MAX_FOCADA itens): na busca de tudo, dezenas de itens, seriam centenas de pedidos a
+# mais (o item que ficou sem preço tem o Buscar item), e o Comparar procura o mesmo produto, não um parecido.
+PARECIDOS = os.path.join(DATA, "parecidos.json")
+EMBALAGEM = re.compile(r"\b(?:\d+\s*em\s*\d+|potes?|refil|pacotes?|caixas?|embalage(?:m|ns)|sach[eê]s?|frascos?|latas?|garrafas?|pack|econ[oô]mica|unidades?|unid|und)\b", re.I)
+
+
+def termos_relaxados(item):
+    """[(termo, marcas)]: as buscas cada vez mais soltas de um item que não achou nada pelo nome inteiro (sem repetir)."""
+    base = " ".join(EMBALAGEM.sub(" ", UNIDADE_NOME.sub(" ", str(item or ""))).split()).strip(" ,;-")
+    ws, marcas_v = base.split(), vocab()["marcas"]
+    mi = [i for i, w in enumerate(ws) if norm(w) in marcas_v and not eh_tipo(norm(w))]
+    if len(mi) > 1 and mi[0] == 0:  # a primeira palavra é o tipo ("Sabão … Brilhex"), mesmo que alguma loja tenha a marca "Sabão"
+        mi = mi[1:]
+    marcas = [norm(ws[i]) for i in mi]
+    out = []
+
+    def poe(termo, ms):
+        termo = " ".join(termo.split()).strip(" ,;-")
+        if palavras_busca(termo) and norm(termo) != norm(item) and norm(termo) not in [norm(x) for x, _ in out]:
+            out.append((termo, ms))
+    poe(base, marcas)
+    tipo = re.split(r"\s+(?:com|sabor|aroma|fragr[aâ]ncia)\s+", " ".join(ws[:mi[0]] if mi else ws), flags=re.I)[0]
+    if mi:
+        poe(tipo + " " + " ".join(ws[i] for i in mi), marcas)
+    poe(tipo, [])
+    return out
+
+
+def _bate_perto(w, pp):
+    """palavra_bate, mas a parecida só com até 2 letras de diferença ("lava" e "lavar", não "lavagem")."""
+    if w in EQUIVALENTES:
+        return any(x in EQUIVALENTES[w] for x in pp)
+    return any(x == w or (len(w) >= 4 and len(x) >= 4 and (x.startswith(w) or w.startswith(x)) and abs(len(x) - len(w)) <= 2) for x in pp)
+
+
+def casa_solto(termo, textos, marcas=(), item=""):
+    """O casamento da busca solta: as marcas, as restrições do item e as palavras do termo (de 3 para cima, menos o tipo)."""
+    pi = palavras_busca(termo)
+    obrig = [w for w in palavras_busca(item) if w in RESTRICOES]
+    out = []
+    for t in textos:
+        pp = norm(DOSE.sub(r"\1\2", str(t))).split()
+        if not pi or not all(_bate_perto(w, pp) for w in list(marcas) + obrig):
+            out.append(False)
+            continue
+        out.append(all(_bate_perto(w, pp) for w in (pi[1:] if len(pi) >= 3 else pi)))
+    return out
+
+
+def relaxa_vtex(chave, item, reg):
+    """Os produtos da primeira busca mais solta que acha alguma coisa ([] se nenhuma)."""
+    for termo, marcas in termos_relaxados(item):
+        res = busca_vtex(chave, termo, reg, 24)
+        cand = [c for c, ok in zip(res, casa_solto(termo, [c["busca_em"] for c in res], marcas, item)) if ok]
+        if cand:
+            log(f"busca direta {chave} '{item}': nada pelo nome; parecido por '{termo}'")
+            return cand
+    return []
+
+
+def guarda_parecidos(marcados):
+    """{item: {loja: True (achado pela busca solta) | False (pelo nome)}} em /data/parecidos.json ({norm(item): [lojas]})."""
+    if not marcados:
+        return
+    p = ler_json(PARECIDOS, {}) or {}
+    for item, lojas in marcados.items():
+        atual = set(p.get(norm(item)) or [])
+        for loja, solto in lojas.items():
+            (atual.add if solto else atual.discard)(loja)
+        if atual:
+            p[norm(item)] = sorted(atual)
+        else:
+            p.pop(norm(item), None)
+    gravar_json(PARECIDOS, p)
+
+
+def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
     """Pergunta a cada loja com busca direta o preço de cada item da lista. Devolve [(categoria, parcial)]."""
     nomes = itens or nomes_da_lista(cfg)
     if not nomes or not cfg.get("cep"):
@@ -3631,7 +3721,9 @@ def busca_direta(cfg, itens=None, cats=("mercados",)):
     perto = lojas_perto_cat(cfg)
     todas = {k: v for k, v in todas_diretas().items() if (v.get("categoria") or "mercados") in cats or not v.get("fixa")}
     achados, lojas, sims = {}, {}, {}  # categoria -> item -> loja -> [candidatos]; categoria -> lojas; similares do mesmo jeito
+    parecidos = {}  # 1.109.0: item -> loja -> achado pela busca solta
     com_sim = quer_similares(cfg)
+    relaxar = relaxar and len(nomes) <= MAX_FOCADA  # 1.109.0: a busca solta, só no Buscar item (veja termos_relaxados)
     ean_item = eans_da_lista(cfg)  # o código de barras lido na hora de pôr na lista
     for nome, e in ean_item.items():
         guarda_casados(nome, [e])
@@ -3670,6 +3762,10 @@ def busca_direta(cfg, itens=None, cats=("mercados",)):
                     res = unicos(res + [c for c in busca_vtex(k, e_item, reg, 5) if c.get("ean") == e_item])
                 cand += [c for c in res if c.get("ean") in eans and c not in cand]  # o mesmo produto achado antes, por código de barras
                 cand, firmes = filtra_secao(nome, k, cand, eans)
+                solto = relaxar and not cand
+                if solto:  # 1.109.0: nada pelo nome: cada vez mais solto (termos_relaxados), e o que vier é parecido
+                    cand, firmes = filtra_secao(nome, k, relaxa_vtex(k, nome, reg), eans)
+                    firmes = []  # o parecido não ensina o código de barras nem a seção
                 # só o casamento firme (nome ou vocabulário inicial) ensina o código de barras e a seção
                 guarda_casados(nome, [c.get("ean") for c in firmes], k, [c.get("secao") for c in firmes])
                 if cand and norm(nome) in com_sim:
@@ -3681,9 +3777,11 @@ def busca_direta(cfg, itens=None, cats=("mercados",)):
                 continue
             if cand:
                 achados.setdefault(cat_id, {}).setdefault(nome, {})[k] = cand
+                parecidos.setdefault(nome, {})[loja["nome"]] = bool(solto)
                 n += 1
         lojas.setdefault(cat_id, []).append({"rede": loja["nome"], "endereco": unidade or None, "distancia_km": None, "site": loja["site"], "fontes": ["Site"]})
         log(f"busca direta {loja['nome']}{' (' + unidade + ')' if unidade else ''}: {n} de {len(nomes)} item(ns) com preço")
+    guarda_parecidos(parecidos)
     out = []
     cfg_itens = dict(cfg, lista=[{"produto": n} for n in nomes])
     for cat_id, ls in lojas.items():
@@ -4571,6 +4669,75 @@ def cidade_do_cep(cep, cache):
     return cidade, uf
 
 
+# 1.109.0 (o dono escolheu a BrasilAPI: "o endereço da casa e das lojas pelo CEP, para o Roteiro e as lojas perto de casa"):
+# o CEP vira rua, bairro, cidade e UF (GET /cep/v2/{cep}). A resposta fica guardada em /data/cep.json (180 dias; o CEP que
+# não existe, 1 dia); sem internet, None, e o campo fica como está, escrito à mão. As coordenadas da BrasilAPI, quando vêm,
+# são as do centro da cidade (o mesmo ponto para CEPs de bairros diferentes): ficam guardadas, mas a distância das lojas
+# continua da zona Casa do Home Assistant e do mapa.
+BRASILAPI = os.environ.get("OFERTAS_BRASILAPI", "https://brasilapi.com.br/api")  # só para testes: a BrasilAPI falsa
+CEPS = os.path.join(DATA, "cep.json")
+CEP_DIAS, CEP_NADA_DIAS = 180, 1
+_cep_trava = threading.Lock()
+
+
+def cep_digitos(cep):
+    d = re.sub(r"\D", "", str(cep or ""))
+    return d if len(d) == 8 else None
+
+
+def cep_endereco(cep, rede=True):
+    """{"cep", "rua", "bairro", "cidade", "uf"[, "lat", "lon"]}; {"cep", "nada": True} se o CEP não existe; None sem
+    resposta (sem internet, CEP incompleto, ou só o guardado com rede=False)."""
+    d = cep_digitos(cep)
+    if not d:
+        return None
+    with _cep_trava:
+        g = (ler_json(CEPS, {}) or {}).get(d)
+    if isinstance(g, dict):
+        dias = CEP_NADA_DIAS if g.get("nada") else CEP_DIAS
+        if g.get("em", "") >= (datetime.now(timezone.utc) - timedelta(days=dias)).isoformat(timespec="seconds"):
+            return {k: v for k, v in g.items() if k != "em"}
+    if not rede:
+        return None
+    req = urllib.request.Request(f"{BRASILAPI}/cep/v2/{d}", headers={"User-Agent": f"EconomIA/{VERSAO} (Home Assistant)", "Accept": "application/json"})
+    j = None
+    try:
+        with _abridor_dados.open(req, timeout=10) as r:
+            j = json.loads(r.read(200_000).decode("utf-8") or "null")
+    except urllib.error.HTTPError as e:
+        e.close()
+        if e.code not in (400, 404):
+            log(f"CEP {d}: a BrasilAPI respondeu {e.code}")
+            return None
+    except Exception as e:  # noqa: BLE001  (sem internet: o campo fica à mão)
+        log(f"CEP {d}: {e}")
+        return None
+    g = {"cep": f"{d[:5]}-{d[5:]}"}
+    if isinstance(j, dict) and texto(j.get("city"), 80):
+        g.update(rua=texto(j.get("street"), 120) or "", bairro=texto(j.get("neighborhood"), 80) or "", cidade=texto(j.get("city"), 80),
+                 uf=texto(j.get("state"), 2) or "")
+        co = (j.get("location") or {}).get("coordinates") if isinstance(j.get("location"), dict) else None
+        try:
+            la, lo = float(co["latitude"]), float(co["longitude"])
+            if -35 <= la <= 6 and -75 <= lo <= -28:
+                g.update(lat=round(la, 6), lon=round(lo, 6))
+        except (TypeError, KeyError, ValueError):
+            pass
+    else:
+        g["nada"] = True
+    with _cep_trava:
+        cache = ler_json(CEPS, {}) or {}
+        cache[d] = dict(g, em=agora())
+        gravar_json(CEPS, cache)
+    return g
+
+
+def endereco_txt(g):
+    """«Rua, Bairro, Cidade - UF», só com o que veio."""
+    cid = " - ".join(x for x in ((g or {}).get("cidade"), (g or {}).get("uf")) if x)
+    return ", ".join(x for x in ((g or {}).get("rua"), (g or {}).get("bairro"), cid) if x)
+
+
 def ia_com_arquivos(nome, instrucoes, dados, uso="fotos"):
     """Grava as imagens um instante na pasta de mídia, pede para a IA ler e apaga."""
     pasta = os.path.join(MEDIA, "economia")
@@ -5178,14 +5345,14 @@ def busca_instagram(cfg, cats, ja, ler=True, max_novos=MAX_INSTA_NOVOS):
 
 
 # ---------- primeiro o que não gasta IA ----------
-def busca_scripts(cfg, cats, itens=None, ler_folhetos=True):
+def busca_scripts(cfg, cats, itens=None, ler_folhetos=True, relaxar=False):
     """Busca direta nas lojas, Shopee pela API e folhetos (lidos uma vez por semana). Devolve (resultado, relatório)."""
     resultado, rel, ja = [], {}, {}
     locais = [c for c in cats if c in ("mercados", "farmacias", "petshops")]
     if locais and opcao("lojas_diretas", cfg):
         try:
             atualiza_diretas(cfg)
-            d = busca_direta(cfg, itens, locais)
+            d = busca_direta(cfg, itens, locais, relaxar=relaxar)
         except Exception as e:  # noqa: BLE001
             d = []
             log(f"busca direta: {e}")
@@ -6937,7 +7104,7 @@ def lojas_na_hora(agora_=None):
     cfg = ler_config()
     dias = lojas_cada(cfg)
     agora_ = agora_ or datetime.now(timezone.utc)
-    if not dias or ROTINA["lojas_rodando"] or BUSCA["rodando"] or SONDA["rodando"]:
+    if not dias or ROTINA["lojas_rodando"] or _ocupada() or SONDA["rodando"]:
         return None
     if ROTINA["lojas_falhou"] and agora_ - ROTINA["lojas_falhou"] < timedelta(hours=LOJAS_ESPERA_H):
         return None
@@ -7521,6 +7688,7 @@ def nomes_da_lista(cfg):
 def buscar():
     cfg = ler_json(CONFIG, {}) or {}
     cats = [c for c in (cfg.get("categorias") or list(CATEGORIAS)) if c in CATEGORIAS]
+    minha = BUSCA.get("vez")  # 1.109.0: a vez desta busca (a que passou do tempo não solta a da seguinte)
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 0, "total": len(cats), "etapa": None, "chamadas_ia": None})
     try:
         if not cfg.get("cep"):
@@ -7721,13 +7889,13 @@ def buscar():
         BUSCA["erro"] = f"Erro inesperado na busca: {e}"
         log(BUSCA["erro"])
     finally:
-        BUSCA.update({"rodando": False, "etapa": None, "terminou_em": agora()})
         with _mescla_trava:
             _MESCLAS_NA_BUSCA.clear()
         try:
             grava_vocab()
         except OSError:
             pass
+        _solta(minha)
 
 
 _mescla_trava = threading.Lock()
@@ -7790,19 +7958,140 @@ def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, nov
         return lista
 
 
+# ---------- 1.109.0: a fila das buscas (o dono: "não deixa eu buscar mais de um ao mesmo tempo, e daí enquanto buscava um
+# cliquei no outro e daí os dois pararam de buscar"; e, depois, o «já tem busca» que não saía) ----------
+# A causa: uma busca só para tudo (BUSCA["rodando"]); o segundo pedido voltava com ja_rodando e a página, com um buscaItem só,
+# tirava o «Buscando» dos dois (a primeira seguia no servidor, sem ninguém olhando). Agora nenhum pedido é recusado: o Buscar
+# ofertas e o Comparar preço entram na FILA e os itens, cada um com o seu estado em BUSCA_ITENS (fila, buscando, pronto ou
+# erro, com a mensagem); _anda_fila começa o próximo, na ordem em que vieram, quando nenhuma busca está rodando (os itens da
+# fila vão juntos, até MAX_FOCADA). Uma por vez, porque todas gravam o mesmo ofertas.json e perguntam às mesmas lojas. A busca
+# que passa do tempo dela (BUSCA_TEMPO: presa num site que não responde e não cai) solta a vez (busca_ocupada) e os itens
+# dela viram erro; a que termina depois disso não mexe na vez da seguinte (BUSCA["vez"]).
+FILA = []  # [{"tipo": "tudo" | "comparar", "arg", "em"}]
+BUSCA_ITENS = {}  # norm(nome) -> {"nome", "estado", "msg", "em"}
+BUSCA_TEMPO = {"tudo": 30 * 60, "comparar": 6 * 60, "itens": 6 * 60}
+ITEM_GUARDA = 15 * 60  # o pronto e o erro ficam um tempo, para a página ler (e o card mostrar o erro)
+NAO_RESPONDERAM = "As lojas não responderam. Tente de novo."
+RESPOSTAS = {"ok": 0, "falhou": 0}  # os pedidos aos sites das lojas na busca de agora: os que responderam e os que não
+
+
+def _conta_fonte(ok):
+    RESPOSTAS["ok" if ok else "falhou"] += 1
+
+
+def busca_ocupada():
+    """Se uma busca está rodando de verdade (chame com a _trava). A que passou do tempo dela sem terminar solta a vez."""
+    if BUSCA["rodando"] and time.time() > (BUSCA.get("expira") or float("inf")):
+        log(f"a busca ({BUSCA.get('tipo') or 'busca'}) passou do tempo sem terminar: solta a vez")
+        BUSCA.update({"rodando": False, "etapa": None, "erro": "A busca demorou demais e parou. Tente de novo.", "terminou_em": agora(),
+                      "vez": (BUSCA.get("vez") or 0) + 1})
+        for e in BUSCA_ITENS.values():
+            if e["estado"] == "buscando":
+                e.update(estado="erro", msg=NAO_RESPONDERAM, em=time.time())
+    return BUSCA["rodando"]
+
+
+def _ocupada():
+    """busca_ocupada() com a _trava."""
+    with _trava:
+        return busca_ocupada()
+
+
+def _ocupa(tipo, oferta=None):
+    """Marca a busca como rodando (com a _trava): o tempo dela, uma vez nova e a oferta do Comparar."""
+    BUSCA.update({"rodando": True, "tipo": tipo, "desde": time.time(), "expira": time.time() + BUSCA_TEMPO[tipo], "vez": (BUSCA.get("vez") or 0) + 1,
+                  "oferta": oferta})
+
+
+def _solta(minha):
+    """O fim de uma busca: solta a vez só se ainda é dela; depois, a próxima da fila."""
+    with _trava:
+        if BUSCA.get("vez") == minha:
+            BUSCA.update({"rodando": False, "etapa": None, "terminou_em": agora()})
+    _anda_fila()
+
+
+def _marca_itens(res):
+    """{nome: (estado, msg)}: o resultado de cada item que estava buscando (o pedido pelo CorrerIA não entra aqui)."""
+    with _trava:
+        for n, (est, msg) in res.items():
+            e = BUSCA_ITENS.get(norm(n))
+            if e and e["estado"] == "buscando":
+                e.update(estado=est, msg=msg, em=time.time())
+
+
+def pedir_busca(tipo, arg=None):
+    """Põe a busca na fila e começa, se der; nunca recusa. tipo "itens": arg são os nomes (o item que já está na fila ou
+    buscando fica como está). Devolve, dos itens, {nome: {estado, msg}}; das outras, "agora" ou "fila"."""
+    with _trava:
+        if tipo == "itens":
+            for n in arg:
+                e = BUSCA_ITENS.get(norm(n))
+                if not (e and e["estado"] in ("fila", "buscando")):
+                    BUSCA_ITENS[norm(n)] = {"nome": n, "estado": "fila", "msg": "", "em": time.time()}
+        elif not any(j["tipo"] == tipo and j["arg"] == arg for j in FILA):
+            FILA.append({"tipo": tipo, "arg": arg, "em": time.time()})
+    _anda_fila()
+    with _trava:
+        if tipo == "itens":
+            return {n: {"estado": BUSCA_ITENS[norm(n)]["estado"], "msg": BUSCA_ITENS[norm(n)]["msg"]} for n in arg}
+        return "fila" if any(j["tipo"] == tipo and j["arg"] == arg for j in FILA) else "agora"
+
+
+def _anda_fila():
+    """Começa a próxima busca da fila, se nenhuma está rodando. Devolve se começou."""
+    with _trava:
+        if busca_ocupada():
+            return False
+        fila_itens = sorted((e for e in BUSCA_ITENS.values() if e["estado"] == "fila"), key=lambda e: e["em"])
+        prox = min(FILA, key=lambda j: j["em"]) if FILA else None
+        if prox is None and not fila_itens:
+            return False
+        if prox is not None and (not fila_itens or prox["em"] <= fila_itens[0]["em"]):
+            FILA.remove(prox)
+            alvo, args = (buscar, ()) if prox["tipo"] == "tudo" else (comparar_oferta, (prox["arg"],))
+            _ocupa(prox["tipo"], prox["arg"] if prox["tipo"] == "comparar" else None)
+        else:
+            nomes = [e["nome"] for e in fila_itens][:MAX_FOCADA]
+            for n in nomes:
+                BUSCA_ITENS[norm(n)].update(estado="buscando", em=time.time())
+            alvo, args = buscar_itens, (nomes,)
+            _ocupa("itens")
+    threading.Thread(target=alvo, args=args, daemon=True).start()
+    return True
+
+
+def estado_busca():
+    """O /api/busca: a busca de agora, quantas esperam e o estado de cada item pedido (anda a fila antes, se parou)."""
+    _anda_fila()
+    with _trava:
+        busca_ocupada()
+        for k in [k for k, e in BUSCA_ITENS.items() if e["estado"] in ("pronto", "erro") and time.time() - e["em"] > ITEM_GUARDA]:
+            del BUSCA_ITENS[k]
+        # o Comparar de cada oferta: a que está rodando e as da fila (a página marca cada uma, e o resultado vai para a dela)
+        cmp = ([BUSCA["oferta"]] if BUSCA["rodando"] and BUSCA.get("tipo") == "comparar" and BUSCA.get("oferta") else []) \
+            + [j["arg"] for j in FILA if j["tipo"] == "comparar"]
+        # e a de tudo (o Buscar ofertas): rodando, na fila ou nada
+        tudo = "buscando" if BUSCA["rodando"] and BUSCA.get("tipo") == "tudo" else "fila" if any(j["tipo"] == "tudo" for j in FILA) else ""
+        return dict({k: v for k, v in BUSCA.items() if k not in ("desde", "expira", "vez", "oferta")}, fila=len(FILA), comparando=cmp, tudo=tudo,
+                    itens={e["nome"]: {"estado": e["estado"], "msg": e["msg"]} for e in BUSCA_ITENS.values()})
+
+
 def buscar_itens(itens):
     """Busca só esses itens da lista e junta ao resultado."""
     cfg = ler_json(CONFIG, {}) or {}
     cats = [c for c in (cfg.get("categorias") or list(CATEGORIAS)) if c in CATEGORIAS]
     _uso_local.chamadas = 0
+    minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None,
                   "etapa": (itens[0] if len(itens) == 1 else f"{len(itens)} itens").lower()})
+    RESPOSTAS.update(ok=0, falhou=0)
     try:
         if not cfg.get("cep"):
             raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
         if not cats:
             raise ErroBusca("Ligue mercados, farmácias, pet shops ou lojas online em Mais › Lojas.")
-        resultado, rel, _ = busca_scripts(cfg, cats, itens, ler_folhetos=False)
+        resultado, rel, _ = busca_scripts(cfg, cats, itens, ler_folhetos=False, relaxar=True)
         conta = {n: sum(len(p[n]["precos"]) for _, p in resultado if n in p) for n in itens}
         faltam = [n for n in itens if conta[n] < 2]
         # 1.36.10: os sites das lojas físicas costumam bastar (2 preços), mas o online (Mercado Livre, Amazon, iFood…) só a IA
@@ -7815,6 +8104,8 @@ def buscar_itens(itens):
                 pedir = faltam + sem_online
                 resultado = busca_focada(cfg, pedir, cats if faltam else ["online"]) + resultado  # o site da loja por último: vale mais
             except ErroBusca as e:
+                if not resultado and not RESPOSTAS["ok"] and RESPOSTAS["falhou"]:  # 1.109.0: nem os sites nem a IA
+                    raise ErroBusca(f"{NAO_RESPONDERAM} (a IA: {str(e)[:1].lower() + str(e)[1:]})") from e
                 if not resultado:
                     raise
                 erro_ia = str(e)  # os sites responderam: a busca segue com eles, e o aviso diz que a IA falhou
@@ -7822,6 +8113,11 @@ def buscar_itens(itens):
                 log(f"busca de itens: a IA falhou ({e}); ficam os preços dos sites")
         lista = mesclar_resultado(resultado, cfg, rel)
         achados = [n for n in itens if n in lista and any(n in p for _, p in resultado)]
+        # 1.109.0 (o dono: "clico em buscar e não acha nada"): «não achei» só quando alguma loja respondeu; sem nenhuma
+        # resposta (os sites fora, a IA falhou ou sem nenhuma loja para perguntar e a IA falhou), é erro: tente de novo
+        mudos = not achados and not RESPOSTAS["ok"] and (RESPOSTAS["falhou"] or erro_ia)
+        if mudos:
+            raise ErroBusca(NAO_RESPONDERAM + (f" (a IA: {erro_ia})" if erro_ia else ""))
         if not achados:
             BUSCA["avisos"] = [f"Não achei preço para {', '.join(itens)} nos sites das lojas, e a IA falhou: {erro_ia}" if erro_ia else
                                "Não achei preço para " + ", ".join(itens) + ". Tente com marca e tamanho, por exemplo \"Detergente Ypê 500 ml\"."]
@@ -7829,19 +8125,23 @@ def buscar_itens(itens):
             sem = faltam + sem_online
             BUSCA["avisos"] = [f"A IA falhou, e {', '.join(sem)} {'ficou' if len(sem) == 1 else 'ficaram'} só com os preços dos sites das lojas: {erro_ia}"]
         BUSCA["chamadas_ia"] = _uso_local.chamadas
-        log(f"busca de itens: {len(achados)} de {len(itens)} com preço, {_uso_local.chamadas} chamada(s) de IA")
+        _marca_itens({n: ("pronto", "" if n in achados else "Não achei preço. Tente com marca e tamanho.") for n in itens})
+        log(f"busca de itens: {len(achados)} de {len(itens)} com preço, {_uso_local.chamadas} chamada(s) de IA "
+            f"({RESPOSTAS['ok']} resposta(s) das lojas, {RESPOSTAS['falhou']} sem resposta)")
     except ErroBusca as e:
         BUSCA["erro"] = str(e)
+        _marca_itens({n: ("erro", str(e)) for n in itens})
         log(f"busca de itens falhou: {e}")
     except Exception as e:  # noqa: BLE001
         BUSCA["erro"] = f"Erro inesperado na busca: {e}"
+        _marca_itens({n: ("erro", BUSCA["erro"]) for n in itens})
         log(BUSCA["erro"])
     finally:
-        BUSCA.update({"rodando": False, "etapa": None, "terminou_em": agora()})
         try:
             grava_vocab()
         except OSError:
             pass
+        _solta(minha)
 
 
 # ---------- comparar uma oferta com as outras lojas ----------
@@ -8002,6 +8302,7 @@ def guarda_comparacao(oid, dado):
 def comparar_oferta(oid):
     cfg = ler_json(CONFIG, {}) or {}
     _uso_local.chamadas = 0
+    minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None, "etapa": None})
     try:
         if not cfg.get("cep"):
@@ -8051,11 +8352,11 @@ def comparar_oferta(oid):
         BUSCA["erro"] = f"Erro inesperado na busca: {e}"
         log(BUSCA["erro"])
     finally:
-        BUSCA.update({"rodando": False, "etapa": None, "terminou_em": agora()})
         try:
             grava_vocab()
         except OSError:
             pass
+        _solta(minha)
 
 
 # ---------- ler a lista de fotos ou texto ----------
@@ -8742,6 +9043,10 @@ FERRAMENTAS_CORRERIA = [
                   "média, o menor e o maior, para saber se a promoção é de verdade. Sem produto, os itens da lista com o preço de "
                   "hoje contra a média deles, o que mais caiu primeiro.",
      "entrada": _obj({"produto": {"type": "string", "description": "O item da lista (o nome ou parte dele). Vazio: todos os da lista."}})},
+    {"nome": "cep", "titulo": "Endereço pelo CEP", "grava": False, "apaga": False,
+     "descricao": "A rua, o bairro, a cidade e o estado de um CEP, pela BrasilAPI. Sem cep, o da casa. Serve para conferir o CEP "
+                  "da casa ou o endereço de uma loja.",
+     "entrada": _obj({"cep": {"type": "string", "description": "Os 8 números, como 01000-000. Vazio: o CEP da casa."}})},
     {"nome": "combustivel", "titulo": "Preço dos combustíveis", "grava": False, "apaga": False,
      "descricao": "O preço da gasolina, do etanol, do diesel e do GNV nos postos da cidade da casa, pela pesquisa semanal da ANP: "
                   "a média e os postos mais baratos. Com produto, só ele (com mais postos).",
@@ -8864,8 +9169,7 @@ FERRAMENTAS_CORRERIA = [
     {"nome": "mudar_opcoes", "titulo": "Mudar opções", "grava": True, "apaga": False,
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, remedios_do_cronologia e "
-                  "consumiveis_do_inventario (a Reposição) e sensores; e o carro do Roteiro (carro true soma o combustível da ida e "
-                  "volta; consumo_km_l, combustivel, preco_litro: 0 usa a média da ANP); combustiveis: os que aparecem na tela "
+                  "consumiveis_do_inventario (a Reposição) e sensores; combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
                   "buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30, o preço buscado sozinho; encontrar_lojas_a_cada_dias (0, 7, 15 ou 30) e "
                   "beneficios_a_cada_dias (0, 30, 60 ou 90), o app sozinho; avisar_lojas_novas e avisar_beneficios_novos, o aviso no celular de "
@@ -8874,9 +9178,7 @@ FERRAMENTAS_CORRERIA = [
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "remedios_do_cronologia",
-                                                          "consumiveis_do_inventario", "sensores", "carro")},
-                      "consumo_km_l": {"type": "number", "minimum": 3, "maximum": 40}, "combustivel": {"type": "string", "enum": list(CARRO_COMBUSTIVEIS)},
-                      "preco_litro": {"type": "number", "minimum": 0, "maximum": 20},
+                                                          "consumiveis_do_inventario", "sensores")},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
                       "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "enum": list(COMB_CADA)},
                       "encontrar_lojas_a_cada_dias": {"type": "integer", "enum": list(LOJAS_CADA)},
@@ -9016,7 +9318,9 @@ def consumiveis_inventario():
             v = c.get("duracao_dias")
             return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= 3650 else 0
         itens = [{"nome": " ".join(str(c.get("nome") or "").split())[:120], "detalhe": " ".join(str(c.get("categoria") or "").split())[:60],
-                  **({"dias": dias(c)} if dias(c) else {})}
+                  **({"dias": dias(c)} if dias(c) else {}),
+                  # 1.109.0: o InventarIA 1.179.2 diz `foto: true`; a página pede a miniatura por /api/reposicao/foto?id=
+                  **({"foto": c["id"]} if c.get("foto") is True and FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {})}
                  for c in d["consumiveis"][:500] if isinstance(c, dict) and str(c.get("nome") or "").strip()]
         return {"itens": itens, "aviso": "", "gostos": _gostos_limpos(d)}
     return {"itens": [], "aviso": "O InventarIA não respondeu."}
@@ -9188,6 +9492,67 @@ def inventario_comprado(nome, dias=None):
         ate = d.get("dura_ate") if isinstance(d, dict) else ""
         return {"ok": True, "dura_ate": ate if isinstance(ate, str) and data_ok(ate) else ""}
     return {"ok": False, "aviso": "O InventarIA não respondeu."}
+
+
+# ---------- 1.109.0 (o dono, em Mais › Reposição: "Se tem a foto você mostra aqui?") ----------
+# A miniatura da capa de um consumível do InventarIA (1.179.2: `foto: true` na lista e GET /api/integracao/consumiveis/<id>/foto,
+# com a chave). O EconomIA pede, guarda em /data/fotos-rep/<id>.jpg por um dia e mostra pela rota dele (/api/reposicao/foto?id=):
+# o navegador nunca fala com o InventarIA. Sem resposta, a guardada (mesmo velha); o 404 (a foto saiu) apaga a guardada.
+# Os remédios do CronologIA não têm foto; e o EconomIA não guarda foto de produto (nem da lista, nem do código, nem das ofertas).
+FOTOS_REP = os.path.join(DATA, "fotos-rep")
+FOTO_REP_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+FOTO_REP_HORAS, FOTO_REP_DIAS_FORA, FOTO_REP_MAX = 24, 30, 600_000
+
+
+def foto_inventario(iid):
+    """Os bytes JPEG da miniatura do consumível `iid` do InventarIA, ou None."""
+    if not FOTO_REP_ID.fullmatch(str(iid or "")):
+        return None
+    arq = os.path.join(FOTOS_REP, iid + ".jpg")
+    try:
+        with open(arq, "rb") as f:
+            guardada, idade = f.read(), time.time() - os.path.getmtime(arq)
+    except OSError:
+        guardada, idade = None, None
+    if guardada and idade < FOTO_REP_HORAS * 3600:
+        return guardada
+    j = _integracao_de("inventario") or {}
+    for base in (j.get("url"), j.get("ip_url")):
+        if not j.get("chave") or not re.match(r"https?://[^\s/]+", str(base or "")):
+            continue
+        req = urllib.request.Request(str(base).rstrip("/") + "/api/integracao/consumiveis/" + iid + "/foto",
+                                     headers={"Authorization": "Bearer " + str(j["chave"]), "X-App": "EconomIA", "Accept": "image/jpeg"})
+        try:
+            with _SEM_PROXY.open(req, timeout=6) as r:
+                d = r.read(FOTO_REP_MAX + 1)
+        except urllib.error.HTTPError as e:
+            e.close()
+            if e.code == 404:  # o consumível ficou sem foto (ou saiu)
+                _apaga_foto_rep(arq)
+                return None
+            continue
+        except OSError:
+            continue
+        if d[:2] != b"\xff\xd8" or len(d) > FOTO_REP_MAX:
+            continue
+        os.makedirs(FOTOS_REP, exist_ok=True)
+        tmp = f"{arq}.{threading.get_ident()}.tmp"
+        with open(tmp, "wb") as f:
+            f.write(d)
+        os.replace(tmp, arq)
+        for velha in os.listdir(FOTOS_REP):  # as de consumíveis que saíram da casa não ficam para sempre
+            _apaga_foto_rep(os.path.join(FOTOS_REP, velha), FOTO_REP_DIAS_FORA * 86400)
+        return d
+    return guardada
+
+
+def _apaga_foto_rep(arq, idade=0):
+    """Apaga a foto guardada (com idade, só se for mais velha que isso, em segundos)."""
+    try:
+        if time.time() - os.path.getmtime(arq) >= idade:
+            os.remove(arq)
+    except OSError:
+        pass
 
 
 def reposicao_fontes(cfg=None):
@@ -9808,13 +10173,16 @@ def buscar_agora_correria(a):
         if not itens:
             raise ErroFerramenta("Nenhum desses itens está na lista. Veja os nomes em economia_lista.")
         alvo, args, o_que = buscar_itens, (itens[:MAX_FOCADA],), "a busca de " + ", ".join(itens[:MAX_FOCADA])
-    with _trava:
-        if BUSCA["rodando"]:
-            return "Uma busca já está rodando" + (f' ({BUSCA["etapa"]})' if BUSCA.get("etapa") else "") + ". O resultado vem em economia_lista quando terminar."
-        if not (ler_json(CONFIG, {}) or {}).get("cep"):
-            raise ErroFerramenta("Falta o CEP da casa: salve em Configurações › Casa, no app, antes de buscar.")
-        BUSCA["rodando"] = True
-    threading.Thread(target=alvo, args=args, daemon=True).start()
+    if not (ler_json(CONFIG, {}) or {}).get("cep"):
+        raise ErroFerramenta("Falta o CEP da casa: salve em Configurações › Casa, no app, antes de buscar.")
+    # 1.109.0: a mesma fila da tela (nunca recusa; com outra rodando, começa depois dela)
+    if alvo is buscar_itens:
+        est = pedir_busca("itens", args[0])
+        agora_ = all(e["estado"] == "buscando" for e in est.values())
+    else:
+        agora_ = pedir_busca("tudo") == "agora"
+    if not agora_:
+        return f"Pus {o_que} na fila: começa quando a busca de agora terminar. O resultado vem em economia_lista e economia_preco."
     return f"Comecei {o_que}. Leva alguns minutos; o resultado vem em economia_lista e economia_preco."
 
 
@@ -9988,24 +10356,10 @@ def _ferr_roteiro(a, cfg, of):
     if not ordem:
         linhas.append("Nenhum item da lista tem preço nas lojas físicas ainda.")
         return "\n".join(linhas)
-    # 1.70.0: com o carro ligado no Roteiro, o combustível da ida e volta de cada loja (a linha reta vezes RUAS)
-    carro = carro_cfg(cfg)
-    litro, de_onde = preco_litro(carro) if carro else (None, "")
-
-    def ida_e_volta(r):
-        d = info[r]["dist"]
-        if not litro or not isinstance(d, (int, float)):
-            return ""
-        km = 2 * d * RUAS
-        return f' + {br_preco(round(km / carro["km_l"] * litro, 2))} de combustível ({str(round(km, 1)).replace(".", ",")} km ida e volta)'
     descontos = [f'{info[r]["nome"]} {str(desconto_pct(cfg, r, info[r]["nome"])).replace(".", ",").removesuffix(",0")}%' for r in info if acompanha(r) and desconto_pct(cfg, r, info[r]["nome"])]
     linhas.append(f"Total da lista em cada loja física (de {n} itens; com a quantidade; o clube só onde é sócia"
                   + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
-    linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + ida_e_volta(r) + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
-    if carro and litro:
-        linhas.append(f'Combustível: {carro["combustivel"]} a {br_preco(litro)} o litro ({de_onde}), {str(carro["km_l"]).replace(".", ",").removesuffix(",0")} km por litro.')
-    elif carro:
-        linhas.append("O carro está ligado no Roteiro, mas falta o preço do combustível: economia_combustivel busca o da cidade.")
+    linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
     return "\n".join(linhas)
 
 
@@ -10517,6 +10871,21 @@ def _ferr_carrinho(a, cfg, of):
     return json.dumps(r, ensure_ascii=False)
 
 
+def _ferr_cep(a, cfg, of):
+    """1.109.0: o endereço de um CEP (a BrasilAPI); sem cep, o da casa."""
+    cep = _texto_arg(a, "cep", False, 20) or cfg.get("cep")
+    if not cep:
+        raise ErroFerramenta("A casa ainda não tem CEP: mande cep, ou ponha o da casa com economia_mudar_opcoes.")
+    if not cep_digitos(cep):
+        raise ErroFerramenta("cep: os 8 números, como 01000-000.")
+    g = cep_endereco(cep)
+    if g is None:
+        return "A BrasilAPI não respondeu agora (sem internet?). Tente de novo daqui a pouco."
+    if g.get("nada"):
+        return f"O CEP {g['cep']} não existe na BrasilAPI. Confira os números."
+    return f"CEP {g['cep']}" + (" (o da casa)" if cep_digitos(cep) == cep_digitos(cfg.get("cep")) else "") + f": {endereco_txt(g)}."
+
+
 def _ferr_combustivel(a, cfg, of):
     prod = anp.produto(a.get("produto")) if a.get("produto") not in (None, "") else ""
     if a.get("produto") not in (None, "") and not prod:
@@ -10544,7 +10913,7 @@ def _ferr_combustivel(a, cfg, of):
     return "\n".join(out)
 
 
-FERR_IMPL = {"carrinho": _ferr_carrinho, "roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
+FERR_IMPL = {"cep": _ferr_cep, "carrinho": _ferr_carrinho, "roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "repor_dias": _ferr_repor_dias, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
@@ -10591,7 +10960,7 @@ def _ferr_opcoes(a, cfg, of):
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
-        "carro": carro_cfg(cfg) or False, "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
+        "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
         "postos": postos_on(cfg), "distancia_postos_km": comb_raio(cfg), "buscar_preco_a_cada_dias": comb_cada(cfg),
         "encontrar_lojas_a_cada_dias": lojas_cada(cfg), "avisar_lojas_novas": cfg.get("lojas_aviso") is True,
         "beneficios_a_cada_dias": ben_cada(cfg), "avisar_beneficios_novos": cfg.get("ben_aviso") is True,
@@ -10605,7 +10974,8 @@ def _ferr_mudar_opcoes(a, cfg, of):
         if len(d) != 8:
             raise ErroFerramenta("cep: os 8 números, como 01000-000.")
         cfg["cep"] = f"{d[:5]}-{d[5:]}"
-        mud.append(f"CEP {cfg['cep']}")
+        g = cep_endereco(d)  # 1.109.0: o endereço pela BrasilAPI, para conferir
+        mud.append(f"CEP {cfg['cep']}" + (f" ({endereco_txt(g)})" if g and not g.get("nada") else " (a BrasilAPI não conhece esse CEP)" if g else ""))
     if a.get("raio_km") is not None:
         r = a["raio_km"]
         if isinstance(r, bool) or not isinstance(r, (int, float)) or not 1 <= r <= 30:
@@ -10647,36 +11017,9 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("sensores: true ou false.")
         cfg["sensores"] = a["sensores"]
         mud.append(f"sensores {'ligados' if a['sensores'] else 'desligados'}")
-    # 1.70.0: o carro do Roteiro (o combustível da ida e volta entra na conta)
+    # 1.109.0 (o dono: "Essa parte de combustível no roteiro pode tirar por hora"): o carro do Roteiro saiu; o guardado fica
     if any(a.get(k) is not None for k in ("carro", "consumo_km_l", "combustivel", "preco_litro")):
-        ro = cfg.setdefault("roteiro", {}) if isinstance(cfg.get("roteiro"), dict) else cfg.setdefault("roteiro", {})
-        if not isinstance(ro, dict):
-            ro = cfg["roteiro"] = {}
-        c = ro.setdefault("carro", {}) if isinstance(ro.get("carro"), dict) else ro.setdefault("carro", {})
-        if not isinstance(c, dict):
-            c = ro["carro"] = {}
-        if a.get("carro") is not None:
-            if not isinstance(a["carro"], bool):
-                raise ErroFerramenta("carro: true ou false.")
-            c["ligado"] = a["carro"]
-            mud.append(f"combustível no roteiro {'ligado' if a['carro'] else 'desligado'}")
-        if a.get("consumo_km_l") is not None:
-            v = a["consumo_km_l"]
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 3 <= v <= 40:
-                raise ErroFerramenta("consumo_km_l: de 3 a 40 km por litro.")
-            c["km_l"] = round(float(v), 1)
-            mud.append(f"{str(c['km_l']).replace('.', ',').removesuffix(',0')} km por litro")
-        if a.get("combustivel") is not None:
-            if a["combustivel"] not in CARRO_COMBUSTIVEIS:
-                raise ErroFerramenta("combustivel: gasolina, etanol ou diesel.")
-            c["combustivel"] = a["combustivel"]
-            mud.append(a["combustivel"])
-        if a.get("preco_litro") is not None:
-            v = a["preco_litro"]
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not (v == 0 or 1 <= v <= 20):
-                raise ErroFerramenta("preco_litro: de 1 a 20 reais, ou 0 para usar a média da ANP.")
-            c["litro"] = round(float(v), 2) if v else None
-            mud.append(f"litro a {br_preco(c['litro'])}" if v else "o litro pela média da ANP")
+        raise ErroFerramenta("O combustível saiu do Roteiro por enquanto. O preço dos postos fica em economia_combustivel.")
     if a.get("combustiveis") is not None:
         lista = a["combustiveis"] if isinstance(a["combustiveis"], list) else []
         ks = [anp.produto(x) for x in lista if isinstance(x, str)]
@@ -11320,6 +11663,7 @@ class Painel(BaseHTTPRequestHandler):
                 "clubes": ler_json(CLUBES_FILE, {}) or {},
                 "buscas": buscas_dos_sites(),
                 "similares": similares_salvos(ler_json(CONFIG, {}) or {}),
+                "parecidos": ler_json(PARECIDOS, {}) or {},  # 1.109.0: item -> lojas onde veio pela busca solta
                 "precos_dia": precos_da_tela(),
                 "correria": {"ligada": correria_ligada(), "ultimo": CORRERIA_USO["ultimo"]},
                 "atalho": atalho(),
@@ -11330,11 +11674,21 @@ class Painel(BaseHTTPRequestHandler):
             except ErroBusca as e:
                 self._json(502, {"erro": str(e)})
         elif rota == "/api/busca":
-            self._json(200, BUSCA)
+            self._json(200, estado_busca())
         elif rota == "/api/reposicao/fontes":
             self._json(200, reposicao_fontes())
+        elif rota == "/api/reposicao/foto":  # 1.109.0: a miniatura do consumível do InventarIA, pela rota daqui
+            iid = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("id") or [""])[0]
+            d = foto_inventario(iid) if repor_ligado(ler_config(), "inventario") else None
+            if d:
+                self._enviar(200, d, "image/jpeg", cache="private, max-age=3600")
+            else:
+                self._json(404, {"erro": "Sem foto."})
         elif rota == "/api/uso-ia":
             self._json(200, uso_resumo())
+        elif rota == "/api/cep":  # 1.109.0: o endereço do CEP (a BrasilAPI), para o campo preencher o resto
+            g = cep_endereco((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("cep") or [""])[0])
+            self._json(200, dict(g, ok=not g.get("nada"), endereco=endereco_txt(g)) if g else {"ok": False})
         elif rota == "/api/combustivel":  # 1.63.0: os preços dos postos da cidade (ANP); ?buscar=1 atualiza se está velho
             self._json(200, combustivel_estado(buscar="buscar=1" in urllib.parse.urlsplit(self.path).query))
         elif rota == "/api/memoria-ia":  # 1.52.0: a Memória da IA, de todos os apps
@@ -11604,7 +11958,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/lojas-mapa/atualizar":
             dado = self._corpo_pequeno(20000)
-            if BUSCA["rodando"] or SONDA["rodando"]:
+            if _ocupada() or SONDA["rodando"]:
                 return self._json(200, {"ok": False, "msg": "Espere a busca terminar." if BUSCA["rodando"] else "Ainda estou testando as lojas. Espere terminar."})
             return self._json(200, atualizar_lojas_mapa(dado))
         if urllib.parse.urlsplit(self.path).path == "/api/avisos/testar":  # 1.101.0: o Testar no meu celular
@@ -11623,7 +11977,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": str(e)})
         if urllib.parse.urlsplit(self.path).path == "/api/regiao/atualizar":
             dado = self._corpo_pequeno(2000)
-            if BUSCA["rodando"]:
+            if _ocupada():
                 return self._json(200, {"ok": False, "msg": "Espere a busca terminar."})
             return self._json(200, atualizar_regiao(dado))
         if urllib.parse.urlsplit(self.path).path == "/api/lojas-mapa/testar-loja":
@@ -11789,15 +12143,12 @@ class Painel(BaseHTTPRequestHandler):
             if not itens:
                 return self._json(400, {"erro": "Esse item não está na lista."})
             alvo, args = buscar_itens, (itens[:MAX_FOCADA],)
-        with _trava:
-            if BUSCA["rodando"]:
-                return self._json(202, {"ok": True, "ja_rodando": True})
-            cfg = ler_json(CONFIG, {}) or {}
-            if not cfg.get("cep"):
-                return self._json(400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."})
-            BUSCA["rodando"] = True
-        threading.Thread(target=alvo, args=args, daemon=True).start()
-        self._json(202, {"ok": True})
+        if not (ler_json(CONFIG, {}) or {}).get("cep"):
+            return self._json(400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."})
+        # 1.109.0: nada é recusado; o que não começa agora entra na fila (veja pedir_busca)
+        if alvo is buscar_itens:
+            return self._json(202, {"ok": True, "itens": pedir_busca("itens", args[0])})
+        self._json(202, {"ok": True, "fila": pedir_busca("comparar" if alvo is comparar_oferta else "tudo", args[0] if args else None) == "fila"})
 
 
 class _Servidor(ThreadingHTTPServer):

@@ -4,6 +4,7 @@ app (ler_cupons), o encarte mandado pelo morador (comeca_encarte → ofertas.jso
 leitura e vão como media-source."""
 import base64
 import os
+import time
 
 from apoio import Cenario, categoria
 from ha_falso import Erro
@@ -124,7 +125,10 @@ class LeituraBordas(Cenario):
         S.mesclar_resultado = lambda *a, **k: (_ for _ in ()).throw(KeyError("lista"))
         r = self.espera_job(S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Giassi"}))
         self.assertEqual((r["status"], r["erro"]), ("erro", "Erro inesperado ao ler: 'lista'"))
-        self.assertEqual(os.listdir(os.path.join(S.MEDIA, "economia")), [], "a foto é apagada mesmo assim")
+        pasta, fim = os.path.join(S.MEDIA, "economia"), time.time() + 3
+        while os.listdir(pasta) and time.time() < fim:  # o finally apaga logo depois de marcar o erro
+            time.sleep(0.02)
+        self.assertEqual(os.listdir(pasta), [], "a foto é apagada mesmo assim")
 
     def test_guarda_so_os_ultimos_encartes(self):
         S, ha = self.S, self.ha

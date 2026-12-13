@@ -58,7 +58,9 @@ async def main():
 
         # ----- numa janela: o foco nela, o Tab preso, a dica do F4, o F4 e o Esc -----
         await abrir_mais(pg, "reposicao", computador=True)
-        await pg.click("#repNova")
+        # 1.109.0 (o dono: "deletar o nova reposição debaixo, já tem o de cima"): mesmo com a lista vazia, só o do alto
+        check(await pg.locator("#repLista button").count() == 0, "a lista vazia sem a Nova reposição no fim")
+        await pg.click('.top-acts [data-acao="adicionar"]')
         await espera(pg, "() => !document.getElementById('janela').hidden")
         check(await foco() == "repNome", "a janela abre com o foco no nome (no computador)")
         paradas = []
@@ -81,7 +83,7 @@ async def main():
         await pg.keyboard.press("F4")
         await espera(pg, "() => document.getElementById('janela').hidden")
         check("Filtro de água" in await pg.text_content("#repLista"), "o F4 salva e a reposição entra na lista")
-        # com uma reposição na lista, o Nova reposição do fim some (1.98.0): no computador, o Adicionar do alto
+        # com uma reposição na lista, também o Adicionar do alto
         await pg.click('.top-acts [data-acao="adicionar"]')
         await espera(pg, "() => !document.getElementById('janela').hidden")
         await pg.keyboard.press("Escape")

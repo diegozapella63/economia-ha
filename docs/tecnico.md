@@ -44,9 +44,9 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | GET, POST | `/api/integracao/compras` | Para o InventarIA (fora do ingress, com a chave de `share/economia/integracao.json`, só com `repor.inventario` ligado): `?nome=` → `{na_lista, vezes, ultima, compras, reposicao}`; `POST {nome, acao: lista ou repor, dias?}` faz e devolve o mesmo com `texto`. |
 | PUT | `/api/ofertas` | Grava `ofertas.json` (precisa ter `categorias`). |
 | POST | `/api/chat` | Conversa: `{mensagens: [{de: "eu" ou "ia", texto}], tela}` → `{resposta, acoes}`. Ver "Conversa com a IA". |
-| POST | `/api/buscar` | Começa a busca agora, uma categoria por vez, pela ação `ai_task.generate_data` do HA. No fim, faz uma pergunta só sobre os itens que ficaram sem preço. |
-| POST | `/api/buscar-itens` | `{itens: ["Pó lava louça"]}` (até 8 itens da lista): busca só esses itens e junta ao `ofertas.json` atual. |
-| GET | `/api/busca` | Andamento: `{rodando, etapa, atual, total, erro, avisos, terminou_em}`. |
+| POST | `/api/buscar` | Começa a busca agora, uma categoria por vez, pela ação `ai_task.generate_data` do HA. No fim, faz uma pergunta só sobre os itens que ficaram sem preço. Com outra rodando, entra na fila (1.109.0): `{ok, fila}`. |
+| POST | `/api/buscar-itens` | `{itens: ["Pó lava louça"]}` (até 8 itens da lista): busca só esses itens e junta ao `ofertas.json` atual. Nunca recusa (1.109.0): `{ok, itens: {nome: {estado: fila ou buscando, msg}}}`. |
+| GET | `/api/busca` | Andamento: `{rodando, tipo, etapa, atual, total, erro, avisos, terminou_em, fila, tudo, comparando, itens}` (1.109.0: a fila, a busca de tudo, as ofertas do Comparar e o estado de cada item pedido). |
 | GET | `/api/exportar/lista.xlsx` | Lista em Excel: loja mais barata, preços, economia e datas de compra. |
 | GET | `/api/exportar/lista.json` | A mesma lista em JSON. |
 | GET | `/api/todos` | Listas de tarefas (`todo.*`) do Home Assistant. |
@@ -722,7 +722,7 @@ As duas ideias combinadas com o dono ("os descontos fixos por loja (cartão, cas
 
 **Desconto fixo.** `config.descontos`: `{rede: {pct, como}}` (o `pct` de 0,5 a 50, o `como` até 40 letras). No servidor, `desconto_pct(cfg, rede)` e `valor_loja(cfg, rede, v, socio)` (o preço de clube, quando é sócio, e o desconto sobre ele; o frete fica de fora); o `totais_por_loja` (o Roteiro da ferramenta e o `sensor.economia_melhor_loja`) e o `dados_lista` usam o `valor_loja`, e o `mais_barato` leva o `desconto`. A ferramenta `desconto_loja` (`loja`, `pct`, `como`, `tirar`; o diário `refaz`, `_ferr_desconto`) e o `descontos` no `opcoes`. Na página, o `normaliza` limpa o `descontos`; `descDe(rid)`, `comDesc(rid, v)` e `pctTxt(n)`; o `precoDe` aplica o desconto e marca `x.desc` (a `.chip.selo` «−X%» no mais barato, o `<small>` nos outros e nas linhas do roteiro); o `opcoesTamanho` desconta os tamanhos. Em Mais › Lojas, o `botaoDesc(l)` («Desconto» ou «Desconto 5%», `data-desc`) abre a janela da família **Desconto fixo** (`abreDesconto`: o `#descPcts` com 2, 3, 5 e 10% e o Outro, `#descOutro`, `#descComo`, `#descTirar` e `#descSalvar`; `JN.foto`/`JN.salvar`, com a pergunta de salvar) e o `salvaDesconto` confere de 0,5 a 50.
 
-**Combustível no roteiro.** `config.roteiro.carro`: `{ligado (false de início), km_l (3 a 40, 10 de início), combustivel: gasolina|etanol|diesel, litro (1 a 20) ou null}`. Os km: de casa à primeira parada (o `distancia_km` da loja), de uma loja à outra (`kmEntre`, haversine pelo `lat`/`lon` das lojas; sem as coordenadas, a média das duas distâncias de casa) e da última de volta, vezes `RUAS` (1,3, o desvio das ruas), no `kmRota(ids)`. O litro: o escrito, ou a `media` do produto no `COMB` (o `api/combustivel?buscar=1`, `carregaCombRot`; o exemplo usa o `COMB_EX`), no `precoLitro()`. `custoDesloc(ids)` → `{km, v}`; o `avaliaPlano` põe `pl.desloc` e `pl.custo` (os produtos e o combustível), e o `melhorPlano`, a recomendação do `calculaRoteiro` (`out.melhor`) e o Compare usam o `custo`: uma parada a mais só entra quando a economia paga a ida. O `pintaRotCtrl` desenha a chave `#rotCarro` e o quadro recuado `#rotCarroOp` (`#rotComb`, `#rotKml`, `#rotLitro`, `#rotLitroHint`); o `pintaRoteiro` mostra a linha «R$ X nos produtos + R$ Y de combustível (N km, ida e volta)». No servidor, `carro_cfg(cfg)` e `preco_litro(carro)` (o escrito ou o `combustivel_estado()`, sem buscar); no Roteiro da ferramenta, cada loja leva «+ R$ X de combustível (N km ida e volta)» (o de ida e volta de casa, `2 × distancia_km × RUAS`) e a linha do combustível; sem o preço, «falta o preço do combustível». O `mudar_opcoes` aceita `carro`, `consumo_km_l`, `combustivel` e `preco_litro` (0 volta à média da ANP), e o `opcoes` diz o `carro`. Testes: `test_1_70_desconto_e_combustivel` no `tests/test_correria.py` e `tests/e2e/ec_desconto_carro.py`.
+**Combustível no roteiro** (saiu no 1.109.0: a tela, a conta, o `carro_cfg`/`preco_litro` do servidor e os argumentos do `economia_mudar_opcoes`; o guardado fica no `roteiro.carro`, normalizado pela página, para voltar; o código está no 1.108.0). `config.roteiro.carro`: `{ligado (false de início), km_l (3 a 40, 10 de início), combustivel: gasolina|etanol|diesel, litro (1 a 20) ou null}`. Os km: de casa à primeira parada (o `distancia_km` da loja), de uma loja à outra (`kmEntre`, haversine pelo `lat`/`lon` das lojas; sem as coordenadas, a média das duas distâncias de casa) e da última de volta, vezes `RUAS` (1,3, o desvio das ruas), no `kmRota(ids)`. O litro: o escrito, ou a `media` do produto no `COMB` (o `api/combustivel?buscar=1`, `carregaCombRot`; o exemplo usa o `COMB_EX`), no `precoLitro()`. `custoDesloc(ids)` → `{km, v}`; o `avaliaPlano` põe `pl.desloc` e `pl.custo` (os produtos e o combustível), e o `melhorPlano`, a recomendação do `calculaRoteiro` (`out.melhor`) e o Compare usam o `custo`: uma parada a mais só entra quando a economia paga a ida. O `pintaRotCtrl` desenha a chave `#rotCarro` e o quadro recuado `#rotCarroOp` (`#rotComb`, `#rotKml`, `#rotLitro`, `#rotLitroHint`); o `pintaRoteiro` mostra a linha «R$ X nos produtos + R$ Y de combustível (N km, ida e volta)». No servidor, `carro_cfg(cfg)` e `preco_litro(carro)` (o escrito ou o `combustivel_estado()`, sem buscar); no Roteiro da ferramenta, cada loja leva «+ R$ X de combustível (N km ida e volta)» (o de ida e volta de casa, `2 × distancia_km × RUAS`) e a linha do combustível; sem o preço, «falta o preço do combustível». O `mudar_opcoes` aceita `carro`, `consumo_km_l`, `combustivel` e `preco_litro` (0 volta à média da ANP), e o `opcoes` diz o `carro`. Testes: `test_1_70_desconto_e_combustivel` no `tests/test_correria.py` e `tests/e2e/ec_desconto_carro.py`.
 
 ## 1.77.0, toda busca igual, o campo obrigatório e o Tab
 
@@ -799,8 +799,8 @@ cadastro do próprio app num quadro).
 - **Mais › Reposição**: o Procurar (`REP_Q`) e o Abrir tudo no alto, o Agrupar por (`REP_AGRUPAR`: Categoria pelo
   `setorDe`, Quando repor pelo `repProxima`, De onde veio pelo `origem`, Nenhum por último; `ui.repAgrupar`) no
   `#repAlto` (`.panel.alto-lista`), cada grupo num cartão que fecha. O toque na linha abre o Editar; o `#repApagar` fica na
-  janela, ao lado do Salvar, com o Desfazer. No computador, o Adicionar do alto é a Nova reposição (o botão do fim só com
-  a lista vazia, `.rep-vazia`).
+  janela, ao lado do Salvar, com o Desfazer. No computador, o Adicionar do alto é a Nova reposição (1.109.0: o botão do fim
+  saiu também da lista vazia, o `#repNova` e o `.rep-vazia`).
 - **O alto**: o Buscar ofertas (`data-acao="buscar"`) no `.top-acts`, a linha da última busca saiu do `#sync`; o Ler com
   IA é o `.mic-top.so-ia.ia-top` com o `.top-lbl`, que o `@container` esconde quando falta lugar.
 - **Barra lateral**: os itens **Para comprar** (`itensParaComprar`), com o `#ladoBuscaIn` e a `#ladoItens`; o toque leva
@@ -963,3 +963,74 @@ card de roteiro com o card de preparação".
 Testes: `ec_ofertas` (o Procurar no alto e nos cupons, o Resumo que fecha), `ec_buscar` (o item sem preço), `ec_listas`
 (o cartão Listas antes do cupom), `ec_desktop` (as Ofertas e o Resumo com os Cupons, as categorias na largura toda, o cupom
 e as Oportunidades lado a lado), `ec_roteiro` (os dois cartões e os vãos) e o `test_painel_padroes` (o Resumo).
+
+## 1.109.0, o CEP pela BrasilAPI e o Roteiro sem o combustível
+
+- `cep_endereco(cep, rede=True)` (server.py): `GET {BRASILAPI}/cep/v2/{8 números}` (o `OFERTAS_BRASILAPI` aponta para a falsa
+  do `tests/apoio.py` nos testes), com o `User-Agent` do app. Devolve `{cep, rua, bairro, cidade, uf[, lat, lon]}`, ou
+  `{cep, nada: True}` (404/400), guardado em `/data/cep.json` (180 dias; o que não existe, 1 dia); sem resposta (sem
+  internet, 5xx), `None` e nada guardado. As coordenadas da BrasilAPI (open-cep) são as do centro da cidade: guardadas, mas a
+  distância continua da `zone.home` e do mapa. `endereco_txt(g)`: «Rua, Bairro, Cidade - UF».
+- `GET /api/cep?cep=`: o achado com `ok` e `endereco`; `{ok: false}` sem resposta ou CEP incompleto.
+- A busca com IA: «perto do CEP X (rua, bairro, cidade - UF)» só com o guardado (`_cep_casa`, `rede=False`: a busca não
+  espera a BrasilAPI) e o `endereco` das lojas de `lojas.adicionar` (`{categoria, nome, site?, cep?, endereco?}`).
+- CorrerIA: `economia_cep` (o endereço de um CEP; sem `cep`, o da casa) e o `cep` do `economia_mudar_opcoes` responde com o
+  endereço. Os argumentos do carro do Roteiro respondem que ele saiu.
+- A página: `enderecoCep(cep, cb)` (o `CEP_END` na memória; no exemplo, um endereço inventado), o `#cepEnd` embaixo do CEP
+  de Configurações › Casa (`pintaCepCasa`, também no `input`) e, em Mais › Lojas, o `#novaLojaCep` que preenche o
+  `#novaLojaEnd` (`dataset.doCep`: só o vazio ou o que o CEP anterior pôs). Testes: `test_cep`, `ec_cep`.
+
+### A foto do consumível na Reposição (1.109.0)
+
+O dono, em Mais › Reposição: "Se tem a foto você mostra aqui?". O EconomIA não guarda foto de produto (nem da lista, nem do
+código de barras, nem das ofertas); os remédios do CronologIA não têm foto. Do InventarIA 1.179.2: o `/api/integracao/consumiveis`
+diz `foto: true` no consumível com foto, e `GET /api/integracao/consumiveis/<id>/foto` (com a chave, só leitura) dá a miniatura
+da capa (a de `thumbs/`, JPEG). O `consumiveis_inventario` passa o id como `foto` em cada item do `/api/reposicao/fontes`; o
+`foto_inventario(id)` pede a miniatura, confere o JPEG (até 600 KB) e guarda em `/data/fotos-rep/<id>.jpg` por um dia (sem
+resposta, a guardada, mesmo velha; o 404 apaga a guardada; as sem pedido há 30 dias saem). A página pede
+`/api/reposicao/foto?id=` (404 com a chave **Consumíveis do InventarIA** desligada): o navegador nunca fala com o InventarIA.
+Na linha (`pintaRepLista`, `repFotos`), o `img.rep-foto` à esquerda, como a `.thumb` do InventarIA (56 px; 48 px até 480 px;
+cantos de 6 px; 14 px e 12 px até o nome), com o `data-rep` (o toque abre o Editar); a que não carrega sai da linha e fica em
+`REP_FOTO_FALHOU`. Sem foto, a linha fica como era. Testes: `test_rep_foto`, `ec_rep_foto`.
+
+### A busca de cada item, a fila e o parecido (1.109.0)
+
+O dono: "não deixa eu buscar mais de um ao mesmo tempo, e daí enquanto buscava um cliquei no outro e daí os dois pararam de
+buscar"; "já tem busca em andamento". A causa: uma busca só para tudo (`BUSCA["rodando"]`), o segundo pedido voltava com
+`ja_rodando` e a página guardava um `buscaItem` só. Agora o servidor tem a fila (`pedir_busca`, `_anda_fila`): a busca de tudo
+e o Comparar de cada oferta entram em `FILA`; os itens, em `BUSCA_ITENS` (`fila`, `buscando`, `pronto` ou `erro`, com a
+mensagem), juntados até `MAX_FOCADA` na vez deles. Uma por vez, a mais antiga primeiro; nada é recusado (o `/api/buscar-itens`
+devolve o estado de cada item; o `/api/buscar` e o `/api/comparar`, `fila`). Cada busca guarda a sua vez (`BUSCA["vez"]`) e
+só solta a dela (`_solta`); a que passa do tempo (`BUSCA_TEMPO`: 30 min a de tudo, 6 min as outras) solta a vez sozinha
+(`busca_ocupada`), e o item que estava buscando vira erro. O `/api/busca` (`estado_busca`) diz a fila, os itens, as ofertas
+do Comparar (`comparando`: a que roda e as da fila) e a de tudo (`tudo`: `buscando` ou `fila`). Na página, `BUSCA_IT` (o estado
+de cada item, pelo nome) e `COMPARANDO` (de cada oferta): o card diz **Na fila** ou **Buscando…**, o erro fica só nele
+(`.i-erro`), o toque de novo só diz o andamento, e o item que termina mostra o preço sem esperar os da fila. O Buscar ofertas
+gira só com a busca de tudo. O CorrerIA (`buscar_agora`) usa a mesma fila.
+
+O dono: "clico em buscar e não acha nada, não acha um lava louça em pó? coisa errada né?". O diagnóstico ao vivo (as duas
+lojas com busca no site, um lava-louças em pó de marca conhecida): as duas responderam e acharam; 4 de 5 jeitos de escrever
+tinham preço nas duas. O que caía era o tipo escrito de outro jeito que a loja ("sabão em pó para lava-louças" contra
+"Detergente em Pó para Lava-Louças"): uma loja não devolveu nada, a outra devolveu os produtos certos e o casamento recusou
+todos (a primeira palavra não batia). O `busca_direta` do Buscar item (`relaxar`), quando nada casa pelo nome, procura cada vez
+mais solto (`termos_relaxados`: sem o tamanho e a embalagem; a marca e o tipo; só o tipo) e casa pelo `casa_solto` (a marca,
+as restrições e as palavras menos a primeira); o achado assim fica em `/data/parecidos.json` por loja (`guarda_parecidos`; o
+achado pelo nome tira a marca), vem no `/api/estado` (`parecidos`) e o card diz **Parecido**. Não ensina o código de barras nem
+a seção. Fora do Buscar item (a busca de tudo, o Comparar) não relaxa: seriam centenas de pedidos a mais. E o «não achei» só
+quando alguma loja respondeu: o `http_json`, o `http_post_json` e o `baixar` contam as respostas (`RESPOSTAS`); sem nenhuma, o
+item fica com o erro `NAO_RESPONDERAM`. Testes: `test_fila_busca`, `ec_cob_busca_itens`.
+
+### O Novo item, o Mover itens e a Preparação (1.109.0)
+
+O dono: "botão de codigo de barras eu clico ele aparece, clico de novo ele some, porque colar mensagem não é a mesma coisa?" e
+"pode tirar o LER COM IA, já que no adicionar já tem a opção que inclusive abre errada, só de abrir novo item já mostra o
+digitalizar". O `#textoBtn` marca com o `aria-expanded` (o visual do `.ler-tile[aria-expanded="true"]`, como o Histórico e o
+Código de barras); `painelAberto` e `fechaPaineis` fazem um de cada vez; o popstate da janela, com uma caixa aberta, fecha só
+ela e volta a entrada da janela (`JN_PULA` e `history.forward`, como no «Salvar as mudanças?»); o `abreItemJn` abre com tudo
+fechado (menos na volta do Falar, `ADD_FALA`). Saíram o `#fotoFechar` (a caixa das fotos sai com a última foto) e o
+`[data-acao="ler"]` do alto. O Onde comprar e a Lista do Novo item (`#novoSetorEsc`, `#novoListaEsc`, com o valor em
+`#novoSetor` e `#novoLista` escondidos) e o Mover para e o Todos do Mover itens são `.seg.escolhas`: 50 px, numa grade até a
+borda do campo (`auto-fit`, no mínimo 6,5em), o escolhido cheio na cor do app, sem o ✓; o Todos, sozinho no campo, vai de borda
+a borda. O select do Onde comprar no pé do cartão do item continua (não cabe em botões no meio cartão). Na Preparação do Roteiro,
+o `.rot-listas` perdia para o `.rot-ctrl > .group` e a Lista ia para a linha do Paradas: agora a linha dela. Testes:
+`ec_quadrinhos`, `ec_escolhas`.

@@ -1,6 +1,6 @@
 # EconomIA 1.70.0 (as ideias combinadas com o dono: os descontos fixos por loja e o custo do deslocamento no roteiro):
 # Mais › Lojas › Desconto (a janela com o %, o Como, o Salvar e a pergunta de salvar), o preço com o desconto no cartão do
-# item (o mais barato e o «−10%») e, no Roteiro, o carro: a chave, o quadro recuado e o total com o combustível.
+# item (o mais barato e o «−10%»). O carro do Roteiro saiu no 1.109.0: o guardado fica, sem chave, quadro nem conta.
 # Lojas, preços e distâncias inventados.
 import asyncio
 
@@ -20,7 +20,8 @@ def antes(S):
 
 async def main():
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Leite integral"}, {"produto": "Arroz 5 kg"}],
-           "lojas": {"adicionar": [{"nome": "Mercado Exemplo Novo", "categoria": "mercados"}]}}
+           "lojas": {"adicionar": [{"nome": "Mercado Exemplo Novo", "categoria": "mercados"}]},
+           "roteiro": {"carro": {"ligado": True, "km_l": 12, "combustivel": "etanol", "litro": 6}}}
     with App(cfg, buscar=False, antes=antes) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p)
@@ -76,32 +77,18 @@ async def main():
             await pg.wait_for_timeout(400)
             best = (await arroz.locator(".i-best").inner_text()).replace("\xa0", " ")
             check("R$ 22,41" in best and "Giassi" in best and "−10%" in best, f"com 10% no Giassi, o arroz sai a R$ 22,41 lá ({best})")
-            # ----- o carro no Roteiro -----
+            # ----- 1.109.0 (o dono: "Essa parte de combustível no roteiro pode tirar por hora"): o Roteiro sem o carro -----
             await pg.click('.tabbar [data-view="roteiro"]')
             await pg.wait_for_timeout(400)
-            check(not await pg.is_checked("#rotCarro") and await pg.is_hidden("#rotCarroOp"), "de início, sem o carro")
-            sem = (await pg.text_content("#rotRes .rot-total .por")).replace("\xa0", " ")
-            # 1.79.3: a ANP sem preços (sem internet, como no GitHub): o Roteiro pergunta uma vez e para (antes, a cada
-            # desenho, de novo, e a tela se desenhava sem parar: os botões saíam debaixo do dedo)
             pedidos = []
             pg.on("request", lambda r: pedidos.append(r.url) if "api/combustivel" in r.url else None)
-            await pg.route("**/api/combustivel*", lambda r: r.fulfill(json={"produtos": [], "buscando": False}))
-            await pg.click("#rotCarroRow")
-            await espera(pg, "() => !document.getElementById('rotCarroOp').hidden")
-            await pg.wait_for_timeout(1500)
-            check(len(pedidos) == 1, f"sem os preços da ANP, o Roteiro pergunta uma vez só ({len(pedidos)})")
-            check("Sem o preço da ANP" in await pg.text_content("#rotLitroHint"), "e diz para escrever o preço do litro")
-            check([t.strip() for t in await pg.locator("#rotComb button").all_inner_texts()] == ["Gasolina", "Etanol", "Diesel"], "os combustíveis")
-            check(await pg.input_value("#rotKml") == "10", "10 km por litro de início")
-            await pg.fill("#rotLitro", "6")
-            await pg.press("#rotLitro", "Tab")
-            await espera(pg, "() => document.querySelectorAll('#rotRes .rot-total .rot-sub').length === 2")
-            sub = (await pg.locator("#rotRes .rot-total .rot-sub").nth(1).inner_text()).replace("\xa0", " ")
-            check("nos produtos + R$" in sub and "de combustível (" in sub and "ida e volta" in sub, f"o combustível no total ({sub})")
-            com = (await pg.text_content("#rotRes .rot-total .por")).replace("\xa0", " ")
-            check(com != sem, f"o total muda com o combustível ({sem} → {com})")
-            await pg.click('#rotComb [data-v="etanol"]')
-            check(await pg.get_attribute('#rotComb [data-v="etanol"]', "aria-pressed") == "true", "o etanol marcado")
+            check(await pg.locator("#rotCarro, #rotCarroRow, #rotCarroOp, #rotKml, #rotLitro, #rotComb").count() == 0, "sem a chave do combustível nem o quadro dele")
+            t = await pg.text_content("#v-roteiro")
+            check("combustível" not in t.lower() and "Km por litro" not in t, "nada de combustível no Roteiro")
+            await pg.wait_for_timeout(800)
+            check(not pedidos and app.config_salva()["roteiro"]["carro"] == {"ligado": True, "km_l": 12, "combustivel": "etanol", "litro": 6},
+                  f"o carro guardado fica, sem entrar na conta nem buscar o preço ({pedidos})")
+            check(await pg.locator("#rotRes .rot-total .rot-sub").count() == 1, "o total só dos produtos")
             check(not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), "nada passa da largura")
             await shot(pg, "desconto-roteiro-carro")
             await b.close()

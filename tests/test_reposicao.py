@@ -4,6 +4,7 @@ Cada app com a sua chave em Opções (config.repor), desligada de início: desli
 import http.server
 import json
 import os
+import re
 import threading
 import urllib.request
 
@@ -15,6 +16,7 @@ class InventarioFalso:
 
     def __init__(self, chave="chave-inv"):
         self.chave, self.pedidos, self.resposta = chave, [], None
+        self.fotos, self.resposta_foto = {}, None  # 1.109.0: a miniatura de cada consumível (bytes inventados)
         dono = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -23,15 +25,19 @@ class InventarioFalso:
 
             def do_GET(self):
                 dono.pedidos.append((self.path, self.headers.get("Authorization"), self.headers.get("X-App")))
-                st, corpo = dono.resposta or (200, {"versao": "1.81.0", "ligado": True, "consumiveis": [
-                    {"id": "c1", "nome": "Pasta  térmica", "categoria": "Informática", "duracao_dias": 365, "duracao": "1 ano", "para_que_serve": "Processador"},
-                    {"id": "c2", "nome": "Pilhas AA", "categoria": "", "duracao_dias": 180, "duracao": "6 meses", "para_que_serve": ""},
-                    {"id": "c3", "nome": "  ", "categoria": "x"}, "torto"]})
+                foto = re.fullmatch(r"/api/integracao/consumiveis/([A-Za-z0-9_-]+)/foto", self.path)
+                if foto:
+                    st, corpo = dono.resposta_foto or ((200, dono.fotos[foto.group(1)]) if foto.group(1) in dono.fotos else (404, {"error": "Consumível sem foto."}))
+                else:
+                    st, corpo = dono.resposta or (200, {"versao": "1.81.0", "ligado": True, "consumiveis": [
+                        {"id": "c1", "nome": "Pasta  térmica", "categoria": "Informática", "duracao_dias": 365, "duracao": "1 ano", "para_que_serve": "Processador"},
+                        {"id": "c2", "nome": "Pilhas AA", "categoria": "", "duracao_dias": 180, "duracao": "6 meses", "para_que_serve": ""},
+                        {"id": "c3", "nome": "  ", "categoria": "x"}, "torto"]})
                 if self.headers.get("Authorization") != "Bearer " + dono.chave:
                     st, corpo = 401, {"erro": "chave"}
                 d = corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()
                 self.send_response(st)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "image/jpeg" if isinstance(corpo, bytes) else "application/json")
                 self.send_header("Content-Length", str(len(d)))
                 self.end_headers()
                 self.wfile.write(d)

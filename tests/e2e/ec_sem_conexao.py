@@ -44,7 +44,8 @@ async def main():
             # ----- o Agora -----
             await ve("Buscar", clica("#buscar"), "#buscaMsg", aviso if modo == "erro" else SEM)
             await pg.click('.tabbar [data-view="lista"]')
-            await ve("Buscar de novo um item", clica("#wish [data-buscaitem] >> nth=0"), "#buscaMsg", aviso if modo == "erro" else SEM)
+            # 1.109.0: o erro da busca de um item fica no card dele
+            await ve("Buscar de novo um item", clica("#wish [data-buscaitem] >> nth=0"), "#wish .i-erro", aviso if modo == "erro" else SEM)
 
             async def colar():
                 await novo_item(pg)
@@ -52,7 +53,7 @@ async def main():
                 await pg.fill("#fotoTxt", "leite e pão de forma")
                 await pg.click("#fotoLer")
             await ve("Colar mensagem e Digitalizar", colar, "#fotoMsg", aviso)
-            await pg.click("#fotoFechar")
+            await pg.click("#textoBtn")  # 1.109.0: o quadrinho fecha a caixa (sem o Fechar)
 
             async def codigo():
                 await novo_item(pg)

@@ -103,10 +103,8 @@ async def main():
             await pg.click('.top-acts [data-acao="adicionar"]')
             check(await pg.text_content("#jnTitTxt") == "Novo item" and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar item abre a janela Novo item, no campo do item (1.108.0)")
             await fecha_janela(pg)
-            await pg.click('.top-acts [data-acao="ler"]')
-            check(await pg.locator("#jnCorpo #fotoTxt").is_visible() and await pg.evaluate("document.activeElement.id") == "fotoTxt", "Ler com IA abre o campo da mensagem, no Novo item")
-            await pg.click("#fotoFechar")
-            await fecha_janela(pg)
+            # 1.109.0 (o dono: "pode tirar o LER COM IA, já que no adicionar já tem a opção"): o alto sem o Ler com IA
+            check(await pg.locator('.top-acts [data-acao="ler"]').count() == 0, "sem o Ler com IA no alto")
             # 1.98.0 (o dono: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas no alto
             await pg.click('#buscarTop')
             await espera(pg, "() => /Buscando…/.test(document.getElementById('buscarTop').textContent)")

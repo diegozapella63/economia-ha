@@ -40,13 +40,12 @@ async def main():
               ['shTestar', 'alTestar', 'bTestar', 'mlTestar', 'iTestar', 'gTestar'].forEach((id) => r.push(av(() => document.getElementById(id).click())));
               r.push(av(() => document.getElementById('buscar').click()), av(() => T.buscarItem('Arroz de Exemplo')));
               r.push(await T.buscaBeneficios('merc-azul'));
-              T.COMB = null; T.COMB_ROT = false; T.COMB_ROT_FIM = false; T.carregaCombRot(); r.push(T.COMB && T.COMB.cidade);
               T.COMB = null; T.carregaComb(false); r.push(T.COMB.produtos.length); T.carregaComb(true); r.push(T.COMB.produtos.length);
               T.carregaRepFontes(); T.puxaEstado(); T.sincronizaAgora(); T.atualizaRegiao(); await T.guardarVersao('x');
               T.MODO = m0; T.COMB = null; return r; }""")
             check(r[:6] == ["Só no Home Assistant"] * 6, f"os Testar fora do Home Assistant ({r[:6]})")
             check(r[6].startswith("No Home Assistant, este botão busca") and r[7].startswith("No Home Assistant, este botão procura"), f"o Buscar ({r[6:8]})")
-            check(r[8] == "fora" and r[9] == "Exemplópolis" and r[10] == 0 and r[11] == 2, f"o clube e o combustível do exemplo ({r[8:]})")
+            check(r[8] == "fora" and r[9] == 0 and r[10] == 2, f"o clube e o combustível do exemplo ({r[8:]})")  # 1.109.0: sem o do Roteiro
 
             # -- o combustível que continua buscando; os postos sem bairro
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [];

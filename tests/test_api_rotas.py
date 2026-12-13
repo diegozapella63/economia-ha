@@ -118,7 +118,7 @@ class Estado(Rotas):
     def test_estado_com_o_usuario_do_ingress(self):
         st, d = self.pede("GET", "/api/estado", cab={"X-Remote-User-Display-Name": "Davi"})
         self.assertEqual(d["usuario"], "Davi")
-        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "precos_dia", "correria", "atalho", "carrinho", "amados"})
+        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "precos_dia", "correria", "atalho", "carrinho", "amados"})
         self.assertIsNone(self.pede("GET", "/api/estado")[1]["usuario"])
 
     def test_o_caminho_do_atalho_no_celular(self):
@@ -131,7 +131,9 @@ class Estado(Rotas):
             self.assertEqual(self.pede("GET", "/api/estado")[1]["atalho"], "/app/a1b2c3d4_ofertas_do_bairro")
 
     def test_busca_e_uso(self):
-        self.assertEqual(self.pede("GET", "/api/busca")[1], self.S.BUSCA)
+        # 1.109.0: mais a fila e o estado de cada item pedido; sem as marcas de tempo e de vez
+        self.assertEqual(self.pede("GET", "/api/busca")[1], dict({k: v for k, v in self.S.BUSCA.items() if k not in ("desde", "expira", "vez", "oferta")},
+                                                               fila=0, comparando=[], tudo="", itens={}))
         self.assertEqual(self.pede("GET", "/api/uso-ia")[1]["hoje"]["chamadas"], 0)
 
     def test_corrigir_sem_vocabulario(self):
@@ -648,11 +650,15 @@ class Buscar(Rotas):
         S = self.S
         comecou = threading.Event()
         S.buscar = lambda: (comecou.set(), S.BUSCA.update(rodando=False))
-        self.assertEqual(self.pede("POST", "/api/buscar"), (202, {"ok": True}))
+        self.assertEqual(self.pede("POST", "/api/buscar"), (202, {"ok": True, "fila": False}))
         self.assertTrue(comecou.wait(5))
         S.BUSCA["rodando"] = True
-        self.assertEqual(self.pede("POST", "/api/buscar"), (202, {"ok": True, "ja_rodando": True}))
+        # 1.109.0: com outra rodando, entra na fila (nunca recusa); de novo, não repete
+        self.assertEqual(self.pede("POST", "/api/buscar"), (202, {"ok": True, "fila": True}))
+        self.assertEqual(self.pede("POST", "/api/buscar"), (202, {"ok": True, "fila": True}))
+        self.assertEqual(len(S.FILA), 1)
         S.BUSCA["rodando"] = False
+        S.FILA.clear()
         self.config(cep="")
         self.assertEqual(self.pede("POST", "/api/buscar"), (400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."}))
 
@@ -680,11 +686,12 @@ class Buscar(Rotas):
         S.gravar_json(S.OFERTAS, {"categorias": [{"id": "mercados", "redes": [{"id": "merc-a", "nome": "A"}], "ofertas": [
             {"id": "o-1", "rede": "merc-a", "produto": "Café 500 g", "preco_oferta": 20}, {"id": "o-2", "rede": "merc-a", "produto": "Sem preço"}]}]})
         self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-2"}), sumiu, "oferta sem preço não se compara")
-        self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-1"}), (202, {"ok": True}))
+        self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-1"}), (202, {"ok": True, "fila": False}))
         self.espera(lambda: pedidos)
         self.assertEqual(pedidos, ["o-1"])
         S.BUSCA["rodando"] = True
-        self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-1"}), (202, {"ok": True, "ja_rodando": True}), "uma busca de cada vez")
+        self.assertEqual(self.pede("POST", "/api/comparar", {"id": "o-1"}), (202, {"ok": True, "fila": True}), "1.109.0: uma de cada vez, na fila")
         S.BUSCA["rodando"] = False
+        S.FILA.clear()
         S.guarda_comparacao("o-1", {"em": "2026-11-08T10:00:00-03:00", "produto": "Café", "preco": 20, "precos": []})
         self.assertEqual(self.pede("GET", "/api/estado")[1]["comparacoes"], {"o-1": {"em": "2026-11-08T10:00:00-03:00", "produto": "Café", "preco": 20, "precos": []}})
