@@ -134,7 +134,7 @@ class Ferramentas(Cenario):
     def test_o_catalogo(self):
         S = self.S
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "reposto", "ler_arquivo",
+        self.assertEqual(nomes, ["lista", "agora", "preco", "historico_precos", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
@@ -143,7 +143,7 @@ class Ferramentas(Cenario):
             self.assertRegex(f["nome"], r"^[a-z0-9_]{1,40}$")
             self.assertEqual(f["entrada"]["type"], "object")
             self.assertEqual(set(f) - {"anexo"}, {"nome", "titulo", "descricao", "entrada", "grava", "apaga"})  # 1.50.0: a que recebe a foto leva `anexo`
-        self.assertEqual([f["nome"] for f in S.FERRAMENTAS_CORRERIA if f["grava"]], ["por_na_lista", "tirar_da_lista", "comprei", "repor", "reposto", "mudar_item", "nova_lista", "guardar_cupom", "mudar_loja", "buscar_agora",
+        self.assertEqual([f["nome"] for f in S.FERRAMENTAS_CORRERIA if f["grava"]], ["por_na_lista", "tirar_da_lista", "comprei", "repor", "repor_dias", "reposto", "mudar_item", "nova_lista", "guardar_cupom", "mudar_loja", "buscar_agora",
                                                                                  "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                                                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
         self.assertIn("economia_lista", S.CORRERIA_INSTRUCOES)
@@ -768,6 +768,33 @@ class Ferramentas(Cenario):
             self.usa("repor", item="Mais um", a_cada=2)
         self.assertEqual(str(e.exception), "A Reposição chegou a 200 itens.")
 
+    def test_repor_dias(self):
+        """1.108.0: o − e o + da linha da Reposição, pelo CorrerIA: o intervalo em dias, de 1 a 365, o tempo de onde estava."""
+        S = self.S
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)))
+        rev = S.ler_config()["rev"]
+        self.assertEqual(self.usa("repor_dias", item="Ração 15 kg", dias=3), "Ração 15 kg agora volta a cada 33 dias: a próxima em 22/11/2026.")
+        self.assertEqual(self.usa("repor_dias", item="ração 15 KG", dias=-2), "Ração 15 kg agora volta a cada 31 dias: a próxima em 20/11/2026.")
+        r = next(x for x in S.ler_config()["reposicao"] if x["id"] == "bbbb2")
+        self.assertEqual((r["cada"], r["unidade"], r["desde"]), (31, "dia", "2026-10-20"))
+        # os meses e as semanas viram dias: 6 meses de 30/04 vão até 30/10 (183 dias)
+        self.assertEqual(self.usa("repor_dias", item="Filtro de água", dias=1), "Filtro de água agora volta a cada 184 dias: a próxima em 31/10/2026.")
+        self.assertEqual(self.usa("repor_dias", item="Vitamina D", dias=-1), "Vitamina D agora volta a cada 13 dias: a próxima em 01/11/2026.")
+        self.assertEqual(next(x for x in S.ler_config()["reposicao"] if x["id"] == "cccc3")["origem"], "cronologia", "o de outro app continua dele")
+        self.assertEqual(self.usa("repor_dias", item="Vitamina D", dias=-40), "Vitamina D agora volta a cada 1 dia: a próxima em 20/10/2026.", "nunca abaixo de 1")
+        self.assertEqual(self.usa("repor_dias", item="Vitamina D", dias=-1), "Vitamina D já volta a cada 1 dia: não fica abaixo disso.")
+        self.assertEqual(S.ler_config()["rev"], rev + 5, "o que não mudou não grava")
+        with self.assertRaises(S.ErroFerramenta) as e:
+            self.usa("repor_dias", item="Filtro de água", dias=200)
+        self.assertIn("vai até 365", str(e.exception))
+        for ruim in (0, "2", True, 366, -366, None):
+            with self.assertRaises(S.ErroFerramenta) as e:
+                self.usa("repor_dias", item="Ração 15 kg", dias=ruim)
+            self.assertEqual(str(e.exception), "dias vale de -365 a 365 (sem o zero): os dias a mais, ou a menos com o sinal de menos.", ruim)
+        with self.assertRaises(S.ErroFerramenta) as e:
+            self.usa("repor_dias", item="Arroz", dias=1)
+        self.assertEqual(str(e.exception), '"Arroz" não está na Reposição. Veja os nomes em economia_reposicao.')
+
     def test_reposto(self):
         S = self.S
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), sync={"ativo": True, "entidade": "todo.compras"})
@@ -911,7 +938,7 @@ class FerramentasPelaAPI(Servidor):
         self.S.combustivel_cidade = lambda cfg=None: ("Exemplópolis", "SC")
         st, c = self.pede("GET", "/api/combustivel")
         self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Exemplópolis", [], False))
-        self.assertEqual(len(d["ferramentas"]), 34)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho
+        self.assertEqual(len(d["ferramentas"]), 35)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})
         self.assertEqual((st, d), (200, {"texto": "Pus Pão de forma na lista. O preço vem na próxima busca do app."}))

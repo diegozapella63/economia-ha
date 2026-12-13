@@ -148,13 +148,14 @@ class Comparar(Cenario):
         self.config(categorias=["mercados"], usar_ia=False)
         S.comparar_oferta("o-raro")
         self.assertEqual((ha.chamadas_ia, self.comparada("o-raro")["precos"]), ([], []), "IA desligada: só os sites")
-        self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: não achei em outras lojas."])
+        # 1.108.0 (o dono: "Tira fora esse texto inútil"): sem preço em outras lojas, nenhum aviso
+        self.assertEqual(S.BUSCA["avisos"], [])
         self.config(categorias=["mercados"])
         ha.responde_ia("itens", Erro(500, "boom"))
         S.comparar_oferta("o-raro")
         self.assertIsNone(S.BUSCA["erro"], "a comparação fica com o que os sites acharam")
-        self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: não achei em outras lojas, e a IA falhou: "
-                                             "A IA do Home Assistant recusou o pedido (500): boom"])
+        self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: a IA falhou: "
+                                             "A IA do Home Assistant recusou o pedido (500): boom"], "a falha da IA é um erro: fica")
 
     def test_erros(self):
         S = self.S

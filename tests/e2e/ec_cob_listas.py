@@ -133,13 +133,14 @@ async def main():
               r.push(await toca('[data-hist="999"]', '#histLista'));
               T.estado.listas = [{id: 'a', nome: 'A'}]; T.ui.listaAtual = ''; T.pintaHist();
               r.push(await toca('.hist-add', '#histLista'));
-              T.estado.historico = []; T.pintaHist(); r.push(document.getElementById('histMeta').textContent, document.getElementById('histN').hidden);
+              T.estado.historico = []; T.pintaHist(); r.push(document.getElementById('histMeta').textContent, document.getElementById('histN').hidden, document.getElementById('histBtn').hidden);
               T.estado.historico = h0; T.HIST_ABERTO = false; T.pintaHist(); return r; }""")
             check(r[0] == "99+", f"mais de 99 no histórico ({r[0]})")
             check(r[1] == 'Com "Item 11":' and r[2] == 'Nada com "zzz" no histórico.', f"a procura no histórico ({r[1:3]})")
             check(r[3][0].startswith("Comprou 2 vezes") and r[3][1].startswith("Comprou 1 vez,"), f"as compras ({r[3]})")
             check(r[4].endswith("saiu do histórico") and r[5] == "" and r[6] == "Abra uma lista para pôr itens.", f"tirar, o que não existe e sem lista aberta ({r[4:7]})")
-            check(r[7].startswith("Os itens que saírem da lista ficam aqui") and r[8] is True, f"o histórico vazio ({r[7:]})")
+            # 1.108.0 (o dono: "Espaçamentos fora do padrão"): sem itens, o quadrinho do Histórico some, e sem a frase de explicação
+            check("ficam aqui" not in r[7] and r[8] is True and r[9] is True, f"o histórico vazio: o quadrinho some ({r[7:]})")
 
             # -- os similares
             si = await pg.evaluate("""() => { const T = ECO_T, it = {produto: 'Arroz de Exemplo', similares: true}, x = {it: it, i: 0}, p = T.precosDe('Arroz de Exemplo');

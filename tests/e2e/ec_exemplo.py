@@ -6,7 +6,7 @@ import os
 
 from playwright.async_api import async_playwright
 
-from base_e2e import AQUI, SHOTS, abrir_mais, check, espera, pagina, png_codigo, resumo
+from base_e2e import AQUI, SHOTS, abrir_mais, check, espera, fecha_janela, novo_item, pagina, png_codigo, resumo
 
 PAGINA = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "economia", "app", "www", "index.html")
 URL = "http://exemplo.test/"
@@ -74,7 +74,8 @@ async def main():
         check("Cupom de economia" in await pg.text_content("#recibo"), "o cupom de economia do exemplo")
         await pg.screenshot(path=os.path.join(SHOTS, "ecexemplo-agora.png"))
 
-        # ----- Colar mensagem: no exemplo, a página separa os itens sozinha -----
+        # ----- Colar mensagem: no exemplo, a página separa os itens sozinha (1.108.0: na janela Novo item) -----
+        await novo_item(pg)
         await pg.click("#textoBtn")
         check(await pg.locator("#fotoTxt").is_visible(), "Colar mensagem abre a caixa de texto")
         await pg.click("#fotoLer")
@@ -96,6 +97,7 @@ async def main():
               f"Adicionar à lista põe os dois que faltavam ({antes} → {await pg.locator('#wish li.item').count()})")
 
         # ----- Falar: no exemplo, sem microfone (http), a gravação é de mentira e a fala volta pronta -----
+        await novo_item(pg)
         await pg.click("#falarBtn")
         await espera(pg, "() => document.getElementById('vozMic').getAttribute('aria-label') === 'Pronto: enviar o que falei'")
         check("Ouvindo…" in await pg.text_content("#vozEstado"), "o Falar já começa ouvindo")
@@ -108,6 +110,7 @@ async def main():
         check(nomes == ["Leite integral", "Café 500 g", "Detergente"], f"separa os itens falados ({nomes})")
         check("o seu assistente de voz transcreve" in await pg.text_content("#fotoMsg"), "o aviso do exemplo no Falar")
         await pg.click("#fotoFechar")
+        await fecha_janela(pg)
 
         # ----- a Conversa finge a IA -----
         await pg.click('.cab-topo [data-acao="chat"]')
@@ -145,10 +148,12 @@ async def main():
 
         await avisa("#buscar", "No Home Assistant, este botão busca as ofertas do seu CEP na hora.")
         await avisa("#wish [data-buscaitem] >> nth=0", "No Home Assistant, este botão procura o preço só deste item.")
+        await novo_item(pg)
         await pg.click("#codBtn")
         await pg.fill("#codNum", "7891000100103")
         await avisa("#codProcura", "No Home Assistant, o EconomIA procura o nome do produto; aqui, escreva o nome.", "#codMsg")
         check(await pg.locator("#codRes").is_visible(), "o campo do nome para pôr na lista")
+        await fecha_janela(pg)
         await pg.click('.tabbar [data-view="ofertas"]')
         await avisa('#deals [data-act="comparar"] >> nth=0', "No Home Assistant, este botão procura o mesmo produto nas outras lojas.")
         await abrir_mais(pg, "lojas")
@@ -199,6 +204,7 @@ async def main():
 
         # ----- o campo de texto aumenta puxando o canto, e o tamanho fica guardado no aparelho (textareas.js) -----
         await pg.click('.tabbar [data-view="lista"]')
+        await novo_item(pg)
         await pg.click("#textoBtn")
         await pg.locator("#fotoTxt").evaluate("(t) => t.scrollIntoView({block: 'center'})")
         cx = await pg.locator("#fotoTxt").bounding_box()
@@ -211,9 +217,11 @@ async def main():
         check(alto > cx["height"] + 60, f"puxar o canto aumenta o campo ({round(cx['height'])} → {round(alto)} px)")
         await pg.reload()
         await espera(pg, "() => !document.getElementById('banner').hidden")
+        await novo_item(pg)
         await pg.click("#textoBtn")
         de_novo = (await pg.locator("#fotoTxt").bounding_box())["height"]
         check(abs(de_novo - alto) < 2, f"aberto de novo, o campo volta do tamanho que ficou ({round(de_novo)} px)")
+        await fecha_janela(pg)
 
         # ----- o encarte e os cupons do app pelos prints: no exemplo, a leitura é de mentira -----
         foto = {"name": "encarte.png", "mimeType": "image/png", "buffer": png_codigo("7891000100103", modulo=2, fundo=(300, 220))}

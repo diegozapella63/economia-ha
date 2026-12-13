@@ -299,7 +299,14 @@ async def tudo(p, inv):
         check((vit["cada"], vit["unidade"], vit.get("origem")) == (2, "mes", "cronologia"), f"guardado com o app de onde veio ({vit})")
         check(await pg.evaluate("() => [...document.querySelectorAll('#repLista .hist-row')].filter((l) => l.querySelector('.rep-de')).map((l) => l.querySelector('.rep-de').textContent)") == ["CronologIA"],
               "a linha diz de qual app é")
+        # 1.108.0 (o dono: "Não faz sentido o editar com essa opção escolher outro app"): o Escolher de outro app só na Nova reposição
+        await pg.locator("#repLista .hist-row", has_text="Vitamina D").locator("[data-rep]").click()
+        await espera(pg, JANELA)
+        check((await pg.locator("#jnTitTxt").inner_text()).strip() == "Editar reposição" and await pg.locator("#repFonte").is_hidden(), "o Editar reposição sem o Escolher de outro app")
+        await pg.go_back()
+        await fechada(pg)
         await nova(pg)
+        check(await pg.locator("#repFonte").is_visible(), "a Nova reposição, com ele")
         await tocar(pg, "#repFonte")
         ops = [t.strip() for t in await pg.locator(".ss-wrap.in .ss-opt").all_inner_texts()]
         check("Vitamina D · 1 cápsula" not in ops and len(ops) == 4, f"o que já está na reposição sai da escolha ({ops})")

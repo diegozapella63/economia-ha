@@ -1,5 +1,17 @@
 # Mudanças
 
+## 1.108.0
+
+- O **+** da barra de baixo (no computador, o **Adicionar item** do alto, ou o **F2**) abre a janela **Novo item**, como nos outros apps: no alto, os quadrinhos (**Escolher fotos**, **Colar mensagem**, **Falar**, **Histórico** e **Código de barras**); depois, o **Item** e o **Onde comprar** (que fecha); embaixo, **Adicionar e abrir outro** e **Adicionar**. Ela abre na lista que o Agora mostra (com mais de uma lista, dá para trocar). O cartão **Itens da lista** agora é só a lista.
+- Na **Reposição**, cada linha tem o **−** e o **+** de um dia: a linha muda na hora e o app grava logo depois do último toque, com o **Desfazer**. Na tela estreita, os dois viram o **⋯**, com o − e o + grandes. O CorrerIA também põe e tira dias.
+- O **Editar reposição** não tem mais o **Escolher de outro app** (ele fica só na Nova reposição).
+- O cartão do **Agrupar por** da Reposição ficou da altura do padrão.
+- No **Agora**, o **Buscar ofertas** fica logo embaixo do cupom e antes das Oportunidades, com o mesmo espaço em cima e embaixo. Fechar o cartão das **Oportunidades** fecha junto o **Ofertas para você**.
+- Nas **Ofertas**, saiu o aviso «não achei em outras lojas»: quando a comparação não acha nada, nada aparece. Os avisos de erro continuam.
+- Os dois botões de baixo das janelas (**Adicionar e abrir outro** e **Adicionar**, como na Nova lista) ficam do mesmo tamanho, lado a lado, sem um passar por cima do outro.
+- O **Vamos começar** só aparece na instalação nova (sem itens, histórico, reposição nem perfil), e diz para tocar no **+**.
+- Espaços no padrão na janela Novo item; saíram as frases de explicação dos quadrinhos e do Histórico (que só aparece com itens), e a lista vazia diz só «Nada em <lista> ainda.».
+
 ## 1.107.0
 
 - O botão do meio da barra de baixo é o **+**, como nos outros apps: no Agora abre o **Adicionar item** e em Mais › Reposição abre a **Nova reposição**. A **Nova reposição** do fim da lista só aparece com a lista vazia.

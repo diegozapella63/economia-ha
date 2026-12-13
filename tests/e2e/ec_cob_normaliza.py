@@ -177,7 +177,7 @@ async def main():
             check(cmp[0][0].startswith("Mais barato em 2 lojas · 05/01") and cmp[0][1:] == [2, 1, 1] and "500 g" in cmp[0][0] and "+ frete" in cmp[0][0], f"mais barato em 2 lojas, com o dia ({cmp[0]})")
             check(cmp[1][0].startswith("Mais barato em outra loja"), f"mais barato em outra loja ({cmp[1]})")
             check(cmp[2][0].startswith("Menor preço entre 2 lojas") and "·" not in cmp[2][0].split("Mercado")[0], f"o menor, de hoje sem o dia ({cmp[2]})")
-            check(cmp[3][0] == "Não achei em outras lojas", f"nada nas outras ({cmp[3]})")
+            check(cmp[3][0] == "", f"nada nas outras: nenhum texto (1.108.0) ({cmp[3]})")
             check(cmp[4][0] == "", "sem comparar, nada")
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

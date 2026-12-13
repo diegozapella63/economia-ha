@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, check, espera, pagina, resumo, shot
+from base_e2e import CEP, App, check, espera, fecha_janela, novo_item, pagina, resumo, shot
 
 MARCAS = ["Pratinho", "Brilhux", "Tio Zeca"]
 NOMES = ([f"Arroz Branco {m} Tipo 1 5kg" for m in MARCAS] + [f"Arroz Integral {m} 1kg" for m in MARCAS[:2]]
@@ -40,6 +40,7 @@ async def main():
                 await pg.wait_for_timeout(1200)
                 await pg.click('.tabbar [data-view="lista"]')
                 await pg.wait_for_timeout(300)
+                await novo_item(pg)  # 1.108.0: a janela Novo item
                 await pg.click("#novoItem")
                 check(await pg.locator(".sug-box").count() == 0, f"[{largura}] sem nada digitado, nenhuma sugestão")
                 await digita(pg, "a")
@@ -50,13 +51,13 @@ async def main():
                 ops = await opcoes(pg)
                 check(ops[:3] == ["Arroz cateto", "Arroz branco", "Arroz parboilizado"] and "Arroz integral" not in ops and "Arroz agulhinha" in ops,
                       f"[{largura}] o do histórico primeiro, depois os das lojas, sem marca, e os da lista pronta (1.33.0); o Arroz integral já está na lista ({ops})")
-                caixa = await pg.evaluate("""() => { const f = document.getElementById('addForm').getBoundingClientRect(), s = document.querySelector('.sug-box');
+                caixa = await pg.evaluate("""() => { const f = document.getElementById('novoItem').getBoundingClientRect(), s = document.querySelector('.sug-box');
                   return { abaixo: s.getBoundingClientRect().top >= f.bottom - 6, depois: s.previousElementSibling.id, largura: Math.round(s.getBoundingClientRect().width),
                            cabe: document.documentElement.scrollWidth <= innerWidth }; }""")
-                check(caixa["abaixo"] and caixa["depois"] == "addForm" and caixa["cabe"], f"[{largura}] a lista logo abaixo da linha do campo, sem passar da tela ({caixa})")
+                check(caixa["abaixo"] and caixa["depois"] == "novoItem" and caixa["cabe"], f"[{largura}] a lista logo abaixo do campo, sem passar da tela ({caixa})")
                 await pg.wait_for_timeout(600)  # a rolagem até a lista
-                vis = await pg.evaluate("() => { const s = document.querySelector('.sug-box').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(t.top)]; }")
-                check(vis[0] <= vis[1], f"[{largura}] a lista aparece inteira, acima da barra de baixo (e do teclado) ({vis})")
+                vis = await pg.evaluate("() => { const s = document.querySelector('.sug-box').getBoundingClientRect(), t = document.getElementById('jnCorpo').getBoundingClientRect(); return [Math.round(s.bottom), Math.round(t.bottom)]; }")
+                check(vis[0] <= vis[1], f"[{largura}] a lista aparece inteira, dentro da janela (o corpo dela rola) ({vis})")
                 await shot(pg, f"sugestoes-{largura}")
                 # tocar numa preenche o campo e fecha
                 await pg.locator(".sug-op", has_text="Arroz parboilizado").click()
@@ -71,9 +72,10 @@ async def main():
                 item = f"Sabão em pó {1 if largura == 390 else 2} kg"  # o tamanho a pessoa escreve depois
                 await pg.locator("#novoItem").press_sequentially(item[len("Sabão em pó"):], delay=30)
                 await pg.wait_for_timeout(500)
-                await pg.click('#addForm button[type="submit"]')
+                await pg.click("#addOk")
                 await pg.wait_for_timeout(500)
                 check(await pg.locator(".sug-box").count() == 0, f"[{largura}] Adicionar fecha a lista")
+                await novo_item(pg)
                 lista = [i["produto"] for i in app.config_salva()["lista"]]
                 check(item in lista, f"[{largura}] e o item entra ({lista})")
                 # o que entrou na lista sai das sugestões; o que saiu da lista (o histórico) aparece

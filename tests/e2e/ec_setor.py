@@ -5,7 +5,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, categoria, check, pagina, resumo, shot
+from base_e2e import CEP, App, categoria, check, fecha_janela, novo_item, pagina, resumo, shot
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
     categoria("mercados", [("merc-azul", "Mercado Azul", 0.8), ("merc-sol", "Atacado Sol", 3.0)]),
@@ -94,23 +94,27 @@ async def main():
             await alc.locator("select[data-setor]").select_option("")
             await pg.wait_for_timeout(700)
             check("setor" not in next(i for i in app.config_salva()["lista"] if i["produto"] == "Álcool 70"), "de volta ao automático")
-            # ----- Onde comprar, ao adicionar -----
+            # ----- Onde comprar, ao adicionar (1.108.0: um campo da janela Novo item, que fecha pelo título) -----
+            await novo_item(pg)
             sel = pg.locator("#novoSetor")
-            check(await sel.is_visible(), "Onde comprar aparece com mais de um setor ligado")
+            check(await sel.is_visible() and (await pg.inner_text("#addOnde .jn-tit")).startswith("Onde comprar"), "Onde comprar aparece com mais de um setor ligado")
             ops = [limpo(x) for x in await sel.locator("option").all_inner_texts()]
             check(ops == ["Qualquer", "Mercado", "Farmácia"], f"as opções de onde comprar ({ops})")
-            # antes do Adicionar: o nome numa linha; embaixo, onde comprar e os botões, na mesma linha e da mesma altura
-            cx = {k: await pg.locator(s_).bounding_box() for k, s_ in (("nome", "#novoItem"), ("onde", "#novoSetor"), ("add", '#addForm button[type="submit"]'))}
-            check(cx["onde"]["y"] > cx["nome"]["y"] + cx["nome"]["height"] - 1 and abs(cx["onde"]["y"] - cx["add"]["y"]) < 1
-                  and abs(cx["onde"]["height"] - cx["add"]["height"]) < 1 and cx["onde"]["x"] + cx["onde"]["width"] <= cx["add"]["x"],
-                  f"onde comprar antes do Adicionar ({cx})")
+            # o Item, embaixo o Onde comprar, embaixo os botões
+            cx = {k: await pg.locator(s_).bounding_box() for k, s_ in (("nome", "#novoItem"), ("onde", "#novoSetor"), ("add", "#addOk"))}
+            check(cx["onde"]["y"] > cx["nome"]["y"] + cx["nome"]["height"] and cx["add"]["y"] > cx["onde"]["y"] + cx["onde"]["height"], f"o Item, o Onde comprar e os botões ({cx})")
             await pg.select_option("#novoSetor", "farmacias")
+            await pg.click("#addOnde .jn-tit")
+            check(await sel.is_hidden() and limpo(await pg.inner_text("#addOnde .jn-tit")) == "Onde comprar · Farmácia", f"fechado, o título diz a escolha ({await pg.inner_text('#addOnde .jn-tit')})")
             await pg.fill("#novoItem", "Dipirona 1 g")
-            await pg.click('#addForm button[type="submit"]')
+            await pg.click("#addOk")
             await pg.wait_for_timeout(700)
             novo = next(i for i in app.config_salva()["lista"] if i["produto"] == "Dipirona 1 g")
-            check(novo.get("setor") == "farmacias", f"o item novo entra com o setor ({novo})")
-            check(await pg.input_value("#novoSetor") == "", "o campo volta ao automático")
+            check(novo.get("setor") == "farmacias" and await pg.locator("#janela").is_hidden(), f"o item novo entra com o setor ({novo})")
+            await novo_item(pg)
+            check(await pg.input_value("#novoSetor") == "" and await sel.is_hidden(), "o campo volta ao automático; o aparelho lembra o fechado")
+            await pg.click("#addOnde .jn-tit")
+            await fecha_janela(pg)
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura")
             await shot(pg, "setor-lista")
             check(not pg.erros, f"sem erros na página {pg.erros}")

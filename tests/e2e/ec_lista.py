@@ -9,7 +9,7 @@ import os
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, check, ean13, pagina, prod, resumo, shot
+from base_e2e import CEP, SHOTS, App, adicionar, check, ean13, espera, fecha_janela, novo_item, pagina, prod, resumo, shot
 from apoio import NOMES_VOCAB
 
 AVES, BOV = "Açougue/Aves", "Açougue/Bovinos"
@@ -192,11 +192,13 @@ async def main():
             await carne.locator(".i-botoes [data-rm]").click()
             await pg.wait_for_timeout(800)
             check(any(h["produto"].startswith("Carne moída") and h.get("similares") is True for h in app.config_salva()["historico"]), "no histórico, com os similares ligados")
+            await novo_item(pg)  # 1.108.0: o Histórico é um dos quadrinhos da janela Novo item
             await pg.click("#histBtn")
             await pg.wait_for_timeout(300)
             await pg.locator("#histLista .hist-row", has_text="Carne moída").locator(".hist-add").click()
             await pg.wait_for_timeout(900)
-            await pg.click("#histBtn")
+            check(await pg.locator("#jnCorpo #histBox").is_visible(), "o + do Histórico deixa a janela aberta (para trazer outro)")
+            await fecha_janela(pg)
             carne = await item(pg, "Carne moída")
             t = await carne.inner_text()
             check("SEM PREÇO AINDA" in t.upper() and "Acém Moído Bovino Kg" not in t and "R$" not in t
@@ -213,29 +215,28 @@ async def main():
             check("Detergente Ypê" in nomes and "Detergemte Ypê" not in nomes, f"trocado para Detergente Ypê ({nomes})")
 
             # ----- Adicionar, repetido e Quis dizer… ao adicionar -----
-            await pg.fill("#novoItem", "Arroz Tio João 5 kg")
-            await pg.click('#addForm button[type="submit"]')
+            # 1.108.0: na janela Novo item; o Adicionar fecha a janela e o aviso de baixo diz; o que não entra fica na janela
+            await adicionar(pg, "Arroz Tio João 5 kg")
+            await espera(pg, "() => document.getElementById('janela').hidden")
             await pg.wait_for_timeout(800)
-            check('"Arroz Tio João 5 kg" entrou na lista.' in await pg.text_content("#addMsg"), "adicionado")
-            await pg.fill("#novoItem", "arroz tio joão 5 KG")
-            await pg.click('#addForm button[type="submit"]')
-            check("já está na lista" in await pg.text_content("#addMsg"), "repetido (sem diferença de maiúsculas) não entra")
+            check("Arroz Tio João 5 kg" in [i["produto"] for i in app.config_salva()["lista"]] and "Adicionado à lista" in await pg.text_content("#toast"), "adicionado; a janela fecha")
+            await adicionar(pg, "arroz tio joão 5 KG")
+            check("já está na lista" in await pg.text_content("#addMsg") and await pg.locator("#jnCorpo #addMsg").is_visible(), "repetido (sem diferença de maiúsculas) não entra; a janela fica")
             await pg.fill("#novoItem", "ab")
-            await pg.click('#addForm button[type="submit"]')
+            await pg.click("#addOk")
             check("Escreva o nome do produto" in await pg.text_content("#addMsg"), "nome curto demais")
             await pg.fill("#novoItem", "Álcool de lompeza")
-            await pg.click('#addForm button[type="submit"]')
-            await pg.wait_for_selector("#addMsg .corr-btn")
-            check("Quis dizer" in await pg.text_content("#addMsg") and await pg.text_content("#addMsg .corr-btn") == "Álcool de limpeza", "Quis dizer ao adicionar")
-            await pg.locator("#addMsg").screenshot(path=SHOTS + "/ecl-quis-dizer.png")
-            await pg.click("#addMsg .corr-btn")
+            await pg.click("#addOk")
+            await pg.wait_for_selector("#toast .corr-btn")
+            check("Quis dizer" in await pg.text_content("#toast") and await pg.text_content("#toast .corr-btn") == "Álcool de limpeza", "Quis dizer ao adicionar, no aviso de baixo")
+            await pg.locator("#toast").screenshot(path=SHOTS + "/ecl-quis-dizer.png")
+            await pg.click("#toast .corr-btn")
             await pg.wait_for_timeout(900)
             nomes = [i["produto"] for i in app.config_salva()["lista"]]
             check("Álcool de limpeza" in nomes and "Álcool de lompeza" not in nomes, "troca o nome com um toque")
-            await pg.fill("#novoItem", "Café Pilão 500 g")
-            await pg.click('#addForm button[type="submit"]')
+            await adicionar(pg, "Café Pilão 500 g")
             await pg.wait_for_timeout(900)
-            check(await pg.locator("#addMsg .corr-btn").count() == 0, "nome certo: sem sugestão")
+            check(await pg.locator("#toast .corr-btn").count() == 0, "nome certo: sem sugestão")
 
             # ----- Comprei hoje, remover → Histórico → voltar -----
             arroz = await item(pg, "Arroz Tio João")
@@ -248,6 +249,7 @@ async def main():
             await pg.wait_for_timeout(900)
             check(await pg.locator("#wish li.item", has_text="Arroz Tio João").count() == 0, "removido da lista")
             check(await pg.text_content("#histN") == "3", f"contador do histórico (o arroz, a coxinha trocada e o acém tirado) ({await pg.text_content('#histN')})")
+            await novo_item(pg)
             await pg.click("#histBtn")
             await pg.wait_for_timeout(300)
             linha = pg.locator("#histLista .hist-row", has_text="Arroz Tio João")
@@ -258,6 +260,7 @@ async def main():
             arroz_cfg = next((i for i in app.config_salva()["lista"] if i["produto"] == "Arroz Tio João 5 kg"), {})
             check(len(arroz_cfg.get("compras") or []) == 1, "voltou para a lista com as compras de antes")
             check("voltou para a lista" in await pg.text_content("#addMsg"), "avisa que voltou")
+            await fecha_janela(pg)
 
             # ----- Limpar lista (com confirmação) -----
             n = await pg.locator("#wish li.item").count()

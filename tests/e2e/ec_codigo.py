@@ -4,7 +4,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, check, ean13, pagina, png_codigo, prod, resumo, shot
+from base_e2e import CEP, App, check, ean13, novo_item, pagina, png_codigo, prod, resumo, shot
 
 EAN_COXINHA = ean13("789000000001")
 EAN_OFF = "7896004000855"
@@ -28,7 +28,8 @@ FOTOS = [  # (nome, png, código esperado)
 
 
 async def main():
-    cfg = {"cep": CEP, "categorias": ["mercados"], "lista": [{"produto": "Leite integral", "compras": []}]}
+    cfg = {"cep": CEP, "categorias": ["mercados"], "lista": [{"produto": "Leite integral", "compras": []}],
+           "historico": [{"produto": "Sabão Coral", "compras": [], "saiu": "2026-10-25"}]}  # 1.108.0: o quadrinho do Histórico só com itens
     with App(cfg, buscar=False, preparar=prepara) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p)
@@ -36,6 +37,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(300)
+            await novo_item(pg)  # 1.108.0: o Código de barras é um dos quadrinhos da janela Novo item
             check(await pg.locator("#codBox").is_hidden(), "painel do código fechado no começo")
             await pg.click("#codBtn")
             check(await pg.locator("#codBox").is_visible() and await pg.get_attribute("#codBtn", "aria-expanded") == "true", "botão abre o painel")
@@ -92,12 +94,13 @@ async def main():
             await pg.fill("#codNome", "Leite em pó Ninho 380 g")
             await pg.click("#codPor")
             await pg.wait_for_timeout(1500)
-            check("entrou na lista com o código de barras" in await pg.text_content("#addMsg"), "item entrou com o código")
-            check(await pg.locator("#codBox").is_hidden(), "o painel fecha")
+            check("entrou na lista com o código de barras" in await pg.text_content("#toast"), "item entrou com o código (o aviso de baixo)")
+            check(await pg.locator("#codBox").is_hidden() and await pg.locator("#janela").is_hidden(), "o painel e a janela fecham")
             lista = app.config_salva().get("lista") or []
             novo = next((i for i in lista if i.get("produto") == "Leite em pó Ninho 380 g"), {})
             check(novo.get("ean") == "7891000100103", f"código gravado na config ({novo})")
             # o mesmo código de novo: já está na lista
+            await novo_item(pg)
             await pg.click("#codBtn")
             await pg.fill("#codNum", "7891000100103")
             await pg.click("#codProcura")
@@ -111,7 +114,7 @@ async def main():
             await pg.click("#codPor")
             await pg.wait_for_timeout(1200)
             leite = next((i for i in app.config_salva().get("lista") or [] if i.get("produto") == "Leite integral"), {})
-            check(leite.get("ean") == EAN_COXINHA and "ficou guardado" in await pg.text_content("#addMsg"), "nome repetido: o código vai para o item que existe")
+            check(leite.get("ean") == EAN_COXINHA and "ficou guardado" in await pg.text_content("#toast"), "nome repetido: o código vai para o item que existe")
             await shot(pg, "ecc-na-lista")
             # o código vai junto para o histórico e volta
             await pg.locator("#wish li.item", has_text="Leite em pó Ninho").locator("button.rm").click()

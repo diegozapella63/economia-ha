@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, check, ean13, espera, pagina, prod, resumo, shot
+from base_e2e import CEP, App, check, ean13, espera, novo_item, pagina, prod, resumo, shot
 
 EAN = ean13("789000000001")
 CAMERA = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
@@ -25,6 +25,7 @@ async def abre_codigo(pg, app):
     await pg.wait_for_timeout(1200)
     await pg.click('.tabbar [data-view="lista"]')
     await pg.wait_for_timeout(300)
+    await novo_item(pg)  # 1.108.0: o Código de barras na janela Novo item
     await pg.click("#codBtn")
     await pg.wait_for_timeout(200)
 

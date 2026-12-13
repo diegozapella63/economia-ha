@@ -7,7 +7,7 @@ import asyncio
 from playwright.async_api import async_playwright
 
 from api_falsa import abrir_addon
-from base_e2e import abrir_mais, check, png_codigo, resumo
+from base_e2e import abrir_mais, check, fecha_janela, novo_item, png_codigo, resumo
 
 SEM = "Sem conexão com o Home Assistant. Tente de novo."
 RECUSA = "O Home Assistant de teste recusou."
@@ -47,6 +47,7 @@ async def main():
             await ve("Buscar de novo um item", clica("#wish [data-buscaitem] >> nth=0"), "#buscaMsg", aviso if modo == "erro" else SEM)
 
             async def colar():
+                await novo_item(pg)
                 await pg.click("#textoBtn")
                 await pg.fill("#fotoTxt", "leite e pão de forma")
                 await pg.click("#fotoLer")
@@ -54,10 +55,13 @@ async def main():
             await pg.click("#fotoFechar")
 
             async def codigo():
+                await novo_item(pg)
                 await pg.click("#codBtn")
                 await pg.fill("#codNum", "7891000100103")
                 await pg.click("#codProcura")
             await ve("o código de barras", codigo, "#codMsg", "Sem conexão com o Home Assistant." if modo == "cai" else "Não achei esse código.")
+
+            await fecha_janela(pg)
 
             async def conversa():
                 await pg.click('.cab-topo [data-acao="chat"]')

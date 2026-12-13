@@ -7,7 +7,7 @@ import copy
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, prod, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, novo_item, pagina, prod, resumo
 
 BOV = "Açougue/Bovinos"
 TODAS = ["Lojas perto de casa.", "Site das lojas sem site.", "Site da loja.", "Busca do site.", "Páginas de produto.",
@@ -111,6 +111,7 @@ async def main():
             check(await carne.locator(".i-sim").count() == 0 and await carne.locator(".i-rebusca").count() == 1, "Similares sem busca direta: sem o Buscar similares")
             await pg.evaluate("document.getElementById('toast').hidden = true")
             await carne.screenshot(path=SHOTS + "/ecdl-similares.png")
+            await novo_item(pg)
             await pg.click("#codBtn")
             await pg.fill("#codNum", "7891234567895")
             await pg.click("#codProcura")
@@ -118,7 +119,7 @@ async def main():
             await pg.fill("#codNome", "Detergente Teste 500 ml")
             await pg.click("#codPor")
             await pg.wait_for_timeout(500)
-            check(await pg.text_content("#addMsg") == '"Detergente Teste 500 ml" entrou na lista com o código de barras.', f"código sem busca direta ({await pg.text_content('#addMsg')})")
+            check(await pg.text_content("#toast") == '"Detergente Teste 500 ml" entrou na lista com o código de barras.', f"código sem busca direta ({await pg.text_content('#toast')})")
             # ----- religar a busca direta: volta o Buscar similares -----
             await mais(pg, "opcoes")
             await pg.click("#opDiretas")

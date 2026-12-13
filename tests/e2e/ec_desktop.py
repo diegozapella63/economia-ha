@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, categoria, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, categoria, check, espera, fecha_janela, pagina, resumo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
 D = lambda n: (HOJE + timedelta(days=n)).isoformat()  # noqa: E731
@@ -101,10 +101,12 @@ async def main():
                 await pg.screenshot(path=SHOTS + f"/ecd-config-{aba}.png", full_page=True)
             # ações do alto
             await pg.click('.top-acts [data-acao="adicionar"]')
-            check(await pg.locator("#v-lista").is_visible() and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar item vai para o campo da lista")
+            check(await pg.text_content("#jnTitTxt") == "Novo item" and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar item abre a janela Novo item, no campo do item (1.108.0)")
+            await fecha_janela(pg)
             await pg.click('.top-acts [data-acao="ler"]')
-            check(await pg.locator("#fotoTxt").is_visible() and await pg.evaluate("document.activeElement.id") == "fotoTxt", "Ler com IA abre o campo da mensagem")
+            check(await pg.locator("#jnCorpo #fotoTxt").is_visible() and await pg.evaluate("document.activeElement.id") == "fotoTxt", "Ler com IA abre o campo da mensagem, no Novo item")
             await pg.click("#fotoFechar")
+            await fecha_janela(pg)
             # 1.98.0 (o dono: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas no alto
             await pg.click('#buscarTop')
             await espera(pg, "() => /Buscando…/.test(document.getElementById('buscarTop').textContent)")

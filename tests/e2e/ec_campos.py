@@ -8,7 +8,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, fecha_janela, novo_item, pagina, resumo
 
 CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "ia": {"fotos": "ai_task.claude"}, "lista": [{"produto": "Leite integral"}]}
 
@@ -20,6 +20,7 @@ LARG = """(s) => [...document.querySelectorAll(s)].filter((b) => b.checkVisibili
 async def colar(pg):
     await pg.click('.tabbar [data-view="lista"]')
     await pg.wait_for_timeout(300)
+    await novo_item(pg)  # 1.108.0: o Colar mensagem na janela Novo item
     await pg.click("#textoBtn")
     await pg.wait_for_timeout(300)
 
@@ -48,6 +49,7 @@ async def main():
             check(await pg.locator("#chatTxt").evaluate("(e) => getComputedStyle(e).resize") != "vertical", "a caixa da Conversa fica de fora")
             await pg.locator("#fotoTxt").scroll_into_view_if_needed()
             await pg.screenshot(path=f"{SHOTS}/ec-campos-390.png")
+            await fecha_janela(pg)
             # 1.107.0 (o dono: "padronizar o botão novo lá embaixo… igual o resto dos apps"): o + no meio da barra, só o ícone
             meio = await pg.evaluate("""() => { const b = document.getElementById('tabAdd'), t = b.querySelector('.so-leitor'), c = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
               return [b.getAttribute('aria-label'), Math.round(t.getBoundingClientRect().width), Math.round(Math.abs(c(b.querySelector('.pill')) - c(document.querySelector('.tabbar [data-view="mais"]')))), !!b.querySelector('.pill svg path[d="M12 5v14M5 12h14"]')]; }""")

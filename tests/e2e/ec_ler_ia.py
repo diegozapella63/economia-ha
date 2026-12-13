@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, Erro, HAFalso, abrir_mais, categoria, check, espera, estado, pagina, png_codigo, resumo
+from base_e2e import CEP, SHOTS, App, Erro, HAFalso, abrir_mais, categoria, check, espera, estado, fecha_janela, novo_item, pagina, png_codigo, resumo
 
 IMG = png_codigo("7891000100103", modulo=2, altura=80, fundo=(400, 300))
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "categorias": [
@@ -41,7 +41,8 @@ async def main():
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
-            # ----- Colar mensagem -----
+            # ----- Colar mensagem (1.108.0: um dos quadrinhos da janela Novo item) -----
+            await novo_item(pg)
             await pg.click("#textoBtn")
             check(await pg.locator("#fotoTxt").is_visible() and await pg.locator("#fotoLer").is_visible(), "Colar mensagem abre o campo")
             await pg.click("#fotoLer")
@@ -62,11 +63,12 @@ async def main():
             await pg.locator("#fotoItens li").nth(2).locator("input[type=checkbox]").uncheck()
             await pg.click("#fotoAdd")
             await pg.wait_for_timeout(800)
-            check(await pg.text_content("#addMsg") == "1 item entrou na lista. Os preços aparecem depois da próxima busca.", "adicionado")
+            check(await pg.text_content("#toast") == "1 item entrou na lista. Os preços aparecem depois da próxima busca." and await pg.locator("#janela").is_hidden(), "adicionado; a janela fecha")
             nomes = [i["produto"] for i in app.config_salva()["lista"]]
             check("Lysoform Original 500 ml" in nomes and "Pão de forma" not in nomes and nomes.count("Leite integral") == 1, f"o nome ajustado entra, o desmarcado não ({nomes})")
             check(await pg.locator("#fotoBox").is_hidden(), "a caixa fecha")
             # ----- Escolher fotos -----
+            await novo_item(pg)
             await pg.set_input_files("#fotoArq", [{"name": "a.png", "mimeType": "image/png", "buffer": IMG}, {"name": "b.png", "mimeType": "image/png", "buffer": IMG}])
             await espera(pg, "() => document.querySelectorAll('#fotoPrev .foto-th').length === 2")
             check(await pg.text_content("#fotoMsg") == "2 fotos. Tire ou escolha mais, ou toque em Digitalizar com IA.", "2 fotos escolhidas")
@@ -83,6 +85,7 @@ async def main():
             await pg.wait_for_timeout(800)
             check("Arroz Tio João 5 kg" in [i["produto"] for i in app.config_salva()["lista"]], "o item da foto entrou")
             # ----- erro da IA -----
+            await novo_item(pg)
             await pg.click("#textoBtn")
             await pg.fill("#fotoTxt", "quebrar tudo")
             await pg.click("#fotoLer")
@@ -109,24 +112,26 @@ async def main():
             await espera(pg, "() => !/Ouvindo/.test(document.getElementById('vozEstado').textContent)")
             check(not await pg.locator("#janela").is_hidden(), "o Voltar gravando: para, e a janela fica")
             await pg.go_back()
-            await espera(pg, "() => document.getElementById('janela').hidden")
-            check(await pg.evaluate("() => !(history.state && (history.state.janela || history.state.gravando))") and await pg.locator("#fotoBox #vozBox").count() == 1
-                  and await pg.locator("#fotoBox").is_hidden(), "o segundo Voltar fecha a janela; o círculo volta para o Adicionar item, com a caixa fechada")
+            # 1.108.0: aberto do Novo item, ele volta (com a entrada dele no histórico)
+            await espera(pg, "() => !document.getElementById('janela').hidden && document.getElementById('jnTitTxt').textContent === 'Novo item'")
+            check(await pg.evaluate("() => !!(history.state && history.state.janela && !history.state.gravando)") and await pg.locator("#fotoBox #vozBox").count() == 1
+                  and await pg.locator("#fotoBox").is_hidden(), "o segundo Voltar fecha a janela Falar e o Novo item volta; o círculo volta para ele, com a caixa fechada")
             # o X gravando fecha a janela e tira as duas entradas do histórico
             await pg.click("#falarBtn")
             await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")
             await pg.click("#jnX")
-            await espera(pg, "() => document.getElementById('janela').hidden")
+            await espera(pg, "() => document.getElementById('jnTitTxt').textContent === 'Novo item'")
             await pg.wait_for_timeout(400)
-            check(await pg.evaluate("() => !(history.state && (history.state.janela || history.state.gravando))"), "o X gravando: fecha e não sobra entrada no histórico")
+            check(await pg.evaluate("() => !!(history.state && history.state.janela && !history.state.gravando)") and await pg.locator("#janela").is_visible(),
+                  "o X gravando: fecha o Falar, o Novo item volta, e não sobra entrada da gravação no histórico")
             # o Pronto: fecha a janela, e o que foi dito vai para o Adicionar item
             await pg.click("#falarBtn")
             await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")
             await pg.wait_for_timeout(1500)
             await pg.click("#vozPronto")
-            await espera(pg, "() => document.getElementById('janela').hidden")
+            await espera(pg, "() => document.getElementById('jnTitTxt').textContent === 'Novo item' && !!document.querySelector('#jnCorpo #fotoBox:not([hidden])')")
             await pg.wait_for_timeout(400)
-            check(await pg.evaluate("() => !(history.state && (history.state.janela || history.state.gravando))"), "o Pronto fecha a janela sem sobrar entrada no histórico")
+            check(await pg.evaluate("() => !!(history.state && history.state.janela && !history.state.gravando)"), "o Pronto fecha o Falar; o Novo item volta com o que foi dito, sem sobrar entrada da gravação")
             await espera(pg, "() => !document.getElementById('vozOuvido').hidden")
             check(await pg.text_content("#vozOuvido span") == "“leite integral e café”", "mostra o que ouviu")
             await espera(pg, "() => /Detergente/.test(document.getElementById('fotoItens').innerHTML)")
@@ -136,6 +141,7 @@ async def main():
             check(ha.chamadas_ia[-1]["task_name"] == "EconomIA: falar" and "leite integral e café" in ha.chamadas_ia[-1]["instructions"], "a IA separa os itens da fala")
             await pg.locator("#fotoBox").screenshot(path=SHOTS + "/ecia-falar.png")
             await pg.click("#fotoFechar")
+            await fecha_janela(pg)
             # ----- encarte ou print de preços (Ofertas) -----
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.set_input_files("#encArq", [{"name": "enc.png", "mimeType": "image/png", "buffer": IMG}])

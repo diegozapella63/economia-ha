@@ -10,7 +10,7 @@ import zipfile
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, categoria, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_mais, adicionar, categoria, check, espera, pagina, resumo
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00", "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)])],
            "lista": [{"produto": "Arroz 5 kg", "precos": {"merc-giassi": 24.9, "merc-fort": 22.9}}]}
@@ -51,8 +51,7 @@ async def main():
             await pg.locator("#mp-dados").screenshot(path=SHOTS + "/ecd-dados.png")
             # ----- versões: a cópia automática ao salvar e a de antes de limpar -----
             await pg.click('.tabbar [data-view="lista"]')
-            await pg.fill("#novoItem", "Café Pilão 500 g")
-            await pg.click('#addForm button[type="submit"]')
+            await adicionar(pg, "Café Pilão 500 g")
             await pg.wait_for_timeout(800)
             await pg.click("#limpar")
             await pg.click("#limparSim")

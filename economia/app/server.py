@@ -8033,13 +8033,15 @@ def comparar_oferta(oid):
         total = round(numero(o["preco_oferta"]) + (frete_ok(o.get("frete")) or 0), 2)
         guarda_comparacao(oid, {"em": agora(), "produto": termo, "preco": total, "precos": precos})
         baratos = [p for p in precos if p["equivale"] < total - 0.005]
+        # 1.108.0 (o dono, com o print das Ofertas: "Tira fora esse texto inútil"): sem preço nas outras lojas, nenhum aviso;
+        # só a falha da IA, que é um erro
         if baratos:
             aviso = f"{termo}: mais barato em {baratos[0]['loja']}."
         elif precos:
             aviso = f"{termo}: a oferta é o menor preço."
         else:
-            aviso = f"{termo}: não achei em outras lojas" + (f", e a IA falhou: {erro_ia}" if erro_ia else ".")
-        BUSCA["avisos"] = [aviso]
+            aviso = f"{termo}: a IA falhou: {erro_ia}" if erro_ia else None
+        BUSCA["avisos"] = [aviso] if aviso else []
         BUSCA["chamadas_ia"] = _uso_local.chamadas
         log(f"comparar {termo}: {len(precos)} preço(s) em outras lojas, {len(baratos)} mais barato(s), {_uso_local.chamadas} chamada(s) de IA")
     except ErroBusca as e:
@@ -8799,6 +8801,14 @@ FERRAMENTAS_CORRERIA = [
                       "a_cada": {"type": "integer", "minimum": 1, "maximum": 365, "description": "De quanto em quanto tempo."},
                       "unidade": {"type": "string", "enum": ["dias", "semanas", "meses"], "description": "A unidade do intervalo (padrão: dias)."}},
                      ["item", "a_cada"])},
+    # 1.108.0 (o dono: "ter botão para aumentar e diminuir o dia de reposição"): o − e o + da linha da Reposição
+    {"nome": "repor_dias", "titulo": "Mais ou menos dias na reposição", "grava": True, "apaga": False,
+     "descricao": "Aumenta ou diminui em dias o intervalo de um item da Reposição, como o − e o + da linha no app. O intervalo passa "
+                  "a contar em dias (um de 1 mês vira os dias até a próxima vez, com os dados a mais ou a menos), nunca abaixo de 1 dia "
+                  "nem acima de 365; o tempo continua contando de onde estava.",
+     "entrada": _obj({"item": {"type": "string", "description": "O item, com o nome como está na Reposição (de economia_reposicao)."},
+                      "dias": {"type": "integer", "minimum": -365, "maximum": 365, "description": "Quantos dias a mais (positivo) ou a menos (negativo)."}},
+                     ["item", "dias"])},
     {"nome": "reposto", "titulo": "Reposto", "grava": True, "apaga": False,
      "descricao": "Recomeça de hoje a contagem de um item da Reposição (foi comprado, ou a casa ainda tem). Para pôr o item na "
                   "lista de compras, use economia_por_na_lista.",
@@ -10115,6 +10125,22 @@ def _ferr_repor(a, cfg, of):
     return f'Pus {nome} na Reposição, {_repor_cada(r)}: volta em {br_data(repor_proxima(r))}.', {"tipo": "repor", "produto": nome, "item": dict(r)}
 
 
+def _ferr_repor_dias(a, cfg, of):
+    """1.108.0: o − e o + da linha (a página: repPasso). Em dias, de 1 a 365; a contagem continua do desde."""
+    r = _repor_item(cfg, _texto_arg(a, "item"))
+    n = a.get("dias")
+    if isinstance(n, bool) or not isinstance(n, int) or not n or not -365 <= n <= 365:
+        raise ErroFerramenta("dias vale de -365 a 365 (sem o zero): os dias a mais, ou a menos com o sinal de menos.")
+    atual = (datetime.strptime(repor_proxima(r), "%Y-%m-%d") - datetime.strptime(r["desde"], "%Y-%m-%d")).days
+    if atual + n > 365:
+        raise ErroFerramenta(f'{r["nome"]} volta {_repor_cada(r)}: em dias, o intervalo vai até 365. Para mais, use economia_repor com semanas ou meses.')
+    novo = max(1, atual + n)
+    if novo == atual:
+        return f'{r["nome"]} já volta a cada 1 dia: não fica abaixo disso.', None
+    r["cada"], r["unidade"] = novo, "dia"
+    return f'{r["nome"]} agora volta {_repor_cada(r)}: a próxima em {br_data(repor_proxima(r))}.', {"tipo": "repor", "produto": r["nome"], "item": dict(r)}
+
+
 def _ferr_reposto(a, cfg, of):
     r = _repor_item(cfg, _texto_arg(a, "item"))
     hoje = hoje_br()
@@ -10520,7 +10546,7 @@ def _ferr_combustivel(a, cfg, of):
 
 FERR_IMPL = {"carrinho": _ferr_carrinho, "roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
-             "reposicao": _ferr_reposicao, "repor": _ferr_repor, "reposto": _ferr_reposto,
+             "reposicao": _ferr_reposicao, "repor": _ferr_repor, "repor_dias": _ferr_repor_dias, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
              "lojas": _ferr_lojas, "mudar_loja": _ferr_mudar_loja, "buscar_agora": None,  # 1.59.0: a busca roda pelo buscar_agora_correria
              "ler_arquivo": None,  # 1.50.0: recebe o arquivo; roda pelo ler_arquivo_correria

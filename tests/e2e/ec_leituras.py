@@ -7,7 +7,7 @@ import asyncio
 from playwright.async_api import async_playwright
 
 from api_falsa import abrir_addon, em_ordem
-from base_e2e import abrir_mais, check, espera, png_codigo, resumo
+from base_e2e import abrir_mais, check, espera, fecha_janela, novo_item, png_codigo, resumo
 
 FOTO = {"name": "foto.png", "mimeType": "image/png", "buffer": png_codigo("7891000100103", modulo=2, fundo=(300, 220))}
 LENDO = (200, {"status": "lendo"})
@@ -25,6 +25,7 @@ async def main():
         api.respostas["POST api/ler-lista"] = (200, {"id": "L1"})
         api.respostas["GET api/ler-lista"] = em_ordem(LENDO, (200, {"status": "pronto", "itens": [{"produto": "Leite integral", "quantidade": "2"}, {"produto": "Pão de forma"}]}),
                                                       (200, {"status": "erro", "erro": "A IA não entendeu a mensagem."}))
+        await novo_item(pg)
         await pg.click("#textoBtn")
         await pg.fill("#fotoTxt", "2 leites integrais e pão de forma")
         await pg.click("#fotoLer")
@@ -36,6 +37,7 @@ async def main():
         await espera(pg, "() => document.getElementById('fotoMsg').textContent === 'A IA não entendeu a mensagem.'", 12000)
         check(await pg.locator("#fotoLer").is_enabled(), "o erro da leitura aparece, e dá para tentar de novo")
         await pg.click("#fotoFechar")
+        await fecha_janela(pg)
 
         # ----- o encarte: as ofertas lidas e os itens que ganharam preço; depois, nenhuma oferta legível -----
         api.respostas["POST api/ler-encarte"] = (200, {"id": "E1"})

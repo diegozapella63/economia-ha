@@ -8,7 +8,7 @@ import datetime
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, fecha_janela, novo_item, pagina, resumo
 
 
 async def mais(pg, aba):
@@ -133,7 +133,9 @@ async def main():
             await mais(pg, "opcoes")
             check(await pg.locator("#opFolhetos").is_hidden() and await pg.locator("#opDiretas").is_visible(), "Opções: só a busca direta, que não gasta IA")
             await pg.click('.tabbar [data-view="lista"]')
-            check(await pg.locator("#fotoBtn").is_hidden() and await pg.locator("#textoBtn").is_hidden(), "Minha lista: sem Ler com IA")
+            await novo_item(pg)  # 1.108.0: os quadrinhos na janela Novo item
+            check(await pg.locator("#fotoBtn").is_hidden() and await pg.locator("#textoBtn").is_hidden() and await pg.locator("#codBtn").is_visible(), "Novo item: sem Ler com IA")
+            await fecha_janela(pg)
             await pg.locator("#v-lista").screenshot(path=SHOTS + "/ecap-sem-ia.png")
             await mais(pg, "integracoes")
             await pg.click("#usarIA")

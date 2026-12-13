@@ -14,7 +14,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, abrir_mais, categoria, check, espera, pagina, resumo, shot
+from base_e2e import CEP, App, abrir_mais, adicionar, categoria, check, espera, fecha_janela, novo_item, pagina, resumo, shot
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
            "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)])],
@@ -25,6 +25,10 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
 
 def limpo(s):
     return " ".join(s.replace("\xa0", " ").split())
+
+
+def sem_id(app):
+    return app.config_salva()["listas"][0]["id"]
 
 
 async def nomes(pg):
@@ -83,22 +87,25 @@ async def main():
             check(ordem[:2] == ["listasWrap", "recibo-wrap"] and await pg.inner_text("#h-listas") == "Listas"
                   and "panel" in await pg.get_attribute("#listasWrap", "class"), f"o cartão Listas antes do cupom ({ordem})")
             check(await pg.locator("#listasExtra [data-lmover]").count() == 0, "sem outra lista, nada de Mover itens")
-            check(await pg.locator("#addArea").is_hidden() and await pg.locator("#addBloq").is_hidden(),
-                  "sem lista, nada entra (1.107.0: sem o texto no cartão)")
+            # 1.108.0: o Adicionar é a janela Novo item (o + de baixo): sem lista, ela não abre, e o aviso diz o que fazer
+            check(await pg.locator("#addArea").is_hidden() and await pg.locator(".panel #addArea, .panel #novoItem").count() == 0, "o cartão Itens da lista sem o Adicionar")
+            await pg.click("#tabAdd")
+            await pg.wait_for_timeout(300)
+            check(await pg.locator("#janela").is_hidden() and "Crie uma lista para pôr itens" in await pg.text_content("#toast"), "sem lista, nada entra")
             await shot(pg, "listas-sem-lista")
             # criar a Compra semanal: abre nela, vazia
             await nova(pg, "Compra semanal")
             check(await barra(pg) == ["Nenhuma 3", "Compra semanal 0", "Nova lista"], f"criada e aberta ({await barra(pg)})")
             check(await pg.get_attribute('#listasBar [data-la]:not([data-la=""])', "aria-pressed") == "true", "a lista nova fica aberta")
-            check("Nada em Compra semanal ainda" in await pg.inner_text("#wish"), "vazia: diz como pôr itens")
-            check(await pg.locator("#addArea").is_visible() and await pg.locator("#addBloq").is_hidden(), "com a lista aberta, o Adicionar volta")
+            check((await pg.inner_text("#wish")).strip() == "Nada em Compra semanal ainda.", f"vazia, sem o «aqui» ({await pg.inner_text('#wish')})")
+            await novo_item(pg)
+            check(await pg.input_value("#novoLista") == sem_id(app) and await pg.locator("#addLista").is_hidden(), "a janela abre na lista aberta (uma só: sem o campo Lista)")
             check(await pg.locator("#limpar").is_hidden(), "numa lista pronta, sem Limpar lista")
             # o item novo entra na lista aberta; um que está em Nenhuma também entra (e sai de Nenhuma)
-            await pg.fill("#novoItem", "Leite integral")
-            await pg.click('#addForm button[type="submit"]')
+            await adicionar(pg, "Leite integral")
             await pg.wait_for_timeout(300)
-            await pg.fill("#novoItem", "Pão de forma")
-            await pg.click('#addForm button[type="submit"]')
+            check("Adicionado a Compra semanal" in await pg.text_content("#toast"), "o aviso diz a lista")
+            await adicionar(pg, "Pão de forma")
             await pg.wait_for_timeout(400)
             check(sorted(await nomes(pg)) == ["Leite integral", "Pão de forma"], f"a semanal com o novo e o de Nenhuma ({await nomes(pg)})")
             sem = app.config_salva()["listas"][0]
@@ -111,7 +118,9 @@ async def main():
             # Nenhuma: só os que não estão em lista nenhuma; nada entra nela, e o Mover passa para uma lista
             await abre(pg, "Nenhuma")
             check(await nomes(pg) == ["Café torrado em grãos", "Arroz 5 kg"] and limpo(await pg.inner_text("#heroValor")) != "R$ 1,40", f"Nenhuma: os 2 sem lista ({await nomes(pg)})")
-            check(await pg.locator("#addArea").is_hidden() and await pg.locator("#addBloq").is_hidden(), "em Nenhuma, nada entra (1.107.0: sem o texto no cartão)")
+            await novo_item(pg)  # 1.108.0: em Nenhuma, nada entra: a janela abre na primeira lista
+            check(await pg.input_value("#novoLista") == sem_id(app), "em Nenhuma, o Novo item abre numa lista")
+            await fecha_janela(pg)
             check(await pg.locator("#wish .i-listas, #wish .lst-b").count() == 0, "os itens sem os botões das listas")
             await pg.click("#listasExtra [data-lmover]")
             await pg.wait_for_timeout(200)
@@ -130,8 +139,7 @@ async def main():
             check("Leite integral" not in await nomes(pg) and await barra(pg) == ["Nenhuma 1", "Compra semanal 2", "Nova lista"]
                   and not any(i["produto"] == "Leite integral" for i in c["lista"]) and any(h["produto"] == "Leite integral" for h in c["historico"]),
                   f"saiu da lista e ficou no histórico ({await barra(pg)})")
-            await pg.fill("#novoItem", "Leite integral")
-            await pg.click('#addForm button[type="submit"]')
+            await adicionar(pg, "Leite integral")
             await pg.wait_for_timeout(300)
             check(await barra(pg) == ["Nenhuma 1", "Compra semanal 3", "Nova lista"], "de volta do histórico, na semanal")
             # a lista aberta fica guardada no aparelho

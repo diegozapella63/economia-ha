@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, check, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_mais, check, fecha_janela, novo_item, pagina, resumo
 
 
 async def main():
@@ -20,8 +20,10 @@ async def main():
                 # Minha lista: o nome do item na linha toda no celular, os botões (Adicionar com o ícone) embaixo
                 await pg.click('.tabbar [data-view="lista"]')
                 await pg.wait_for_timeout(300)
-                cx = await pg.evaluate("() => { const i = document.getElementById('novoItem'), a = document.querySelector('#addForm button[type=submit]'), f = document.getElementById('addForm'); return [Math.round(i.getBoundingClientRect().width), Math.round(f.clientWidth), a.getBoundingClientRect().top > i.getBoundingClientRect().bottom - 1, Math.round(a.getBoundingClientRect().height)] }")
-                check(cx[0] == cx[1] and cx[2] and cx[3] == 50, f"{tag}: Minha lista, o nome na linha toda e os botões embaixo ({cx})")
+                await novo_item(pg)  # 1.108.0: a janela Novo item
+                cx = await pg.evaluate("() => { const i = document.getElementById('novoItem'), a = document.getElementById('addOk'), o = document.getElementById('addOutro'), f = document.getElementById('addForm'); return [Math.round(i.getBoundingClientRect().width), Math.round(f.clientWidth), a.getBoundingClientRect().top > i.getBoundingClientRect().bottom - 1, Math.round(a.getBoundingClientRect().height), Math.round(a.getBoundingClientRect().width) === Math.round(o.getBoundingClientRect().width)] }")
+                check(cx[0] == cx[1] and cx[2] and cx[3] == 50 and cx[4], f"{tag}: Novo item, o nome na linha toda e os dois botões embaixo, do mesmo tamanho ({cx})")
+                await fecha_janela(pg)
                 await abrir_mais(pg, "integracoes")
                 await pg.wait_for_timeout(500)
                 sem = await pg.evaluate("() => [...document.querySelectorAll('#mp-integracoes .set-t, #mp-integracoes .sh-row > label')].filter(e => e.offsetParent && !e.querySelector('.t-ic')).map(e => e.textContent.trim())")

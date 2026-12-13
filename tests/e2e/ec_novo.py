@@ -256,9 +256,12 @@ async def main():
                   f"/novo/reposicao: Mais › Reposição com a Nova reposição aberta, com a entrada no histórico ({n})")
             await fr.click("#jnX")
             await pg.evaluate("() => manda({type: 'home-assistant/properties', route: {path: '/novo/item'}})")
-            await espera(fr, "() => !document.getElementById('v-lista').hidden")
-            n = await fr.evaluate("() => ({janela: !document.getElementById('janela').hidden, campo: !!document.getElementById('novoItem').offsetParent})")
-            check(n == {"janela": False, "campo": True}, f"/novo/item: o Agora, com o campo do produto novo ({n})")
+            await espera(fr, "() => !document.getElementById('v-lista').hidden && !document.getElementById('janela').hidden")
+            await fr.wait_for_timeout(300)
+            n = await fr.evaluate("""() => ({janela: !document.getElementById('janela').hidden, titulo: document.getElementById('jnTitTxt').textContent,
+              campo: !!document.getElementById('novoItem').offsetParent, hist: !!(history.state && history.state.janela)})""")
+            check(n == {"janela": True, "titulo": "Novo item", "campo": True, "hist": True}, f"/novo/item (1.108.0): o Agora, com a janela Novo item aberta ({n})")
+            await fr.click("#jnX")
             # 1.101.0: o toque no aviso das lojas novas e dos benefícios abre Mais › Lojas
             await pg.evaluate("() => manda({type: 'home-assistant/properties', route: {path: '/mais/lojas'}})")
             await espera(fr, "() => !document.getElementById('mp-lojas').hidden")

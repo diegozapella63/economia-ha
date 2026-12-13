@@ -69,7 +69,8 @@ class AltoDaLista(unittest.TestCase):
         self.assertEqual(t.count('class="agrupar"'), t.count('<div class="alto-lista"') + t.count('<div class="panel alto-lista"'),
                          "todo Agrupar por num cartão")
         # 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo"): o Agrupar por da Reposição
-        self.assertIn('<div class="panel alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>', t)
+        # 1.108.0 (o dono: "Filtro está com altura muito alta fora do padrão"): o da Reposição sem o .panel, como o do ResolvIA
+        self.assertIn('<div class="alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>', t)
         painel, cartao = _regra(t, ".panel"), _regra(t, ".alto-lista")
         for k in ("background", "border", "border-radius"):
             self.assertEqual(cartao.get(k), painel.get(k), f"o {k} dos cartões do app")

@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import check, espera, pagina, resumo
+from base_e2e import check, espera, novo_item, pagina, resumo
 from ec_exemplo import PAGINA, URL, abrir
 
 async def puxar(pg, alvo, dy=60):
@@ -45,6 +45,7 @@ async def main():
         await pg.context.route(URL + "**", lambda r: r.fulfill(body=html, content_type="text/html") if r.request.url.rstrip("/") == URL.rstrip("/") else r.fulfill(status=404, body=""))
         await pg.goto(URL)
         await espera(pg, "() => !document.getElementById('banner').hidden")
+        await novo_item(pg)
         await pg.click("#textoBtn")
         await pg.locator("#fotoTxt").evaluate("(t) => t.scrollIntoView({block: 'center'})")
         antes = await puxar(pg, pg.locator("#fotoTxt"))
@@ -58,6 +59,7 @@ async def main():
         await pg.context.route(URL + "**", lambda r: r.fulfill(body=html, content_type="text/html") if r.request.url.rstrip("/") == URL.rstrip("/") else r.fulfill(status=404, body=""))
         await pg.goto(URL)
         await espera(pg, "() => !document.getElementById('banner').hidden")
+        await novo_item(pg)
         await pg.click("#textoBtn")
         check(await pg.locator("#fotoTxt").evaluate("(t) => t.style.resize") == "vertical" and pg.erros == [],
               f"sem o ResizeObserver (um navegador antigo), o campo ainda aumenta pelo canto ({pg.erros})")

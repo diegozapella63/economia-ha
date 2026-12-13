@@ -6,7 +6,7 @@ import threading
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, Erro, HAFalso, check, espera, pagina, prod, resumo
+from base_e2e import CEP, SHOTS, App, Erro, HAFalso, adicionar, check, espera, pagina, prod, resumo
 
 
 def prepara(lojas):
@@ -64,8 +64,7 @@ async def main():
             # Buscar item
             ha.regras_ia.clear()
             ha.responde_ia("itens sem preço", {"lista": [{"item": 1, "precos": [{"rede": "Bistek", "categoria": "mercados", "preco": 2.49}]}]})
-            await pg.fill("#novoItem", "Detergente Ypê neutro")
-            await pg.click('#addForm button[type="submit"]')
+            await adicionar(pg, "Detergente Ypê neutro")
             await pg.wait_for_timeout(800)
             det = pg.locator("#wish li.item", has_text="Detergente Ypê neutro")
             check("SEM PREÇO AINDA" in (await det.inner_text()).upper(), "item novo sem preço")

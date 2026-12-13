@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import abrir_mais, check, espera, resumo
+from base_e2e import abrir_mais, check, espera, fecha_janela, resumo
 from ec_exemplo import abrir
 
 FOCO = "() => { const a = document.activeElement; return a ? (a.id || (a.textContent || '').trim()) : null; }"
@@ -24,10 +24,11 @@ async def main():
         await pg.click('#lado [data-lado="ofertas"]')
         check(await pg.evaluate("document.documentElement.dataset.foco") == "ponteiro", "o clique marca «ponteiro»")
 
-        # ----- o F2: o Agora, com o foco no campo do produto novo -----
+        # ----- o F2: a janela Novo item (1.108.0), com o foco no campo do produto novo -----
         await pg.keyboard.press("F2")
         await espera(pg, "() => document.activeElement && document.activeElement.id === 'novoItem'")
-        check(await pg.text_content("#screenTitle") == "Agora", "o F2 abre o Agora com o foco no produto novo")
+        check(await pg.text_content("#jnTitTxt") == "Novo item", "o F2 abre o Novo item com o foco no produto novo")
+        await fecha_janela(pg)
 
         # ----- as setas numa escolha em botões (as Paradas do Roteiro) -----
         await pg.click('#lado [data-lado="roteiro"]')

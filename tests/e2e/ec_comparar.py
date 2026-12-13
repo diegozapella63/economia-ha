@@ -42,10 +42,13 @@ async def txt(loc):
     return " ".join((await loc.inner_text()).replace("\xa0", " ").split())
 
 
-async def comparar(pg, nome, tag):
+async def comparar(pg, nome, tag, achou=True):
     d = pg.locator("#deals .deal", has_text=nome)
     await d.locator('[data-act="comparar"]').click()
-    await espera(pg, f"() => {{ const d = [...document.querySelectorAll('#deals .deal')].find(x => x.textContent.includes({nome!r})); return d && d.querySelector('.cmp'); }}", 20000)
+    if achou:
+        await espera(pg, f"() => {{ const d = [...document.querySelectorAll('#deals .deal')].find(x => x.textContent.includes({nome!r})); return d && d.querySelector('.cmp'); }}", 20000)
+    else:  # 1.108.0: nada achado, nada aparece; espera o Comparar preço voltar
+        await espera(pg, f"() => {{ const d = [...document.querySelectorAll('#deals .deal')].find(x => x.textContent.includes({nome!r})), b = d && d.querySelector('[data-act=comparar]'); return b && !b.disabled && b.textContent.includes('Comparar preço'); }}", 20000)
     await espera(pg, "() => !document.getElementById('buscar').disabled")
     return d
 
@@ -101,20 +104,22 @@ async def main():
                 check([await txt(x) for x in await nes.locator(".cmp li").all()] == ["Angeloni R$ 8,99", "Giassi R$ 9,49"] and await nes.locator(".cmp li.barato").count() == 0,
                       f"{tag}: as outras lojas, sem marcar")
                 # nada achado
-                gel = await comparar(pg, "Geleia", tag)
-                check(await txt(gel.locator(".cmp")) == "Não achei em outras lojas" and await gel.locator(".cmp ul").count() == 0, f"{tag}: Não achei em outras lojas")
-                check([await txt(x) for x in await pg.locator("#deals .cmp-t").all()] == ["Mais barato em outra loja", "Menor preço entre 3 lojas", "Não achei em outras lojas"],
+                gel = await comparar(pg, "Geleia", tag, achou=False)
+                await pg.wait_for_timeout(600)
+                # 1.108.0 (o dono: "Tira fora esse texto inútil"): sem o «Não achei em outras lojas», no cartão e no alto
+                check(await gel.locator(".cmp").count() == 0 and "não achei" not in (await pg.inner_text("#v-ofertas")).lower(), f"{tag}: nada achado, nenhum texto")
+                check([await txt(x) for x in await pg.locator("#deals .cmp-t").all()] == ["Mais barato em outra loja", "Menor preço entre 3 lojas"],
                       f"{tag}: cada oferta com a sua comparação")
                 await pg.screenshot(path=f"{SHOTS}/ecc-ofertas-{largura}.png", full_page=True)
 
                 # fica depois de recarregar; esconder a oferta esconde a comparação junto
                 await pg.reload()
                 await pg.click('.tabbar [data-view="ofertas"]')
-                await espera(pg, "() => document.querySelectorAll('#deals .cmp').length === 3")
-                check(True, f"{tag}: as três comparações ficam depois de recarregar")
+                await espera(pg, "() => document.querySelectorAll('#deals .cmp').length === 2")
+                check(True, f"{tag}: as duas comparações ficam depois de recarregar (a sem nada achado, sem texto)")
                 # 1.36.1: recolhidas, como o Comparar tamanhos da Minha lista; abrem num toque
                 abertos = await pg.evaluate("() => [...document.querySelectorAll('#deals details.cmp')].map(d => d.open)")
-                check(abertos == [False, False, False], f"{tag}: recolhidas depois de recarregar ({abertos})")
+                check(abertos == [False, False], f"{tag}: recolhidas depois de recarregar ({abertos})")
                 cafe = pg.locator("#deals .deal", has_text="Café Pilão")
                 check(not await cafe.locator(".cmp li").first.is_visible(), f"{tag}: as lojas escondidas")
                 await cafe.locator(".cmp-t").click()

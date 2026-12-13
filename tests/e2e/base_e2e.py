@@ -138,6 +138,36 @@ async def abrir_mais(pg, onde, computador=False):
         await pg.click("#aba-" + onde)
 
 
+NOVO_ABERTO = "() => { const i = document.querySelector('#jnCorpo #novoItem'); return !!(i && i.getClientRects().length); }"
+
+
+async def novo_item(pg):
+    """1.108.0: o Adicionar item é a janela Novo item: o + de baixo (no computador, o Adicionar item do alto). Aberta, fica."""
+    if await pg.evaluate(NOVO_ABERTO):
+        return
+    await pg.locator('#tabAdd:visible, [data-acao="adicionar"]:visible').first.click()
+    await espera(pg, NOVO_ABERTO)
+
+
+async def adicionar(pg, nome, onde=None, outro=False):
+    """Abre o Novo item (se fechado), escreve o nome e toca no Adicionar (outro: no Adicionar e abrir outro)."""
+    await novo_item(pg)
+    if onde is not None:
+        await pg.select_option("#novoSetor", onde)
+    await pg.fill("#novoItem", nome)
+    await pg.click("#addOutro" if outro else "#addOk")
+
+
+async def fecha_janela(pg):
+    """O X da janela aberta; o «Salvar as mudanças?», se vier, descarta. Espera a entrada dela sair do histórico."""
+    if await pg.locator("#janela").is_hidden():
+        return
+    await pg.click("#jnX")
+    if await pg.locator("#sairJn").is_visible():
+        await pg.click("#sairDescartar")
+    await espera(pg, "() => document.getElementById('janela').hidden && !(history.state && history.state.janela)")
+
+
 # 1.79.2: o mesmo toque antes do fill de um Locator (o pg.fill, no pagina)
 from playwright.async_api import Locator as _Locator  # noqa: E402
 

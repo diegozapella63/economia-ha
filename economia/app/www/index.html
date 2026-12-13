@@ -146,10 +146,10 @@ h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:cl
 @keyframes gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:no-preference){.tab-main.girando .ic-gira,.busca-top.girando .ic-gira,#buscar.girando .ic-gira{animation:gira 1s linear infinite}}
 /* 1.107.0: o Buscar ofertas do Agora, na largura do cartão; no computador, o do alto */
-.agora-buscar{display:flex;margin:0 0 18px}
+.agora-buscar{display:flex;margin:0}
 .agora-buscar > #buscar{flex:1;justify-content:center;min-height:var(--altura)}
 #buscar:disabled{cursor:progress;opacity:.8}
-@media (min-width:1000px){.agora-buscar{display:none}}
+@media (min-width:1000px){.row-form.agora-buscar{display:none}}  /* 1.108.0: o .row-form vem depois e mostrava os dois */
 .top-acts .busca-top:disabled{cursor:progress;opacity:.8}
 .busca-msg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;color:var(--muted)}
 .busca-msg.ok{color:var(--accent)}
@@ -282,7 +282,7 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
    dividem a linha), com 250 px no computador, como os de Dados; as linhas com um campo (CEP, Nunca mostrar) ficam como estão */
 /* 1.22.0: em todas as telas (antes só em Mais), como em todos os apps da família: Encarte ou print de preços, Abrir rota no
    Maps, Ler com IA e Fechar, Preencher o perfil e Importar lista, Mover e Cancelar… */
-.row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){flex:1 1 calc(50% - 4px);min-width:fit-content;white-space:nowrap;min-height:50px;
+.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){flex:1 1 calc(50% - 4px);min-width:fit-content;white-space:nowrap;min-height:50px;
   justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;text-align:center} /* sem caber os dois, um embaixo do outro */
 @media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes){justify-content:flex-end}.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){flex:none;width:280px}}
 /* 1.98.0 (o PADROES.md: "Numa janela, o botão do pé fica na largura da janela, também no computador"; o dono, com o print da
@@ -401,8 +401,6 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .cmp{grid-column:1 / -1;min-width:0;margin-top:4px}
 .cmp > ul{margin-top:8px}
 .cmp-t{font-size:13px;font-weight:600;color:var(--muted)}
-.cmp.nada > summary{color:var(--muted);cursor:default}
-.cmp.nada > summary::before{content:none}
 .cmp.caro .cmp-t{color:var(--deal)}
 .cmp.ok .cmp-t{color:var(--accent)}
 .cmp .i-chip{display:flex;align-items:baseline;justify-content:center;gap:5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}
@@ -619,6 +617,9 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .alto-lista{display:grid;margin:0 0 8px;padding:7px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
 .alto-lista[hidden]{display:none}
 .alto-lista > :last-child:not(.fechado){padding-bottom:11px}
+/* 1.108.0 (o dono: "Filtro está com altura muito alta fora do padrão"): o da Reposição sem o .panel, como o .panel.alto-lista do
+   ResolvIA: 4 px em cima e embaixo, 50 px fechado; aberto, o vão embaixo das escolhas igual ao de cima do ícone; dos lados, o
+   respiro do .panel (13 + 2 px) */
 @media (max-width:640px){.alto-lista{padding:4px 13px}}
 .agrupar.fechado{gap:0}
 .agrupar-l{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 2px;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -883,15 +884,12 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-ops{display:flex;flex-direction:column;gap:6px}
 .r-dica{display:block;color:var(--accent);font-size:12px;font-weight:600}
 /* 1.27.0: o que põe itens na lista, junto (some sem lista aberta, com as listas ligadas); o mesmo espaço do .panel */
-#addArea{display:flex;flex-direction:column;gap:14px;min-width:0}
-#addForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-/* 1.35.0: onde comprar o item novo (setor), antes do Adicionar: o nome numa linha, embaixo onde comprar e os botões;
-   no computador, tudo numa linha. No pé do cartão, o setor de cada item */
-#addForm > #novoSetor[hidden]{display:none}
-#addForm:has(> #novoSetor:not([hidden])) > #novoItem{grid-column:1/-1}
-/* 1.37.0: no celular, o nome sempre na linha toda (o Adicionar com o ícone deixava a caixa estreita demais), os botões embaixo */
-@media (max-width:599px){#addForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#addForm > #novoItem{grid-column:1/-1}#addForm:not(:has(> #novoSetor:not([hidden]))) > .btn{grid-column:1/-1}}
-@media (min-width:1000px){#addForm:has(> #novoSetor:not([hidden])){grid-template-columns:minmax(0,1fr) 180px auto}#addForm:has(> #novoSetor:not([hidden])) > #novoItem{grid-column:auto}}
+/* 1.108.0 (o dono: "Espaçamentos fora do padrão"; o PADROES.md, «Espaçamentos»): na janela Novo item, 18 px entre os blocos
+   (os quadrinhos, o Item, o Onde comprar, a Lista e o pé) e 7 px do título de cada campo ao campo (o .jn-campo) */
+#addArea{display:flex;flex-direction:column;gap:18px;min-width:0;padding-top:12px}
+#addForm{display:flex;flex-direction:column;gap:18px;min-width:0}
+#addMsg:empty,#addBloq:empty{display:none}
+#addArea [data-acampo="trazer"] > :is(.hist-box, .foto-box){margin-top:3px}
 .i-botoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .i-botoes > *{width:100%;min-width:0;min-height:var(--altura,50px);margin:0}
 .i-botoes > .ic-btn{justify-content:center;text-align:center;line-height:1.15;padding:0 8px}
@@ -924,7 +922,7 @@ li.escolhida{border-color:var(--accent) !important}
 .hist-tirar{display:inline-flex;align-items:center;justify-content:center;padding:0}
 .hist-tirar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* 1.46.0: Reposição (Mais › Reposição e o cartão Hora de repor na Minha lista) */
-.rep-form,.jn-form{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.rep-form,.jn-form{display:flex;flex-direction:column;gap:18px;padding-top:12px}
 .jn-form .hint{margin:0}
 .jn-campo > .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
 .rep-form .field{width:100%;box-sizing:border-box}
@@ -935,10 +933,11 @@ li.escolhida{border-color:var(--accent) !important}
 /* 1.98.0: no computador, o Adicionar do alto é a Nova reposição (com a lista vazia, o botão fica: .rep-vazia) */
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
-.jn-campo{display:flex;flex-direction:column;gap:8px;min-width:0}
+.jn-campo{display:flex;flex-direction:column;gap:7px;min-width:0}
 /* 1.94.0 (padrão do GerencIA): a linha fina separando o campo que nunca retrai (como o Item) dos campos dobráveis */
-.jn-campo:not(.dobravel):has(+ .jn-campo.dobravel){border-bottom:1px solid var(--line);padding-bottom:14px}
-.jn-campo.dobravel + .jn-campo:not(.dobravel){border-top:1px solid var(--line);padding-top:14px}
+/* 1.108.0: a linha entre o campo que não fecha e o que fecha, no meio dos 18 px (o campo escondido não conta) */
+.jn-campo:not(.dobravel):has(+ .jn-campo.dobravel:not([hidden])){border-bottom:1px solid var(--line);padding-bottom:18px}
+.jn-campo.dobravel:not([hidden]) + .jn-campo:not(.dobravel){border-top:1px solid var(--line);padding-top:18px}
 .jn-tit{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:500;color:var(--muted);-webkit-tap-highlight-color:transparent}
 .jn-tit > svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .jn-campo.dobravel > .jn-tit{cursor:pointer;user-select:none}
@@ -949,7 +948,7 @@ li.escolhida{border-color:var(--accent) !important}
 .jn-tit > .fl-val{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:400}
 .jn-campo.fechado > .jn-tit > .fl-val{display:block}
 .jn-campo.fechado > :not(.jn-tit){display:none}
-.jn-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jn-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .jn-acoes > *{width:auto;min-width:0}
 .jn-acoes > :only-child{grid-column:1 / -1} /* 1.87.2: o Salvar sozinho na largura da janela (sem o Cancelar: o X, o fundo e o Voltar fecham) */
 .rep-cada > input.field{flex:0 0 4.6em;width:4.6em;text-align:center}
@@ -967,13 +966,13 @@ li.escolhida{border-color:var(--accent) !important}
 .jn-acoes:has(> #repApagar[hidden]) > #repSalvar{grid-column:1 / -1}
 /* 1.105.0 (o dono: "Cadê os adicionar e abrir outra?"): o Adicionar e abrir outro e o Adicionar, do mesmo tamanho */
 .jn-acoes:has(> #repOutro:not([hidden])) > #repSalvar{grid-column:auto}
-#addForm:has(> #addOutro:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#addForm:has(> #addOutro:not([hidden])) > .field{grid-column:1 / -1}
-/* o Adicionar ao lado do outro também no celular (a regra de até 599 px punha o Adicionar na linha toda) */
-#addForm:has(> #addOutro:not([hidden])) > :is(.btn, .ghost.big){grid-column:auto}
-/* os dois do mesmo tamanho: o nome em duas linhas justas, com o ícone, nos 50 px (a regra das fileiras de botões punha
-   o min-width: fit-content e o nowrap, e o Adicionar e abrir outro passava por baixo do Adicionar) */
-#repForm .jn-acoes > #repOutro,#repForm .jn-acoes:has(> #repOutro:not([hidden])) > #repSalvar,#addForm > #addOutro,#addForm:has(> #addOutro:not([hidden])) > .btn{min-width:0;white-space:normal;line-height:1.12;padding-top:3px;padding-bottom:3px;text-wrap:balance;justify-content:center}
+/* 1.108.0 (o dono, com o print da Nova lista: "Botão ali embaixo bugado"): o pé de toda janela (.jn-acoes) fica fora da regra das
+   fileiras de botões (o min-width: fit-content e o nowrap deixavam o Adicionar e abrir outro mais largo, por baixo do Adicionar):
+   os dois do mesmo tamanho, lado a lado, com 10 px entre eles (o .sheet-actions do ResolvIA); o nome quebra entre as palavras,
+   em duas linhas justas nos 50 px, e o semcorte.js diminui a letra antes de tirar o ícone */
+.jn-acoes > :is(.btn, .ghost.big){min-width:0;min-height:50px;white-space:normal;line-height:1.12;padding:3px 14px;text-wrap:balance;justify-content:center;
+  border-radius:12px;font-size:15px;box-sizing:border-box;text-align:center}
+@media (max-width:380px){.jn-acoes > :is(.btn, .ghost.big){padding-left:10px;padding-right:10px;gap:5px}}
 #repApagar{padding:0;justify-content:center}
 #repApagar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 1.98.0: Mais › Combustíveis, um cartão por combustível; no computador, dois por linha, da altura do maior */
@@ -993,6 +992,21 @@ li.escolhida{border-color:var(--accent) !important}
 .rep-lista .hist-add small{font-size:14px}
 /* 1.106.0 (o dono: "ter opção de abrir no mapa o endereço"): o Mapa de cada posto, como o das lojas */
 .comb-p > .map-a{align-self:flex-start;margin-top:4px}
+/* 1.108.0: o − e o + de um dia na linha da Reposição (os do InventarIA: 40 px, redondos, à direita); com menos de 380 px, o ⋯ */
+.rep-dias{display:flex;align-items:center;gap:6px;flex:none}
+.rep-d{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rep-d svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rep-d.rep-dmenu svg{fill:currentColor;stroke:none}
+.rep-d:disabled{opacity:.4;cursor:default}
+.rep-d.rep-dmenu{display:none}
+@media (max-width:379.98px){.rep-dias > .rep-d:not(.rep-dmenu){display:none}.rep-dias > .rep-d.rep-dmenu{display:inline-flex}}
+.rep-dias-val{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;text-align:center}
+.rep-dias-val b{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.1}
+.rep-dias-val small{color:var(--muted);font-size:14px}
+.rep-dias-grandes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rep-dias-grandes > .ghost.big.rep-dg{min-height:76px;flex-direction:column;justify-content:center;gap:6px;border-radius:14px}
+.rep-dias-grandes > .rep-dg svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.rep-dias-grandes > .rep-dg:disabled{opacity:.4;cursor:default}
 .rep-de{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .rep-vez{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .rep-vez:first-child{border-top:0;padding-top:0}
@@ -1140,9 +1154,9 @@ html:not(.sem-ia) .so-semia{display:none!important}
 /* Escolher fotos, Colar mensagem e Falar numa linha só, em quadrinhos */
 /* 1.48.1: o Histórico e o Código de barras são os quadrinhos da linha de baixo (antes, ao lado do Adicionar): os três da IA
    dividem a linha de cima e os dois, a de baixo; sem a IA (ou sem o Falar), os que ficam dividem a linha */
-.ler-tiles{display:flex;flex-wrap:wrap;gap:8px}
-.ler-tiles > .ler-tile{flex:1 1 calc(33.333% - 6px);min-width:0}
-.ler-tiles > .hist-btn{flex-basis:calc(50% - 4px)}
+.ler-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.ler-tiles > .ler-tile{grid-column:span 2;min-width:0}
+.ler-tiles > .ler-tile[hidden]{display:none}
 .ler-tile[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .ler-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:76px;padding:14px 6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ler-tile:active{transform:scale(.98)}
@@ -1299,6 +1313,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .jn-corpo .ver-lista .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
 .jn-corpo .hint{margin:12px 0 0}
 html.com-janela{overflow:hidden}
+/* 1.108.0: com a janela aberta, o aviso aparece por cima dela, sem pegar o toque (só o Desfazer e o nome do «Quis dizer…?») */
+html.com-janela .toast{z-index:65;pointer-events:none}
+html.com-janela .toast .toast-a{pointer-events:auto}
+/* 1.108.0: o texto que diz o botão à vista: no celular, o + de baixo; no computador, o Adicionar item do alto */
+@media (min-width:1000px){.so-cel{display:none}}
+@media (max-width:999px){.so-pc{display:none}}
 @media (min-width:1000px){.jn-fundo{align-items:center}.janela{width:560px;border-radius:20px;max-height:min(80vh,720px)}.janela.larga{width:min(1280px,calc(100vw - var(--side-w) - 48px))}}
 /* 1.79.0 (o Adicionar do CorrerIA): com ?novo=<tipo>&janela=1, só a janela de cadastro; a página é a janela (o CorrerIA põe
    a moldura): sem a barra de baixo, a barra lateral, o alto e a tela atrás; o fundo é o do cartão, sem a sombra escura */
@@ -1307,7 +1327,7 @@ html.so-janela #lado,html.so-janela .wrap > :not(.toast):not(.cam),html.so-janel
 html.so-janela .jn-fundo{background:none;align-items:stretch}
 html.so-janela .janela{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}
 html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-.jn-corpo #addArea button.btn.nova{background:var(--acao,#1a7f37)}
+html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Falar é o dele */
 .chat{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;height:min(88vh,760px);height:min(88dvh,760px);background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .chat-cab{display:flex;align-items:center;gap:6px;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line)}
 .chat-cab h2{flex:1;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.1}
@@ -1593,7 +1613,7 @@ input.field,select.field{min-height:var(--altura)}
 #ondeMsg:empty{display:none}
 .b-ic{width:18px;height:18px;flex:none;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lbl-t{display:flex;align-items:center}
-.row-form:not(:has(.field)):not(#mp-dados .row-form) > :is(.btn, .ghost.big){padding-left:12px;padding-right:12px} /* Salvar e testar e Testar lado a lado no celular de 390 px, com o ícone */
+.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){padding-left:12px;padding-right:12px} /* Salvar e testar e Testar lado a lado no celular de 390 px, com o ícone */
 /* 1.75.1 (o dono: "esses scrolls dos apps são muito feios, não tem como melhorar?"; o PADROES.md, «Rolagem fina»): no
    computador (o mouse), toda rolagem fina, sem as setas, a barra na cor do texto bem clara e o fundo transparente; no
    celular, a do aparelho. Nada de scrollbar-width fora do @supports: no Chrome, ele passa por cima destas e as setas
@@ -1932,16 +1952,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <div class="rc-barras" aria-hidden="true"></div>
         </div>
       </div>
+      <!-- 1.107.0 (o dono: "O buscar ofertas fica no agora"): o Buscar ofertas saiu do meio da barra; no computador, o do alto
+           (#buscarTop). 1.108.0 (o dono: "Buscar ofertas acima do oportunidades"): no celular, logo embaixo do cupom -->
+      <div class="row-form agora-buscar"><button type="button" class="ghost big" id="buscar"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span id="buscarTxt">Buscar ofertas</span></button></div>
       <section class="panel opps" id="heroChips" aria-labelledby="h-opps" hidden></section>
     </div>
     <div class="comecar" id="comecar" hidden>
       <h2 class="big">Vamos começar</h2>
-      <p class="sec-meta">Já tem uma lista salva? Importe o arquivo .json. Ou comece adicionando aqui embaixo o que você compra sempre.</p>
+      <p class="sec-meta">Já tem uma lista salva? Importe o arquivo .json. Ou toque em <span class="so-cel">+</span><span class="so-pc">Adicionar item</span> e ponha o que você compra sempre.</p>
       <div class="row-form"><button type="button" class="btn" data-ir="mais">Preencher o perfil</button><button type="button" class="ghost big" data-ir="importar">Importar lista</button></div>
     </div>
-    <!-- 1.107.0 (o dono: "O buscar ofertas fica no agora"): o Buscar ofertas saiu do meio da barra; no celular, aqui embaixo do
-         cupom; no computador, o do alto (#buscarTop) -->
-    <div class="row-form agora-buscar"><button type="button" class="ghost big" id="buscar"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span id="buscarTxt">Buscar ofertas</span></button></div>
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
       <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Hora de repor</h2><span class="chip warn" id="repAgoraN"></span></div>
       <ul class="rep-lista" id="repAgoraLista"></ul>
@@ -1954,18 +1974,24 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </section>
     <section class="panel" aria-labelledby="h-lista">
       <div class="sec-head"><h2 id="h-lista"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Itens da lista</h2><button type="button" class="rm" id="limpar" hidden>Limpar lista</button></div>
-      <p class="hint add-bloq" id="addBloq" hidden></p>
+      <div class="confirma" id="limparConf" hidden>
+        <p id="limparTxt"></p>
+        <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
+      </div>
+      <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>
+      <div class="lista-barra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
+      <ul class="wish-grid" id="wish"></ul>
+      <div id="wishComprados"></div>
+    </section>
+    <!-- 1.108.0 (o dono: "colocar em uma nova tela de adicionar igual nossos padrões, o + lá de baixo deve abrir a tela para
+         inserção do item, a tela do agora não deve mais deixar inserir direto da tela"): o Adicionar item é a janela Novo item,
+         como a do ResolvIA (o abreItemJn: o + da barra, o F2, o Adicionar do alto e o do CorrerIA); fica guardado aqui, fechado -->
+    <div id="addCasa" hidden>
       <div id="addArea">
-      <form class="row-form" id="addForm" novalidate>
-        <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
-        <select class="field" id="novoSetor" aria-label="Onde comprar" hidden></select>
-        <button class="ghost big outro" type="button" id="addOutro" hidden>Adicionar e abrir outro</button>
-        <button class="btn nova" type="submit">Adicionar</button>
-      </form>
-      <p class="hint" id="addMsg" aria-live="polite"></p>
+      <p class="hint add-bloq" id="addBloq" hidden></p>
+      <div class="jn-campo dobravel" data-acampo="trazer"><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="trazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Trazer de foto, mensagem ou histórico<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
       <div class="ler-tiles"><label class="ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ler-tile so-ia" id="textoBtn" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ler-tile hist-btn" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n" id="histN" hidden></span></button><button type="button" class="ler-tile hist-btn" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
       <input type="file" id="fotoArq" class="arq" accept="image/*" multiple>
-      <p class="hint so-ia">Lista escrita à mão, print da conversa ou a embalagem que acabou.</p>
       <div class="hist-box" id="histBox" hidden>
         <h3>Histórico</h3>
         <p class="hint" id="histMeta"></p>
@@ -2002,15 +2028,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="row-form" id="fotoAddRow" hidden><button type="button" class="btn nova" id="fotoAdd">Adicionar à lista</button></div>
       </div>
       </div>
-      <div class="confirma" id="limparConf" hidden>
-        <p id="limparTxt"></p>
-        <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
+      <form class="add-form" id="addForm" novalidate>
+        <div class="jn-campo"><label class="jn-tit" for="novoItem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
+          <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar"></div>
+        <div class="jn-campo dobravel" data-acampo="onde" id="addOnde" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="onde"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-6h4v6"/></svg>Onde comprar<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+          <select class="field" id="novoSetor" aria-label="Onde comprar"></select></div>
+        <div class="jn-campo dobravel" data-acampo="lista" id="addLista" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+          <select class="field" id="novoLista" aria-label="Lista"></select></div>
+        <p class="hint" id="addMsg" aria-live="polite"></p>
+        <div class="row-form jn-acoes"><button class="ghost big outro" type="button" id="addOutro">Adicionar e abrir outro</button><button class="btn" type="submit" id="addOk">Adicionar</button></div>
+      </form>
       </div>
-      <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>
-      <div class="lista-barra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
-      <ul class="wish-grid" id="wish"></ul>
-      <div id="wishComprados"></div>
-    </section>
+    </div>
   </section>
 
   <!-- ROTEIRO -->
@@ -2136,7 +2165,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div class="mais-painel" id="mp-reposicao" aria-label="Reposição" hidden>
       <!-- 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados na reposição") -->
       <div class="busca-linha" id="repLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="repBusca" placeholder="Procurar" aria-label="Procurar na reposição" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="repDobrar" data-cabecas="#repLista .panel > .sec-head" data-escopo="#mp-reposicao" data-min="1" hidden></button></div>
-      <div class="panel alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>
+      <div class="alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>
       <p class="hint busca-nada" id="repNada" hidden>Nada na reposição com isso.</p>
       <div id="repLista" class="rep-grupos"></div>
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
@@ -5175,7 +5204,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.107.0';
+  var VERSAO = '1.108.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5450,11 +5479,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var c = COMP[id];
     if (!c || comparando === id) return '';
     var ps = arr(c.precos), alvo = precoDaOferta(o);
+    if (!ps.length) return '';  // 1.108.0 (o dono, com o print das Ofertas: "Tira fora esse texto inútil"): sem o «Não achei em outras lojas»
     var baratos = ps.filter(function(p){ return p.equivale < alvo - 0.005; });
     var dia = c.em ? fmtDiaSP.format(new Date(c.em)) : '';
     var quando = dia && dia !== hojeSP() ? ' · ' + dataBR(dia) : '';
     var tit = baratos.length ? (baratos.length > 1 ? 'Mais barato em ' + baratos.length + ' lojas' : 'Mais barato em outra loja')
-      : ps.length ? 'Menor preço entre ' + (ps.length + 1) + ' lojas' : 'Não achei em outras lojas';
+      : 'Menor preço entre ' + (ps.length + 1) + ' lojas';
     var chip = function(p){
       var dentro = '<span class="ic-n">' + esc(p.loja) + '</span><b>' + brl.format(p.preco) + '</b>'
         + (p.quantidade ? '<small>' + esc(medidaTxt(p.quantidade, {unidade:p.unidade})) + '</small>' : '') + (p.carrinho ? '<small>+ frete</small>' : '');
@@ -5462,8 +5492,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + (p.fonte ? abreLink({url:p.fonte}, 'i-chip', dentro) : '<span class="i-chip">' + dentro + '</span>') + '</li>';
     };
     // 1.36.1: recolhido, como o Comparar tamanhos da Minha lista (aberto logo depois de comparar)
-    return '<details class="i-det cmp ' + (baratos.length ? 'caro' : ps.length ? 'ok' : 'nada') + '" data-cmpdet="' + esc(id) + '"' + (CMP_ABERTO[id] && ps.length ? ' open' : '') + '><summary class="cmp-t">' + tit + quando + '</summary>'
-      + (ps.length ? '<ul class="i-others num">' + ps.slice(0, 4).map(chip).join('') + '</ul>' : '') + '</details>';
+    return '<details class="i-det cmp ' + (baratos.length ? 'caro' : 'ok') + '" data-cmpdet="' + esc(id) + '"' + (CMP_ABERTO[id] ? ' open' : '') + '><summary class="cmp-t">' + tit + quando + '</summary>'
+      + '<ul class="i-others num">' + ps.slice(0, 4).map(chip).join('') + '</ul></details>';
   }
   var CMP_ABERTO = {};
   function comparar(id){
@@ -5873,9 +5903,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function setoresLigados(){ return Object.keys(SETORES).filter(function(c){ return estado.categorias.indexOf(c) >= 0; }); }
   function pintaSetorAdd(){  // antes do Adicionar: Qualquer, Mercado, Farmácia ou Pet shop (cada item pode ser de um lugar)
     var sel = $('novoSetor'), v = SETORES[sel.value] ? sel.value : '', cs = setoresLigados();
-    sel.hidden = cs.length < 2;
+    $('addOnde').hidden = cs.length < 2;  // 1.108.0: o campo Onde comprar da janela Novo item
     if (v && cs.indexOf(v) < 0) cs.push(v);
     sel.innerHTML = '<option value="">Qualquer</option>' + cs.map(function(c){ return '<option value="' + c + '"' + (c === v ? ' selected' : '') + '>' + esc(SETORES[c]) + '</option>'; }).join('');
+    pintaCamposAdd();
   }
   function seletorSetor(x){
     var s = SETORES[x.it.setor] ? x.it.setor : '';
@@ -6062,9 +6093,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function entraNaLista(nome, setor){  // item novo ou de volta do histórico, com as compras de antes (só com uma lista aberta: podePor)
     if (!podePor()) return null;
-    var k = norm(nome), h = estado.historico.filter(function(x){ return norm(x.produto) === k; })[0];
+    var alvo = listaDoAdd(), k = norm(nome), h = estado.historico.filter(function(x){ return norm(x.produto) === k; })[0];
     estado.historico = estado.historico.filter(function(x){ return norm(x.produto) !== k; });
-    estado.lista.push({produto:h ? h.produto : nome, compras:h ? h.compras.toSorted() : [], ean:h && h.ean ? h.ean : undefined, listas:listaAtual() ? [listaAtual()] : undefined, similares:h && h.similares ? true : undefined,
+    estado.lista.push({produto:h ? h.produto : nome, compras:h ? h.compras.toSorted() : [], ean:h && h.ean ? h.ean : undefined, listas:alvo ? [alvo] : undefined, similares:h && h.similares ? true : undefined,
       desde:marcaDesde(),  // 1.36.0: o preço de antes (de quando estava na lista) não aparece
       setor:SETORES[setor] ? setor : h && SETORES[h.setor] ? h.setor : undefined});  // 1.35.0: o setor escolhido ao adicionar (ou o de antes)
     return !!h;
@@ -6078,12 +6109,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pintaHist(){
     var todos = ordemHist(), q = norm($('novoItem').value || '');
     $('histN').hidden = !todos.length; $('histN').textContent = todos.length > 99 ? '99+' : String(todos.length);
+    // 1.108.0 (o dono: "Espaçamentos fora do padrão"): o Histórico só com itens, sem a explicação
+    if (!todos.length) HIST_ABERTO = false;
+    $('histBtn').hidden = !todos.length; arrumaTiles();
     $('histBtn').setAttribute('aria-expanded', String(HIST_ABERTO));
     $('histBox').hidden = !HIST_ABERTO;
     if (!HIST_ABERTO) return;
     var lst = q ? todos.filter(function(x){ return norm(x.produto).indexOf(q) >= 0; }) : todos;
-    $('histMeta').textContent = !todos.length ? 'Os itens que saírem da lista ficam aqui, com as compras, para voltar com um toque.'
-      : q ? (lst.length ? 'Com "' + $('novoItem').value.trim() + '":' : 'Nada com "' + $('novoItem').value.trim() + '" no histórico.') : 'Do que você mais compra para o que menos compra. Toque para pôr na lista.';
+    $('histMeta').textContent = q ? (lst.length ? 'Com "' + $('novoItem').value.trim() + '":' : 'Nada com "' + $('novoItem').value.trim() + '" no histórico.') : 'Do que você mais compra para o que menos compra. Toque para pôr na lista.';
     $('histLista').innerHTML = lst.slice(0, 40).map(function(x){
       var n = x.compras.length, ult = n ? x.compras.toSorted().pop() : '';
       var sub = n ? (n === 1 ? 'Comprou 1 vez' : 'Comprou ' + n + ' vezes') + ', a última em ' + dataBR(ult) : 'Saiu da lista em ' + dataBR(x.saiu);
@@ -6145,7 +6178,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (estado.listas.some(function(l){ return l.id === id; })) return id;
     return id === '' && temNenhuma() || !estado.listas.length ? '' : estado.listas[0].id;
   }
-  function podePor(){ return !listasOn() || !!listaAtual(); }
+  function podePor(){ return !listasOn() || !!listaDoAdd(); }
   function porBloqueado(){ return estado.listas.length ? 'Abra uma lista para pôr itens.' : 'Crie uma lista para pôr itens.'; }
   function emLista(it, id){ return id && id !== NENHUMA ? arr(it.listas).indexOf(id) >= 0 : !arr(it.listas).length; }
   function naListaAtual(it){ return !listasOn() || emLista(it, listaAtual()); }
@@ -6319,8 +6352,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaLista(){
     pintaListas(); pintaReposicao();  // 1.46.0: o Hora de repor diz o que já está na lista
-    var aberta = listaAtual(), pode = podePor();
-    $('addArea').hidden = !pode;  // 1.107.0: sem o «Abra uma lista para pôr itens.» no cartão; o aviso só quando você tenta pôr
+    var aberta = listaAtual();
     var todos = estado.lista.map(function(it, i){ var r = ritmo(it.compras); return {it:it, i:i, r:r}; }).filter(function(x){ return naListaAtual(x.it); });
     var jaComprados = todos.filter(function(x){ return comprado(x.it, aberta); });
     pintaComprados(jaComprados, aberta);
@@ -6345,7 +6377,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     [].forEach.call($('visLista').querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String((b.dataset.vis === 'resumida') === resumida)); });
     pintaAgrupar(itens);  // 1.74.0: antes da lista vazia também (o cartão do alto some; antes ficava o da última vez)
     if (!itens.length && jaComprados.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">Tudo comprado.</li>'; return; }
-    if (!itens.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">' + (aberta ? 'Nada em ' + esc(nomeLista(aberta)) + ' ainda. Adicione aqui ou traga de outra lista com Mover itens.'
+    if (!itens.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">' + (aberta ? 'Nada em ' + esc(nomeLista(aberta)) + ' ainda.'
       : listasOn() ? 'Nenhuma lista ainda.' : 'Sua lista está vazia. Adicione o que você compra sempre.') + '</li>'; return; }
     pintaHero();
     // o que vale para vários itens é dito uma vez só, aqui em cima, e não em cada cartão
@@ -7036,8 +7068,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     SUG.box.innerHTML = ops.map(function(v){ return '<button type="button" class="sug-op" role="option" data-sugv="' + esc(v) + '">' + esc(v) + '</button>'; }).join('');
     // a lista aparece inteira, acima da barra de baixo e do teclado: rola só o que falta, sem tirar o campo da tela
     var r = SUG.box.getBoundingClientRect(), bar = document.querySelector('.tabbar'), fim = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight;  // a barra é fixa (sem offsetParent)
-    var falta = Math.min(r.bottom + 8 - fim, inp.getBoundingClientRect().top - 12);
-    if (falta > 0) window.scrollBy(0, falta);
+    var jc = inp.closest('.jn-corpo');  // 1.108.0: na janela (o Novo item), rola o corpo dela
+    if (jc) fim = Math.min(jc.getBoundingClientRect().bottom, window.visualViewport ? visualViewport.height : innerHeight);
+    var falta = Math.min(r.bottom + 8 - fim, inp.getBoundingClientRect().top - (jc ? jc.getBoundingClientRect().top : 0) - 12);
+    if (falta > 0) (jc || window).scrollBy(0, falta);
   }
   function ehSug(e){ return e.target && e.target.matches && e.target.matches('input[data-sug]'); }
   document.addEventListener('focusin', function(e){ if (ehSug(e)) sugMostrar(e.target); });
@@ -7495,10 +7529,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var VOZ_CASA = null, VOZ_PRONTO = false;
   function abreFala(){
     if (!vozPronta()) return;
-    irPara('lista'); abreSecao($('fotoBox')); abreFoto('voz');
+    // 1.108.0: aberto do Novo item, o Falar toma o lugar dele e, ao fechar, ele volta (com o que foi dito para conferir)
+    var doAdd = !!(JN && JN.add);
+    abreJanela('Falar', 'icFalar', '', function(e){ if (e.target.closest('#vozPronto')) prontoFala(); });
+    abreFoto('voz');
     var box = $('vozBox');
     VOZ_CASA = {pai:box.parentNode, prox:box.nextSibling}; VOZ_PRONTO = false;
-    abreJanela('Falar', 'icFalar', '', function(e){ if (e.target.closest('#vozPronto')) prontoFala(); });
     $('jnCorpo').appendChild(box); $('fotoBox').hidden = true;  // a caixa do Adicionar item volta só com o que foi dito
     $('jnCorpo').insertAdjacentHTML('beforeend', '<div class="row-form jn-acoes voz-pe"><button type="button" class="btn" id="vozPronto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Pronto</button></div>');
     JN.aoFechar = function(){
@@ -7510,7 +7546,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }
       VOZ_PRONTO = false;
       $('fotoBox').hidden = !manda; if (!manda) b.hidden = true;  // o X, o Voltar ou nada gravado: a caixa some
-      if (manda) $('fotoBox').scrollIntoView({block:'center'});
+      if (manda || doAdd) depoisDaJanela(function(){ abreAdd(true); if (manda){ abreCampoAdd('trazer'); $('fotoBox').scrollIntoView({block:'nearest'}); } });
       // a entrada da gravação e a da janela saem num Voltar só (dois history.back seguidos se atropelam)
       if (dois){ GRAV_VOLTA = true; JN_VOLTA = true; try { history.go(-2); } catch(e){ GRAV_VOLTA = false; JN_VOLTA = null; } return true; }
       return false;
@@ -7576,8 +7612,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var b = e.target.closest('[data-acao]'); if (!b) return;
     var a = b.dataset.acao;
     if (a === 'falar') abreFala();
-    else if (a === 'ler'){ irPara('lista'); abreSecao($('fotoBox')); abreFoto('texto'); $('fotoBox').scrollIntoView({block:'center'}); $('fotoTxt').focus(); }
-    else if (a === 'adicionar'){ if (naReposicao()){ abreRep(null); return; } irPara('lista'); var i = $('novoItem'); abreSecao(i); i.scrollIntoView({block:'center'}); i.focus(); }
+    else if (a === 'ler'){ abreAdd(true); if (JN && JN.add){ abreCampoAdd('trazer'); abreFoto('texto'); $('fotoTxt').focus(); } }  // 1.108.0: na janela Novo item
+    else if (a === 'adicionar') adicionarAgora();
     else if (a === 'buscar'){ $('buscar').click(); }  // 1.98.0: o Buscar ofertas do alto, no computador
     else if (a === 'chat'){ if (CHAT.aberto) fechaChat(); else abreChat(); }
     else if (a === 'agora'){ irPara('lista'); window.scrollTo(0, 0); } // 1.80.0: o ícone e o nome do alto
@@ -8027,34 +8063,48 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!novos){ $('fotoMsg').className = 'hint err'; $('fotoMsg').textContent = 'Marque pelo menos um item.'; return; }
     abreFoto(false);
     $('addMsg').className = 'hint ok'; $('addMsg').textContent = (novos > 1 ? novos + ' itens entraram' : '1 item entrou') + ' na lista. Os preços aparecem depois da próxima busca.';
-    salvar('Adicionado à lista'); pintaLista(); pintaOfertasTela();
+    addPronto(false, $('addMsg').textContent); pintaOfertasTela();
   });
 
   $('addForm').addEventListener('submit', function(e){
     e.preventDefault();
     var outro = ADD_OUTRO; ADD_OUTRO = false;
-    var nome = $('novoItem').value.trim(), msg = $('addMsg');
+    var nome = $('novoItem').value.trim(), msg = $('addMsg'), alvo = listaDoAdd();
     if (nome.length < 3){ msg.className = 'hint err'; msg.textContent = 'Escreva o nome do produto, com tamanho ou dosagem se tiver.'; recusar($('novoItem')); return; }
     if (!podePor()){ msg.className = 'hint err'; msg.textContent = porBloqueado(); return; }
     var jaTem = estado.lista.filter(function(i){ return norm(i.produto) === norm(nome); })[0];
-    if (jaTem && listaAtual() && !naListaAtual(jaTem)){  // já está em outra lista ou em Nenhuma: entra na lista aberta
-      jaTem.listas = arr(jaTem.listas).concat([listaAtual()]); $('novoItem').value = ''; sugFechar();
-      msg.className = 'hint ok'; msg.textContent = '"' + jaTem.produto + '" entrou em ' + nomeLista(listaAtual()) + '.';
-      if (outro) OUTRO_AVISO = true;
-      salvar(outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado a ' + nomeLista(listaAtual())); pintaLista(); return;
+    if (jaTem && alvo && !emLista(jaTem, alvo)){  // já está em outra lista ou em Nenhuma: entra na lista escolhida
+      jaTem.listas = arr(jaTem.listas).concat([alvo]); $('novoItem').value = ''; sugFechar();
+      msg.className = 'hint ok'; msg.textContent = '"' + jaTem.produto + '" entrou em ' + nomeLista(alvo) + '.';
+      addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado a ' + nomeLista(alvo)); return;
     }
     if (jaTem){ msg.className = 'hint err'; msg.textContent = listasOn() && arr(jaTem.listas).length ? 'Esse produto já está em ' + jaTem.listas.map(nomeLista).join(', ') + '.' : 'Esse produto já está na lista.'; return; }
     var voltou = entraNaLista(nome, $('novoSetor').value); $('novoItem').value = ''; $('novoSetor').value = ''; sugFechar();
     msg.className = 'hint ok'; msg.textContent = '"' + nome + '" ' + (voltou ? 'voltou para a lista, com as compras de antes.' : 'entrou na lista.'); pintaHist();
-    if (outro) OUTRO_AVISO = true;
-    salvar(outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado à lista'); pintaLista(); pintaOfertasTela();
-    if (!voltou) perguntaCorrecao(nome);
+    var gravou = addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : voltou ? '"' + nome + '" voltou para a lista' : alvo ? 'Adicionado a ' + nomeLista(alvo) : 'Adicionado à lista');
+    pintaOfertasTela();
+    // o «Quis dizer…?» depois do aviso do salvo (com a janela fechada, ele vem no mesmo lugar e não pode ser coberto)
+    if (!voltou) gravou.then(function(){ perguntaCorrecao(nome); });
   });
+  // 1.108.0: o Adicionar (e o Pôr na lista do código e o Adicionar à lista da foto) fecha a janela Novo item antes de gravar; o
+  // Adicionar e abrir outro deixa a janela aberta, limpa (o aviso por cima dela). No CorrerIA, o novoGravou avisa o salvo
+  function addPronto(outro, aviso){
+    if (outro){ OUTRO_AVISO = true; pintaCamposAdd(); if (JN) JN.foto = fotoJn(); }
+    else if (JN && JN.add){ JN.foto = null; fechaJanela(); }
+    var p = salvar(aviso); pintaLista();
+    return Promise.resolve(p);
+  }
   // ===== "Quis dizer…?": palavra que nenhum produto das lojas usa, trocada pela mais parecida do vocabulário aprendido =====
   function perguntaCorrecao(nome){
     if (MODO !== 'addon') return;
     fetch('api/corrigir?texto=' + encodeURIComponent(nome), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       if (!j || !j.texto || norm(j.texto) === norm(nome) || !estado.lista.some(function(i){ return i.produto === nome; })) return;
+      var bt = '<button type="button" class="link corr-btn" data-de="' + esc(nome) + '" data-para="' + esc(j.texto) + '">' + esc(j.texto) + '</button>';
+      if (!(JN && JN.add)){  // 1.108.0
+        var tt = $('toast'); tt.innerHTML = '"' + esc(nome) + '" entrou na lista. Quis dizer ' + bt.replace('link corr-btn', 'link toast-a corr-btn') + '?';
+        tt.hidden = false; tt.classList.add('com-acao'); clearTimeout(toastT); toastT = setTimeout(function(){ tt.hidden = true; tt.classList.remove('com-acao'); }, 9000);
+        return;
+      }
       var msg = $('addMsg');
       msg.className = 'hint';
       msg.innerHTML = '"' + esc(nome) + '" entrou na lista. Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(nome) + '" data-para="' + esc(j.texto) + '">' + esc(j.texto) + '</button>?';
@@ -8068,6 +8118,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     salvar('Trocado para "' + para + '"'); pintaLista(); pintaOfertasTela();
     return true;
   }
+  $('toast').addEventListener('click', function(e){
+    var b = e.target.closest('.corr-btn'); if (!b) return;
+    this.hidden = true; this.classList.remove('com-acao'); trocaNome(b.dataset.de, b.dataset.para);
+  });
   $('addMsg').addEventListener('click', function(e){
     var b = e.target.closest('.corr-btn'); if (!b) return;
     if (trocaNome(b.dataset.de, b.dataset.para)){ $('addMsg').className = 'hint ok'; $('addMsg').textContent = 'Trocado para "' + b.dataset.para + '".'; }
@@ -8203,13 +8257,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var nome = $('codNome').value.trim(), ean = COD.ean;
     if (nome.length < 3){ codMsg('Escreva o nome do produto.', 'err'); recusar($('codNome')); return; }
     var igual = estado.lista.filter(function(i){ return norm(i.produto) === norm(nome); })[0];
-    if (igual){ igual.ean = ean; salvar('Código guardado em "' + igual.produto + '"'); }
+    if (igual) igual.ean = ean;
     else if (entraNaLista(nome, $('novoSetor').value) === null){ codMsg(porBloqueado(), 'err'); return; }
-    else { estado.lista[estado.lista.length - 1].ean = ean; salvar('Adicionado à lista'); }
+    else estado.lista[estado.lista.length - 1].ean = ean;
     // o código só é usado pela busca direta nas lojas (Mais › Configurações › Opções)
     $('addMsg').className = 'hint ok'; $('addMsg').textContent = igual ? 'O código ficou guardado em "' + igual.produto + '".' : '"' + nome + '" entrou na lista com o código de barras' + (estado.opcoes.lojas_diretas ? ': com ele, o mesmo produto é achado nas lojas com busca no site.' : '.');
     $('codNum').value = ''; $('codRes').hidden = true; codMsg(''); abreCod(false);
-    pintaHist(); pintaLista(); pintaOfertasTela();
+    pintaHist(); addPronto(false, $('addMsg').textContent); pintaOfertasTela();  // 1.108.0: a janela fecha; o aviso diz tudo
   });
   function eanValido(e){
     if (!/^(\d{8}|\d{13}|\d{14})$/.test(e)) return false;
@@ -8638,11 +8692,21 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + '<span class="opp-val num"><strong>' + esc(valor) + '</strong><small>' + esc(rotulo) + '</small></span>'
       + '<svg class="opp-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
   }
+  // nada em nenhuma lista, no Histórico nem na Reposição, nada marcado nas listas e o perfil como veio (1 adulto, nada mais)
+  function novoDeVerdade(){
+    var p = estado.perfil || {}, pets = p.pets || {};
+    return !estado.lista.length && !arr(estado.historico).length && !arr(estado.reposicao).length
+      && !estado.listas.some(function(l){ return arr(l.comprados).length; })
+      && (Number(p.adultos) || 0) <= 1 && !Number(p.criancas) && !Number(p.bebes)
+      && !Object.keys(pets).some(function(k){ return Number(pets[k]) > 0; })
+      && !['restricoes', 'interesses', 'nunca', 'nunca_produtos'].some(function(k){ return arr(p[k]).length; });
+  }
   function pintaHero(){
     var o = oportunidades(), vazio = !estado.lista.length;
     $('heroData').textContent = dataBR(hojeSP());
-    // 1.25.3: o Vamos começar é só para quem começa: lista vazia e nada no Histórico (limpar a lista leva tudo para lá)
-    $('comecar').hidden = !vazio || arr(estado.historico).length > 0;
+    // 1.25.3: o Vamos começar é só para quem começa: lista vazia e nada no Histórico (limpar a lista leva tudo para lá).
+    // 1.108.0 (o dono: "Eu já uso faz tempo já e do nada apareceu esse preenche perfil"): só na instalação nova de verdade (o novoDeVerdade)
+    $('comecar').hidden = !novoDeVerdade();
     var top = o.itens.sort(function(a, b){ return b.e - a.e; });
     $('heroItens').hidden = !top.length;
     $('heroItens').innerHTML = top.slice(0, 3).map(function(x){ return '<li><span class="n">' + esc(x.nome) + '</span><span class="pt" aria-hidden="true"></span><span class="v">' + brl.format(x.e) + '</span></li>'; }).join('')
@@ -8749,7 +8813,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (ops.length) grupos += '<optgroup label="' + REP_GRUPO[app] + '">' + ops.map(function(i){
         return '<option value="' + app + '|' + esc(i.nome) + '">' + esc(i.nome) + (i.detalhe ? ' · ' + esc(i.detalhe) : '') + '</option>'; }).join('') + '</optgroup>';
     });
-    $('repFonte').hidden = !grupos;
+    $('repFonte').hidden = !grupos || !!REP_EDIT;  // 1.108.0 (o dono: "Não faz sentido o editar com essa opção escolher outro app"): só na nova
     $('repFonte').innerHTML = '<option value="">Escolher de outro app</option>' + grupos;
     // Minha lista: o cartão Hora de repor
     var vez = todos.filter(repNaHora);
@@ -8785,12 +8849,60 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         return '<button type="button" data-rep-agrupar="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + icAg(o[2]) + '<span>' + esc(o[1]) + '</span></button>';
       }).join('') + '</div>');
   }
+  // 1.108.0 (o dono: "Igual a parte de consumíveis ter botão para aumentar e diminuir o dia de reposição"; como o − e o + dos
+  // consumíveis do InventarIA 1.140.0): na linha, fora do toque que abre o Editar, um dia a menos e um a mais no A cada (o item
+  // passa a contar em dias; nunca menos de 1 nem mais de 365); a linha muda na hora e o app grava uma vez, 900 ms depois do último
+  // toque, com o Desfazer. Com menos de 380 px, os dois viram o ⋯, que abre a janela com o − e o + grandes
+  var IC_DIA = {menos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>', mais:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    tres:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'};
+  function repDiasCal(r){ return Math.round((utc(repProxima(r)) - utc(r.desde)) / 86400000); }  // o A cada em dias (os meses pelo calendário, como o repor_dias do servidor)
+  function repBotoes(r, grande){
+    var d = repDiasCal(r), nm = esc(r.nome);
+    var b = function(n, ic, txt, off){
+      return '<button type="button" class="' + (grande ? 'ghost big rep-dg' : 'rep-d') + '" data-rep-dias="' + n + '" data-id="' + esc(r.id) + '" aria-label="' + txt + (grande ? '' : ': ' + nm) + '" title="' + txt + '"' + (off ? ' disabled' : '') + '>' + ic + (grande ? txt : '') + '</button>';
+    };
+    if (grande) return '<div class="rep-dias-grandes">' + b(-1, IC_DIA.menos, 'Um dia a menos', d <= 1) + b(1, IC_DIA.mais, 'Um dia a mais', d >= 365) + '</div>';
+    return '<div class="rep-dias" role="group" aria-label="Dias de ' + nm + '">' + b(-1, IC_DIA.menos, 'Um dia a menos', d <= 1) + b(1, IC_DIA.mais, 'Um dia a mais', d >= 365)
+      + '<button type="button" class="rep-d rep-dmenu" data-rep-dmenu="' + esc(r.id) + '" aria-label="Mudar os dias: ' + nm + '" title="Mudar os dias">' + IC_DIA.tres + '</button></div>';
+  }
+  function repDiasCorpo(r){ return '<div class="jn-form rep-dias-jn"><p class="rep-dias-val"><b>' + repCadaTxt(r) + '</b><small>' + repQuando(r) + '</small></p>' + repBotoes(r, true) + '</div>'; }
+  function abreRepDias(id){
+    var r = repDe(id); if (!r) return;
+    abreJanela(r.nome, 'menu-reposicao', repDiasCorpo(r), function(e){ var b = e.target.closest('[data-rep-dias]'); if (b && !b.disabled) repPasso(repDe(b.dataset.id), Number(b.dataset.repDias)); });
+    JN.repDias = r.id;
+  }
+  var REP_TOQUES = {};
+  function repPasso(r, n){
+    if (!r) return;
+    var novo = repDiasCal(r) + n;
+    if (novo < 1 || novo > 365) return;
+    var t = REP_TOQUES[r.id] || (REP_TOQUES[r.id] = {cada:r.cada, unidade:r.unidade, timer:0});
+    r.cada = novo; r.unidade = 'dia';
+    clearTimeout(t.timer);
+    // a linha muda no lugar (a ordem é pela próxima vez: repintar tudo tiraria a linha de baixo do dedo); a lista se arruma ao gravar
+    var ln = $('repLista').querySelector('[data-rep="' + r.id + '"]');
+    if (ln){ ln.querySelector('small').innerHTML = repCadaTxt(r) + ' · ' + repQuando(r); ln.parentNode.querySelector('.rep-dias').outerHTML = repBotoes(r); }
+    else pintaReposicao();
+    if (JN && JN.repDias === r.id) corpoJanela(repDiasCorpo(r));
+    t.timer = setTimeout(function(){ repGravaDias(r.id, t); }, 900);
+  }
+  function repGravaDias(id, t){
+    delete REP_TOQUES[id];
+    var x = repDe(id);
+    pintaReposicao();
+    if (!x || (x.cada === t.cada && x.unidade === t.unidade)) return;
+    var v = JSON.parse(JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao}));
+    v.reposicao.forEach(function(y){ if (y.id === id){ y.cada = t.cada; y.unidade = t.unidade; } });
+    SELL_DESFAZ = JSON.stringify(v);
+    salvar(false);
+    toastDesfazer(x.nome + ': ' + repCadaTxt(x).toLowerCase() + ', ' + repQuando(x).replace(/<[^>]+>/g, '').replace(/^Hora/, 'hora'));
+  }
   function pintaRepLista(todos){
     var q = dobraTxt(REP_Q), como = repAgrupar(), ic = ($('menu-reposicao').querySelector('.h-ic') || {}).innerHTML || '';
     var vis = todos.filter(function(r){ return !q || dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')).indexOf(q) >= 0; });
     var linha = function(r){
       return '<li class="hist-row"><button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
-        + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button></li>';
+        + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>' + repBotoes(r) + '</li>';
     };
     var nova = '<button type="button" class="btn nova big rep-nova" id="repNova" data-rep-nova>' + bIc('plus') + 'Nova reposição</button>';
     var cartao = function(id, nome, n, corpo, ultimo){
@@ -8998,7 +9110,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
   $('repLista').addEventListener('click', function(e){
-    var ed = e.target.closest('[data-rep]');
+    var ed = e.target.closest('[data-rep]'), dia = e.target.closest('[data-rep-dias]'), menu = e.target.closest('[data-rep-dmenu]');
+    if (dia){ if (!dia.disabled) repPasso(repDe(dia.dataset.id), Number(dia.dataset.repDias)); return; }
+    if (menu){ abreRepDias(menu.dataset.repDmenu); return; }
     if (e.target.closest('[data-rep-nova]')){ abreRep(null); return; }
     if (ed && repDe(ed.dataset.rep)) abreRep(repDe(ed.dataset.rep));
   });
@@ -10162,7 +10276,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       // 1.101.0: o toque no aviso das lojas e dos benefícios abre Mais › Lojas
       else if (/^\/mais\/(lojas|reposicao|combustivel|config|sobre)$/.test(p)) irPara('mais', p.slice(6));
       // 1.79.0: /novo/<tipo> (o Adicionar do CorrerIA, sem o endereço da tela): o app de sempre, com o cadastro aberto
-      else if (p === '/novo/item'){ irPara('lista'); adicionarAgora(); }  // 1.101.0: o item, também vindo da Reposição (o adicionarAgora lá abre a reposição)
+      // 1.101.0: o item, também vindo da Reposição (o adicionarAgora lá abre a reposição); 1.108.0: a janela Novo item, depois
+      // de o Voltar da tela de Mais (o marcarTela) e o da janela que fechou chegarem (senão, o popstate deles fecharia esta)
+      else if (p === '/novo/item'){ irPara('lista'); quandoQuieto(function(){ abreAdd(); }); }
       else if (p === '/novo/reposicao'){ irPara('mais', 'reposicao'); abreRep(null); }
     };
     window.addEventListener('message', function(e){
@@ -10181,10 +10297,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('tabAdd').addEventListener('click', function(){ adicionarAgora(); });
   function adicionarAgora(){
     if (naReposicao()){ abreRep(null); return; }
-    var t = document.querySelector('#views [data-view="lista"]');
-    if (ui.view !== 'lista' && t) t.click();
-    var i = $('novoItem');
-    if (i && !$('addArea').hidden){ abreSecao(i); i.focus(); i.scrollIntoView({block:'center'}); }
+    abreAdd();
+  }
+  /* 1.108.0 (o dono: "colocar em uma nova tela de adicionar igual nossos padrões, o + lá de baixo deve abrir a tela para inserção
+     do item, a tela do agora não deve mais deixar inserir direto da tela"): a janela Novo item, como a do ResolvIA, sobre a tela
+     onde a pessoa está. Abre na lista que o Agora mostra (o PADROES.md, «O Adicionar sabe onde está»); a Lista da janela troca. */
+  function abreAdd(semFoco){
+    if (JN && JN.add) return;
+    if (listasOn() && !estado.listas.length){ toast(porBloqueado()); return; }
+    abreItemJn();
+    if (!semFoco){ try { $('novoItem').focus({preventScroll:true}); } catch(e){ /* sem foco */ } }
   }
   function corpoJanela(html){ if (JN) $('jnCorpo').innerHTML = html; }
   function fechaJanela(peloVoltar){
@@ -10199,8 +10321,17 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      (JN.foto, JN.salvar); mudou, o X, o Cancelar, o fundo, o Esc e o Voltar perguntam «Salvar as mudanças?», sem entrada no
      histórico. No Voltar, o app volta para a entrada da janela com o history.forward() (JN_PULA); o Voltar com a pergunta
      aberta fecha a janela sem salvar. */
-  var JN_PULA = 0;
+  var JN_PULA = 0, JN_DEPOIS = null;
+  // 1.108.0: depois dos history.back a caminho (60 ms sem popstate), ou logo, se nenhum
+  function quandoQuieto(fn){
+    var feito = false, t = 0;
+    var vai = function(){ if (feito) return; clearTimeout(t); t = setTimeout(function(){ feito = true; window.removeEventListener('popstate', vai); fn(); }, 60); };
+    window.addEventListener('popstate', vai); vai();
+  }
+  // 1.108.0: abrir outra janela só depois de a entrada desta sair do histórico (o history.back dela chega no popstate)
+  function depoisDaJanela(fn){ JN_DEPOIS = fn; setTimeout(function(){ if (JN_DEPOIS === fn && !JN_VOLTA){ JN_DEPOIS = null; fn(); } }, 0); }
   function fotoJn(){
+    if (JN && JN.fotoDe) return JN.fotoDe();  // 1.108.0: o Novo item conta só o Item, o Onde comprar e a Lista
     return JSON.stringify([].map.call($('jnCorpo').querySelectorAll('input, textarea, select'), function(x){ return x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value; }));
   }
   function mudouJn(){ return !!(JN && JN.foto && fotoJn() !== JN.foto); }
@@ -10220,7 +10351,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   });
   window.addEventListener('popstate', function(){
     if (JN_PULA){ JN_PULA--; return; }
-    if (JN_VOLTA){ JN_VOLTA = null; return; }
+    if (JN_VOLTA){ JN_VOLTA = null; if (JN_DEPOIS){ var f = JN_DEPOIS; JN_DEPOIS = null; f(); } return; }
     // 1.72.1 (o dono: "O voltar deve fechar a tela"): com a pergunta aberta, o Voltar fecha a janela sem salvar
     if (JN && !histJn() && sairAberto()){ $('sairJn').hidden = true; JN.foto = null; fechaJanela(true); return; }
     if (JN && !histJn() && mudouJn()){
@@ -10237,15 +10368,66 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      o app não tem: {novo: 'fechou', tipo, erro: 'tipo'}). A ordem {novo: 'fechar'} da página em volta é o X (com a pergunta
      já aberta, fecha sem salvar, como o Voltar). Cada tipo abre a janela e devolve a função que diz o que entrou desde
      então (os nomes). ----- */
-  function abreItemJn(){  // o Adicionar item do Agora (o campo, os quadrinhos e o que eles abrem) na janela, como a Nova reposição
-    var antes = {}, casa = $('limparConf');
-    estado.lista.forEach(function(i){ if (naListaAtual(i)) antes[norm(i.produto)] = true; });
+  var ADD_LISTA = null;
+  function listaDoAdd(){ return JN && JN.add && ADD_LISTA != null ? ADD_LISTA : listaAtual(); }
+  function itensPorLista(){  // produto em cada lista (ou sem lista): o que entrou desde que a janela abriu
+    var o = {};
+    estado.lista.forEach(function(i){ (listasOn() && arr(i.listas).length ? i.listas : ['']).forEach(function(l){ o[norm(i.produto) + '|' + l] = i.produto; }); });
+    return o;
+  }
+  function abreItemJn(){  // o Adicionar item (os quadrinhos, o Item, o Onde comprar e a Lista) na janela Novo item
+    var antes = itensPorLista();
+    ADD_LISTA = listaAtual() || (listasOn() && estado.listas.length ? estado.listas[0].id : '');
     abreJanela('Novo item', 'h-lista', '', null, true);
-    $('jnCorpo').appendChild($('addBloq')); $('jnCorpo').appendChild($('addArea'));
-    $('addOutro').hidden = false;  // 1.105.0: na janela, o Adicionar e abrir outro (na lista da tela, um atrás do outro já)
-    JN.aoFechar = function(){ sugFechar(); $('addOutro').hidden = true; casa.parentNode.insertBefore($('addBloq'), casa); casa.parentNode.insertBefore($('addArea'), casa); };
+    JN.add = true;
+    $('addMsg').textContent = ''; $('addMsg').className = 'hint';
+    $('jnCorpo').appendChild($('addArea'));
+    pintaSetorAdd(); pintaListaAdd(); pintaHist();
+    JN.aoFechar = function(){
+      sugFechar(); ADD_OUTRO = false;
+      if (COD.aberto) abreCod(false);
+      if (HIST_ABERTO){ HIST_ABERTO = false; pintaHist(); }
+      if (!$('fotoBox').hidden && !VOZ_CASA) abreFoto(false);
+      $('addCasa').appendChild($('addArea')); ADD_LISTA = null;
+    };
+    JN.fotoDe = function(){ return [$('novoItem').value, $('novoSetor').value, $('novoLista').value].join('|'); };
     JN.foto = fotoJn(); JN.salvar = function(){ $('addForm').requestSubmit(); };
-    return function(){ return estado.lista.filter(function(i){ return naListaAtual(i) && !antes[norm(i.produto)]; }).map(function(i){ return i.produto; }); };
+    return function(){ var agora = itensPorLista(), n = []; Object.keys(agora).forEach(function(k){ if (!antes[k] && n.indexOf(agora[k]) < 0) n.push(agora[k]); }); return n; };
+  }
+  // a Lista da janela: com as listas ligadas e mais de uma; fechado, «· o nome» ao lado do título
+  function pintaListaAdd(){
+    var s = $('novoLista'), ls = listasOn() ? estado.listas : [];
+    $('addLista').hidden = ls.length < 2;
+    s.innerHTML = ls.map(function(l){ return '<option value="' + esc(l.id) + '"' + (l.id === ADD_LISTA ? ' selected' : '') + '>' + esc(rotuloLista(l.id)) + '</option>'; }).join('');
+    pintaCamposAdd();
+  }
+  $('novoLista').addEventListener('change', function(){ ADD_LISTA = this.value; pintaCamposAdd(); });
+  $('novoSetor').addEventListener('change', pintaCamposAdd);
+  // os campos da janela que fecham pelo título (o aparelho lembra os fechados, como o A cada da Reposição)
+  function pintaCamposAdd(){
+    var f = camposFechados();
+    Array.prototype.forEach.call($('addArea').querySelectorAll('[data-acampo]'), function(c){
+      var k = c.dataset.acampo, fe = f.indexOf('add-' + k) >= 0, tt = c.querySelector('[data-adobra]'), v = tt.querySelector('.fl-val'), s = c.querySelector('select');
+      c.classList.toggle('fechado', fe); tt.setAttribute('aria-expanded', String(!fe));
+      if (v && s) v.textContent = '· ' + ((s.options[s.selectedIndex] || {}).text || 'Nenhuma');
+    });
+  }
+  function abreCampoAdd(k){ var c = $('addArea').querySelector('[data-acampo="' + k + '"]'); if (c){ c.classList.remove('fechado'); c.querySelector('[data-adobra]').setAttribute('aria-expanded', 'true'); } }
+  function dobraCampoAdd(tt){
+    var k = 'add-' + tt.dataset.adobra, l = camposFechados().filter(function(x){ return x !== k; });
+    if (tt.getAttribute('aria-expanded') === 'true') l.push(k);
+    try { localStorage.setItem(CAMPOS_KEY, JSON.stringify(l)); } catch(e){ /* sem localStorage */ }
+    pintaCamposAdd();
+  }
+  $('addArea').addEventListener('click', function(e){ var tt = e.target.closest('[data-adobra]'); if (tt) dobraCampoAdd(tt); });
+  $('addArea').addEventListener('keydown', function(e){ var tt = e.target.closest('[data-adobra]'); if (tt && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); dobraCampoAdd(tt); } });
+  // os quadrinhos numa grade de 6 colunas, as fileiras da mesma altura: 3 por fileira (cada um com 2); a última divide a largura
+  // (dois com 3); com 4, dois e dois; um sozinho, a linha toda
+  function arrumaTiles(){
+    var ts = [].filter.call(document.querySelectorAll('.ler-tiles > .ler-tile'), function(x){ x.style.gridColumn = ''; return !x.hidden && getComputedStyle(x).display !== 'none'; });
+    var n = ts.length, r = n % 3, metade = r === 2 ? 2 : r === 1 && n > 1 ? 4 : 0;
+    ts.slice(n - metade).forEach(function(x){ x.style.gridColumn = 'span 3'; });
+    if (n === 1) ts[0].style.gridColumn = 'span 6';
   }
   function abreRepJn(){
     var antes = estado.reposicao.map(function(r){ return r.id; });
