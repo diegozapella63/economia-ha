@@ -63,7 +63,7 @@ async def main():
                     await espera(pg, "() => document.querySelectorAll('#opLojasQuem .pick').length === 2")
                     quem = await pg.evaluate("[...document.querySelectorAll('#opLojasQuem .pick')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim())")
                     check(quem == ["Ana", "Beto sem celular"], f"uma pessoa por botão; o Beto sem celular ({quem})")
-                    check("Escolha quem recebe." in await pg.inner_text("#opLojasQuem"), "nenhuma escolhida: o aviso")
+                    check("Escolha quem recebe." not in await pg.inner_text("#opLojasQuem"), "nenhuma escolhida: sem a frase óbvia")
                     pos = await pg.evaluate("[...document.querySelectorAll('#opLojasQuem .pick')].map((x) => Math.round(x.getBoundingClientRect().top))")
                     check(pos[0] == pos[1], f"as pessoas duas por linha ({pos})")
                     await pg.click('#opLojasQuem .pick[data-v="person.ana"]')

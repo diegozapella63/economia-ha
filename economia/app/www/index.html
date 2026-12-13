@@ -5094,7 +5094,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.104.2';
+  var VERSAO = '1.104.3';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -7236,7 +7236,6 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }).join('') + '</div>';
       var sem = P.pessoas.filter(function(p){ return para.indexOf(p.id) >= 0 && !p.celular; }).map(function(p){ return p.nome; });
       if (sem.length) h += '<p class="sec-meta">Sem celular para ' + esc(sem.join(' e ')) + ': ligue o celular à pessoa no Home Assistant.</p>';
-      else if (!para.length) h += '<p class="sec-meta">Escolha quem recebe.</p>';
     }
     var pq = !P || !P.pessoas ? '' : !eu ? 'Você não é uma pessoa da casa no Home Assistant.' : !eu.celular ? 'Sem celular ligado a você no Home Assistant.' : '';
     return h + '<div class="row-form"><button type="button" class="ghost big" data-testar="' + tipo + '"' + (eu && eu.celular ? '' : ' disabled') + (pq ? ' title="' + esc(pq) + '"' : '') + '>' + IC_MANDAR + 'Testar no meu celular</button></div>';

@@ -5145,7 +5145,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       }).join('') + '</div>';
       var sem = P.pessoas.filter(function(p){ return para.indexOf(p.id) >= 0 && !p.celular; }).map(function(p){ return p.nome; });
       if (sem.length) h += '<p class="sec-meta">Sem celular para ' + esc(sem.join(' e ')) + ': ligue o celular à pessoa no Home Assistant.</p>';
-      else if (!para.length) h += '<p class="sec-meta">Escolha quem recebe.</p>';
     }
     var pq = !P || !P.pessoas ? '' : !eu ? 'Você não é uma pessoa da casa no Home Assistant.' : !eu.celular ? 'Sem celular ligado a você no Home Assistant.' : '';
     return h + '<div class="row-form"><button type="button" class="ghost big" data-testar="' + tipo + '"' + (eu && eu.celular ? '' : ' disabled') + (pq ? ' title="' + esc(pq) + '"' : '') + '>' + IC_MANDAR + 'Testar no meu celular</button></div>';
