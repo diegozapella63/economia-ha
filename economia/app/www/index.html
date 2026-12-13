@@ -844,6 +844,12 @@ li.escolhida{border-color:var(--accent) !important}
 .parada-h .sub{margin-left:auto;font-size:13px;color:var(--muted)}
 .parada-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:13px;flex:none}
 .parada ul{display:flex;flex-direction:column;gap:3px;font-size:13px}
+/* 1.104.0: o Simular carrinho da parada e a janela com o carrinho do site */
+.carrinho-row{margin-top:10px}
+.carrinho-itens{list-style:none;margin:0 0 12px;padding:0}
+.carrinho-itens li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.carrinho-itens li:first-child{border-top:0}
+.carrinho-itens small{color:var(--muted);text-decoration:line-through}
 .parada li{display:flex;justify-content:space-between;gap:10px}
 .parada li span:first-child{min-width:0;overflow-wrap:anywhere}
 .parada li span:last-child{white-space:nowrap;font-weight:600}
@@ -5054,7 +5060,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.103.1';
+  var VERSAO = '1.104.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8267,6 +8273,48 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var sel = listaRoteiro();  // 1.25.1: uma lista ou Nenhuma, sem Todas
     $('rotListas').innerHTML = !ls.length ? '' : idsRoteiro().map(function(id){ return '<button type="button" data-rl="' + esc(id) + '" aria-pressed="' + (id === sel) + '">' + esc(rotuloLista(id)) + '</button>'; }).join('');
   }
+  // 1.104.0 (o dono: "Só faz o item 3"): o carrinho de verdade no site da loja (Giassi, Angeloni e as do mesmo site), pelo
+  // CEP: em cada parada dessas lojas, o Simular carrinho põe os itens da parada no carrinho do site (sem comprar) e mostra o
+  // preço de agora, o que está fora do estoque, o frete de entregar e de retirar, o frete grátis e as promoções
+  var CARRINHO = {};  // id da parada -> [{produto, quantidade}]
+  var IC_CARRINHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.8L21 8H6.2"/></svg>';
+  var LOJAS_CARRINHO = [];  // os nomes que o servidor manda (as lojas com o carrinho no site)
+  function carrinhoLoja(id){
+    if (MODO !== 'addon' || !estado.cep || !G[id]) return false;
+    var n = norm(G[id].nome || '');
+    return LOJAS_CARRINHO.some(function(nome){ var m = norm(nome); return m && (n === m || n.indexOf(m + ' ') === 0); });
+  }
+  function botaoCarrinho(id, its){
+    if (!carrinhoLoja(id)) return '';
+    CARRINHO[id] = its.map(function(z){ return {produto: z.x.it.produto, quantidade: z.x.n || 1}; });
+    return '<div class="row-form carrinho-row"><button type="button" class="ghost big" data-carrinho="' + esc(id) + '">' + IC_CARRINHO + '<span>Simular carrinho</span></button></div>';
+  }
+  function htmlCarrinho(j){
+    var tot = j.subtotal || 0, h = '<ul class="carrinho-itens">';
+    arr(j.itens).forEach(function(x){
+      h += '<li><span>' + (x.quantidade > 1 ? x.quantidade + ' × ' : '') + esc(x.produto) + (x.de ? ' <small>de ' + brl.format(x.de) + '</small>' : '') + '</span><span class="num">' + brl.format(x.total) + '</span></li>';
+    });
+    h += '</ul><div class="rot-total"><span class="lbl">No site</span><span class="por num">' + brl.format(tot) + '</span></div>';
+    var fr = [];
+    if (j.retirada) fr.push('Retirar' + (j.retirada.onde ? ' (' + j.retirada.onde + ')' : '') + ': ' + (j.retirada.preco ? brl.format(j.retirada.preco) : 'grátis'));
+    if (j.entrega) fr.push('Entregar: ' + (j.entrega.preco ? brl.format(j.entrega.preco) + ', total de ' + brl.format(tot + j.entrega.preco) : 'grátis'));
+    if (fr.length) h += '<p class="hint">' + esc(fr.join(' · ')) + '</p>';
+    if (j.frete_gratis) h += '<p class="hint">' + esc(j.frete_gratis) + '.</p>';
+    if (arr(j.promocoes).length) h += '<p class="hint">Promoções no carrinho: ' + esc(j.promocoes.join('; ')) + '.</p>';
+    if (arr(j.fora).length) h += '<p class="hint">Fora do estoque agora: ' + esc(j.fora.join(', ')) + '.</p>';
+    if (arr(j.sem_produto).length) h += '<p class="hint">Sem o produto achado no site: ' + esc(j.sem_produto.join(', ')) + '.</p>';
+    return h + '<p class="hint">Só uma simulação: nada é comprado.</p>';
+  }
+  function simulaCarrinho(id, btn){
+    if (btn.disabled || !G[id]) return;
+    var antes = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = IC_CARRINHO + '<span>Simulando…</span>';
+    fetch('api/carrinho', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({loja: G[id].nome, itens: CARRINHO[id] || []})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || ''); return j; }); })
+      .then(function(j){ abreJanela('Carrinho no ' + j.loja, 'roteiro', htmlCarrinho(j), null, true); })
+      .catch(function(e){ toast(e && e.message || 'O site da loja não respondeu. Tente de novo.'); })
+      .then(function(){ btn.disabled = false; btn.innerHTML = antes; });
+  }
   function pintaRoteiro(){
     pintaRotCtrl();
     var el = $('rotRes');
@@ -8295,7 +8343,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           var dica = z.x.auto ? '<small class="r-dica">' + esc(z.y.obs) + ', o que compensa mais</small>'
             : e && e.sim && e.rede === id ? '<small class="r-dica">Similar: ' + esc(e.obs) + '</small>' : mt && mt.dica && mt.dica.id === id ? '<small class="r-dica">Compensa levar ' + esc(mt.dica.txt) + '</small>' : '';
           return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + dica + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.clube ? ' <small>clube</small>' : '') + (z.y.desc ? ' <small>−' + pctTxt(z.y.desc) + '%</small>' : '') + '</span></li>';
-        }).join('') + '</ul></li>';
+        }).join('') + '</ul>' + botaoCarrinho(id, its) + '</li>';
     });
     var porNet = {};  // um laço, não o Object.groupBy: num WebView antigo ele não existe
     pl.online.forEach(function(z){ (porNet[z.y.id] = porNet[z.y.id] || []).push(z); });
@@ -8349,7 +8397,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     estado.roteiro.listas = [b.dataset.rl];
     rotVer = null; salvar(); pintaRoteiro();
   });
-  $('rotRes').addEventListener('click', function(e){ var b = e.target.closest('[data-rotk]'); if (!b) return; rotVer = Number(b.dataset.rotk); pintaRoteiro(); });
+  $('rotRes').addEventListener('click', function(e){ var c = e.target.closest('[data-carrinho]'); if (c) return simulaCarrinho(c.dataset.carrinho, c); var b = e.target.closest('[data-rotk]'); if (!b) return; rotVer = Number(b.dataset.rotk); pintaRoteiro(); });
 
   // ===== Abertura: oportunidades de economia =====
   function oportunidades(){
@@ -10778,7 +10826,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     .then(function(r){ var ct = r.headers.get('content-type') || ''; if (!r.ok || ct.indexOf('json') < 0) throw new Error('sem add-on'); return r.json(); })
     .then(function(api){
       clearTimeout(limite);
-      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; CORRERIA_ST = api.correria || null;
+      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PRECOS_DIA = api.precos_dia || {}; CORRERIA_ST = api.correria || null;
       pintaAtalho(api.atalho);
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
       estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar();

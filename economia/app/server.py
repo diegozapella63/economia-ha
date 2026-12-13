@@ -3494,6 +3494,133 @@ def lojas_diretas_status(cfg):
     return out + [{"id": slug(n, 30), "nome": n, "atende": None, "paginas": True} for n in pag[:8]]
 
 
+# ---------- 1.104.0: o carrinho de verdade no site da loja (VTEX) ----------
+# (o dono: "Só faz o item 3"): os itens de uma parada do roteiro no carrinho do site, pelo CEP: o preço de agora, o que tem
+# no estoque, o frete (entregar ou retirar), o frete grátis e as promoções do carrinho. O produto de cada item é o que a
+# busca achou (o link guardado na última busca); pelo link, a VTEX diz o SKU. Nada fica guardado.
+CARRINHO_MAX = 40
+
+
+def loja_carrinho(rid):
+    """A loja com busca direta (VTEX) de um id de rede da busca ("giassi", "merc-giassi") ou do nome dela, ou None."""
+    r = norm(str(rid or "")).replace(" ", "").replace("-", "")
+    for k, loja in todas_diretas().items():
+        if r and any(r == c or r.endswith(c) for c in (k, norm(loja["nome"]).replace(" ", ""))):
+            return k
+    return None
+
+
+def http_post_json(url, corpo, timeout=20):
+    req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), method="POST", headers={
+        "User-Agent": NAVEGADOR, "Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "pt-BR,pt;q=0.9"})
+    with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
+        return json.loads(r.read(4_000_000).decode("utf-8") or "null")
+
+
+def sku_vtex(chave, link):
+    """O SKU de um produto da loja pelo link dele (/nome-do-produto/p), ou None."""
+    m = re.search(r"/([^/?#]+)/p(?:[?#]|$)", str(link or ""))
+    if not m:
+        return None
+    d = http_json(site_direta(chave) + "/api/catalog_system/pub/products/search/" + urllib.parse.quote(m.group(1)) + "/p")
+    its = (d[0].get("items") if isinstance(d, list) and d and isinstance(d[0], dict) else None) or []
+    sku = str(its[0].get("itemId") or "") if its and isinstance(its[0], dict) else ""
+    return sku if re.fullmatch(r"[\w-]{1,40}", sku) else None
+
+
+def vendedor_vtex(chave, cep):
+    """A loja (o seller da VTEX) que atende o CEP, ou None."""
+    d = http_json(site_direta(chave) + "/api/checkout/pub/regions?country=BRA&postalCode=" + cep)
+    vs = (d[0].get("sellers") if isinstance(d, list) and d and isinstance(d[0], dict) else None) or []
+    v = str(vs[0].get("id") or "") if vs and isinstance(vs[0], dict) else ""
+    return v or None
+
+
+def _centavos(v):
+    n = numero(v)
+    return round(n / 100, 2) if n is not None else None
+
+
+def simular_carrinho(cfg, rid, itens):
+    """{loja, itens: [{produto, quantidade, preco, de?, total, disponivel}], fora: [produtos], sem_produto: [produtos],
+    subtotal, entrega: {preco, prazo}?, retirada: {preco, prazo, onde}?, frete_gratis?, promocoes: [nomes]} de uma
+    parada no carrinho do site. ValueError com a frase para a pessoa."""
+    k = loja_carrinho(rid)
+    if not k:
+        raise ValueError("Essa loja não deixa simular o carrinho no site. Dá certo no Giassi, no Angeloni e nas lojas com o mesmo site.")
+    nome = (todas_diretas().get(k) or {}).get("nome") or k
+    cep = re.sub(r"\D", "", str(cfg.get("cep") or ""))
+    if len(cep) != 8:
+        raise ValueError("Falta o CEP: escreva em Mais › Configurações › Região.")
+    if not isinstance(itens, list) or not itens:
+        raise ValueError("Nenhum item para pôr no carrinho.")
+    vend = vendedor_vtex(k, cep)
+    if not vend:
+        raise ValueError(f"O {nome} não entrega no seu CEP.")
+    of = ler_json(OFERTAS, {}) or {}
+    # o link do produto desta loja em cada item da última busca (a chave do link é o id da rede: "giassi")
+    links = {norm(i.get("produto")): next((v for r, v in (i.get("links") or {}).items() if loja_carrinho(r) == k), None)
+             for i in of.get("lista") or [] if isinstance(i, dict) and i.get("produto")}
+    pedido, sem = [], []
+    for it in itens[:CARRINHO_MAX]:
+        prod = texto(it.get("produto"), 120) if isinstance(it, dict) else None
+        if not prod:
+            continue
+        n = max(1, min(inteiro(it.get("quantidade")) or 1, 99))
+        sku = sku_vtex(k, links.get(norm(prod)))
+        if sku:
+            pedido.append((prod, sku, n))
+        else:
+            sem.append(prod)
+    if not pedido:
+        raise ValueError(f"Nenhum item desta parada tem o produto achado no site do {nome}. Faça uma busca de preços antes.")
+    corpo = {"items": [{"id": s, "quantity": n, "seller": vend} for _, s, n in pedido], "postalCode": cep, "country": "BRA"}
+    d = http_post_json(site_direta(k) + "/api/checkout/pub/orderForms/simulation?RnbBehavior=1", corpo)
+    if not isinstance(d, dict):
+        raise ValueError(f"O site do {nome} não respondeu ao carrinho. Tente de novo.")
+    por_sku = {}
+    for x in d.get("items") or []:
+        if isinstance(x, dict) and x.get("id") is not None:
+            por_sku.setdefault(str(x["id"]), x)
+    linhas, fora = [], []
+    for prod, sku, n in pedido:
+        x = por_sku.get(sku) or {}
+        preco = _centavos(x.get("sellingPrice")) or _centavos(x.get("price"))
+        if not preco or x.get("availability") not in ("available", None):
+            fora.append(prod)
+            continue
+        q = inteiro(x.get("quantity")) or n
+        de = _centavos(x.get("listPrice"))
+        linhas.append(dict({"produto": prod, "quantidade": q, "preco": preco, "total": round(preco * q, 2), "disponivel": True},
+                           **({"de": de} if de and de > preco + 0.004 else {})))
+    subtotal = round(sum(l["total"] for l in linhas), 2)
+    entrega = retirada = None
+    for li in (d.get("logisticsInfo") or [])[:1]:
+        for s in li.get("slas") or [] if isinstance(li, dict) else []:
+            if not isinstance(s, dict):
+                continue
+            pr = _centavos(s.get("price")) or 0.0
+            prazo = texto(s.get("shippingEstimate"), 12) or ""
+            if s.get("deliveryChannel") == "pickup-in-point":
+                if retirada is None or pr < retirada["preco"]:
+                    retirada = {"preco": pr, "prazo": prazo, "onde": texto(s.get("name") or s.get("id"), 60) or ""}
+            elif entrega is None or pr < entrega["preco"]:
+                entrega = {"preco": pr, "prazo": prazo}
+    promos = [texto(b.get("name"), 80) for b in ((d.get("ratesAndBenefitsData") or {}).get("rateAndBenefitsIdentifiers") or [])
+              if isinstance(b, dict) and texto(b.get("name"), 80)]
+    gratis = next((p for p in promos if norm(p).startswith("frete gratis")), None)
+    out = {"loja": nome, "itens": linhas, "fora": fora, "sem_produto": sem, "subtotal": subtotal,
+           "promocoes": [p for p in dict.fromkeys(promos) if p != gratis][:6]}
+    if entrega:
+        out["entrega"] = entrega
+    if retirada:
+        out["retirada"] = retirada
+    if gratis:
+        out["frete_gratis"] = gratis
+    log(f"carrinho {nome}: {len(linhas)} item(ns), R$ {subtotal:.2f}")
+    return out
+
+
 def busca_direta(cfg, itens=None, cats=("mercados",)):
     """Pergunta a cada loja com busca direta o preço de cada item da lista. Devolve [(categoria, parcial)]."""
     nomes = itens or nomes_da_lista(cfg)
@@ -8597,6 +8724,12 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "O preço da gasolina, do etanol, do diesel e do GNV nos postos da cidade da casa, pela pesquisa semanal da ANP: "
                   "a média e os postos mais baratos. Com produto, só ele (com mais postos).",
      "entrada": _obj({"produto": {"type": "string", "description": "gasolina, gasolina aditivada, etanol, diesel, diesel s10 ou gnv. Vazio: todos."}})},
+    {"nome": "carrinho", "titulo": "Simular o carrinho no site", "grava": False, "apaga": False,
+     "descricao": "Põe itens da lista no carrinho do site de uma loja (Giassi, Angeloni e outras com o mesmo site), pelo CEP da casa, "
+                  "sem comprar: o preço de agora, o que está fora do estoque, o frete de entregar e de retirar, o frete grátis e as "
+                  "promoções do carrinho. Usa o produto que a última busca achou; sem produtos, a lista toda.",
+     "entrada": _obj({"loja": {"type": "string", "description": "A loja, como \"Giassi\" ou \"Angeloni\"."},
+                      "produtos": {"type": "array", "items": {"type": "string"}, "description": "Os itens, com os nomes da lista. Vazio: a lista toda."}}, ("loja",))},
     {"nome": "ofertas", "titulo": "Ofertas", "grava": False, "apaga": False,
      "descricao": "As ofertas das lojas acompanhadas, as de maior desconto primeiro. Dá para filtrar pelo tipo de loja, pela "
                   "loja e por palavras do produto.",
@@ -10183,6 +10316,22 @@ def postos_mapa_buscar(raio, cidade):
     return m
 
 
+def _ferr_carrinho(a, cfg, of):
+    """1.104.0: o simular_carrinho pela IA (a tela faz o mesmo no Roteiro)."""
+    loja = " ".join(str(a.get("loja") or "").split())[:60]
+    if not loja_carrinho(loja):
+        raise ErroFerramenta('loja: uma loja com o carrinho no site, como "Giassi" ou "Angeloni".')
+    lista = [i for i in cfg.get("lista") or [] if nome_item(i)]
+    pedidos = [p for p in a.get("produtos") or [] if isinstance(p, str) and p.strip()] if isinstance(a.get("produtos"), list) else []
+    prods = pedidos or [nome_item(i) for i in lista]
+    qtd = {norm(nome_item(i)): qtd_item(i) for i in lista}
+    try:
+        r = simular_carrinho(cfg, loja, [{"produto": p, "quantidade": qtd.get(norm(p)) or 1} for p in prods])
+    except ValueError as e:
+        raise ErroFerramenta(str(e)) from e
+    return json.dumps(r, ensure_ascii=False)
+
+
 def _ferr_combustivel(a, cfg, of):
     prod = anp.produto(a.get("produto")) if a.get("produto") not in (None, "") else ""
     if a.get("produto") not in (None, "") and not prod:
@@ -10210,7 +10359,7 @@ def _ferr_combustivel(a, cfg, of):
     return "\n".join(out)
 
 
-FERR_IMPL = {"roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
+FERR_IMPL = {"carrinho": _ferr_carrinho, "roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco, "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
@@ -10974,6 +11123,7 @@ class Painel(BaseHTTPRequestHandler):
                 "config": ler_json(CONFIG),
                 "ofertas": ler_json(OFERTAS),
                 "comparacoes": comparacoes(),
+                "carrinho": sorted(v["nome"] for v in todas_diretas().values() if v.get("nome")),  # 1.104.0: as lojas com o Simular carrinho
                 "usuario":self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or None,
                 "busca": BUSCA,
                 "sync": SYNC,
@@ -11415,6 +11565,17 @@ class Painel(BaseHTTPRequestHandler):
             if not isinstance(dado, dict) or len(norm(dado.get("nome") or "")) < 2:
                 return self._json(400, {"erro": "Mande nome."})
             return self._json(200, inventario_comprado(dado.get("nome"), dias))
+        if rota == "/api/carrinho":  # 1.104.0: os itens de uma parada do roteiro no carrinho do site da loja
+            dado = self._corpo()
+            if dado is None:
+                return None
+            try:
+                return self._json(200, simular_carrinho(ler_config(), dado.get("loja"), dado.get("itens")))
+            except ValueError as e:
+                return self._json(400, {"erro": str(e)})
+            except Exception as e:  # noqa: BLE001
+                log(f"carrinho: {e}")
+                return self._json(502, {"erro": "O site da loja não respondeu. Tente de novo."})
         if rota not in ("/api/buscar", "/api/buscar-itens", "/api/comparar"):
             self._corpo_pequeno(1)  # 1.100.0: o corpo jogado fora antes do 404 (no Windows, a conexão caía antes da resposta)
             return self._json(404, {"erro": "Não encontrado"})
