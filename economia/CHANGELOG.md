@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.104.2
+
+- O **Ir para o começo** fica bem no fim da tela, ou logo acima da barra de baixo do app. Antes ficava mais alto, com um vão embaixo.
+
 ## 1.104.1
 
 - Simular carrinho sem o CEP salvo: o aviso diz o lugar certo, **Mais › Configurações › Casa**.
