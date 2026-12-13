@@ -175,7 +175,8 @@ async def main():
             check(app.config_salva()["sync"]["enviar_novos"] is False, "Itens novos daqui vão para lá: desligado")
             await pg.click('.tabbar [data-view="lista"]')
             pao = pg.locator("#wish > li.item", has_text="Pão francês")
-            check(await pao.count() == 1 and "VEIO DO HOME ASSISTANT" in (await pao.inner_text()).upper(), "o item da lista do HA entrou na Minha lista")
+            # 1.103.0: a linha sem o «Veio do Home Assistant» (o ec_buscar confere)
+            check(await pao.count() == 1, "o item da lista do HA entrou na Minha lista")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             # ----- Cor do dia na virada do dia, com o app aberto (relógio de mentira: 8/11 é índigo, 9/11 é lilás) -----
             ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, color_scheme="dark", has_touch=True,
