@@ -1,0 +1,841 @@
+{
+ "sobre": "Os piores padrões de erro da rodada ao vivo (ao_vivo.py), refeitos com marcas e lojas inventadas: as ofertas de cada loja de mentira (sim-alfa e sim-beta são mercados; sim-gama, em «categorias», faz o papel da farmácia ou do pet shop) e o esperado. Sem dado nenhum das lojas de verdade.",
+ "cenarios": [
+  {
+   "nome": "higiene_e_beleza__enxaguante_bucal",
+   "padrao": "A seção «Higiene e Beleza» das lojas tem «beleza» (COSMETICOS) e o _sem_outros tira o produto de higiene do item sem uma palavra de PESSOAL: enxaguante, hastes, mamadeira, chupeta, batom, base, demaquilante, lixa, alicate e tintura ficam sem preço nas lojas.",
+   "item": "Enxaguante bucal",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "enx-alvorix",
+      "titulo": "Enxaguante Bucal Alvorix Fresh Mint 500ml",
+      "preco": 19.9,
+      "secao": "Higiene e Beleza/Higiene Bucal/Enxaguante Bucal",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "enx-bemtal",
+      "titulo": "Enxaguante Bucal Bemtal Ice 500ml",
+      "preco": 17.5,
+      "secao": "Higiene e Beleza/Higiene Bucal",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "enx-alvorix",
+     "enx-bemtal"
+    ]
+   }
+  },
+  {
+   "nome": "higiene_e_beleza__mamadeira",
+   "padrao": "O mesmo da seção «Higiene e Beleza», num item de bebê.",
+   "item": "Mamadeira",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "mam-alvorix",
+      "titulo": "Mamadeira com Alça Azul 240ml Alvorix nº 2",
+      "preco": 39.9,
+      "secao": "Higiene e Beleza/Infantil/Acessórios",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "mam-bemtal",
+      "titulo": "Mamadeira Rosa 240ml Bemtal nº 2",
+      "preco": 34.9,
+      "secao": "Higiene e Beleza/Infantil",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "mam-alvorix",
+     "mam-bemtal"
+    ]
+   }
+  },
+  {
+   "nome": "higiene_e_beleza__batom",
+   "padrao": "O mesmo da seção de beleza, num item de maquiagem (o «Batom» só achava na Shopee).",
+   "item": "Batom",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "bat-alvorix",
+      "titulo": "Batom Alvorix Matte Vermelho 3,6g",
+      "preco": 24.9,
+      "secao": "Higiene e Beleza/Maquiagem",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "bat-bemtal",
+      "titulo": "Batom Bemtal Hidratante Rosa 3,6g",
+      "preco": 22.9,
+      "secao": "Beleza e Proteção/Maquiagem/Batom",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "bat-alvorix",
+     "bat-bemtal"
+    ]
+   }
+  },
+  {
+   "nome": "higiene_e_beleza__hastes_flexiveis",
+   "padrao": "O mesmo da seção «Higiene e Beleza», nas hastes flexíveis.",
+   "item": "Hastes flexíveis",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "has-alvorix",
+      "titulo": "Hastes Flexíveis Alvorix com 150 Unidades",
+      "preco": 6.49,
+      "secao": "Higiene e Beleza/Algodão, Hastes Flexíveis e Curativos",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "has-bemtal",
+      "titulo": "Hastes Flexíveis Bemtal Caixa 150 Unidades",
+      "preco": 5.49,
+      "secao": "Higiene e Beleza/Algodão e Hastes",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "has-alvorix",
+     "has-bemtal"
+    ]
+   }
+  },
+  {
+   "nome": "nome_da_loja_comeca_por_outra_palavra__bisnaguinha",
+   "padrao": "A loja escreve «Pão Bisnaguinha»: o casa_lista quer o tipo do item na frente e recusa (o item fica sem preço).",
+   "item": "Bisnaguinha",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "bis-alvorix",
+      "titulo": "Pão Bisnaguinha Original Alvorix Pacote 300g",
+      "preco": 8.98,
+      "secao": "Padaria e Confeitaria/Pães/Bisnagas",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "bis-bemtal",
+      "titulo": "Pão Bisnaguinha Bemtal 300g",
+      "preco": 9.49,
+      "secao": "Padaria/Pães",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "bis-alvorix",
+     "bis-bemtal"
+    ]
+   }
+  },
+  {
+   "nome": "nome_da_loja_comeca_por_outra_palavra__desengordurante",
+   "padrao": "A loja escreve «Limpador Desengordurante»: o casa_lista recusa (o tipo do item não abre o nome).",
+   "item": "Desengordurante",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "des-alvorix",
+      "titulo": "Limpador Desengordurante Cozinha Limão Alvorix Squeeze 500ml",
+      "preco": 12.9,
+      "secao": "Limpeza/Cozinha/Desengordurantes",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "des-bemtal",
+      "titulo": "Limpador Desengordurante para Cozinha Bemtal Squeeze 500ml",
+      "preco": 11.9,
+      "secao": "Limpeza/Cozinha",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "des-alvorix",
+     "des-bemtal"
+    ]
+   }
+  },
+  {
+   "nome": "composto_legitimo__macarrao_de_semola",
+   "padrao": "O _composto geral («<tipo> de <x>») tira «Macarrão de Sêmola Espaguete» quando há 2 ou mais simples, e o «Macarrão Instantâneo Espaguete» (simples) fica com o preço.",
+   "item": "Macarrão espaguete",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "mac-semola-alvorix",
+      "titulo": "Macarrão de Sêmola Espaguete 8 Alvorix Pacote 500g",
+      "preco": 4.49,
+      "secao": "Mercearia/Massas",
+      "marca": "Alvorix"
+     },
+     {
+      "id": "mac-ovos-bemtal",
+      "titulo": "Macarrão de Sêmola com Ovos Espaguete Bemtal Pacote 500g",
+      "preco": 4.99,
+      "secao": "Mercearia/Massas",
+      "marca": "Bemtal"
+     },
+     {
+      "id": "mac-inst-corvelo",
+      "titulo": "Macarrão Instantâneo Espaguete Corvelo Pacote 500g",
+      "preco": 3.98,
+      "secao": "Mercearia/Massas",
+      "marca": "Corvelo"
+     },
+     {
+      "id": "mac-inst-dunalvi",
+      "titulo": "Macarrão Instantâneo Espaguete Dunalvi Pacote 500g",
+      "preco": 4.2,
+      "secao": "Mercearia/Massas",
+      "marca": "Dunalvi"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "mac-semola-estrevo",
+      "titulo": "Macarrão de Sêmola Espaguete Estrevo 500g",
+      "preco": 4.19,
+      "secao": "Mercearia/Massas",
+      "marca": "Estrevo"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "mac-semola-alvorix",
+     "mac-semola-estrevo"
+    ],
+    "nunca": [
+     "mac-inst-corvelo",
+     "mac-inst-dunalvi"
+    ]
+   }
+  },
+  {
+   "nome": "pet_shop__racao_com_o_nome_do_item",
+   "padrao": "No pet shop, a ração «… Atum e Arroz Integral» entra no «Arroz integral» (parecido, à parte): a loja de outra categoria não confere a seção.",
+   "item": "Arroz integral",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "arr-alvorix",
+      "titulo": "Arroz Integral Tipo 1 Alvorix Pacote 1kg",
+      "preco": 4.15,
+      "secao": "Mercearia/Arroz",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "arr-racao-bemtal",
+      "titulo": "Ração Úmida Bemtal Gatos Adultos Castrados Atum e Arroz Integral",
+      "preco": 7.49,
+      "secao": "Gatos/Alimentação/Ração Úmida",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "arr-alvorix"
+    ],
+    "nunca": [
+     "arr-racao-bemtal"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "petshops"
+   }
+  },
+  {
+   "nome": "pet_shop__biscoito_para_caes",
+   "padrao": "No pet shop, o biscoito para cães casa firme com o «Biscoito recheado» (à parte, sem tamanho).",
+   "item": "Biscoito recheado",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "bisc-alvorix",
+      "titulo": "Biscoito Recheado Alvorix Chocolate 130g",
+      "preco": 3.69,
+      "secao": "Mercearia/Biscoitos",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "bisc-caes-bemtal",
+      "titulo": "Biscoito Bemtal Cães Adultos Carne",
+      "preco": 16.99,
+      "secao": "Cachorros/Petiscos/Biscoitos",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "bisc-alvorix"
+    ],
+    "nunca": [
+     "bisc-caes-bemtal"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "petshops"
+   }
+  },
+  {
+   "nome": "pet_shop__produto_de_aquario",
+   "padrao": "A busca solta tira «com gás» e o pet shop devolve um condicionador de aquário como parecido.",
+   "item": "Água com gás",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "agua-alvorix",
+      "titulo": "Água Mineral com Gás Alvorix 500ml",
+      "preco": 2.99,
+      "secao": "Bebidas/Águas",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "agua-aquario-bemtal",
+      "titulo": "Água Viva Bemtal Verde 1502",
+      "preco": 44.9,
+      "secao": "Peixes/Aquário/Condicionadores",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "agua-alvorix"
+    ],
+    "nunca": [
+     "agua-aquario-bemtal"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "petshops"
+   }
+  },
+  {
+   "nome": "farmacia__sem_o_item",
+   "padrao": "«Sem Açúcar» no nome casa com o item «Açúcar» (o «sem» é palavra vazia).",
+   "item": "Açúcar",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "acu-alvorix",
+      "titulo": "Açúcar Refinado Alvorix Pacote 1kg",
+      "preco": 3.58,
+      "secao": "Mercearia/Açúcar",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "acu-bemtal",
+      "titulo": "Açúcar Cristal Bemtal 1kg",
+      "preco": 3.59,
+      "secao": "Mercearia/Açúcar",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "acu-sem-corvelo",
+      "titulo": "Maracujá Corvelo Sem Açúcar Solução 100ml",
+      "preco": 21.9,
+      "secao": "Saúde e Bem Estar/Suplementos",
+      "marca": "Corvelo"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "acu-alvorix",
+     "acu-bemtal"
+    ],
+    "nunca": [
+     "acu-sem-corvelo"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "farmacias"
+   }
+  },
+  {
+   "nome": "farmacia__extrato_de_outra_coisa",
+   "padrao": "A busca solta tira «de tomate» e fica com «Extrato de Própolis» (parecido) no «Extrato de tomate».",
+   "item": "Extrato de tomate",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "ext-alvorix",
+      "titulo": "Extrato de Tomate Alvorix Sachê 300g",
+      "preco": 2.78,
+      "secao": "Mercearia/Molhos",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "ext-bemtal",
+      "titulo": "Extrato de Tomate Bemtal 300g",
+      "preco": 3.2,
+      "secao": "Mercearia/Molhos",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "ext-propolis-corvelo",
+      "titulo": "Extrato de Própolis Verde Corvelo 30ml",
+      "preco": 47.9,
+      "secao": "Saúde/Própolis",
+      "marca": "Corvelo"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "ext-alvorix",
+     "ext-bemtal"
+    ],
+    "nunca": [
+     "ext-propolis-corvelo"
+    ],
+    "economia_max": 0.43
+   },
+   "categorias": {
+    "sim-gama": "farmacias"
+   }
+  },
+  {
+   "nome": "farmacia__sabonete_com_o_nome_do_item",
+   "padrao": "O sabonete «Coco» da farmácia vira o preço do «Coco ralado» (parecido) e infla a economia.",
+   "item": "Coco ralado",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "coco-alvorix",
+      "titulo": "Coco Ralado Úmido Adoçado Alvorix Pacote 100g",
+      "preco": 3.88,
+      "secao": "Mercearia/Confeitaria",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "coco-bemtal",
+      "titulo": "Coco Ralado Bemtal 100g",
+      "preco": 4.89,
+      "secao": "Mercearia/Confeitaria",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "coco-sabonete-corvelo",
+      "titulo": "Sabonete Corvelo Coco 100g",
+      "preco": 11.59,
+      "secao": "Higiene e Beleza/Sabonetes",
+      "marca": "Corvelo"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "coco-alvorix",
+     "coco-bemtal"
+    ],
+    "nunca": [
+     "coco-sabonete-corvelo"
+    ],
+    "economia_max": 1.01
+   },
+   "categorias": {
+    "sim-gama": "farmacias"
+   }
+  },
+  {
+   "nome": "outro_produto_com_o_tipo__manteiga_ghee",
+   "padrao": "A «Manteiga Ghee» (outro produto, 3 vezes o preço) entra na «Manteiga» e a economia sai de R$ 20.",
+   "item": "Manteiga",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "man-alvorix",
+      "titulo": "Manteiga com Sal Alvorix Pote 200g",
+      "preco": 9.38,
+      "secao": "Frios e Laticínios/Manteiga",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "man-bemtal",
+      "titulo": "Manteiga Extra com Sal Bemtal Tablete 200g",
+      "preco": 9.99,
+      "secao": "Frios e Laticínios/Manteiga",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "man-ghee-corvelo",
+      "titulo": "Manteiga Ghee com Especiarias Corvelo 200g",
+      "preco": 29.9,
+      "secao": "Saudáveis/Ghee",
+      "marca": "Corvelo"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "man-alvorix",
+     "man-bemtal"
+    ],
+    "nunca": [
+     "man-ghee-corvelo"
+    ],
+    "economia_max": 0.62
+   },
+   "categorias": {
+    "sim-gama": "farmacias"
+   }
+  },
+  {
+   "nome": "leite_em_po_no_item_liquido",
+   "padrao": "O composto lácteo em pó (260 g) entra no «Leite sem lactose» de litro, à parte: medida de peso num item de volume.",
+   "item": "Leite sem lactose",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "lsl-alvorix",
+      "titulo": "Leite UHT Semidesnatado Zero Lactose Alvorix Caixa 1l",
+      "preco": 5.38,
+      "secao": "Frios e Laticínios/Leites",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "lsl-bemtal",
+      "titulo": "Leite Integral Bemtal 0% Lactose 1l",
+      "preco": 5.39,
+      "secao": "Frios e Laticínios/Leites",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "lsl-po-corvelo",
+      "titulo": "Composto Lácteo Corvelo Zero Lactose 260g",
+      "preco": 28.46,
+      "secao": "Nutrição/Leites",
+      "marca": "Corvelo"
+     },
+     {
+      "id": "lsl-po-dunalvi",
+      "titulo": "Leite Dunalvi zero Lactose 260g",
+      "preco": 29.49,
+      "secao": "Nutrição/Leites",
+      "marca": "Dunalvi"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "lsl-alvorix",
+     "lsl-bemtal"
+    ],
+    "nunca": [
+     "lsl-po-corvelo",
+     "lsl-po-dunalvi"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "farmacias"
+   }
+  },
+  {
+   "nome": "pet_shop__leite_para_filhotes",
+   "padrao": "O «… Leite Substituto para Filhotes» casa com o «Leite» (R$ 110,99, à parte).",
+   "item": "Leite",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "lei-alvorix",
+      "titulo": "Leite UHT Integral Alvorix Caixa com Tampa 1l",
+      "preco": 4.14,
+      "secao": "Frios e Laticínios/Leites",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "lei-bemtal",
+      "titulo": "Leite Bemtal Integral 1l",
+      "preco": 4.49,
+      "secao": "Frios e Laticínios/Leites",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "lei-pet-corvelo",
+      "titulo": "Pet Lacto Corvelo Leite Substituto para Filhotes de Cães e Gatos",
+      "preco": 110.99,
+      "secao": "Cachorros/Leite",
+      "marca": "Corvelo"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "lei-alvorix",
+     "lei-bemtal"
+    ],
+    "nunca": [
+     "lei-pet-corvelo"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "petshops"
+   }
+  },
+  {
+   "nome": "pet_shop__sementes_com_o_nome_do_item",
+   "padrao": "A busca solta do «Pão de queijo» acha «Sementes de Almeirão Pão de Açúcar» no pet shop (parecido).",
+   "item": "Pão de queijo",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "pq-alvorix",
+      "titulo": "Pão de Queijo Alvorix Original 400g",
+      "preco": 24.69,
+      "secao": "Congelados/Pão de Queijo",
+      "marca": "Alvorix"
+     }
+    ],
+    "sim-gama": [
+     {
+      "id": "pq-sementes-bemtal",
+      "titulo": "Sementes de Almeirão Pão de Açúcar Bemtal Garden",
+      "preco": 3.5,
+      "secao": "Jardim/Sementes",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "pq-alvorix"
+    ],
+    "nunca": [
+     "pq-sementes-bemtal"
+    ]
+   },
+   "categorias": {
+    "sim-gama": "petshops"
+   }
+  },
+  {
+   "nome": "composto_legitimo__vinagre_de_alcool_2l",
+   "padrao": "O galão «Vinagre de Álcool … 2l» some do Comparar tamanhos: o _composto geral tira «vinagre de alcool» quando há mais vinagres simples.",
+   "item": "Vinagre",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "vin-alcool-alvorix",
+      "titulo": "Vinagre de Álcool Alvorix Frasco 750ml",
+      "preco": 2.68,
+      "secao": "Mercearia/Vinagres",
+      "marca": "Alvorix"
+     },
+     {
+      "id": "vin-colorido-corvelo",
+      "titulo": "Vinagre Colorido Corvelo 750ml",
+      "preco": 2.69,
+      "secao": "Mercearia/Vinagres",
+      "marca": "Corvelo"
+     },
+     {
+      "id": "vin-tinto-dunalvi",
+      "titulo": "Vinagre Tinto Dunalvi 750ml",
+      "preco": 2.99,
+      "secao": "Mercearia/Vinagres",
+      "marca": "Dunalvi"
+     },
+     {
+      "id": "vin-branco-fazendix",
+      "titulo": "Vinagre Branco Fazendix 750ml",
+      "preco": 2.79,
+      "secao": "Mercearia/Vinagres",
+      "marca": "Fazendix"
+     },
+     {
+      "id": "vin-2l-estrevo",
+      "titulo": "Vinagre de Álcool Estrevo Frasco 2l",
+      "preco": 5.9,
+      "secao": "Mercearia/Vinagres",
+      "marca": "Estrevo"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "vin-bemtal",
+      "titulo": "Vinagre de Álcool Bemtal 750ml",
+      "preco": 2.75,
+      "secao": "Mercearia/Vinagres",
+      "marca": "Bemtal"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "vin-2l-estrevo"
+    ],
+    "tamanho": [
+     2.0,
+     "L"
+    ],
+    "tamanho_de": "vin-2l-estrevo"
+   }
+  },
+  {
+   "nome": "leve_6_pague_5__sabonete",
+   "padrao": "«Envoltório 510g Leve 6 Pague 5 Unidades» lido como 2,55 kg (510 g vezes 5): 510 g já é o total dos 6.",
+   "item": "Sabonete",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "sab-alvorix",
+      "titulo": "Sabonete em Barra Alvorix 85g",
+      "preco": 2.48,
+      "secao": "Higiene e Beleza/Sabonetes",
+      "marca": "Alvorix"
+     },
+     {
+      "id": "sab-corvelo",
+      "titulo": "Sabonete em Barra Corvelo Erva Doce 85g",
+      "preco": 2.59,
+      "secao": "Higiene e Beleza/Sabonetes",
+      "marca": "Corvelo"
+     },
+     {
+      "id": "sab-pack-bemtal",
+      "titulo": "Pack Sabonete Barra Antibacteriano Bemtal Envoltório 510g Leve 6 Pague 5 Unidades",
+      "preco": 12.4,
+      "secao": "Higiene e Beleza/Sabonetes",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "sab-dunalvi",
+      "titulo": "Sabonete Dunalvi Hidratante 85g",
+      "preco": 2.69,
+      "secao": "Higiene e Beleza/Sabonetes",
+      "marca": "Dunalvi"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "sab-alvorix",
+     "sab-pack-bemtal"
+    ],
+    "tamanho": [
+     0.51,
+     "kg"
+    ],
+    "tamanho_de": "sab-pack-bemtal"
+   }
+  },
+  {
+   "nome": "pack_total_n_unidades__macarrao_instantaneo",
+   "padrao": "«Pacote 510g 6 Unidades Leve Mais Pague Menos» lido como 3,06 kg (510 g vezes 6): 510 g já é o total.",
+   "item": "Macarrão instantâneo",
+   "lojas": {
+    "sim-alfa": [
+     {
+      "id": "mi-alvorix",
+      "titulo": "Macarrão Instantâneo Galinha Alvorix 85g",
+      "preco": 1.38,
+      "secao": "Mercearia/Massas",
+      "marca": "Alvorix"
+     },
+     {
+      "id": "mi-corvelo",
+      "titulo": "Macarrão Instantâneo Carne Corvelo 85g",
+      "preco": 1.45,
+      "secao": "Mercearia/Massas",
+      "marca": "Corvelo"
+     },
+     {
+      "id": "mi-pack-bemtal",
+      "titulo": "Pack Macarrão Instantâneo Galinha Caipira Bemtal Pacote 510g 6 Unidades Leve Mais Pague Menos",
+      "preco": 7.99,
+      "secao": "Mercearia/Massas",
+      "marca": "Bemtal"
+     }
+    ],
+    "sim-beta": [
+     {
+      "id": "mi-dunalvi",
+      "titulo": "Macarrão Instantâneo Legumes Dunalvi 85g",
+      "preco": 1.49,
+      "secao": "Mercearia/Massas",
+      "marca": "Dunalvi"
+     }
+    ]
+   },
+   "esperado": {
+    "sempre": [
+     "mi-alvorix",
+     "mi-pack-bemtal"
+    ],
+    "tamanho": [
+     0.51,
+     "kg"
+    ],
+    "tamanho_de": "mi-pack-bemtal"
+   }
+  }
+ ]
+}
