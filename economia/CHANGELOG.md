@@ -1,5 +1,18 @@
 # Mudanças
 
+## 1.112.0
+
+- **Mais › Gráficos**: cinco gráficos que respondem uma pergunta, cada um com a frase do que está bom ou ruim e o que fazer:
+  - **Pago acima do menor preço**: quanto das suas compras saiu no menor preço que o app achou, mês a mês.
+  - **Economia de verdade**: o que você pagou contra a média das lojas no mesmo dia (só preço por unidade).
+  - **Gasto por mês e por loja**: o total de cada mês, nas 3 lojas onde mais gasta.
+  - **Reposição: real × planejada**: de quanto em quanto tempo cada item volta de verdade, contra o **A cada**; diz quais acabam antes ou duram mais.
+  - **Combustível**: a gasolina e o etanol mês a mês, pela ANP, e qual compensa (só com os **Postos de combustível** ligados).
+- Sem histórico, cada um diz **Ainda juntando dados** e o que falta, sem gráfico vazio.
+- **Mais › Relatório**: o cartão do app, os números do mês, os mesmos gráficos e a marca da CorrerIA Code. **Baixar PDF** faz o PDF no servidor, igual à tela. **Mostrar itens** (desligado de início) põe a lista com o mais barato de cada item. Trocar o filtro não pisca.
+- O app passa a guardar o **total de cada compra** (a nota lida pelo CorrerIA vale pelo dia na loja; sem nota, os preços pagos), 400 dias, e o preço da ANP de cada mês, 36 meses. Os dois entram no backup.
+- No CorrerIA, a ferramenta nova **economia_indicadores** responde «como estamos», «o que piorou» e «estou gastando mais?».
+
 ## 1.111.0
 
 - **Avaliar**: com a IA ligada, o cartão do item tem o botão **Avaliar** (a estrela), e cada linha dos **Similares** e do **Comparar tamanhos** também. A janela **Avaliação** procura na internet as avaliações de verdade daquele produto (o nome, a marca e o tamanho): a nota e quantas avaliações em cada lugar (as páginas das lojas, o Mercado Livre, a Amazon e o Reclame Aqui da marca), a média, 3 prós, 3 contras, os problemas que se repetem e uma linha dizendo se ele é melhor, igual ou pior que o item de agora da lista. Tudo vem com o link de onde saiu; sem nada achado, «Não achei avaliações desse produto».

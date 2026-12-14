@@ -1143,3 +1143,24 @@ pesada pelo número de avaliações, até 3 prós, 3 contras e 3 alertas, e o ve
 sem link próprio, o da primeira fonte). Sem fonte, pró, contra nem alerta: `nada`. Fica em `/data/avaliacoes.json`
 (`AVALIACOES`, 30 dias, as 300 mais novas). A ferramenta `avaliar_produto` do CorrerIA espera a IA (sem a thread) e
 some sem a IA (`FERR_DA_CHAVE`).
+
+### Os Gráficos e o Relatório (1.112.0)
+
+`graficos.py` é puro (sem o servidor): `dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb, lista,
+hora_de_repor)` faz as contas (`comparacoes`, `pago_acima`, `economia`, `gasto`, `reposicao`, `combustivel`), os blocos
+(`blocos`: id, título, pergunta, sinal, frase, «Ainda juntando dados», desenho, legenda) e o `resumo`. `para_tela` desenha
+o SVG (`svg`, com `var(--accent)` e `var(--deal)`, as cores do tema), `gerar_pdf` faz o PDF pelo `pdf.py` (A4, o cartão do
+app, os números, os blocos, os itens com `itens=True`, a marca da CorrerIA Code no pé) e `indicadores(d, com_graficos)` o
+JSON do CorrerIA (com `graficos`, as séries em poucas linhas; menos de 6 KB).
+
+No servidor, `dados_graficos(cfg, of, hoje)` lê `pagos.json`, `precos_dia.json` (o `_anotar_precos` guarda agora a média
+das lojas como terceiro valor do dia, só com mais de uma loja e sem as à parte), `gastos.json` (`gastos_ler`; sem o
+arquivo, começa dos preços pagos), as compras da lista e do histórico, a Reposição (`itens_reposicao`, a hora de repor
+sem os que já estão na lista) e, com `postos_on`, `combustivel_mes.json`. `gasto_registrar(data, loja, total, fonte,
+produto)` é chamado pelo `comprei` (`item`) e pela nota lida pelo CorrerIA (`nota`; a mesma nota não soma duas vezes, o
+mesmo item no mesmo dia e loja fica com o último preço); `comb_mes_registrar` pela busca da ANP (a leitura com mais
+postos fica; outra cidade começa de novo). As rotas: `GET /api/graficos` (o `para_tela`) e `GET /api/relatorio.pdf?itens=1&cor=%23RRGGBB`
+(`Content-Disposition: attachment`). A ferramenta `indicadores` não marca o uso sem `graficos: true`.
+
+Na página, `carregaGraficos` busca `api/graficos` ao abrir Mais › Gráficos ou Relatório; enquanto carrega, o que está à
+vista fica com a classe `lendo` (opacidade, com atraso de 0,15 s, sem animação com o movimento reduzido) e `aria-busy`.

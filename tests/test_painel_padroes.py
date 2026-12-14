@@ -45,7 +45,7 @@ class MaisNoComputador(unittest.TestCase):
         menu = re.search(r'<nav id="maisMenu".*?</nav>', t, re.S).group(0)
         linhas = re.findall(r'class="menu-row"[^>]*data-mais="([a-z]+)"[^>]*>.*?<b>([^<]+)</b>', menu)
         chaves, nomes = [k for k, _ in linhas], [n for _, n in linhas]
-        self.assertEqual(chaves, ["lojas", "reposicao", "combustivel", "config", "sobre"], "as linhas do Mais")
+        self.assertEqual(chaves, ["lojas", "reposicao", "combustivel", "graficos", "relatorio", "config", "sobre"], "as linhas do Mais")  # 1.112.0
         self.assertEqual(nomes[-2:], ["Configurações", "Sobre"], "Configurações e Sobre por último")
         lado = _funcao(t, "pintaLado")
         self.assertIn("side-link", lado, "achou a barra lateral")

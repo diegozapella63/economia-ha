@@ -27,6 +27,8 @@ Como nos outros apps (InventarIA, GerencIA, ResolvIA e CronologIA), **Mais** é 
 - **Lojas**: o **Procurar** no alto, as lojas perto de casa, com o clube de cada uma, Encontrar lojas e Testar agora; embaixo, os cupons do app e como o EconomIA busca os preços.
 - **Reposição**: o que você compra de tempos em tempos, cada item com o seu **A cada** (veja **Reposição**, abaixo).
 - **Combustíveis**: o preço dos postos da cidade, um cartão por combustível (veja **Combustível**, abaixo).
+- **Gráficos**: os gráficos das compras, cada um com a frase do que está bom ou ruim (veja **Gráficos**, abaixo).
+- **Relatório**: o resumo para guardar ou mandar, com o **Baixar PDF** (veja **Relatório**, abaixo).
 - **Configurações**, em abas: **Integrações** (na ordem dos outros apps: CorrerIA; IA, com Usar IA e a IA de cada uso; Falar; Uso da IA; Shopee Afiliados, AliExpress Afiliados, Google Places, Brave Search, Mercado Livre, Instagram e Lista do Home Assistant; e Sensores no Home Assistant), **Casa** (o **Onde**, com o CEP, a distância e os tipos de loja, que se salvam sozinhos; quem mora; a rotina de compras; restrições; interesses e o que nunca mostrar), **Dados** (Exportar, Backup na pasta share, Importar, Versões anteriores, Onde ficam os dados e Começar do zero), **Aparência** (tema, cor do app e Cor do dia) e **Opções** (as **Listas**, as etapas da busca que dá para desligar e os **Combustíveis** que aparecem). A aba escolhida fica guardada.
 - **Sobre**, a última linha: CorrerIA Code, quem faz os apps, os apps da família, cada um com o link para o GitHub dele (o EconomIA marcado como **Este app**, com a versão), e **Meu GitHub**.
 
@@ -409,6 +411,28 @@ A memória fica na pasta share do Home Assistant (`share/familia/memoria_ia.json
 
 A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). No **Agora**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Exportar e no Backup. Pelo CorrerIA, ao anotar uma compra você pode dizer quanto pagou e onde (ou mandar a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
 
+## Gráficos
+
+Em **Mais › Gráficos** (1.112.0), cada gráfico responde uma pergunta e tem uma frase embaixo: em verde o que está bom, em vermelho o que pede atenção, e o que fazer.
+
+- **Pago acima do menor preço** (você está pagando o menor preço que o app acha?): as compras dos últimos 12 meses com o preço pago, as que saíram no menor preço do dia (até 2% acima) e as outras, mês a mês. A frase diz quantas saíram no menor preço nos últimos 3 meses, quanto você pagou a mais e em quais itens.
+- **Economia de verdade** (quanto você economizou comprando onde é mais barato?): o que você pagou contra a média das lojas no mesmo dia, mês a mês. Só vale o preço da mesma unidade: um preço pago muito longe do das lojas (outro tamanho, duas unidades) fica de fora.
+- **Gasto por mês e por loja** (você está gastando mais ou menos que antes?): o total de cada mês, nas 3 lojas onde você mais gasta e o resto em **Outras**; a frase compara o último mês fechado com a média dos 3 meses antes.
+- **Reposição: real × planejada** (os itens duram o que a Reposição diz?): para cada item da Reposição com 2 compras ou mais, de quanto em quanto tempo ele volta de verdade contra o **A cada**. O que acaba antes fica em vermelho: diminua o intervalo; o que dura mais: aumente.
+- **Combustível** (está subindo? etanol ou gasolina?): a média da gasolina e do etanol de cada mês na sua cidade, pela ANP. Só com os **Postos de combustível** ligados; a frase diz se compensa o etanol (até 70% da gasolina).
+
+Sem histórico, o gráfico não aparece: diz **Ainda juntando dados** e o que falta (por exemplo, dizer ao CorrerIA quanto pagou ou mandar a nota).
+
+**De onde vêm os números**: o preço pago (o **Comprei** do CorrerIA), o menor preço e a média das lojas de cada busca (o histórico de preços), as compras da lista e do histórico, a Reposição, o total de cada compra e o preço da ANP de cada mês. O total de cada compra fica em `gastos.json`: a nota lida pelo CorrerIA vale pelo dia na loja; sem nota, os preços pagos; 400 dias. O preço da ANP de cada mês fica em `combustivel_mes.json`, 36 meses. Os dois ficam no Home Assistant, entram no backup e saem no **Começar do zero**.
+
+## Relatório
+
+Em **Mais › Relatório** (1.112.0; o endereço `#/relatorio` abre direto): o cartão do EconomIA, os números do mês (o gasto, o pago a mais e a economia dos últimos 3 meses, a hora de repor e, com os Postos, a gasolina), os mesmos gráficos com a frase de cada um e, no fim, a marca da CorrerIA Code.
+
+- **Baixar PDF**: o servidor faz o PDF, igual à tela, na cor do app (`economia-relatorio-AAAA-MM-DD.pdf`).
+- **Mostrar itens**: desligado de início. Ligado, o relatório e o PDF levam a lista, cada item com a loja e o preço mais barato. O aparelho lembra.
+- Trocar o **Mostrar itens** não pisca: o relatório fica à vista e é trocado quando o novo chega.
+
 ## CorrerIA (opcional)
 
 A **CorrerIA** é o app da família que põe os apps da casa no WhatsApp e em qualquer IA com MCP (o Claude, o Gemini, o ChatGPT…). Em **Mais › Configurações › Integrações › CorrerIA**, ligue **Usar com o CorrerIA**: o EconomIA aparece sozinho na CorrerIA (o app CorrerIA precisa estar instalado no Home Assistant). Vem desligado e não depende da IA daqui.
@@ -425,12 +449,23 @@ Também dá para ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a
 |---|---|
 | `online` | **Online** em Configurações › Casa (os tipos de loja) |
 | `shopee` | a Shopee marcada em Mais › Lojas › Online, com as chaves em Integrações (e o Online ligado) |
-| `postos` | **Postos de combustível** em Configurações › Casa; desligado, sai o `economia_combustivel` |
+| `postos` | **Postos de combustível** em Configurações › Casa; desligado, sai o `economia_combustivel`, e o `economia_indicadores` deixa de fora a `gasolina` e o gráfico do combustível |
 | `repor` | **Remédios do CronologIA** ou **Consumíveis do InventarIA** em Opções › Reposição |
 | `folhetos` | **Folhetos** em Mais › Configurações › Opções |
 | `ia` | **Usar IA**; desligado, saem o `economia_ler_arquivo` e o `economia_avaliar_produto` (e o sensor da IA) |
 
 **Avaliar** (1.111.0): o `economia_avaliar_produto` faz o Avaliar da tela pela conversa (com `comparar_com`, contra o item de agora); some com o **Usar IA** desligado.
+
+**Indicadores** (1.112.0): o `economia_indicadores` é a fonte para «análise», «como estamos», «o que piorou» e «estou gastando mais?». Devolve `{app, em, itens, mensal}`: cada item com `id`, `titulo`, `valor`, `unidade`, o `sinal` (`bom`, `ruim` ou `neutro`) e o `detalhe` (a frase da tela), e os 12 meses em `mensal`. Com `graficos: true`, também `graficos`: os números de cada gráfico, em poucas linhas. Só ler os números não conta como uso no CorrerIA; com os gráficos, conta.
+
+| `id` | O que é |
+|---|---|
+| `gasto_mes` | o gasto do mês até agora (o sinal compara o último mês fechado com a média dos 3 antes) |
+| `pago_acima` | quanto você pagou acima do menor preço achado, nos últimos 3 meses |
+| `economia` | a economia contra a média das lojas, nos últimos 3 meses |
+| `repor_antes` | os itens da Reposição que acabam antes do previsto |
+| `hora_de_repor` | os itens da Reposição na hora de repor que não estão na lista |
+| `gasolina` | a média da gasolina no mês, pela ANP (só com os Postos ligados) |
 
 **Ler a foto da lista** (1.50.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma lista de compras, de um bilhete ou um print e peça para pôr na lista. A IA do EconomIA lê e o CorrerIA mostra os itens que achou para você escolher. Várias fotos na mesma mensagem (até 6) são lidas juntas, também as partes de uma nota comprida.
 

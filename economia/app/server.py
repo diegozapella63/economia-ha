@@ -88,6 +88,7 @@ import zipfile
 
 import anp
 import avisos
+import graficos
 import memoria_ia
 import seguranca
 import voz
@@ -524,7 +525,7 @@ MOTIVOS_VERSAO = {"auto": "automática", "importar": "antes de importar", "resta
 
 # a revisão completa (PADROES.md: a cópia antes de começar do zero leva tudo o que o app apaga, e restaurar traz de volta):
 # os arquivos que o Começar do zero e o restaurar apagam ou trocam vão junto na versão feita antes deles, em "_dados"
-DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json")
+DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json")
 
 
 def guardar_versao(motivo="auto", forcar=False):
@@ -641,7 +642,7 @@ def _gravar_config_ou_desfazer(cfg, antes):
 MAX_BACKUPS = 10
 # o que vai no backup: a configuração (lista, perfil, lojas, ajustes) e o resultado da busca; as chaves das integrações
 # (segredos.json) e a do CorrerIA ficam de fora, como nas versões
-ARQ_BACKUP = ("config.json", "ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json")
+ARQ_BACKUP = ("config.json", "ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json")
 BACKUP_RE = re.compile(r"^economia-(\d{8})-(\d{6})\.zip$")
 # no Começar do zero ficam só os ajustes (IA, integrações, opções, sensores, a cor); a lista, o perfil, as lojas e o resto saem
 FICA_NO_ZERO = ("usar_ia", "ia", "sensores", "correria", "opcoes", "repor", "sync", "cor", "cor_dia")  # repor: as chaves de Opções › Reposição
@@ -10100,6 +10101,12 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Os itens da lista de compras com o preço mais barato de cada um (a loja e as outras), quantas vezes foi "
                   "comprado, de quanto em quanto tempo e se deve estar acabando. Comece por aqui.",
      "entrada": _obj({})},
+    {"nome": "indicadores", "titulo": "Indicadores e gráficos", "grava": False, "apaga": False,
+     "descricao": "A fonte para «análise», «como estamos», «o que piorou» e «estou gastando mais?» nas compras: os números do EconomIA "
+                  "com o sinal (bom, ruim ou neutro) e a frase de cada um (gasto no mês, pago acima do menor preço, economia de verdade, "
+                  "itens que acabam antes do previsto na Reposição, hora de repor e, com os Postos ligados, a gasolina), e os 12 meses. "
+                  "Com graficos: true, também os números de cada gráfico da tela, para analisar.",
+     "entrada": _obj({"graficos": {"type": "boolean", "description": "true para receber também os números de cada gráfico (para uma análise)."}})},
     {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
      "descricao": "Em poucas linhas, o que precisa de atenção agora: o que está na hora de repor (e ainda não está na lista) e "
                   "os itens da lista de compras, com o mais barato de cada um. Para os detalhes, use economia_lista e economia_reposicao.",
@@ -11175,7 +11182,9 @@ def _anotar_precos(itens, hoje):
         ja = dias.get(hoje)
         if isinstance(ja, list) and ja and numero(ja[0]) and ja[0] <= mb["preco"]:
             continue
-        dias[hoje] = [round(float(mb["preco"]), 2), str(mb.get("loja") or "")[:60]]
+        # 1.112.0: e a média das lojas do mesmo tamanho (sem os à parte), para a Economia de verdade dos Gráficos
+        cmp_ = [numero(p.get("preco")) for p in i.get("precos") or [] if isinstance(p, dict) and not p.get("a_parte") and numero(p.get("preco"))]
+        dias[hoje] = [round(float(mb["preco"]), 2), str(mb.get("loja") or "")[:60]] + ([round(sum(cmp_) / len(cmp_), 2)] if len(cmp_) > 1 else [])
         hist[k] = {"nome": str(i["produto"])[:120], "dias": {d: dias[d] for d in sorted(dias)[-PRECOS_DIAS_MAX:]}}
         mudou = True
     if mudou:
@@ -11419,6 +11428,105 @@ def _anotar_pago(produto, data, preco, loja):
     gravar_json(PAGOS, h)
 
 
+# 1.112.0 (o dono: «Gostei de todas as sugestões, faça todas»): o registro de gastos, para o Gasto por mês e por loja dos
+# Gráficos (/data/gastos.json, só para quem mora: 600): {versao, dias: {AAAA-MM-DD: [{loja, total, fonte, produto?}]}}, 400 dias.
+# A fonte «nota» é o total de uma nota lida (ler_nota_correria); «item», um preço pago (o comprei). No mesmo dia e loja, a nota
+# vale pelo todo (graficos.gasto). Sem o arquivo, ele começa dos preços pagos de antes (pagos.json). Nunca segura o pedido.
+GASTOS = os.path.join(DATA, "gastos.json")
+GASTOS_DIAS = 400
+
+
+def _gastos_iniciais(hoje):
+    corte = (datetime.strptime(hoje, "%Y-%m-%d") - timedelta(days=GASTOS_DIAS)).strftime("%Y-%m-%d")
+    dias, pagos = {}, ler_json(PAGOS, {}) or {}
+    for k, ls in pagos.items() if isinstance(pagos, dict) else []:
+        for x in ls if isinstance(ls, list) else []:
+            if isinstance(x, list) and len(x) >= 2 and data_ok(x[0]) and x[0] >= corte and numero(x[1]):
+                dias.setdefault(x[0], []).append({"loja": str(x[2] if len(x) > 2 else "")[:60], "total": round(float(x[1]), 2), "fonte": "item", "produto": k[:80]})
+    return {"versao": 1, "dias": dias}
+
+
+def gastos_ler(hoje=None):
+    g = ler_json(GASTOS, None)
+    return g if isinstance(g, dict) and isinstance(g.get("dias"), dict) else _gastos_iniciais(hoje or hoje_br())
+
+
+def gasto_registrar(data, loja, total, fonte, produto=""):
+    try:
+        if not data_ok(str(data)) or not numero(total) or total <= 0:
+            return
+        hoje = hoje_br()
+        with _trava_do_arquivo(GASTOS):
+            g = gastos_ler(hoje)
+            loja = " ".join(str(loja or "").split())[:60]
+            es = [e for e in g["dias"].get(data) or [] if isinstance(e, dict)]
+            if fonte == "nota" and any(e.get("fonte") == "nota" and norm(e.get("loja")) == norm(loja) and e.get("total") == round(total, 2) for e in es):
+                return  # a mesma nota lida de novo
+            if fonte == "item":  # o mesmo item no mesmo dia e loja: vale o último preço (como no pagos.json)
+                es = [e for e in es if not (e.get("fonte") == "item" and norm(e.get("produto")) == norm(produto) and norm(e.get("loja")) == norm(loja))]
+            es.append({"loja": loja, "total": round(float(total), 2), "fonte": fonte, **({"produto": str(produto)[:80]} if produto else {})})
+            g["dias"][data] = es
+            corte = (datetime.strptime(hoje, "%Y-%m-%d") - timedelta(days=GASTOS_DIAS)).strftime("%Y-%m-%d")
+            gravar_json(GASTOS, {"versao": 1, "dias": {d: g["dias"][d] for d in sorted(g["dias"]) if d >= corte}}, modo=0o600)
+    except Exception as e:  # noqa: BLE001
+        log(f"gastos: {type(e).__name__}: {e}")
+
+
+# 1.112.0: o preço médio do combustível por mês, na cidade da casa (o gráfico Combustível, só com os Postos ligados), de cada
+# leitura da ANP (/data/combustivel_mes.json: {versao, cidade, uf, meses: {AAAA-MM: {produto: [média, postos]}}}, 36 meses).
+# De um mês lido duas vezes fica a leitura com mais postos; outra cidade começa de novo.
+COMB_MES = os.path.join(DATA, "combustivel_mes.json")
+COMB_MESES = 36
+
+
+def comb_mes_registrar(cidade, uf, linhas):
+    try:
+        por = {}
+        for x in linhas or []:
+            p, d, v = x.get("produto"), str(x.get("data") or ""), numero(x.get("preco"))
+            if p in ("gasolina", "etanol") and data_ok(d) and v:
+                por.setdefault(d[:7], {}).setdefault(p, []).append(v)
+        if not por:
+            return
+        with _trava_do_arquivo(COMB_MES):
+            s = ler_json(COMB_MES, {}) or {}
+            ms = s.get("meses") if isinstance(s, dict) and s.get("cidade") == cidade and s.get("uf") == uf and isinstance(s.get("meses"), dict) else {}
+            for m, ps in por.items():
+                for p, vs in ps.items():
+                    velho = (ms.get(m) or {}).get(p)
+                    if not (isinstance(velho, list) and len(velho) > 1 and numero(velho[1]) and velho[1] > len(vs)):
+                        ms.setdefault(m, {})[p] = [round(sum(vs) / len(vs), 3), len(vs)]
+            gravar_json(COMB_MES, {"versao": 1, "cidade": cidade, "uf": uf, "meses": {m: ms[m] for m in sorted(ms)[-COMB_MESES:]}}, modo=0o600)
+    except Exception as e:  # noqa: BLE001
+        log(f"combustível do mês: {type(e).__name__}: {e}")
+
+
+def dados_graficos(cfg=None, of=None, hoje=None):
+    """Tudo dos Gráficos, do Relatório e dos indicadores (graficos.dados), do que está em /data: os preços pagos, o histórico de
+    preços, os gastos, a Reposição com as compras da lista e do histórico e, com os Postos ligados, o combustível do mês."""
+    cfg = ler_config() if cfg is None else cfg
+    hoje = hoje or hoje_br()
+    compras = {}
+    for i in list(cfg.get("lista") or []) + list(cfg.get("historico") or []):
+        if isinstance(i, dict) and nome_item(i):
+            compras.setdefault(norm(nome_item(i)), set()).update(c for c in i.get("compras") or [] if data_ok(c))
+    itens, _ = dados_lista(cfg, of)
+    na_lista = {norm(i["produto"]) for i in itens}
+    hora = sum(1 for r in itens_reposicao(cfg) if repor_proxima(r) <= hoje and norm(r["nome"]) not in na_lista)
+    lista = [{"produto": i["produto"], **({"loja": i["mais_barato"]["loja"], "preco": i["mais_barato"]["preco"]} if i.get("mais_barato") else {})}
+             for i in itens]
+    pagos, precos = ler_json(PAGOS, {}) or {}, ler_json(PRECOS_DIA, {}) or {}
+    comb = (ler_json(COMB_MES, {}) or {}) if postos_on(cfg) else None
+    return graficos.dados(pagos if isinstance(pagos, dict) else {}, precos if isinstance(precos, dict) else {}, gastos_ler(hoje), itens_reposicao(cfg),
+                          {k: sorted(v) for k, v in compras.items()}, hoje, comb=comb if comb is None or isinstance(comb, dict) else {},
+                          lista=lista, hora_de_repor=hora)
+
+
+def _ferr_indicadores(a, cfg, of):
+    """1.112.0: os números dos Gráficos para o CorrerIA (o formato do CONTRATO.md); com graficos: true, os de cada gráfico."""
+    return json.dumps(graficos.indicadores(dados_graficos(cfg, of), bool(a.get("graficos"))), ensure_ascii=False, separators=(",", ":"))
+
+
 def pagos_de(produto):
     h = ler_json(PAGOS, {}) or {}
     ls = h.get(norm(produto)) if isinstance(h, dict) else None
@@ -11444,6 +11552,7 @@ def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
         raise ErroFerramenta("dura_dias vale de 1 a 3650.")
     if pago is not None:  # o preço vale também para uma compra já anotada (a nota chegou depois)
         anotar_pago(nome_item(cfg["lista"][i]), data, pago, " ".join(str(a.get("loja") or "").split()))
+        gasto_registrar(data, " ".join(str(a.get("loja") or "").split()), pago, "item", nome_item(cfg["lista"][i]))
     lista = cfg["lista"]
     if not isinstance(lista[i], dict):
         lista[i] = {"produto": nome_item(lista[i]), "compras": []}
@@ -11776,6 +11885,7 @@ def combustivel_buscar(cidade, uf, raio=0, so_mapa=False):
                 raise ErroBusca("O site da ANP não deixa programas abrirem esse arquivo agora.")
             linhas += anp.baixar(url, cidade, uf, outras=outras)
         gravar_json(COMBUSTIVEL, {"cidade": cidade, "uf": uf, "outras": outras, "buscado_em": agora(), "linhas": linhas})
+        comb_mes_registrar(cidade, uf, linhas)
         COMB["erro"] = "" if linhas else f"A ANP não tem postos pesquisados em {cidade} nas últimas semanas."
     except ErroBusca as e:
         COMB["erro"] = str(e)
@@ -12079,6 +12189,7 @@ def _ferr_combustivel(a, cfg, of):
 
 
 FERR_IMPL = {"cep": _ferr_cep, "carrinho": _ferr_carrinho, "roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco,
+             "indicadores": lambda a, cfg, of: _ferr_indicadores(a, cfg, of),
              "escolher_marca": lambda a, cfg, of: _ferr_marcas(a, cfg, of), "avaliar_produto": lambda a, cfg, of: _ferr_avaliar(a, cfg, of), "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "repor_dias": _ferr_repor_dias, "reposto": _ferr_reposto,
@@ -12411,8 +12522,8 @@ def _ferr_editar_lista(a, cfg, of):
 
 
 # 1.62.0 (o dono, à nota de compra numa foto só: "faz primeiro o lote 1"): a foto de uma nota ou cupom de compra, lida pela IA
-# daqui: a loja, o dia, o total e o preço de cada item. Nada fica guardado: a CorrerIA lança o gasto no GerencIA e anota os
-# itens da lista com o comprei (preco_pago). Sem CPF, nome ou endereço: o pedido manda deixar de fora e a saída não tem campo.
+# daqui: a loja, o dia, o total e o preço de cada item. A foto não fica guardada; o total, a loja e o dia entram no registro de
+# gastos (1.112.0, os Gráficos); a CorrerIA lança o gasto no GerencIA e anota os itens da lista com o comprei (preco_pago). Sem CPF, nome ou endereço: o pedido manda deixar de fora e a saída não tem campo.
 def instrucoes_nota(dica="", n=1):
     return (("A imagem em anexo é uma nota ou cupom de compra (NFC-e, cupom fiscal ou recibo de loja). Leia só o que está escrito nela, "
              if n == 1 else
@@ -12464,6 +12575,7 @@ def ler_nota_correria(fotos, dica=""):
     loja, data = texto(r.get("loja"), 60), str(r.get("data") or "")
     data = data if data_ok(data) and data <= hoje_br() else ""
     total = round(float(r["total"]), 2) if numero(r.get("total")) and 0 < r["total"] < 10000000 else round(sum(p for _, p, _ in itens), 2)
+    gasto_registrar(data or hoje_br(), loja, total, "nota")  # 1.112.0: o Gasto por mês e por loja dos Gráficos
     nomes = [nome_item(i) for i in (ler_config().get("lista") or []) if nome_item(i)]
     linhas = []
     for prod, preco, qtd in itens:
@@ -12471,7 +12583,8 @@ def ler_nota_correria(fotos, dica=""):
         linhas.append(f"- {prod}" + (f" ({qtd:g})" if qtd and qtd != 1 else "") + f": {br_preco(preco)}" + (f" [na lista: «{na}»]" if na else ""))
     cab = "; ".join(x for x in (f"loja: {loja}" if loja else "", f"data: {data}" if data else "", f"total: {br_preco(total)}") if x)
     return (f"Nota de compra (lida pela IA do EconomIA; {cab}), {'1 item' if len(itens) == 1 else f'{len(itens)} itens'}:\n" + "\n".join(linhas)
-            + "\nNada foi anotado. Mostre o total à pessoa. Para anotar a compra dos itens marcados «na lista», use economia_comprei de cada um, "
+            + "\nO total entrou no gasto do EconomIA (Mais › Gráficos); os itens, não. Mostre o total à pessoa. Para anotar a compra dos itens "
+              "marcados «na lista», use economia_comprei de cada um, "
               "com o nome da lista, preco_pago, loja e a data da nota; os outros não entram. O gasto (o total) vai para o app de finanças, se houver.")
 
 
@@ -12764,7 +12877,8 @@ class Painel(BaseHTTPRequestHandler):
             # a revisão completa: um erro inesperado responde, em vez de fechar a conexão
             log(f"ferramenta {nome}: {type(e).__name__}: {e}")
             return self._json(500, {"erro": f"O EconomIA falhou ao fazer isso ({type(e).__name__}). Tente de novo; se repetir, veja o Registro do app."})
-        if nome != "agora":  # 1.65.0: o Agora do CorrerIA pede a cada minuto: não conta como uso
+        # 1.65.0: o Agora do CorrerIA pede a cada minuto: não conta como uso; os indicadores (1.112.0), só com os gráficos
+        if nome != "agora" and not (nome == "indicadores" and not (dado.get("argumentos") or {}).get("graficos")):
             CORRERIA_USO["ultimo"] = {"app": cliente, "em": agora(), "nome": nome}
         return self._json(200, {"texto": texto})
 
@@ -12859,6 +12973,15 @@ class Painel(BaseHTTPRequestHandler):
         elif rota == "/api/cep":  # 1.109.0: o endereço do CEP (a BrasilAPI), para o campo preencher o resto
             g = cep_endereco((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("cep") or [""])[0])
             self._json(200, dict(g, ok=not g.get("nada"), endereco=endereco_txt(g)) if g else {"ok": False})
+        elif rota == "/api/graficos":  # 1.112.0: Mais › Gráficos e Mais › Relatório, com o SVG pronto
+            self._json(200, graficos.para_tela(dados_graficos()))
+        elif rota == "/api/relatorio.pdf":  # 1.112.0: o Baixar PDF do Relatório (o app do Home Assistant não imprime)
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            cor = (q.get("cor") or [""])[0].strip()
+            d = dados_graficos()
+            corpo = graficos.gerar_pdf(d, cor=cor if re.fullmatch(r"#[0-9a-fA-F]{6}", cor) else "#0D7356", itens=(q.get("itens") or ["0"])[0] == "1",
+                                       quando=br_data(hoje_br()))
+            self._enviar(200, corpo, "application/pdf", extra={"Content-Disposition": f'attachment; filename="{graficos.nome_arquivo(d)}"'})
         elif rota == "/api/combustivel":  # 1.63.0: os preços dos postos da cidade (ANP); ?buscar=1 atualiza se está velho
             self._json(200, combustivel_estado(buscar="buscar=1" in urllib.parse.urlsplit(self.path).query))
         elif rota == "/api/memoria-ia":  # 1.52.0: a Memória da IA, de todos os apps

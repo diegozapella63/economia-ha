@@ -99,10 +99,10 @@ class Pagina(Servidor):
         st, html = self.pede("GET", "/")
         self.assertEqual(st, 200)
         menu = re.search(r'<nav id="maisMenu" aria-label="Mais">(.*?)</nav>', html, re.S).group(1)
-        self.assertEqual(re.findall(r'data-mais="(\w+)"', menu), ["lojas", "reposicao", "combustivel", "config", "sobre"])
-        self.assertEqual(re.findall(r'<span class="mb"><b>([^<]+)</b>', menu), ["Lojas", "Reposição", "Combustíveis", "Configurações", "Sobre"])
-        self.assertEqual(menu.count('class="h-ic"'), 5, "cada linha com o ícone no quadradinho")
-        self.assertEqual(menu.count('class="chev"'), 5, "e a seta")
+        self.assertEqual(re.findall(r'data-mais="(\w+)"', menu), ["lojas", "reposicao", "combustivel", "graficos", "relatorio", "config", "sobre"])  # 1.112.0
+        self.assertEqual(re.findall(r'<span class="mb"><b>([^<]+)</b>', menu), ["Lojas", "Reposição", "Combustíveis", "Gráficos", "Relatório", "Configurações", "Sobre"])
+        self.assertEqual(menu.count('class="h-ic"'), 7, "cada linha com o ícone no quadradinho")
+        self.assertEqual(menu.count('class="chev"'), 7, "e a seta")
         abas = re.search(r'<div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">(.*?)</div>', html, re.S).group(1)
         # 1.98.0 (o dono: "tudo que está na sessão casa deve ir para as configs, pode ir para uma nova aba lá"): a aba Casa
         self.assertEqual(re.findall(r'data-aba="(\w+)"', abas), ["integracoes", "casa", "dados", "aparencia", "opcoes"])

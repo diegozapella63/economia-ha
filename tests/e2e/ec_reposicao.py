@@ -120,7 +120,7 @@ async def tudo(p, inv):
         # ---- Mais › Reposição
         await pg.click('.tabbar [data-view="mais"]')
         linhas = await pg.evaluate("() => [...document.querySelectorAll('#maisMenu .menu-row')].map((r) => [r.dataset.mais, r.querySelector('.mb b').textContent, r.querySelector('.mb > span').textContent, !!r.querySelector('.h-ic svg')])")
-        check(linhas[1] == ["reposicao", "Reposição", "O que comprar de novo de tempos em tempos.", True] and [x[0] for x in linhas] == ["lojas", "reposicao", "combustivel", "config", "sobre"],
+        check(linhas[1] == ["reposicao", "Reposição", "O que comprar de novo de tempos em tempos.", True] and [x[0] for x in linhas] == ["lojas", "reposicao", "combustivel", "graficos", "relatorio", "config", "sobre"],
               f"Reposição no menu de Mais, depois de Lojas ({linhas})")
         await pg.click('#maisMenu [data-mais="reposicao"]')
         await espera(pg, "() => history.state && history.state.tela === 'reposicao'")

@@ -73,7 +73,7 @@ async def main():
             # aparecer no mais"): o Mais não repete as telas da barra lateral (aqui nenhuma se repete: o Mais fica inteiro)
             await pg.click('#lado [data-lado="mais"]')
             mais = await pg.evaluate("[...document.querySelectorAll('#maisMenu .menu-row')].filter(r => r.offsetParent).map(r => r.querySelector('.mb b').textContent)")
-            check(mais == ["Lojas", "Reposição", "Combustíveis", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
+            check(mais == ["Lojas", "Reposição", "Combustíveis", "Gráficos", "Relatório", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
             await abrir_mais(pg, "casa", computador=True)
             a, c = await caixa(pg, 'section[aria-labelledby="h-onde"]'), await caixa(pg, 'section[aria-labelledby="h-restr"]')
             check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"], "Configurações › Casa em duas colunas")

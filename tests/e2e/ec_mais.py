@@ -17,6 +17,8 @@ from base_e2e import CEP, SHOTS, App, check, espera, pagina, resumo
 LINHAS = [("lojas", "Lojas", "Perto de casa, clubes e cupons do app."),
           ("reposicao", "Reposição", "O que comprar de novo de tempos em tempos."),
           ("combustivel", "Combustíveis", "O preço dos postos perto de casa."),
+          ("graficos", "Gráficos", "O que vai bem e o que precisa de atenção nas compras."),  # 1.112.0
+          ("relatorio", "Relatório", "Os números e os gráficos, para baixar em PDF."),
           ("config", "Configurações", "Integrações, casa, dados, aparência e opções."),
           ("sobre", "Sobre", "CorrerIA Code, os apps e o GitHub.")]
 ABAS = [("integracoes", "Integrações"), ("casa", "Casa"), ("dados", "Dados"), ("aparencia", "Aparência"), ("opcoes", "Opções")]
@@ -95,7 +97,7 @@ async def main():
                 check(await pg.get_attribute(aba_mais, "aria-current") == "page", f"{tag}: Mais marcado embaixo (ou na barra lateral)")
                 # ----- o menu: uma linha por função, Configurações e Sobre por último -----
                 linhas = await pg.evaluate(LINHAS_JS)
-                check([(x["k"], x["t"], x["s"]) for x in linhas] == LINHAS, f"{tag}: Lojas, Reposição, Combustíveis, Configurações e Sobre, cada uma com a sua linha ({linhas})")
+                check([(x["k"], x["t"], x["s"]) for x in linhas] == LINHAS, f"{tag}: Lojas, Reposição, Combustíveis, Gráficos, Relatório, Configurações e Sobre, cada uma com a sua linha ({linhas})")
                 check(all(x["ic"] and x["chev"] for x in linhas), f"{tag}: cada linha com o ícone no quadradinho e a seta")
                 check(all(abs(x["x"]) <= 1 and abs(x["w"]) <= 1 and x["h"] >= 60 for x in linhas), f"{tag}: as linhas na largura do menu, todas alinhadas")
                 check(all(a["fim"] <= c["y"] + 1 for a, c in zip(linhas, linhas[1:])), f"{tag}: uma embaixo da outra, sem encostar")
