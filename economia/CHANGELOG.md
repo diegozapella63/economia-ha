@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.112.1
+
+- A estrela do **Avaliar** no **Comparar tamanhos** tem a classe dela: não passa mais pelo botão de escolher a linha.
+
 ## 1.112.0
 
 - **Mais › Gráficos**: cinco gráficos que respondem uma pergunta, cada um com a frase do que está bom ou ruim e o que fazer:

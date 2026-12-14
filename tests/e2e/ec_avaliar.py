@@ -127,6 +127,9 @@ async def main():
         await it.locator("summary", has_text="Comparar tamanhos").click()
         est = it.locator('.i-tam [data-avaliar="' + CAIXA + '"]')
         check(await est.count() == 1 and await est.get_attribute("data-avaliar-atual") == LEITE, "a estrela na linha do tamanho")
+        # 1.112.1: a estrela não é um Escolher (o .esc-btn é só o da escolha: o teste do Escolher acha um botão por linha)
+        check("av-btn" in (await est.get_attribute("class")).split() and await pg.locator("#wish .esc-btn[data-avaliar]").count() == 0,
+              "a estrela com a classe dela, não a do Escolher")
         await est.click()
         await espera(pg, "() => /Não achei avaliações desse produto\\./.test(document.getElementById('jnCorpo').textContent)", 6000)
         check(await pg.locator("#jnCorpo .av-media").count() == 0, "nada achado: sem média")

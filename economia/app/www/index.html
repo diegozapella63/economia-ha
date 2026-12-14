@@ -761,7 +761,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 @media (min-width:1000px){.sel-bar{flex-direction:column !important;align-items:stretch !important}}
 .comparando #wish [data-cmp]{cursor:pointer;outline:2px dashed color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:2px}
 .comparando #wish [data-cmp][data-cmp-sel]{outline:3px solid var(--accent)}
-.comparando #wish .esc-btn,.comparando #wish .sim-acoes{visibility:hidden}
+.comparando #wish .esc-btn,.comparando #wish .av-btn,.comparando #wish .sim-acoes{visibility:hidden}
 .seg.vis-lista button{padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item.mini{padding:0;gap:0}
 .i-mini{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 14px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -826,8 +826,8 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .i-det > summary .det-ic{width:15px;height:15px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .i-others li,.tam-list li{display:flex;align-items:center}
 .i-others a.i-chip,.tam-list a.tam-a{flex:1 1 auto;min-width:0;width:auto}
-.esc-btn{flex:none;width:30px;height:30px;margin:0 4px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;cursor:pointer;padding:0}
-.esc-btn svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.esc-btn,.av-btn{flex:none;width:30px;height:30px;margin:0 4px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;cursor:pointer;padding:0}
+.esc-btn svg,.av-btn svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .esc-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
 .esc-btn[aria-pressed="true"] svg{stroke:var(--on-accent)}
 .sim-list li.conta .pu{color:var(--accent);font-weight:600}
@@ -5336,7 +5336,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.112.0';
+  var VERSAO = '1.112.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -11480,7 +11480,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var AV_COMP = {melhor:'Melhor que o de agora', igual:'Igual ao de agora', pior:'Pior que o de agora'};
   function botaoAvaliar(nome, atual){
     if (!iaOn() || !nome) return '';
-    return '<button type="button" class="esc-btn av-btn so-ia" data-avaliar="' + esc(nome) + '"' + (atual && norm(atual) !== norm(nome) ? ' data-avaliar-atual="' + esc(atual) + '"' : '')
+    return '<button type="button" class="av-btn so-ia" data-avaliar="' + esc(nome) + '"' + (atual && norm(atual) !== norm(nome) ? ' data-avaliar-atual="' + esc(atual) + '"' : '')
       + ' aria-label="' + esc('Avaliar: ' + nome) + '" title="Avaliar">' + ICO_ESTRELA + '</button>';
   }
   function abreAvaliacao(nome, atual){
