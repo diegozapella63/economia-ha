@@ -1,5 +1,19 @@
 # Mudanças
 
+## 1.110.2
+
+- O **Buscar item** acha mais o item certo e menos o produto errado:
+  - os itens de higiene e de beleza (enxaguante, batom, hastes, mamadeira) voltam a ter preço nas lojas, que os põem na seção «Higiene e Beleza»;
+  - a ração, o petisco e o produto de farmácia não entram mais num item de mercado: o **Parecido** só é procurado nas lojas da categoria do item, e a seção de bicho ou de saúde fica para o item que é disso;
+  - a loja que escreve a palavra da família na frente («Pão Bisnaguinha», «Limpador Desengordurante») é aceita, a não ser que outra loja tenha o item com o tipo na frente: aí o «Lenço desinfetante» continua fora do «Desinfetante»;
+  - «Macarrão de sêmola» é macarrão e «Vinagre de álcool» é vinagre; «Sabonete de arroz» continua fora do «Arroz»;
+  - «Sem açúcar» e «Zero açúcar» no nome não casam com o item «Açúcar»;
+  - o **Parecido** do «Extrato de tomate» não é mais outro extrato, e o do «Macarrão espaguete» não é o instantâneo;
+  - o produto em outra medida (o leite em pó, em quilo, num item de litro) fica de fora.
+- O tamanho dos pacotes sai certo: «1 kg Leve 3 Pague 2» são 3 kg; «510 g Leve 6 Pague 5 Unidades» são 510 g; «Fardo 27 Unidades 200 ml», «30 m Pack 12 Unidades» e «3x50 Unidades» contam todas as embalagens.
+- A **economia** que o CorrerIA, os sensores e o exportar leem deixa de fora o preço que a tela põe à parte (sem tamanho ou de um kit), como a tela.
+- Uma loja não some mais da busca quando ela traz nomes de produto novos.
+
 ## 1.110.1
 
 - A **Shopee** só é consultada quando está marcada em **Mais › Lojas › Online**, como o AliExpress: com as chaves salvas e a Shopee desmarcada, nenhuma busca sai para ela, e **Integrações** diz «Ligada, mas a Shopee está desmarcada em Mais › Lojas › Online». Salvar as chaves marca a Shopee sozinho.

@@ -1107,6 +1107,24 @@ quando o item tem base; o `mesclar_resultado` guarda esse "tamanho" na próxima 
 sai dele. `item_ofertas` junta o "kit" de `fora_do_comum` e só manda o `a_parte` quando sobra algum preço comparável. Na
 página, `precosDe` deixa de fora o `a_parte` e põe o parecido (`PARECIDOS`) depois; tudo o que o cartão calcula sai dela.
 
+### O que a simulação achou (1.110.2)
+
+A simulação (`tests/simulacao`, ~5 mil cenários sem internet, com o `falhas_conhecidas.json` do que ainda falta) mostrou:
+`_sem_outros` confere `COSMETICOS` só no nome (o `casa_lista` e o `casa_solto` recebem `nomes`, os nomes sem a marca e a seção
+da VTEX); `_composto` só tira o "<x> de <tipo>"; `_so_negada` recusa a palavra do item que só vem depois de "sem" ou "zero";
+`cabeca_bate` aceita o tipo logo depois de outro tipo quando `_familia` diz (a seção da loja fala do item, ou o `antes_de` dos
+nomes vistos mostra que o item costuma vir assim) ou, na `busca_direta`, com `segunda=True`, e depois a busca tira esses
+produtos quando outra loja tem o item com o tipo na frente (`tipo_na_frente`). A `busca_direta` deixa a busca solta para
+depois do laço das lojas: `categoria_do_item` (o setor escolhido; a seção de bicho ou de saúde na metade ou mais dos achados;
+as lojas que mais acharam) decide onde ela roda, e `sem_secao_de_fora` (também no `filtra_secao`) tira a seção de bicho do
+item que não é de pet shop e a de saúde, numa loja de outra categoria, do item que não é de farmácia. `tipo_nucleo` guarda
+o "<tipo> de <x>"; a busca solta tenta ainda a primeira palavra, e o `casa_solto` recusa o "<tipo> de <outro tipo>"
+(`_outro_de`) e a outra variedade que os nomes vistos conhecem (`_outro_subtipo`). `tamanho_nome` tira antes o Leve e Pague
+(`LEVE_PAGUE`, `PAGUE_TAM`), lê o "Fardo/Pack N <tamanho>" (`CONTA_ANTES`), a palavra da caixa logo antes de quantos
+(`CAIXA_ANTES`) e o peso do pacote (`PACOTE_ANTES`). `aprende_nomes` zera `stats` e `assoc` quando entram nomes (o
+`associadas` dava KeyError e a loja sumia); `juntar_item` larga a entrada de outra medida; `dados_lista` deixa o `a_parte`
+fora do mais barato e da economia; `fora_do_comum` usa `qtd_ok` (o `numero` arredonda 3,5 g para zero).
+
 O `buscar_itens` grava em `/data/procurados.json` (`PROCURADOS`, 60 itens) o que `_procurou` anotou na `busca_direta`,
 na `busca_shopee` e na `busca_aliexpress` (achou, nada, falhou) e o estado da IA no online (ok, falhou, desligada,
 sem_online). Com a IA a caminho, ele junta antes o que os sites acharam e põe "online" na mensagem do item, que continua

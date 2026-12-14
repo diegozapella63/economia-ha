@@ -200,7 +200,9 @@ class Juntar(Base):
     def test_unidades_diferentes_nao_se_comparam(self):
         dest = self.item({"merc-a": 5}, base=self.L1)
         self.S.juntar_item(dest, self.item({"merc-b": 30}, base={"quantidade": 1.0, "unidade": "kg"}, tamanhos=[{"rede": "merc-b", "quantidade": 2, "preco": 50}]))
-        self.assertEqual((dest["precos"], dest["tamanhos"]), ({"merc-a": 5, "merc-b": 30}, []))
+        self.assertEqual((dest["precos"], dest["tamanhos"]), ({"merc-a": 5}, []), "1.110.2: em quilo num item de litro é outro produto")
+        self.S.juntar_item(dest, self.item({"merc-c": 20}, base={"quantidade": 12, "unidade": "un"}))
+        self.assertEqual((dest["precos"], dest["a_parte"]), ({"merc-a": 5, "merc-c": 20}, {"merc-c": "tamanho"}), "em unidades: à parte")
 
     def test_outra_base_vira_tamanho(self):
         dest = self.item({"merc-a": 5}, base=self.L1)

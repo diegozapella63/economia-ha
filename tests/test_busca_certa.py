@@ -22,8 +22,11 @@ class Casamento(Cenario):
     def test_a_regra_geral_vai_pela_maioria(self):
         S = self.S
         leites = ["Leite Integral Vaca Feliz 1 L", "Leite Desnatado Campo Verde 1 L", "Leite de Cabra Serra Azul 1 L"]
-        self.assertEqual(S.casa_lista("Leite", leites), [True, True, False], "a maioria é o leite sozinho")
+        # 1.110.2 (a simulação): "<item> de <x>" ainda é o item ("Leite de cabra" é leite, como o "Macarrão de sêmola")
+        self.assertEqual(S.casa_lista("Leite", leites), [True, True, True])
         self.assertEqual(S.casa_lista("Leite de cabra", leites), [False, False, True])
+        arroz = ["Arroz Branco Doce Lar 1 kg", "Arroz Parboilizado Flor 1 kg", "Farofa de Arroz Serra Azul 250 g"]
+        self.assertEqual(S.casa_lista("Arroz", arroz), [True, True, False], "a maioria é o arroz sozinho: «<x> de arroz» sai")
         oleos = ["Óleo de Soja Sol Dourado 900 ml", "Óleo de Girassol Sol Dourado 900 ml", "Óleo Composto Sol Dourado 500 ml"]
         self.assertEqual(S.casa_lista("Óleo", oleos), [True, True, True], "o óleo se vende assim: fica")
 

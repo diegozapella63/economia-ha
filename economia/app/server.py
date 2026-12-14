@@ -297,6 +297,15 @@ def slug(texto, limite=40):
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:limite] or "item"
 
 
+def qtd_ok(v):
+    """A quantidade de uma medida (sem arredondar: 3,5 g são 0,0035 kg), ou None."""
+    try:
+        q = float(v)
+    except (TypeError, ValueError):
+        return None
+    return q if q > 0 else None
+
+
 def numero(v):
     if isinstance(v, str):  # "R$ 12,90", "1.299,90"
         v = re.sub(r"[^\d,.]", "", v)
@@ -2396,8 +2405,10 @@ def juntar_item(dest, ent):
         if b and nb:
             dest["tamanhos"] += ent["tamanhos"]
         return
-    if nb["unidade"] != b["unidade"]:  # medidas diferentes não dá para comparar
-        dest["precos"].update(ent["precos"])
+    if nb["unidade"] != b["unidade"]:
+        if "un" not in (nb["unidade"], b["unidade"]):  # 1.110.2 (a simulação: o leite em pó no item de litro): é outro produto
+            return
+        dest["precos"].update(ent["precos"])  # em unidades: o título não disse o tamanho, não dá para comparar
         dlinks.update(links)
         dvistos.update(vistos)
         ap.update({rid: "tamanho" for rid in ent["precos"]})
@@ -2480,7 +2491,7 @@ def sem_repetir_tamanhos(tams):
     """O mesmo produto da mesma loja vinha uma vez por busca: fica o mais recente (o último)."""
     unicos = {}
     for t in tams:
-        if isinstance(t, dict) and numero(t.get("preco")) and numero(t.get("quantidade")):
+        if isinstance(t, dict) and numero(t.get("preco")) and qtd_ok(t.get("quantidade")):
             k = (t.get("rede"), round(float(t["quantidade"]), 4), norm(t.get("obs") or t.get("nome") or ""))
             unicos.pop(k, None)
             unicos[k] = t
@@ -2490,7 +2501,7 @@ def sem_repetir_tamanhos(tams):
 def fora_do_comum(ent, ja=()):
     """1.110.0: {rede: "kit"} do preço por quilo ou litro mais de 3 vezes a mediana dos outros do item (as outras lojas e
     os outros tamanhos): deve ser um kit ou uma caixa que a busca não entendeu; fica fora do mais barato e da economia."""
-    q = numero((ent.get("base") or {}).get("quantidade"))
+    q = qtd_ok((ent.get("base") or {}).get("quantidade"))
     if not q:
         return {}
     pus = {}
@@ -2498,8 +2509,8 @@ def fora_do_comum(ent, ja=()):
         p = numero(v.get("preco") if isinstance(v, dict) else v)
         if p and rid not in ja:
             pus[rid] = p / q
-    tams = [numero(t.get("preco")) / numero(t.get("quantidade")) for t in ent.get("tamanhos") or []
-            if isinstance(t, dict) and numero(t.get("preco")) and numero(t.get("quantidade"))]
+    tams = [numero(t.get("preco")) / qtd_ok(t.get("quantidade")) for t in ent.get("tamanhos") or []
+            if isinstance(t, dict) and numero(t.get("preco")) and qtd_ok(t.get("quantidade"))]
     out = {}
     for rid, pu in pus.items():
         outros = sorted([x for r, x in pus.items() if r != rid] + tams)
@@ -2531,7 +2542,7 @@ def item_ofertas(prod, ent):
     if ent.get("similares"):
         unicos_s = {}
         for x in ent["similares"]:  # o mesmo produto da mesma loja: fica o mais recente
-            if isinstance(x, dict) and numero(x.get("preco")) and numero(x.get("quantidade")):
+            if isinstance(x, dict) and numero(x.get("preco")) and qtd_ok(x.get("quantidade")):
                 unicos_s.pop((x.get("rede"), norm(x.get("nome") or "")), None)
                 unicos_s[(x.get("rede"), norm(x.get("nome") or ""))] = x
         out["similares"] = sorted(unicos_s.values(), key=lambda x: x["preco"] / x["quantidade"])[:6]
@@ -2825,6 +2836,7 @@ def aprende_nomes(nomes, marcas=()):
     """Guarda nomes de produto que as lojas mostraram (sem o tamanho) e as marcas."""
     v = vocab()
     with _vocab_trava:
+        novos = False
         for n in nomes:
             for w in re.findall(r"[^\W\d_]{4,}", str(n or "").lower()):  # "álcool": a correção mostra com acento
                 k = norm(w)
@@ -2835,7 +2847,7 @@ def aprende_nomes(nomes, marcas=()):
             if len(t.split()) >= 2 and t not in v["set"]:
                 v["set"].add(t)
                 v["nomes"].append(t)
-                v["mudou"] = True
+                v["mudou"] = novos = True
         for m in marcas:  # "omo" e, desde a 1.12.0, as de mais palavras ("tio joao"), que as sugestões ao digitar deixam de fora
             m = " ".join(norm(m).split())
             if len(m) >= 2 and len(m.split()) <= 3 and m not in v["marcas"]:
@@ -2846,6 +2858,8 @@ def aprende_nomes(nomes, marcas=()):
             for x in v["nomes"][:corte]:
                 v["set"].discard(x)
             v["nomes"] = v["nomes"][corte:]
+        if novos:  # 1.110.2 (a simulação): as contas e as associações de antes não têm os nomes novos (o KeyError do associadas)
+            v.update(stats=None, assoc={})
 
 
 def grava_vocab():
@@ -3215,41 +3229,79 @@ def eh_tipo(w):
     return primeira.get(w, 0) >= 5 and primeira[w] >= 0.5 * df.get(w, 1)
 
 
-def cabeca_bate(cab, pp, itens_do_tipo=None):
+def antes_de(w):
+    """{palavra: vezes} das palavras logo antes de w nos nomes vistos (o índice é refeito quando o vocabulário muda)."""
+    v = vocab()
+    st = stats_vocab()
+    if v.get("antes_de") is not st:
+        idx = {}
+        for n in v["nomes"]:
+            ws = n.split()
+            for a, b in zip(ws, ws[1:]):
+                d = idx.setdefault(b, {})
+                d[a] = d.get(a, 0) + 1
+        v.update(antes_idx=idx, antes_de=st)
+    return v["antes_idx"].get(w) or {}
+
+
+def _familia(f, cab, resto):
+    """1.110.2: "<f> <cab>" é o item com a palavra da família na frente ("Pão Bisnaguinha", "Limpador Desengordurante"), não
+    outro produto ("Lenço desinfetante"): a seção da loja fala do item (resto: as palavras da marca e da seção), ou o item
+    costuma vir assim nos nomes vistos (metade ou mais das vezes, e 3 ou mais)."""
+    if resto and palavra_bate(cab, resto):
+        return True
+    n = antes_de(cab).get(f, 0)
+    return n >= 3 and 2 * n >= stats_vocab()[0].get(cab, 0)
+
+
+def cabeca_bate(cab, pp, itens_do_tipo=None, resto=(), segunda=False):
     """O tipo do item está entre as 3 primeiras palavras do nome do produto (a marca pode vir antes: "JIMO Secante"),
-    sem outro tipo antes dele: "Limpador … Lavanda e Álcool" não é álcool e "Pão … Leite" não é leite."""
+    sem outro tipo antes dele: "Limpador … Lavanda e Álcool" não é álcool e "Pão … Leite" não é leite; a não ser logo depois
+    dele, quando é a palavra da família (_familia) ou, com segunda, sempre (a busca direta confere entre as lojas); com
+    segunda=None, nunca."""
     ws = [w for w in pp if len(w) >= 2 and not any(ch.isdigit() for ch in w) and w not in VAZIAS_BUSCA]
+
+    def logo_depois(w):
+        i = pp.index(w) + 1
+        return segunda is not None and i < len(pp) and (pp[i] == cab or pp[i].rstrip("s") == cab.rstrip("s")) and (segunda or _familia(w, cab, resto))
     if not eh_tipo(cab):  # o item começa pela marca ou por outra coisa ("Churu atum"): basta estar no começo do nome
-        if ws and eh_tipo(ws[0]) and not palavra_bate(cab, [ws[0]]) and cab not in vocab()["marcas"] and ws[0] not in (itens_do_tipo or ()):
+        if (ws and eh_tipo(ws[0]) and not palavra_bate(cab, [ws[0]]) and cab not in vocab()["marcas"] and ws[0] not in (itens_do_tipo or ())
+                and not logo_depois(ws[0])):
             return False  # o produto é de outro tipo, que o item nem cita
         return any(palavra_bate(cab, [w]) for w in ws[:4])
     for w in ws[:3]:
         if palavra_bate(cab, [w]):
             return True
         if eh_tipo(w):
-            return False
+            return logo_depois(w)
     return False
 
 
-def casa_lista(item, textos, traduzir=True):
+def casa_lista(item, textos, traduzir=True, nomes=None, segunda=False):
     """combina() para os produtos de uma busca de uma vez. Palavra do item que nenhum produto do mesmo tipo usa
     ("perfumado" entre os "álcool …") é escrita de outro jeito pela loja: vale uma palavra que anda junto com ela nos
     produtos vistos ("eucalipto", "lavanda"). Palavra que a loja usa ("integral" entre os "leite …") tem de estar no nome."""
     alts = alternativas(item)
     if len(alts) > 1:  # "coxinha da asa ou asinha": casa com qualquer um dos lados
-        res = [casa_lista(a, textos, traduzir) for a in alts]
+        res = [casa_lista(a, textos, traduzir, nomes, segunda) for a in alts]
         out = [True if True in v else "parecido" if "parecido" in v else False for v in zip(*res)]
         return [o is True for o in out] if True in out else out
     pi = palavras_busca(item)
     if not pi:
         return [False] * len(textos)
     toks = [norm(DOSE.sub(r"\1\2", str(t))).split() for t in textos]
-    cab = [cabeca_bate(pi[0], pp, set(pi)) for pp in toks]
+    restos = [()] * len(toks)
+    if nomes is not None and len(nomes) == len(toks):  # o que vem depois do nome: a marca e a seção da loja
+        for j, n in enumerate(nomes):
+            nt = norm(DOSE.sub(r"\1\2", str(n))).split()
+            restos[j] = toks[j][len(nt):] if toks[j][:len(nt)] == nt else ()
+    cab = [cabeca_bate(pi[0], pp, set(pi), r, segunda) for pp, r in zip(toks, restos)]
     marcas = vocab()["marcas"]
     traduz = {w for w in pi[1:] if w not in marcas and not any(c and palavra_bate(w, pp) for c, pp in zip(cab, toks))} if traduzir else set()
+    it_neg = _negadas(norm(item).split())
     out = []
     for c, pp in zip(cab, toks):
-        if not c:
+        if not c or _so_negada(pi, pp, it_neg):
             out.append(False)
             continue
         u, ok, faltam = set(pp) - set(pi), 1, []  # a palavra associada tem de ser outra, não uma do próprio item
@@ -3264,10 +3316,36 @@ def casa_lista(item, textos, traduzir=True):
         # não é restrição ("sem lactose", "zero açúcar"). Vale só se nenhum produto casar inteiro.
         parecido = (not cheio and len(pi) >= 3 and len(faltam) == 1 and faltam[0] in traduz and faltam[0] not in RESTRICOES)
         out.append(True if cheio else "parecido" if parecido else False)
-    out = _sem_outros(item, pi, toks, out)
+    out = _sem_outros(item, pi, toks, out, nomes)
     if any(o is True for o in out):
         out = [o is True for o in out]
     return out
+
+
+NEGA = ("sem", "zero")
+
+
+def tipo_na_frente(item, c):
+    """O produto (da busca direta) tem o tipo do item na frente do nome, e não só depois de outro tipo ("Pão Bisnaguinha")."""
+    pp = norm(DOSE.sub(r"\1\2", str(c.get("busca_em") or c.get("nome") or ""))).split()
+    nt = norm(DOSE.sub(r"\1\2", str(c.get("nome") or ""))).split()
+    resto = pp[len(nt):] if pp[:len(nt)] == nt else ()
+    return any(cabeca_bate(pi[0], pp, set(pi), resto, None) for pi in (palavras_busca(a) for a in alternativas(item)) if pi)
+
+
+def _negadas(pp):
+    """As palavras logo depois de "sem" ou "zero" ("sem açúcar", "zero lactose")."""
+    return {pp[k + 1] for k in range(len(pp) - 1) if pp[k] in NEGA}
+
+
+def _so_negada(pi, pp, it_neg):
+    """1.110.2 (a simulação: «… Sem Açúcar» no item «Açúcar»): uma palavra do item que o produto só tem depois de "sem" ou
+    "zero" diz que ele não tem isso; vale se o item também a nega ("Leite sem lactose" e "Leite Zero Lactose")."""
+    neg = _negadas(pp)
+    if not neg:
+        return False
+    livres = [x for k, x in enumerate(pp) if not (k and pp[k - 1] in NEGA)]
+    return any(w not in it_neg and palavra_bate(w, list(neg)) and not palavra_bate(w, livres) for w in pi)
 
 
 # 1.110.0 (o dono: «Porque me sugeriu leite de colônia?»): o nome do item dentro do nome de outro produto não é o item.
@@ -3293,7 +3371,8 @@ COSMETICOS = {"perfumaria", "perfume", "perfumes", "colonia", "colonias", "cosme
               "hidratante", "hidratantes", "corporal", "facial", "desodorante", "desodorantes", "shampoo", "condicionador", "esmalte", "beleza"}
 PESSOAL = COSMETICOS | {"sabonete", "sabonetes", "creme", "cremes", "pasta", "escova", "fio", "absorvente", "absorventes", "fralda", "fraldas",
                         "cotonete", "cotonetes", "algodao", "barbeador", "barbear", "lamina", "laminas", "higienico", "higienica", "higiene",
-                        "lenco", "lencos", "protetor", "repelente", "talco", "locao", "oleo", "gel"}
+                        "lenco", "lencos", "protetor", "repelente", "talco", "locao", "oleo", "gel",
+                        "batom", "batons", "rimel", "delineador", "blush", "corretivo", "demaquilante", "gloss", "tintura", "coloracao"}
 DE_LIGA = {"de", "do", "da", "dos", "das"}
 
 
@@ -3308,9 +3387,9 @@ def _composto(itn, cab, pp):
         if " " + f + " " in perto and " " + f + " " not in itn:
             return f, ""
     nada = lambda w: w in VAZIAS_BUSCA or any(ch.isdigit() for ch in w)  # noqa: E731
-    if i + 2 < len(pp) and pp[i + 1] in DE_LIGA and not nada(pp[i + 2]):
-        f = pp[i] + " de " + pp[i + 2]
-    elif i >= 2 and pp[i - 1] in DE_LIGA and not nada(pp[i - 2]):
+    # 1.110.2 (a simulação: «Macarrão de Sêmola», «Vinagre de Álcool»): "<item> de <x>" ainda é o item; só "<x> de <item>"
+    # ("doce de leite", "sabonete de arroz") é outro tipo de produto
+    if i >= 2 and pp[i - 1] in DE_LIGA and not nada(pp[i - 2]):
         f = pp[i - 2] + " de " + pp[i]
     else:
         return "", ""
@@ -3318,16 +3397,19 @@ def _composto(itn, cab, pp):
     return "", "" if escrito else f
 
 
-def _sem_outros(item, pi, toks, out):
+def _sem_outros(item, pi, toks, out, nomes=None):
     """Tira do casamento o que leva o nome do item mas é outra coisa (COMPOSTOS e a regra geral) e o cosmético no item
-    que não é de higiene nem beleza."""
+    que não é de higiene nem beleza. nomes: só os nomes dos produtos (os textos podem trazer a marca e a seção da loja)."""
     itn = " " + " ".join(norm(item).split()) + " "
     pessoal = bool(PESSOAL & set(itn.split()))
+    # 1.110.2 (a simulação): o cosmético pelo nome do produto, não pela seção: a seção «Higiene e Beleza» tem "beleza" e tirava
+    # o enxaguante, o batom e as hastes do item deles
+    ntoks = [norm(DOSE.sub(r"\1\2", str(n))).split() for n in nomes] if nomes is not None and len(nomes) == len(toks) else toks
     gerais, simples = [], 0
     for j, (o, pp) in enumerate(zip(out, toks)):
         if not o:
             continue
-        if not pessoal and COSMETICOS & set(pp):
+        if not pessoal and COSMETICOS & set(ntoks[j]):
             out[j] = False
             continue
         da_lista, geral = _composto(itn, pi[0], pp)
@@ -3400,9 +3482,51 @@ def secao_afim(item, sec):
     return False
 
 
-def filtra_secao(item, loja, cand, eans):
+# 1.110.2 (a simulação: a ração «… Arroz Integral» no «Arroz integral», o «Extrato de Própolis» no «Extrato de tomate»): a
+# seção de bicho só vale para o item de pet shop; a de saúde, numa loja de outra categoria, só para o item de farmácia
+SECOES_PET = {"pet", "pets", "petshop", "cachorro", "cachorros", "cao", "caes", "gato", "gatos", "aquario", "aquarismo", "racao",
+              "racoes", "roedores", "passaros", "filhotes"}
+SECOES_SAUDE = {"saude", "saudaveis", "saudavel", "medicamento", "medicamentos", "remedio", "remedios", "suplemento", "suplementos",
+                "vitamina", "vitaminas", "farmacia", "manipulados"}
+
+
+def secao_de_fora(secao, cat_item, cat_loja):
+    """A seção da loja é de bicho ou de saúde e o item não é (cat_item: a categoria do item; sem ela, nada sai)."""
+    if not cat_item or not secao:
+        return False
+    ws = set(norm(str(secao).replace("/", " ")).split())
+    return bool((cat_item != "petshops" and ws & SECOES_PET) or (cat_item != "farmacias" and cat_loja != cat_item and ws & SECOES_SAUDE))
+
+
+def sem_secao_de_fora(item, cand, eans, cat_item, cat_loja):
+    """Os produtos sem os de seção de bicho ou de saúde (secao_de_fora); o do código de barras do item fica."""
+    fora = [c for c in cand if c.get("ean") not in eans and secao_de_fora(c.get("secao"), cat_item, cat_loja)]
+    if fora:
+        log(f"seção da loja: fora de '{item}' por ser de bicho ou de saúde: " + "; ".join(f"{c['nome'][:40]} ({c['secao']})" for c in fora[:3]))
+    return [c for c in cand if c not in fora]
+
+
+def categoria_do_item(nome, setores, achou, secoes=()):
+    """1.110.2: a categoria do item: a do setor escolhido na lista; sem ele, a de pet shop ou de farmácia quando metade ou
+    mais dos achados pelo nome estão numa seção de bicho ou de saúde (a ração no corredor de pet do mercado), e então a das
+    lojas que mais o acharam pelo nome (no empate, mercados); None se nenhuma achou. achou: {categoria: lojas}."""
+    s = (setores or {}).get(norm(nome))
+    if s:
+        return s
+    secoes = [set(norm(str(x).replace("/", " ")).split()) for x in secoes or () if x]
+    for cat, palavras in (("petshops", SECOES_PET), ("farmacias", SECOES_SAUDE)):
+        if secoes and 2 * sum(1 for ws in secoes if ws & palavras) >= len(secoes):
+            return cat
+    conta = {c: len(ks) for c, ks in (achou or {}).items() if c in SETORES}
+    return max(sorted(conta), key=lambda c: (conta[c], c == "mercados")) if conta else None
+
+
+def filtra_secao(item, loja, cand, eans, cat_item=None, cat_loja=None):
     """Produto de outra seção da loja não é o item, mesmo com nome parecido: "Carne moída" fica em Açougue › Bovinos e
-    o hambúrguer em Congelados. É o mesmo sinal que o app da loja usa. Sem seção conhecida, não filtra."""
+    o hambúrguer em Congelados. É o mesmo sinal que o app da loja usa. Sem seção conhecida, não filtra. cat_item e cat_loja:
+    a categoria do item e a da loja (secao_de_fora)."""
+    if cat_item:
+        cand = sem_secao_de_fora(item, cand, eans, cat_item, cat_loja)
     firmes = [c for c in cand if combina(item, c["nome"])]
     afins = {c["secao"] for c in firmes if c.get("secao") and secao_afim(item, c["secao"])}
     if afins:  # entre os casados com certeza, fica quem está numa seção que fala do item: a almôndega de "carne moída" em Congelados › Pratos sai
@@ -3536,31 +3660,75 @@ def quer_similares(cfg):
 PACOTE_NOME = re.compile(r"(?:\bc/\s*|\bcom\s+|\bcx\.?\s*(?:com\s*)?|\bpack\s*|\bx\s*)(\d{1,2})(?![\d,.])(?!\s*(?:%|por\s*cento|(?:ml|l|lt|g|gr|kg|m|un|und|unid|unidades?|reais|off|de\s+desc\w*)\b))", re.I)
 
 
+# 1.110.2 (a simulação): "1kg Leve 3 Pague 2" são 3 kg; "Pague 5 Unidades" não é o tamanho; "Leve 770g Pague 620g": vêm 770 g
+LEVE_PAGUE = re.compile(r"\bleve\s*(\d{1,2})\s*pague\s*(\d{1,2})(?![\d,.])(\s*(?:un|und|unid|unidades?)\b)?", re.I)
+PAGUE_TAM = re.compile(r"\bpague\s*\d+(?:[.,]\d+)?\s*(?:ml|l|lt|litros?|kg|g|gr)\b", re.I)
+# "Fardo 27 Unidades 200ml", "Pack 6 Unidades 1,5L", "Caixa com 12 unidades de 1L": quantos vêm, antes do tamanho de cada um
+CONTA_ANTES = re.compile(r"\b(?:fardo|pack|caixa|cx|kit)\.?\s*(?:com\s*|c/\s*)?(\d{1,3})(?![\d.,])\s*(?:x|(?:un|und|unid|unidades?)\b(?:\s*de\b)?|de\b|(?=\s))"
+                         r"\s*(\d+(?:[.,]\d+)?)\s*(ml|l|lt|litros?|kg|g|gr|m|metros?|un|und|unid|unidades?)\b", re.I)
+# a palavra da caixa logo antes de quantos vêm ("1L Pack 12 Unidades", "30m Pack 12 Unidades", "1 L caixa com 12 unidades")
+CAIXA_ANTES = re.compile(r"(?:\bcaixa(?:\s+com)?|\bcx\.?(?:\s*com)?|\bfardo|\bpack|\bkit|\bcom|\bc/)\s*$", re.I)
+# o peso logo depois de "Pacote" ou "Envoltório" é o do pacote ("Pacote 510g 6 Unidades": os 6 pesam 510 g)
+PACOTE_ANTES = re.compile(r"\b(?:pacote|pct|envolt[oó]rio|embalagem)\.?\s*$", re.I)
+
+
+def _un_nome(u):
+    u = u.lower()
+    return "L" if u in ("l", "lt", "litro", "litros") else "un" if u.startswith("un") else "m" if u.startswith("metro") else "g" if u == "gr" else u
+
+
 def tamanho_nome(nome):
     """Quantidade total do produto pelo nome: "Leite 1L" → 1 L; "Leite 1L Caixa com 12" → 12 L."""
-    m = UNIDADE_NOME.findall(str(nome))
-    if not m:
-        return None
-    q, u = m[-1]
-    u = u.lower()
-    u = "L" if u in ("l", "lt", "litro", "litros") else "un" if u.startswith("un") else "m" if u.startswith("metro") else u
-    t = medida(q.replace(",", "."), u)
-    # 1.110.0: "12x1L", "6 x 200 ml": a quantidade de cada um vezes quantos; "1 L ... 12 unidades": o total em litros
-    nx = re.search(r"\b(\d{1,2})\s*x\s*(\d+(?:[.,]\d+)?)\s*(ml|l|lt|g|gr|kg)\b", str(nome), re.I)
-    if nx:
-        t1 = medida(nx.group(2).replace(",", "."), {"lt": "L", "l": "L", "gr": "g"}.get(nx.group(3).lower(), nx.group(3).lower()))
-        if t1 and int(nx.group(1)) > 1:
-            return (round(t1[0] * int(nx.group(1)), 4), t1[1])
-    if t and t[1] == "un" and len(m) > 1 and int(float(q.replace(",", "."))) > 1:
-        q0, u0 = m[-2]
-        u0 = u0.lower()
-        t0 = medida(q0.replace(",", "."), "L" if u0 in ("l", "lt", "litro", "litros") else u0)
-        if t0 and t0[1] in ("L", "kg") and re.search(r"\b(?:caixa|cx|fardo|pack|kit|com)\b", str(nome), re.I):
-            return (round(t0[0] * int(float(q.replace(",", "."))), 4), t0[1])
-    pac = PACOTE_NOME.search(str(nome))
-    if t and t[1] != "un" and pac and int(pac.group(1)) > 1:
-        t = (round(t[0] * int(pac.group(1)), 4), t[1])
+    s = str(nome or "")
+    # 1.110.2: o Leve sem "Unidades" é quantos de cada vêm ("1kg Leve 3 Pague 2"); com "Unidades", a loja conta as unidades e o
+    # peso já é o do pacote ("Envoltório 510g Leve 6 Pague 5 Unidades"), a não ser com "cada" ("Caixa 70g Cada Leve 6 Pague 5
+    # Unidades"); sem tamanho, as unidades do Leve ("Escova Leve 3 Pague 2 Unidades"). Quem já foi contado não conta de novo.
+    lp = LEVE_PAGUE.search(s)
+    leve = 1
+    if lp:
+        s = s[:lp.start()] + " " + s[lp.end():]
+        if not lp.group(3) or re.search(r"\bcada\b", s, re.I):
+            leve = int(lp.group(1))
+    t, contou = _tamanho_nome(PAGUE_TAM.sub(" ", s))
+    if lp and not t:
+        return (float(lp.group(1)), "un")
+    if t and leve > 1 and not contou and t[1] != "un":
+        t = (round(t[0] * leve, 4), t[1])
     return t
+
+
+def _tamanho_nome(s):
+    """(tamanho, se veio de uma conta de quantos) do nome sem o Leve e Pague."""
+    ca = CONTA_ANTES.search(s)
+    if ca and int(ca.group(1)) > 1:
+        t1 = medida(ca.group(2).replace(",", "."), _un_nome(ca.group(3)))
+        if t1:
+            return (round(t1[0] * int(ca.group(1)), 4), t1[1]), True
+    ms = list(UNIDADE_NOME.finditer(s))
+    if not ms:
+        return None, False
+    q, u = ms[-1].groups()
+    t = medida(q.replace(",", "."), _un_nome(u))
+    # 1.110.0: "12x1L", "6 x 200 ml": a quantidade de cada um vezes quantos (1.110.2: também "12x30m" e "3x50 Unidades")
+    nx = re.search(r"\b(\d{1,2})\s*x\s*(\d+(?:[.,]\d+)?)\s*(ml|l|lt|g|gr|kg|m|metros?|un|und|unid|unidades?)\b", s, re.I)
+    if nx and int(nx.group(1)) > 1:
+        t1 = medida(nx.group(2).replace(",", "."), _un_nome(nx.group(3)))
+        if t1:
+            return (round(t1[0] * int(nx.group(1)), 4), t1[1]), True
+    n = int(float(q.replace(",", ".")))
+    if t and t[1] == "un" and len(ms) > 1 and n > 1:
+        q0, u0 = ms[-2].groups()
+        t0 = medida(q0.replace(",", "."), _un_nome(u0))
+        if t0 and CAIXA_ANTES.search(s[:ms[-1].start()]):  # "1L Pack 12 Unidades", "50 Unidades Pack 3 Unidades"
+            return (round(t0[0] * n, 4), t0[1]), True
+        if t0 and t0[1] != "un" and PACOTE_ANTES.search(s[:ms[-2].start()]):  # "Pacote 510g 6 Unidades": o total
+            return t0, True
+        if t0 and t0[1] in ("L", "kg") and re.search(r"\b(?:caixa|cx|fardo|pack|kit|com)\b", s, re.I):  # "1 L ... 12 unidades"
+            return (round(t0[0] * n, 4), t0[1]), True
+    pac = PACOTE_NOME.search(s)
+    if t and pac and int(pac.group(1)) > 1:  # 1.110.2: também "50 Unidades c/ 3"
+        return (round(t[0] * int(pac.group(1)), 4), t[1]), True
+    return t, False
 
 
 def secao_vtex(prod):
@@ -3815,7 +3983,7 @@ def _maiores(chave, nome, reg, cand):
         return []
     termo = " ".join(UNIDADE_NOME.sub(" ", str(nome)).split()) + (" 5 L" if un == "L" else " 5 kg")
     res = busca_vtex(chave, termo, reg, 12)
-    return [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res]))
+    return [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res]))
             if ok and c.get("tam") and c["tam"][1] == un and c["tam"][0] > maior]
 EMBALAGEM = re.compile(r"\b(?:\d+\s*em\s*\d+|potes?|refil|pacotes?|caixas?|embalage(?:m|ns)|sach[eê]s?|frascos?|latas?|garrafas?|pack|econ[oô]mica|unidades?|unid|und)\b", re.I)
 
@@ -3833,7 +4001,11 @@ def tipo_nucleo(item):
     m = FORMA_TIPO.search(base)
     if m and 1 <= len(palavras_busca(base[:m.start()])) <= 3:
         return base[:m.end()].strip()
-    return base.split()[0] if base.split() else ""
+    ws = base.split()
+    # 1.110.2 (a simulação: o «Extrato de tomate» virava "Extrato" e achava o «Extrato de Própolis»): "<tipo> de <x>" fica inteiro
+    if len(ws) >= 3 and norm(ws[1]) in DE_LIGA and palavras_busca(ws[2]) and norm(ws[2]) not in vocab()["marcas"]:
+        return " ".join(ws[:3])
+    return ws[0] if ws else ""
 
 
 def palavras_tipo(item):
@@ -3871,6 +4043,8 @@ def termos_relaxados(item):
         poe(tipo + " " + " ".join(ws[i] for i in mi), marcas)
     poe(tipo, [])
     poe(tipo_nucleo(item), [])  # 1.110.0: por fim só o tipo, sem a marca que o vocabulário não conhece e sem as variantes
+    if qualificador(item):  # 1.110.2: e a primeira palavra do "<tipo> de <x>", com o casa_solto conferindo o x
+        poe(tipo_nucleo(item).split()[0], [])
     return out
 
 
@@ -3881,26 +4055,57 @@ def _bate_perto(w, pp):
     return any(x == w or (len(w) >= 4 and len(x) >= 4 and (x.startswith(w) or w.startswith(x)) and abs(len(x) - len(w)) <= 2) for x in pp)
 
 
-def casa_solto(termo, textos, marcas=(), item=""):
-    """O casamento da busca solta: as marcas, as restrições do item e as palavras do termo (de 3 para cima, menos o tipo)."""
+def qualificador(item):
+    """1.110.2: (tipo, x) do item "<tipo> de <x>" ("Extrato de tomate" → ("extrato", "tomate")), ou None."""
+    ws = norm(tipo_nucleo(item)).split()
+    return (ws[0], ws[2]) if len(ws) == 3 and ws[1] in DE_LIGA else None
+
+
+def _outro_de(pp, ql):
+    """O produto é "<tipo> de <outro tipo>" ("Extrato de Própolis" no «Extrato de tomate», "Pão de Açúcar" no «Pão de queijo»)."""
+    t, q = ql
+    return any(palavra_bate(t, [pp[i]]) and pp[i + 1] in DE_LIGA and not palavra_bate(q, [pp[i + 2]]) and eh_tipo(pp[i + 2])
+               for i in range(len(pp) - 2))
+
+
+def _outro_subtipo(it_ws, pp):
+    """1.110.2 (a simulação): na busca solta do item "<tipo> <variedade>" ("Macarrão espaguete"), o produto "<tipo> <outra
+    variedade>" que os nomes vistos conhecem bem ("Macarrão instantâneo", 5 vezes ou mais) é outro produto. Só quando a variedade
+    do item também é conhecida assim (não "Leite LV" nem "Queijo mussarela", escritos de outro jeito)."""
+    marcas = vocab()["marcas"]
+    for i, w in enumerate(pp[:-1]):
+        if palavra_bate(it_ws[0], [w]):
+            x = pp[i + 1]
+            return (len(x) >= 3 and not any(ch.isdigit() for ch in x) and x not in VAZIAS_BUSCA and x not in DE_LIGA and x not in marcas
+                    and not palavra_bate(x, it_ws) and antes_de(x).get(w, 0) >= 5)
+    return False
+
+
+def casa_solto(termo, textos, marcas=(), item="", nomes=None):
+    """O casamento da busca solta: as marcas, as restrições do item e as palavras do termo (de 3 para cima, menos o tipo).
+    1.110.2: no item "<tipo> de <x>", o x pode faltar, mas o produto não pode ser "<tipo> de <outro tipo>"."""
     pi = palavras_busca(termo)
-    obrig = [w for w in palavras_busca(item) if w in RESTRICOES] + palavras_tipo(item)  # 1.110.0: e o tipo
+    ql = qualificador(item)
+    obrig = [w for w in palavras_busca(item) if w in RESTRICOES] + [w for w in palavras_tipo(item) if not ql or w != ql[1]]  # 1.110.0: e o tipo
+    it_ws = norm(item).split()
+    sub = (len(it_ws) >= 2 and it_ws[1] not in DE_LIGA and it_ws[1] not in VAZIAS_BUSCA and not any(ch.isdigit() for ch in it_ws[1])
+           and antes_de(it_ws[1]).get(it_ws[0], 0) >= 5)
     out, toks = [], []
     for t in textos:
         pp = norm(DOSE.sub(r"\1\2", str(t))).split()
         toks.append(pp)
-        if not pi or not all(_bate_perto(w, pp) for w in list(marcas) + obrig):
+        if not pi or not all(_bate_perto(w, pp) for w in list(marcas) + obrig) or (ql and _outro_de(pp, ql)) or (sub and _outro_subtipo(it_ws, pp)):
             out.append(False)
             continue
         out.append(all(_bate_perto(w, pp) for w in (pi[1:] if len(pi) >= 3 else pi)))
-    return _sem_outros(item or termo, palavras_busca(item or termo) or pi, toks, out) if pi else out
+    return _sem_outros(item or termo, palavras_busca(item or termo) or pi, toks, out, nomes) if pi else out
 
 
 def relaxa_vtex(chave, item, reg):
     """Os produtos da primeira busca mais solta que acha alguma coisa ([] se nenhuma)."""
     for termo, marcas in termos_relaxados(item):
         res = busca_vtex(chave, termo, reg, 24)
-        cand = [c for c, ok in zip(res, casa_solto(termo, [c["busca_em"] for c in res], marcas, item)) if ok]
+        cand = [c for c, ok in zip(res, casa_solto(termo, [c["busca_em"] for c in res], marcas, item, [c["nome"] for c in res])) if ok]
         if cand:
             log(f"busca direta {chave} '{item}': nada pelo nome; parecido por '{termo}'")
             return cand
@@ -3936,34 +4141,35 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
     ean_item = eans_da_lista(cfg)  # o código de barras lido na hora de pôr na lista
     for nome, e in ean_item.items():
         guarda_casados(nome, [e])
+    setores = setores_da_lista(cfg)
+    pend, das_lojas = [], {}  # 1.110.2: a busca solta que falta, (loja, item, códigos de barras); loja -> (loja, categoria, região, unidade)
     for k, loja, cat_id, reg, unidade in _diretas_do_cep(cfg, cats, todas):  # 1.110.0: o mesmo laço do Escolher a marca
         BUSCA["etapa"] = "preços no site · " + loja["nome"]
-        n = 0
+        das_lojas[k] = (loja, cat_id, reg, unidade)
         for nome in nomes:
             try:
                 alts = alternativas(nome)  # "coxinha da asa ou asinha": busca cada lado
                 res = unicos([c for a in alts for c in busca_vtex(k, a, reg)])
-                cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res])) if ok]
+                cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res], segunda=True)) if ok]
                 nucleos = [t for t in (termo_nucleo(a) for a in alts) if t]
                 if not cand and nucleos:  # "álcool perfumado": busca "álcool" e fica com os que combinam
                     res = unicos(res + [c for t in nucleos for c in busca_vtex(k, t, reg, 40)])
-                    cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res])) if ok]
+                    cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res], segunda=True)) if ok]
                 if not cand and corrige_texto(nome):  # "Álcool de lompeza": busca como "Álcool de limpeza"
                     corr = corrige_texto(nome)
                     res2 = busca_vtex(k, corr, reg)
-                    cand = [c for c, ok in zip(res2, casa_lista(corr, [c["busca_em"] for c in res2])) if ok]
+                    cand = [c for c, ok in zip(res2, casa_lista(corr, [c["busca_em"] for c in res2], nomes=[c["nome"] for c in res2], segunda=True)) if ok]
                     res = unicos(res + res2)
                 eans = set((casados().get(norm(nome)) or {}).get("eans") or [])
                 e_item = ean_item.get(norm(nome))
                 if e_item and not any(c.get("ean") == e_item for c in res):  # o produto do código de barras, pelo próprio código
                     res = unicos(res + [c for c in busca_vtex(k, e_item, reg, 5) if c.get("ean") == e_item])
                 cand += [c for c in res if c.get("ean") in eans and c not in cand]  # o mesmo produto achado antes, por código de barras
-                cand, firmes = filtra_secao(nome, k, cand, eans)
-                solto = relaxar and not cand
-                if solto:  # 1.109.0: nada pelo nome: cada vez mais solto (termos_relaxados), e o que vier é parecido
-                    cand, firmes = filtra_secao(nome, k, relaxa_vtex(k, nome, reg), eans)
-                    firmes = []  # o parecido não ensina o código de barras nem a seção
-                elif relaxar and cand:  # 1.110.0: o galão e o fardo, quando só vieram as embalagens pequenas
+                cand, firmes = filtra_secao(nome, k, cand, eans, setores.get(norm(nome)), cat_id)
+                if relaxar and not cand:  # 1.109.0: nada pelo nome: a busca solta (1.110.2: depois, quando se sabe a categoria do item)
+                    pend.append((k, nome, eans))
+                    continue
+                if relaxar:  # 1.110.0: o galão e o fardo, quando só vieram as embalagens pequenas
                     cand = unicos(cand + _maiores(k, nome, reg, cand))
                 _procurou(nome, loja["nome"], "achou" if cand else "nada")
                 # só o casamento firme (nome ou vocabulário inicial) ensina o código de barras e a seção
@@ -3978,9 +4184,63 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
                 continue
             if cand:
                 achados.setdefault(cat_id, {}).setdefault(nome, {})[k] = cand
-                parecidos.setdefault(nome, {})[loja["nome"]] = bool(solto)
-                n += 1
+                parecidos.setdefault(nome, {})[loja["nome"]] = False
         lojas.setdefault(cat_id, []).append({"rede": loja["nome"], "endereco": unidade or None, "distancia_km": None, "site": loja["site"], "fontes": ["Site"]})
+    # 1.110.2 (a simulação: a ração no «Arroz integral», o sabonete «Coco» da farmácia no «Coco ralado», a «Manteiga Ghee» da
+    # seção de saúde na «Manteiga»): com a categoria do item (a escolhida ou a das lojas que mais o acharam pelo nome), sai o
+    # achado numa seção de bicho ou de saúde que não é dele, e a busca solta fica só nas lojas da categoria do item
+    eans_de = {nome: set((casados().get(norm(nome)) or {}).get("eans") or []) for nome in nomes}
+
+    def poda(filtro, soltar):
+        """Tira de cada loja o que o filtro não deixa; a loja que fica sem nada vai para a busca solta (soltar) ou fica sem."""
+        for cat_id, por_item in achados.items():
+            for nome, por_loja in por_item.items():
+                for k in list(por_loja):
+                    fica = filtro(nome, cat_id, por_loja[k])
+                    if len(fica) < len(por_loja[k]):
+                        por_loja[k] = fica
+                    if not fica:
+                        del por_loja[k]
+                        parecidos[nome][das_lojas[k][0]["nome"]] = False
+                        if relaxar and soltar:
+                            pend.append((k, nome, eans_de[nome]))
+                        else:
+                            _procurou(nome, das_lojas[k][0]["nome"], "nada")
+    # o tipo do item em segundo, depois de outro tipo («Pão Bisnaguinha»), só vale quando nenhuma loja tem o item com o tipo na
+    # frente: aí o «Lenço desinfetante» é outro produto
+    frente = {nome for por_item in achados.values() for nome, por_loja in por_item.items()
+              if any(tipo_na_frente(nome, c) for cs in por_loja.values() for c in cs)}
+    poda(lambda nome, cat_id, cs: [c for c in cs if nome not in frente or c.get("ean") in eans_de[nome] or tipo_na_frente(nome, c)], False)
+    achou_cat, secs = {}, {}
+    for cat_id, por_item in achados.items():
+        for nome, por_loja in por_item.items():
+            for k, cs in por_loja.items():
+                achou_cat.setdefault(nome, {}).setdefault(cat_id, set()).add(k)
+                secs.setdefault(nome, []).extend(c.get("secao") for c in cs)
+    cat_item = {nome: categoria_do_item(nome, setores, achou_cat.get(nome), secs.get(nome)) for nome in nomes}
+    poda(lambda nome, cat_id, cs: sem_secao_de_fora(nome, cs, eans_de[nome], cat_item[nome], cat_id), True)
+    cats_ok = {nome: {cat_item[nome]} | {c for c, por_item in achados.items() if por_item.get(nome)} for nome in nomes}
+    for k, nome, eans in pend:
+        loja, cat_id, reg, _ = das_lojas[k]
+        cand = []
+        if not cat_item[nome] or cat_id in cats_ok[nome] or cat_id not in SETORES:
+            BUSCA["etapa"] = "preços no site · " + loja["nome"]
+            try:  # cada vez mais solto (termos_relaxados), e o que vier é parecido; não ensina o código de barras nem a seção
+                cand, _ = filtra_secao(nome, k, relaxa_vtex(k, nome, reg), eans, cat_item[nome], cat_id)
+                if cand and norm(nome) in com_sim:
+                    s = similares_vtex(k, reg, nome, cand)
+                    if s:
+                        sims.setdefault(cat_id, {}).setdefault(nome, {})[k] = s
+            except Exception as e:  # noqa: BLE001
+                log(f"busca direta {loja['nome']} '{nome}': {e}")
+                _procurou(nome, loja["nome"], "falhou")
+                continue
+        _procurou(nome, loja["nome"], "achou" if cand else "nada")
+        if cand:
+            achados.setdefault(cat_id, {}).setdefault(nome, {})[k] = cand
+            parecidos.setdefault(nome, {})[loja["nome"]] = True
+    for k, (loja, cat_id, _, unidade) in das_lojas.items():
+        n = sum(1 for por_loja in (achados.get(cat_id) or {}).values() if k in por_loja)
         log(f"busca direta {loja['nome']}{' (' + unidade + ')' if unidade else ''}: {n} de {len(nomes)} item(ns) com preço")
     guarda_parecidos(parecidos)
     out = []
@@ -8493,7 +8753,7 @@ def marcas_nas_lojas(cfg, nome, cats):
         try:
             alts = alternativas(nome)
             res = unicos([c for a in alts for c in busca_vtex(k, a, reg, MARCAS_POR_LOJA)])
-            cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res])) if ok]
+            cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res])) if ok]
             cand, _ = filtra_secao(nome, k, cand, set())
             if not cand:  # nada pelo nome: a busca mais solta (termos_relaxados), e o que vier é parecido
                 cand, _ = filtra_secao(nome, k, relaxa_vtex(k, nome, reg), set())
@@ -9273,22 +9533,27 @@ def dados_lista(cfg=None, of=None):
     precos = precos_da_lista(cfg, of)
     socios = set(cfg.get("clubes") or [])
     amados = amados_da_lista(cfg, of)  # 1.105.0: o amado de cada item (o nome, o porquê e o preço dele)
+    # 1.110.2 (a simulação): o preço que a tela põe à parte (sem tamanho, o kit) não entra no mais barato nem na economia
+    aparte = {norm(i.get("produto")): i["a_parte"] for i in (of or {}).get("lista") or [] if isinstance(i, dict) and isinstance(i.get("a_parte"), dict)}
     itens = []
     for it in cfg.get("lista") or []:
         prod = it.get("produto") if isinstance(it, dict) else str(it)
         if not prod:
             continue
         compras = sorted(d for d in ((it.get("compras") or []) if isinstance(it, dict) else []) if data_ok(d))
+        ap = aparte.get(norm(prod)) or {}
         ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_loja(cfg, r, v, r in socios, info[r]["nome"]),
-                      **({"desconto": desconto_pct(cfg, r, info[r]["nome"])} if desconto_pct(cfg, r, info[r]["nome"]) else {})}
+                      **({"desconto": desconto_pct(cfg, r, info[r]["nome"])} if desconto_pct(cfg, r, info[r]["nome"]) else {}),
+                      **({"a_parte": ap[r]} if ap.get(r) else {})}
                      for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_loja(cfg, r, v, r in socios, info[r]["nome"])),
                     key=lambda x: x["preco"])
         ritmo = None
         if len(compras) >= 2:
             ds = [datetime.strptime(d, "%Y-%m-%d") for d in compras]
             ritmo = max(1, round(sum((ds[k] - ds[k - 1]).days for k in range(1, len(ds))) / (len(ds) - 1)))
-        item = {"produto": prod, "quantidade": qtd_item(it), "mais_barato": ps[0] if ps else None, "precos": ps,
-                "economia": (round(ps[-1]["preco"] - ps[0]["preco"], 2) or None) if len(ps) > 1 else None,
+        cmp_ = [p for p in ps if not p.get("a_parte")]
+        item = {"produto": prod, "quantidade": qtd_item(it), "mais_barato": cmp_[0] if cmp_ else None, "precos": ps,
+                "economia": (round(cmp_[-1]["preco"] - cmp_[0]["preco"], 2) or None) if len(cmp_) > 1 else None,
                 "compras": compras, "compra_a_cada_dias": ritmo}
         am = amados.get(prod)
         if am:
