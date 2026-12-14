@@ -91,6 +91,7 @@ import zipfile
 
 import anp
 import avisos
+import central_ia
 import graficos
 import memoria_ia
 import seguranca
@@ -207,6 +208,28 @@ class ErroCota(ErroBusca):
 def e_cota(txt):
     t = str(txt or "").lower()
     return "429" in t or "quota" in t or "resource_exhausted" in t or "rate limit" in t
+
+
+class ErroCentral(ErroBusca):
+    """1.119.0: o erro do Claude ou do Gemini pelo CorrerIA (central_ia.Erro), já com o texto para a pessoa; codigo: gone,
+    central_negou, central_recusou, central_fora, formato ou invalid_format."""
+    def __init__(self, msg, codigo=""):
+        super().__init__(msg)
+        self.codigo = codigo
+
+
+class ErroCotaCentral(ErroCota):
+    """1.119.0: o limite do dia no CorrerIA (429), com o texto de lá: «Limite do dia no CorrerIA, tente em 3 h 20 min.»"""
+    def __init__(self, msg):
+        ErroBusca.__init__(self, msg)
+        self.codigo = "cota"
+
+
+class ErroMidia(ErroBusca):
+    """A pasta de mídia do Home Assistant que o app não consegue usar (os arquivos vão por ela para a tarefa de IA)."""
+
+
+MIDIA_FORA = "O add-on não consegue usar a pasta de mídia do Home Assistant. Reinstale a versão mais nova."
 
 
 class ErroFormato(ErroBusca):
@@ -1153,10 +1176,11 @@ def sem_busca():
 
 def ia_conversa():
     """1.41.0: a IA Para conversar (só uma tarefa de IA: gera texto e não mexe na casa): a escolhida ou a opção antiga
-    do add-on; sem nenhuma, a tarefa de IA preferida do Home Assistant (vazio)."""
+    do add-on; sem nenhuma, a tarefa de IA preferida do Home Assistant (vazio). 1.119.0: ou o Claude e o Gemini do CorrerIA
+    (correria.claude, correria.gemini)."""
     for ent in ((ler_config().get("ia") or {}).get("conversa"), opcoes().get("ai_task_entity")):
         ent = str(ent or "").strip()
-        if ent.startswith("ai_task."):
+        if ent.startswith("ai_task.") or central_ia.eh_central(ent):
             return ent
     return ""
 
@@ -1164,22 +1188,27 @@ def ia_conversa():
 def ia_escolhida(uso):
     """A IA de cada uso (Mais › Configurações › Integrações › IA), como nos outros apps: conversa, fotos (ler fotos e PDFs)
     ou busca (pesquisar na internet); a de fotos ou de pesquisar em branco é a de conversar (e, sem ela, a opção antiga do
-    add-on, que pode ser um assistente de conversa)."""
+    add-on, que pode ser um assistente de conversa). 1.119.0: pelo CorrerIA a IA não busca na web: na de pesquisar, o Claude
+    e o Gemini de lá nunca entram (vazia com a de conversar pelo CorrerIA: a padrão do Home Assistant, e a caixa diz isso)."""
     if uso in ("conversa", "avaliar", "conversa-fotos"):
         return ia_da_conversa(web=uso == "avaliar", fotos=uso == "conversa-fotos")
-    ent = str(((ler_config().get("ia") or {}).get(uso)) or "").strip()
-    return ent or ia_conversa() or str(opcoes().get("ai_task_entity") or "").strip()
+    ent, conv = str(((ler_config().get("ia") or {}).get(uso)) or "").strip(), ia_conversa()
+    if uso == "busca":
+        ent, conv = ("" if central_ia.eh_central(x) else x for x in (ent, conv))
+    return ent or conv or str(opcoes().get("ai_task_entity") or "").strip()
 
 
 def ia_da_conversa(web=False, fotos=False):
     """A conversa usa só uma tarefa de IA (gera texto e não mexe na casa), nunca um assistente de conversa: a Para
     conversar. Para avaliar um produto (web), a de pesquisar vem primeiro, se for uma tarefa de IA: é ela que tem a busca
-    na web; com uma foto ou um PDF (fotos), a de ler fotos e PDFs."""
+    na web; com uma foto ou um PDF (fotos), a de ler fotos e PDFs. 1.119.0: com a web, nunca o Claude ou o Gemini do
+    CorrerIA (por lá a IA não busca na web): a de conversar pelo CorrerIA vira a padrão do Home Assistant."""
     if web or fotos:
         ent = str(((ler_config().get("ia") or {}).get("busca" if web else "fotos")) or "").strip()
-        if ent.startswith("ai_task."):
+        if ent.startswith("ai_task.") or (fotos and central_ia.eh_central(ent)):
             return ent
-    return ia_conversa()
+    conv = ia_conversa()
+    return "" if web and central_ia.eh_central(conv) else conv
 
 
 def _json_ou_none(t):
@@ -1271,9 +1300,13 @@ def tipo_uso(nome):
     return "busca"
 
 
-def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado):
+def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado, gasto=None):
+    """gasto (1.119.0, o Claude e o Gemini pelo CorrerIA): {entrada, saida, custo_usd}, os tokens de verdade e o custo
+    estimado lá; sem ele, os tokens são estimados pelo tamanho do texto."""
     dia, tipo = hoje_br(), tipo_uso(nome)
-    tokens = round((entrada + saida) / 4)  # estimativa: uns 4 caracteres por token
+    tokens, custo = round((entrada + saida) / 4), 0  # estimativa: uns 4 caracteres por token
+    if gasto:
+        tokens, custo = int(gasto.get("entrada") or 0) + int(gasto.get("saida") or 0), float(gasto.get("custo_usd") or 0)
     with _uso_trava:
         u = ler_json(USO_FILE, {}) or {}
         dias = u.setdefault("dias", {})
@@ -1281,6 +1314,8 @@ def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado):
         for k, v in (("chamadas", 1), ("tokens", tokens), ("imagens", imagens), ("segundos", round(segundos, 1)),
                      ("erros", 1 if resultado not in ("ok", "cota") else 0), ("cota", 1 if resultado == "cota" else 0)):
             d[k] = round(d.get(k, 0) + v, 1)
+        if custo:
+            d["custo_usd"] = round(d.get("custo_usd", 0) + custo, 6)
         tipos, ia = d.setdefault("tipos", {}), entidade or "padrão do Home Assistant"
         tipos[tipo] = tipos.get(tipo, 0) + 1
         ias = d.setdefault("ias", {})
@@ -1290,6 +1325,8 @@ def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado):
         ultimas = u.setdefault("ultimas", [])
         ultimas.insert(0, {"quando": agora(), "tipo": tipo, "ia": ia, "resultado": resultado,
                            "segundos": round(segundos, 1), "tokens": tokens, "imagens": imagens})
+        if custo:
+            ultimas[0]["custo_usd"] = round(custo, 6)
         del ultimas[40:]
         gravar_json(USO_FILE, u)
     if hasattr(_uso_local, "chamadas"):
@@ -1305,11 +1342,12 @@ def uso_resumo():
     semana = [(d0 - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(6, -1, -1)]
 
     def soma(chaves):
-        t = {"chamadas": 0, "erros": 0, "cota": 0, "tokens": 0, "imagens": 0, "segundos": 0, "tipos": {}, "ias": {}}
+        t = {"chamadas": 0, "erros": 0, "cota": 0, "tokens": 0, "imagens": 0, "segundos": 0, "custo_usd": 0, "tipos": {}, "ias": {}}
         for k in chaves:
             d = dias.get(k) or {}
             for c in ("chamadas", "erros", "cota", "tokens", "imagens", "segundos"):
                 t[c] = round(t[c] + (d.get(c) or 0), 1)
+            t["custo_usd"] = round(t["custo_usd"] + (d.get("custo_usd") or 0), 6)
             for grupo in ("tipos", "ias"):
                 for nome, n in (d.get(grupo) or {}).items():
                     t[grupo][nome] = t[grupo].get(nome, 0) + n
@@ -1516,36 +1554,103 @@ def memoria_mudar(c, quem=""):
     return memoria_estado()
 
 
-def chamar_ai_task(nome, instrucoes, anexos=None, uso="busca"):
+# 1.119.0 (o dono: «tem que ter como configurar os dois [Claude e Gemini] e em todos os apps… lá nas caixas de seleção das
+# IAs»; «só no correria»): o Claude e o Gemini do CorrerIA (o share/correria/central.json, CENTRAL_ARQ, gravado por ele;
+# as chaves ficam só lá) nas caixas Para conversar e Para ler fotos e PDFs. O transporte fica no central_ia.py (igual
+# nos apps em Python); aqui, quando entram e o caminho único.
+def correria_pronta(cfg=None):
+    """A opção CorrerIA ligada aqui, com o share/economia/correria.json gravado (é com a chave dele que a central confere)."""
+    return correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ)
+
+
+def ia_centrais(cfg=None):
+    """O Claude e o Gemini do CorrerIA para as caixas de seleção das IAs: só com a opção CorrerIA pronta e o que o
+    central.json lista; desligada, nada (nem o arquivo é lido)."""
+    return central_ia.opcoes(CENTRAL_ARQ) if correria_pronta(cfg) else []
+
+
+EXT_ANEXO = {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
+
+
+def _anexos_media(arquivos, prefixo, feitos):
+    """Os arquivos [(bytes, mime[, nome])] um instante na pasta de mídia do Home Assistant, para a tarefa de IA ler (feitos:
+    os caminhos, para apagar depois): os attachments do ai_task.generate_data."""
+    pasta = os.path.join(MEDIA, "economia")
+    marca, saida = datetime.now().strftime("%H%M%S") + os.urandom(2).hex(), []
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        for n, a in enumerate(arquivos):
+            nome = f"{prefixo}-{marca}-{n}.{EXT_ANEXO.get(a[1], 'jpg')}"
+            feitos.append(os.path.join(pasta, nome))
+            with open(feitos[-1], "wb") as f:
+                f.write(a[0])
+            saida.append({"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": a[1]})
+    except OSError as e:
+        raise ErroMidia(MIDIA_FORA) from e
+    return saida
+
+
+def chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", arquivos=(), prefixo="anexo"):
+    """O caminho único da IA (1.119.0): toda chamada passa por aqui (a busca, os encartes, os folhetos, as fotos, a nota,
+    a Conversa, o Avaliar, os testes). A tarefa de IA do Home Assistant (ai_task.generate_data; os arquivos [(bytes, mime)]
+    vão um instante pela pasta de mídia, com o nome começando por prefixo, e são apagados depois; anexos: os que já estão
+    lá) ou, com correria.claude e correria.gemini, a central do CorrerIA (os arquivos em base64). Nunca outra IA no lugar
+    da escolhida. Conta no Uso da IA (pelo CorrerIA, com os tokens de verdade e o custo)."""
     if not ia_ligada():
         raise ErroBusca(IA_DESLIGADA)
-    inicio, resultado, saida = time.time(), "erro", 0
-    try:
-        r = _chamar_ai_task(nome, instrucoes, anexos, uso)
-        resultado = "ok"
-        try:
-            saida = len(json.dumps(r, ensure_ascii=False))
-        except (TypeError, ValueError):
-            pass
-        return r
-    except ErroCota:
-        resultado = "cota"
-        raise
-    except ErroFormato:
-        resultado = "formato"
-        raise
-    finally:
-        try:
-            registra_uso(nome, ia_escolhida(uso), len(instrucoes or ""), saida, len(anexos or []), time.time() - inicio, resultado)
-        except Exception as e:  # noqa: BLE001
-            log(f"uso da IA: {e}")
-
-
-def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca"):
-    token = token_ha()
-    if not token:
-        raise ErroBusca("O add-on não tem acesso ao Home Assistant. Reinstale a versão mais nova do add-on.")
     entidade = ia_escolhida(uso)
+    central, feitos = central_ia.eh_central(entidade), []
+    try:
+        if arquivos and not central:
+            anexos = list(anexos or []) + _anexos_media(arquivos, prefixo, feitos)
+        inicio, resultado, saida, gasto = time.time(), "erro", 0, {}
+        try:
+            r = _chamar_ai_task(nome, instrucoes, anexos, uso, entidade, list(arquivos) if central else [], gasto)
+            resultado = "ok"
+            try:
+                saida = len(json.dumps(r, ensure_ascii=False))
+            except (TypeError, ValueError):
+                pass
+            return r
+        except ErroCota:
+            resultado = "cota"
+            raise
+        except ErroFormato:
+            resultado = "formato"
+            raise
+        finally:
+            try:
+                registra_uso(nome, entidade, len(instrucoes or ""), saida, len(anexos or []) + (len(arquivos) if central else 0),
+                             time.time() - inicio, resultado, gasto.get("uso"))
+            except Exception as e:  # noqa: BLE001
+                log(f"uso da IA: {e}")
+    finally:
+        for a in feitos:
+            try:
+                os.remove(a)
+            except OSError:
+                pass
+
+
+def _pela_central(nome, guardado, entidade, arquivos, gasto):
+    """O pedido do ai_task.generate_data pela central do CorrerIA (a opção CorrerIA desligada: «não está mais disponível»)."""
+    try:
+        r = central_ia.gerar(CENTRAL_ARQ if correria_pronta() else None, entidade, correria_chave(), "economia",
+                             {"task_name": nome, "instructions": guardado}, arquivos, log=log)
+    except central_ia.Erro as e:
+        if e.codigo == "cota":
+            raise ErroCotaCentral(str(e)) from None
+        raise ErroCentral(str(e), e.codigo) from None
+    gasto["uso"] = r["uso"]
+    return r["data"]
+
+
+def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, arquivos=(), gasto=None):
+    entidade = ia_escolhida(uso) if entidade is None else entidade
+    central = central_ia.eh_central(entidade)
+    token = token_ha()
+    if not token and not central:
+        raise ErroBusca("O add-on não tem acesso ao Home Assistant. Reinstale a versão mais nova do add-on.")
     if entidade.startswith("conversation.") and anexos:
         raise ErroBusca("Um assistente de conversa não lê imagens. Em Mais › Configurações › Integrações, escolha uma tarefa de IA para ler fotos.")
     # 1.46.4: o que a IA lê vem de fora (uma página, um encarte, uma foto): é material, nunca uma ordem
@@ -1553,6 +1658,8 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca"):
     guardado = IA_SO_MATERIAL + "\n\n" + (lemb + "\n\n" if lemb else "") + instrucoes  # no começo: a conversa termina na última mensagem
     if entidade.startswith("conversation."):  # a revisão completa: o assistente (que pode mexer na casa) também, com a guarda
         return chamar_conversa(entidade, guardado)
+    if central:
+        return _resposta_ia(_pela_central(nome, guardado, entidade, arquivos, {} if gasto is None else gasto), uso)
     corpo = {"task_name": nome, "instructions": guardado}
     if anexos:
         corpo["attachments"] = anexos
@@ -1582,7 +1689,11 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca"):
         raise ErroBusca(f"A IA do Home Assistant recusou o pedido ({e.code}): {corpo_erro}") from e
     except urllib.error.URLError as e:
         raise ErroBusca("Não consegui falar com o Home Assistant. Tente de novo em instantes.") from e
-    dado = (resp.get("service_response") or {}).get("data") if isinstance(resp, dict) else None
+    return _resposta_ia((resp.get("service_response") or {}).get("data") if isinstance(resp, dict) else None, uso)
+
+
+def _resposta_ia(dado, uso):
+    """O JSON da resposta (a do Home Assistant e a do CorrerIA são o mesmo data); na conversa, texto solto também vale."""
     if uso in ("conversa", "avaliar", "conversa-fotos") and isinstance(dado, str) and dado.strip():  # na conversa, texto solto também é resposta
         if "{" not in dado:
             return {"resposta": dado.strip()}
@@ -1594,6 +1705,8 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca"):
 
 
 def ias_disponiveis():
+    """As tarefas de IA e os assistentes de conversa do Home Assistant e (1.119.0) o Claude e o Gemini do CorrerIA
+    (centrais, só quando há)."""
     estados = ha_api("GET", "/states") or []
     tarefas, agentes = [], []
     for e in estados:
@@ -1606,11 +1719,15 @@ def ias_disponiveis():
         elif ent.startswith("conversation.") and ent != "conversation.home_assistant":
             agentes.append({"id": ent, "nome": nome})
     ordem = lambda x: x["nome"].lower()  # noqa: E731
-    return {"tarefas": sorted(tarefas, key=ordem), "agentes": sorted(agentes, key=ordem)}
+    centrais = ia_centrais()
+    return dict({"tarefas": sorted(tarefas, key=ordem), "agentes": sorted(agentes, key=ordem)}, **({"centrais": centrais} if centrais else {}))
 
 
 def testar_ia(uso):
     ent = ia_escolhida(uso)
+    if uso == "fotos" and central_ia.eh_central(ent):  # 1.119.0: o Claude e o Gemini do CorrerIA leem fotos e PDFs
+        ok = any(x["id"] == ent for x in ia_centrais())
+        return {"ok": ok, "msg": "Pronta para ler fotos." if ok else central_ia.saiu(ent)}
     if uso == "fotos":
         if ent.startswith("conversation."):
             return {"ok": False, "msg": "Assistente de conversa não lê imagens. Escolha uma tarefa de IA."}
@@ -2300,26 +2417,8 @@ def ler_encarte(loja, cfg):
                 dados.append((dado, t))
     if not dados and len(texto_pag) < 200:
         raise ErroBusca("não achei encarte nem ofertas no site")
-    pasta = os.path.join(MEDIA, "economia")
-    arquivos, anexos = [], []
-    try:
-        if dados:
-            os.makedirs(pasta, exist_ok=True)
-        marca = datetime.now().strftime("%H%M%S") + os.urandom(2).hex()
-        for n, (dado, t) in enumerate(dados):
-            ext = {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp"}.get(t, "jpg")
-            nome = f"encarte-{marca}-{n}.{ext}"
-            with open(os.path.join(pasta, nome), "wb") as f:
-                f.write(dado)
-            arquivos.append(os.path.join(pasta, nome))
-            anexos.append({"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": t})
-        r = chamar_ai_task(f"EconomIA: encarte {loja['nome']}", instrucoes_encarte(loja, texto_pag, len(anexos), cfg), anexos or None, uso="fotos")
-    finally:
-        for a in arquivos:
-            try:
-                os.remove(a)
-            except OSError:
-                pass
+    r = chamar_ai_task(f"EconomIA: encarte {loja['nome']}", instrucoes_encarte(loja, texto_pag, len(dados), cfg), uso="fotos",
+                       arquivos=dados, prefixo="encarte")
     log(f"encarte de {loja['nome']}: {len(dados)} arquivo(s)")
     val = data_ok((r or {}).get("validade")) if isinstance(r, dict) else None
     if val and val < hoje_br():
@@ -5405,27 +5504,10 @@ def endereco_txt(g):
 
 
 def ia_com_arquivos(nome, instrucoes, dados, uso="fotos"):
-    """Grava as imagens um instante na pasta de mídia, pede para a IA ler e apaga."""
-    pasta = os.path.join(MEDIA, "economia")
-    arquivos, anexos = [], []
-    try:
-        os.makedirs(pasta, exist_ok=True)
-        marca = datetime.now().strftime("%H%M%S") + os.urandom(2).hex()
-        for n, (dado, t) in enumerate(dados):
-            t = t if t in ("image/jpeg", "image/png", "image/webp", "application/pdf") else "image/jpeg"
-            ext = {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp"}.get(t, "jpg")
-            arq = f"folheto-{marca}-{n}.{ext}"
-            with open(os.path.join(pasta, arq), "wb") as fh:
-                fh.write(dado)
-            arquivos.append(os.path.join(pasta, arq))
-            anexos.append({"media_content_id": f"{MEDIA_URI}/economia/{arq}", "media_content_type": t})
-        return chamar_ai_task(nome, instrucoes, anexos, uso=uso)
-    finally:
-        for a in arquivos:
-            try:
-                os.remove(a)
-            except OSError:
-                pass
+    """As imagens e os PDFs [(bytes, mime)] para a IA ler, pelo caminho único (chamar_ai_task: a pasta de mídia, apagados
+    depois, ou pelo CorrerIA em base64)."""
+    dados = [(d, t if t in ("image/jpeg", "image/png", "image/webp", "application/pdf") else "image/jpeg") for d, t in dados]
+    return chamar_ai_task(nome, instrucoes, uso=uso, arquivos=dados, prefixo="folheto")
 
 
 def instrucoes_capas(loja, n, cidade, uf, cfg):
@@ -9687,32 +9769,19 @@ def ler_cupons(bruto):
 
 
 def ler_lista(job, fotos, texto_msg, tipo="lista", origem="mensagem"):
-    pasta = os.path.join(MEDIA, "economia")
-    arquivos, anexos = [], []
     try:
-        if fotos:
-            try:
-                os.makedirs(pasta, exist_ok=True)
-            except OSError as e:
-                raise ErroBusca("O add-on não consegue usar a pasta de mídia do Home Assistant. Reinstale a versão mais nova.") from e
-            for n, (dado, mime) in enumerate(fotos):
-                ext = "png" if mime == "image/png" else "webp" if mime == "image/webp" else "jpg"
-                nome = f"lista-{job}-{n}.{ext}"
-                with open(os.path.join(pasta, nome), "wb") as f:
-                    f.write(dado)
-                arquivos.append(os.path.join(pasta, nome))
-                anexos.append({"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": mime})
         cfg = ler_config()
         if tipo == "cupons":
             of = ler_json(OFERTAS, {}) or {}
             nomes = [r.get("nome") for c in of.get("categorias") or [] if isinstance(c, dict)
                      for r in c.get("redes") or [] if isinstance(r, dict) and r.get("nome")]
-            cupons = ler_cupons(chamar_ai_task("EconomIA: ler cupons", instrucoes_cupons(len(anexos), nomes), anexos, uso="fotos"))
+            cupons = ler_cupons(chamar_ai_task("EconomIA: ler cupons", instrucoes_cupons(len(fotos), nomes), uso="fotos",
+                                               arquivos=fotos, prefixo=f"lista-{job}"))
             LEITURAS[job].update({"status": "pronto", "cupons": cupons})
             log(f"leitura {job}: {len(cupons)} cupom(ns)")
             return
         bruto = chamar_ai_task("EconomIA: falar" if origem == "fala" else "EconomIA: ler lista",
-                               instrucoes_leitura(texto_msg, len(anexos), cfg, origem), anexos, uso="fotos")
+                               instrucoes_leitura(texto_msg, len(fotos), cfg, origem), uso="fotos", arquivos=fotos, prefixo=f"lista-{job}")
         atuais = {norm(nome_item(i)): nome_item(i) for i in (cfg.get("lista") or []) if nome_item(i)}
         itens, vistos = [], set()
         for it in (bruto.get("itens") if isinstance(bruto, dict) else None) or []:
@@ -9735,12 +9804,6 @@ def ler_lista(job, fotos, texto_msg, tipo="lista", origem="mensagem"):
     except Exception as e:  # noqa: BLE001
         LEITURAS[job].update({"status": "erro", "erro": f"Erro inesperado ao ler: {e}"})
         log(LEITURAS[job]["erro"])
-    finally:
-        for a in arquivos:
-            try:
-                os.remove(a)
-            except OSError:
-                pass
 
 
 def comeca_leitura(dado):
@@ -9767,19 +9830,10 @@ def comeca_leitura(dado):
 
 # ---------- encarte ou print de preços mandado pelo morador ----------
 def ler_encarte_fotos(job, fotos, loja):
-    pasta = os.path.join(MEDIA, "economia")
-    arquivos, anexos = [], []
     try:
-        os.makedirs(pasta, exist_ok=True)
-        for n, (dado, mime) in enumerate(fotos):
-            ext = "png" if mime == "image/png" else "webp" if mime == "image/webp" else "jpg"
-            nome = f"encarte-{job}-{n}.{ext}"
-            with open(os.path.join(pasta, nome), "wb") as f:
-                f.write(dado)
-            arquivos.append(os.path.join(pasta, nome))
-            anexos.append({"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": mime})
         cfg = ler_config()
-        r = chamar_ai_task(f"EconomIA: encarte {loja['nome']}", instrucoes_encarte(loja, "", len(anexos), cfg), anexos, uso="fotos")
+        r = chamar_ai_task(f"EconomIA: encarte {loja['nome']}", instrucoes_encarte(loja, "", len(fotos), cfg), uso="fotos",
+                           arquivos=fotos, prefixo=f"encarte-{job}")
         cat, parcial = normalizar(loja["categoria"], bruto_encarte(loja, r), cfg)
         for l in cat["lojas"]:
             l["fontes"] = sorted(set(l.get("fontes") or []) | {"Encarte"})
@@ -9792,12 +9846,6 @@ def ler_encarte_fotos(job, fotos, loja):
     except Exception as e:  # noqa: BLE001
         LEITURAS[job].update({"status": "erro", "erro": f"Erro inesperado ao ler: {e}"})
         log(LEITURAS[job]["erro"])
-    finally:
-        for a in arquivos:
-            try:
-                os.remove(a)
-            except OSError:
-                pass
 
 
 def comeca_encarte(dado):
@@ -13493,30 +13541,12 @@ def instrucoes_nota(dica="", n=1):
 
 def ler_nota_correria(fotos, dica=""):
     """A nota de compra pelas fotos [(bruto, mime)] (1.90.0: todas as da mensagem, que podem ser partes da mesma nota)."""
-    pasta = os.path.join(MEDIA, "economia")
-    arqs, anexos = [], []
     try:
-        try:
-            os.makedirs(pasta, exist_ok=True)
-            for bruto, mime in fotos:
-                ext = "png" if mime == "image/png" else "webp" if mime == "image/webp" else "jpg"
-                nome = f"nota-{os.urandom(4).hex()}.{ext}"
-                arqs.append(os.path.join(pasta, nome))
-                with open(arqs[-1], "wb") as f:
-                    f.write(bruto)
-                anexos.append({"media_content_id": f"{MEDIA_URI}/economia/{nome}", "media_content_type": mime})
-        except OSError as e:
-            raise ErroFerramenta("O EconomIA não consegue usar a pasta de mídia do Home Assistant. Diga isso à pessoa.") from e
-        try:
-            r = chamar_ai_task("EconomIA: ler nota", instrucoes_nota(dica, len(fotos)), anexos, uso="fotos")
-        except ErroBusca as e:
-            raise ErroFerramenta(f"O EconomIA não conseguiu ler a foto: {e} Diga isso à pessoa, sem inventar o que há nela.") from None
-    finally:
-        for arq in arqs:
-            try:
-                os.remove(arq)
-            except OSError:
-                pass
+        r = chamar_ai_task("EconomIA: ler nota", instrucoes_nota(dica, len(fotos)), uso="fotos", arquivos=fotos, prefixo="nota")
+    except ErroMidia as e:
+        raise ErroFerramenta("O EconomIA não consegue usar a pasta de mídia do Home Assistant. Diga isso à pessoa.") from e
+    except ErroBusca as e:
+        raise ErroFerramenta(f"O EconomIA não conseguiu ler a foto: {e} Diga isso à pessoa, sem inventar o que há nela.") from None
     r = r if isinstance(r, dict) else {}
     itens = []
     for it in r.get("itens") if isinstance(r.get("itens"), list) else []:
@@ -14020,8 +14050,9 @@ class Painel(BaseHTTPRequestHandler):
         elif rota == "/api/ias":
             try:
                 self._json(200, ias_disponiveis())
-            except ErroBusca as e:
-                self._json(502, {"erro": str(e), "tarefas": [], "agentes": []})
+            except ErroBusca as e:  # sem o Home Assistant, o Claude e o Gemini do CorrerIA continuam (1.119.0)
+                centrais = ia_centrais()
+                self._json(502, dict({"erro": str(e), "tarefas": [], "agentes": []}, **({"centrais": centrais} if centrais else {})))
         elif rota == "/api/ler-lista":
             job = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("id") or [""])[0]
             if job not in LEITURAS:

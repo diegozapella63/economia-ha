@@ -461,6 +461,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .uso-ult li .r-erro{color:var(--deal);font-weight:600}
 .uso-ult li .t{flex-basis:100%;font-size:12.5px}
 .ia-st.erro{color:var(--deal)}
+.ia-motivo{margin:0 0 12px}
 #cupMeus{border-top:1px solid var(--line);padding-top:14px}
 .cup-row .r-name{display:flex;flex-direction:column;gap:2px}
 .cup-row .r-name small{font-weight:500;font-size:12.5px;color:var(--muted)}
@@ -2402,6 +2403,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <input type="checkbox" class="switch" role="switch" id="usarIA">
       </div>
       <div id="iaDet" class="sub-op"><div class="sub-box">
+      <p class="ia-st erro ia-motivo" id="iaMotivo" role="status" hidden></p>
       <div class="set-row">
         <div><h3 class="set-t"><label for="iaConversa">Para conversar</label></h3><p class="ia-st" id="iaConversaSt">A Conversa.</p></div>
         <select class="field" id="iaConversa" aria-label="IA para conversar"></select>
@@ -5377,7 +5379,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.118.0';
+  var VERSAO = '1.119.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -10282,7 +10284,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('correria').addEventListener('change', function(){
     estado.correria = this.checked;
     if (CORRERIA_ST) CORRERIA_ST.ligada = this.checked;
-    salvar(this.checked ? 'CorrerIA ligada' : 'CorrerIA desligada'); pintaCorreria();
+    // 1.119.0: o Claude e o Gemini do CorrerIA vêm e vão nas caixas das IAs
+    salvar(this.checked ? 'CorrerIA ligada' : 'CorrerIA desligada').then(function(){ if (estado.usar_ia) carregaIAs(); }); pintaCorreria();
   });
   $('sensores').addEventListener('change', function(){
     estado.sensores = this.checked; salvar(this.checked ? 'Sensores ligados' : 'Sensores desligados'); pintaAjustes(); pintaUso();
@@ -11012,11 +11015,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var fmtDiaSP = new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'});
   function quandoCurto(iso){ var d = new Date(iso), dia = fmtDiaSP.format(d); return (dia === hojeSP() ? 'hoje' : dataBR(dia)) + ' ' + fmtHora.format(d); }
   function milTokens(n){ n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi' : n >= 1000 ? Math.round(n / 1000) + ' mil' : String(Math.round(n)); }
+  // 1.119.0: o Claude e o Gemini do CorrerIA (central_ia.py): o mesmo nome em todos os apps; «Gemini pelo CorrerIA» também
+  // é o do Comparar pelo sentido e do Esse preço está bom? pelo CorrerIA
+  var IA_CENTRAL = {'correria.claude':'Claude pelo CorrerIA', 'correria.gemini':'Gemini pelo CorrerIA'};
+  function ehCentral(id){ return !!IA_CENTRAL[id] || /pelo CorrerIA$/.test(String(id || '')); }
+  function centralSaiu(id){ return 'O ' + IA_CENTRAL[id] + ' não está mais disponível: confira a opção CorrerIA em Integrações e Chaves para os apps no CorrerIA.'; }
+  function usd(v){ return 'US$ ' + (v >= 0.01 ? v.toFixed(2) : v.toFixed(4)).replace('.', ','); }
   function nomeIA(id){
+    if (IA_CENTRAL[id]) return IA_CENTRAL[id];
     var t = (IAS && arr(IAS.tarefas).concat(arr(IAS.agentes))) || [], x = t.filter(function(y){ return y.id === id; })[0];
     return x ? x.nome : String(id || '').replace(/^[a-z_]+\./, '').replace(/_/g, ' ');
   }
   function provedoresIA(ids){  // todos os provedores das IAs em uso (pelo id e pelo nome de cada uma), cada um uma vez
+    ids = ids.filter(function(id){ return !ehCentral(id); });  // pelo CorrerIA, a chave é a de lá: a nota é outra
     var j = norm(ids.map(function(id){ return id + ' ' + nomeIA(id); }).join(' '));
     return [['google', /google|gemini/], ['openai', /openai|chatgpt|gpt/], ['anthropic', /anthropic|claude/]]
       .filter(function(p){ return p[1].test(j); }).map(function(p){ return p[0]; });
@@ -11055,7 +11066,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('usoUlt').innerHTML = ult.length ? ult.map(function(c){
       var res = USO_RES[c.resultado];
       return '<li><b>' + esc(USO_TIPO[c.tipo] || c.tipo) + '</b><span>' + esc(nomeIA(c.ia)) + '</span>' + (res ? '<span class="r-erro">' + esc(res) + '</span>' : '')
-        + '<span class="t">' + String(c.segundos).replace('.', ',') + ' s · ≈ ' + milTokens(c.tokens) + ' tokens' + (c.imagens ? ' · ' + c.imagens + (c.imagens > 1 ? ' imagens' : ' imagem') : '') + ' · ' + esc(quandoCurto(c.quando)) + '</span></li>';
+        + '<span class="t">' + String(c.segundos).replace('.', ',') + ' s · ≈ ' + milTokens(c.tokens) + ' tokens' + (c.imagens ? ' · ' + c.imagens + (c.imagens > 1 ? ' imagens' : ' imagem') : '') + (c.custo_usd > 0 ? ' · ' + usd(c.custo_usd) : '') + ' · ' + esc(quandoCurto(c.quando)) + '</span></li>';
     }).join('') : '<li>Nenhuma chamada ainda.</li>';
     var sumUlt = document.querySelector('.uso-ult summary');
     if (sumUlt) sumUlt.innerHTML = svgT('history') + 'Últimas chamadas' + (ult.length ? ' (' + ult.length + ')' : '');
@@ -11068,7 +11079,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       openai: 'OpenAI: consumo e custo em <a href="https://platform.openai.com/usage" target="_blank" rel="noopener">platform.openai.com/usage</a>.',
       anthropic: 'Claude: consumo e custo no <a href="https://platform.claude.com/usage" target="_blank" rel="noopener">Claude Console</a>; o saldo dos créditos, em <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Billing</a>.'
     };
-    var provs = provedoresIA(ids), txt = provs.length ? provs.map(function(k){ return NOTAS[k]; }).join('<br>') : 'O consumo exato fica no painel do provedor da IA.';
+    // 1.119.0: o Claude e o Gemini pelo CorrerIA usam a chave de lá: o consumo e o limite de cada app ficam no CorrerIA
+    var central = ids.some(ehCentral) ? ['Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps.'] : [];
+    var provs = provedoresIA(ids), txt = central.concat(provs.map(function(k){ return NOTAS[k]; })).join('<br>') || 'O consumo exato fica no painel do provedor da IA.';
     $('usoProv').innerHTML = txt;
     $('usoSensor').innerHTML = estado.sensores
       ? ''
@@ -11081,20 +11094,28 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       pintaIA(); return;
     }
     fetch('api/ias', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ IAS = j; pintaIA(); })
-      .catch(function(){ IAS = {tarefas:[], agentes:[]}; pintaIA(); });
+      .catch(function(){ IAS = {tarefas:[], agentes:[], falhou:true}; pintaIA(); });
   }
   function pintaIA(){
     var t = (IAS && arr(IAS.tarefas)) || [], a = (IAS && arr(IAS.agentes)) || [], ia = estado.ia;
+    // os nomes da família («Claude pelo CorrerIA»), os mesmos do Uso da IA e da escolhida que saiu
+    var c = ((IAS && arr(IAS.centrais)) || []).map(function(x){ return {id:x.id, nome:IA_CENTRAL[x.id] || x.nome}; });
     var opt = function(x, pre){ return '<option value="' + esc(x.id) + '">' + esc(pre + x.nome) + '</option>'; };
-    var extra = function(v, lista){ return v && !lista.some(function(x){ return x.id === v; }) ? '<option value="' + esc(v) + '">' + esc(v) + '</option>' : ''; };
+    // 1.119.0: a escolhida que saiu fica na caixa só com o nome (o «(não encontrada)» cortava a 390 px); o porquê, no alto do cartão
+    var extra = function(v, lista){ return v && !lista.some(function(x){ return x.id === v; }) ? '<option value="' + esc(v) + '">' + esc(nomeIA(v)) + '</option>' : ''; };
     // 1.41.0: a IA de cada uso, como nos outros apps; a de fotos e a de pesquisar vazias são a de conversar
-    $('iaConversa').innerHTML = '<option value="">Padrão do Home Assistant</option>' + t.map(function(x){ return opt(x, ''); }).join('') + extra(ia.conversa, t);
-    $('iaBusca').innerHTML = '<option value="">Igual à de conversar</option>' + t.map(function(x){ return opt(x, 'Tarefa de IA: '); }).join('') + a.map(function(x){ return opt(x, 'Assistente: '); }).join('') + extra(ia.busca, t.concat(a));
-    $('iaFotos').innerHTML = '<option value="">Igual à de conversar</option>' + t.map(function(x){ return opt(x, x.anexos ? '' : '(não lê imagens) '); }).join('') + extra(ia.fotos, t);
+    // 1.119.0: com o CorrerIA ligado, o Claude e o Gemini de lá em conversar e em ler fotos e PDFs; não em pesquisar (por lá a
+    // IA não busca na web): com a de conversar pelo CorrerIA, a de pesquisar vazia é a padrão do Home Assistant
+    $('iaConversa').innerHTML = '<option value="">Padrão do Home Assistant</option>' + t.concat(c).map(function(x){ return opt(x, ''); }).join('') + extra(ia.conversa, t.concat(c));
+    $('iaBusca').innerHTML = '<option value="">' + (IA_CENTRAL[ia.conversa] ? 'Padrão do Home Assistant' : 'Igual à de conversar') + '</option>' + t.map(function(x){ return opt(x, 'Tarefa de IA: '); }).join('') + a.map(function(x){ return opt(x, 'Assistente: '); }).join('') + extra(ia.busca, t.concat(a));
+    $('iaFotos').innerHTML = '<option value="">Igual à de conversar</option>' + t.map(function(x){ return opt(x, x.anexos ? '' : '(não lê imagens) '); }).join('') + c.map(function(x){ return opt(x, ''); }).join('') + extra(ia.fotos, t.concat(c));
     $('iaConversa').value = ia.conversa || ''; $('iaBusca').value = ia.busca; $('iaFotos').value = ia.fotos;
+    var sumiu = IAS && !IAS.falhou ? [ia.conversa, ia.fotos].filter(function(v){ return IA_CENTRAL[v] && !c.some(function(x){ return x.id === v; }); })[0] : '';
+    $('iaMotivo').hidden = !sumiu; $('iaMotivo').textContent = sumiu ? centralSaiu(sumiu) : '';
     // 1.36.2: a dica do Gemini só com uma IA do Google no Home Assistant
     $('iaGemini').hidden = !t.concat(a).some(function(x){ return /gemini|google/.test(norm(x.id + ' ' + x.nome)); });
-    [['busca', 'iaBuscaSt', 'Toque em Verificar de novo para testar.'], ['fotos', 'iaFotosSt', 'Usando a IA preferida do Home Assistant.']].forEach(function(x){
+    var fotosC = IA_CENTRAL[ia.fotos || ia.conversa];
+    [['busca', 'iaBuscaSt', 'Toque em Verificar de novo para testar.'], ['fotos', 'iaFotosSt', fotosC ? 'Usando o ' + fotosC + '.' : 'Usando a IA preferida do Home Assistant.']].forEach(function(x){
       var st = IA_ST[x[0]], el = $(x[1]);
       el.className = 'ia-st' + (st && st.ok === true ? ' ok' : st && st.ok === false ? ' erro' : '');
       el.textContent = st ? st.msg : x[2];

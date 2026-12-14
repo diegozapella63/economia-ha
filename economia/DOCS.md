@@ -10,6 +10,7 @@ O EconomIA usa a IA do próprio Home Assistant (Anthropic Claude, OpenAI, Google
   - **Anthropic**: marque **Enable web search** na engrenagem da tarefa de IA escolhida (a do assistente de conversa não vale para ela). O **Maximum web searches** é o limite de buscas por resposta: quando acaba no meio, a IA traz o que já achou, e o resto vem na próxima busca. Se a IA responder que não buscou, o EconomIA faz o teste rápido do **Verificar de novo**: com a busca na web funcionando, pergunta de novo uma vez e, sem resposta outra vez, segue com as outras lojas (aquele grupo fica com o resultado anterior); sem ela, para com o aviso.
   - **Google Gemini**: a Pesquisa Google só funciona num **assistente de conversa**. Nas opções do Google Generative AI, crie ou ajuste um assistente com "Controlar o Home Assistant" em nenhum e **Enable Google Search tool** ligado, e escolha esse assistente.
 - **Para ler fotos e PDFs**, escolha uma tarefa de IA que aceite imagens (Google AI Task e Anthropic aceitam).
+- **Claude e Gemini pelo CorrerIA**: com **Usar com o CorrerIA** ligado (no mesmo lugar, logo acima) e o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha) com a chave do Claude ou do Gemini (e **Os apps podem usar estas chaves** ligado lá), **Para conversar** e **Para ler fotos e PDFs** mostram **Claude pelo CorrerIA** e **Gemini pelo CorrerIA**. A chave fica só no CorrerIA. Por lá a IA não busca na web: os dois não aparecem em **Para pesquisar na internet** e, com a de conversar pelo CorrerIA, a de pesquisar em branco usa a padrão do Home Assistant. Se a escolhida deixar de estar disponível (a chave saiu do CorrerIA ou a opção foi desligada), a caixa continua com o nome dela, o alto do cartão diz o porquê e nada vai para outra IA até você escolher. O consumo, o custo e o limite de cada app ficam no CorrerIA (**Uso da IA** e **Chaves para os apps**); o **Uso da IA** daqui mostra cada chamada com os tokens e o custo.
 
 ## Como usar
 
@@ -96,7 +97,7 @@ Com a tela de 1000 pixels ou mais, as abas de baixo viram uma **barra lateral** 
 
 No **+** (a janela Novo item) **→ Escolher fotos**, tire ou escolha quantas fotos precisar, até 8 (print de conversa, lista escrita à mão, embalagem que acabou). Dá para tirar uma foto da lista. Quando terminar, toque em **Digitalizar com IA**: a IA do Home Assistant devolve os itens, você confere, ajusta o nome se quiser e adiciona. Se a lista veio em texto, use **Colar mensagem**. O **Colar mensagem**, o **Histórico** e o **Código de barras** abrem e fecham no mesmo quadrinho (abrir um fecha os outros), e o **Voltar** do celular fecha só a caixa aberta; a janela abre sempre com tudo fechado.
 
-Para ler fotos, a IA escolhida precisa aceitar imagens (a Anthropic aceita). A foto fica um instante na pasta de mídia do Home Assistant, só para a IA ler, e é apagada em seguida.
+Para ler fotos, a IA escolhida precisa aceitar imagens (a Anthropic aceita). A foto fica um instante na pasta de mídia do Home Assistant, só para a IA ler, e é apagada em seguida; pelo CorrerIA, vai direto para ele.
 
 ## Listas prontas
 

@@ -85,8 +85,8 @@ A lista fica em `tools/iguais.py` e as regras, em **Arquivos iguais** e **Os app
   não serve para guardar preços.
 - **Primeiro o que não gasta IA** (busca direta VTEX, busca do site, páginas de produto, catálogos, Shopee, AliExpress, folhetos);
   a IA do Home Assistant (`ai_task.generate_data`) entra por último, só para o que faltou, e pode ser desligada.
-- **A Conversa (`POST /api/chat`, `conversar` no servidor) só usa tarefa de IA** (`ia_da_conversa`: `ai_task.*`),
-  nunca um assistente `conversation.*`, que pode mexer na casa. A IA só **sugere** ações (`acoes_validas` confere
+- **A Conversa (`POST /api/chat`, `conversar` no servidor) só usa tarefa de IA** (`ia_da_conversa`: `ai_task.*`, ou o
+  Claude e o Gemini do CorrerIA desde a 1.119.0), nunca um assistente `conversation.*`, que pode mexer na casa. A IA só **sugere** ações (`acoes_validas` confere
   cada uma com a lista); quem faz é a página, quando a pessoa toca no botão.
 - O casamento item × produto é **aprendido** (vocabulário das lojas, seção da loja, código de barras, previsor do
   Mercado Livre), não uma lista fixa de palavras. Veja "Casamento do item com o produto" em `docs/tecnico.md`.
@@ -136,6 +136,7 @@ O que o dono pediu e ainda vale só aqui (entre parênteses, a versão de origem
 - Routes do Google (1.117.0): a casa nunca vai para o registro, os testes nem o `/data/rotas.json` (lá, só o resumo sha256); a recusa explica na tela e a distância volta à linha reta. O custo da viagem só volta se o dono pedir o carro de novo (saiu no 1.109.0).
 - Esse preço está bom? (1.118.0): a pergunta à web leva só o produto e o tamanho (nunca o CEP, a casa ou a cidade); o transporte fica no `busca_web.py`, sem nada do app.
 - Comparar pelo sentido (1.116.0): o transporte fica só no `sentido.py` (sem nada do app, para virar arquivo igual); os limites (`SENTIDO_ACEITA`, `SENTIDO_MARGEM`, `SENTIDO_RECUSA`) só mudam medidos pelo `tests/ia/embeddings.py`. Sem nada ligado ou com erro, a comparação é a das letras.
+- Claude e Gemini pelo CorrerIA (1.119.0): o `central_ia.py` é o mesmo do GerencIA (mude lá e copie; nunca só aqui). Toda chamada da IA passa pelo `chamar_ai_task` (um lugar só com o `ai_task/generate_data` e o `central_ia.gerar(`: o `tests/test_central_ia.py` confere); a de pesquisar nunca é pelo CorrerIA (lá a IA não busca na web); a escolhida que saiu fica na caixa só com o nome, o porquê no alto do cartão, e nunca vira outra IA.
 - O CEP e o endereço da casa nunca saem por uma ferramenta do CorrerIA: o `cep` sem CEP pergunta qual é, o `opcoes` diz só `tem_cep` e o `mudar_opcoes` não repete o número. A tela continua com o endereço. (1.113.0)
 - Exemplos, testes e docs nunca levam dados da casa do dono: cidade «Exemplópolis», CEPs 01001-000 e 01000-000, coordenadas perto de -23,50 / -46,65, mercado «Solaris». (1.103.1)
 - Só na tela, de propósito (sem ferramenta no CorrerIA): chaves das integrações, **Usar IA** e a IA de cada uso, a opção CorrerIA, adicionar o site de uma loja, **Comparar com IA**, restaurar, importar e **Começar do zero**. (1.64.0)

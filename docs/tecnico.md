@@ -1301,3 +1301,37 @@ central dessa configuração e que os outros apps possam também ser configurado
   `GET` e o `PUT /api/integracoes` com o `preco_bom` (no diário, como o `sentido`). A ferramenta `preco_bom` só aparece com
   ela ligada (`recursos()["preco_bom"]`, `FERR_DA_CHAVE`). Na página, o cartão `#pbModo` (`pintaPrecoBom`), o botão
   `data-act="precobom"` na oferta e o `blocoPrecoBom`. Testes: `test_preco_bom.py` e `e2e/ec_preco_bom.py`.
+
+## 1.119.0, o Claude e o Gemini pelo CorrerIA nas caixas da IA
+
+O dono: «tem que ter como configurar os dois [Claude e Gemini] e em todos os apps… lá nas caixas de seleção das IAs»; «só no
+correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do CorrerIA.
+
+- `economia/app/central_ia.py`: o mesmo arquivo do GerencIA (byte a byte; nada do app nele): `IAS` (os ids
+  `correria.claude` e `correria.gemini` e os nomes da família), `ler`, `opcoes`, `anexos` (até 5, 20 MB, fotos e PDFs, em
+  base64), `gerar` (POST `<url><gerar.rota>` com `Authorization: Bearer <a chave do correria.json daqui>` e `X-App:
+  economia`; o `ip_url` só quando o `url` não atende, nunca depois de um tempo esgotado) e o `Erro` com o `codigo` (`gone`,
+  `cota`, `central_negou`, `central_recusou`, `central_fora`, `formato`, `invalid_format`) e os textos dos apps em Node.
+- No servidor: `correria_pronta(cfg)` (a opção CorrerIA ligada e o `share/economia/correria.json` gravado) e
+  `ia_centrais(cfg)` (`central_ia.opcoes(CENTRAL_ARQ)`; desligada, nada, nem o arquivo é lido). O `GET /api/ias` ganha
+  `centrais` (só quando há; também no 502 do Home Assistant fora). `ia_conversa()` e a de fotos aceitam os dois ids; a de
+  pesquisar nunca (`ia_escolhida("busca")` e `ia_da_conversa(web=True)`: um id do CorrerIA vira vazio, a padrão do Home
+  Assistant), porque por lá a IA não busca na web. `testar_ia("fotos")` com um deles só confere o `central.json`.
+- O caminho único: `chamar_ai_task(nome, instrucoes, anexos=None, uso, arquivos=(), prefixo)`. Os arquivos `[(bytes,
+  mime)]` vão pela pasta de mídia (`_anexos_media`, o nome começando pelo `prefixo`: `lista-<job>`, `encarte`, `folheto`,
+  `nota`; `ErroMidia` com o `MIDIA_FORA`; apagados no fim) para a tarefa de IA, ou em base64 para a central
+  (`_pela_central`). `_chamar_ai_task` é o único lugar com o `ai_task/generate_data` e o `central_ia.gerar(`;
+  `_resposta_ia` lê a resposta igual nos dois. A escolhida que saiu é um `ErroCentral` («O Claude pelo CorrerIA não está
+  mais disponível: …»), nunca outra IA; o 429 é um `ErroCotaCentral` (um `ErroCota`: a busca para como numa cota).
+  `ia_com_arquivos`, `ler_lista`, `ler_encarte_fotos`, o encarte do site e `ler_nota_correria` passam os arquivos.
+- Uso da IA: `registra_uso(..., gasto)` com `{entrada, saida, custo_usd}` (os tokens de verdade no lugar da estimativa) e o
+  `custo_usd` no dia e na chamada; `uso_resumo` soma o `custo_usd` em hoje, semana e mês.
+- Na página: `IA_CENTRAL` (os nomes «Claude pelo CorrerIA» e «Gemini pelo CorrerIA», também os do Uso da IA), `ehCentral`,
+  `centralSaiu` e `usd`. O `pintaIA` põe as `centrais` em `#iaConversa` e `#iaFotos`; a de pesquisar vazia diz «Padrão do
+  Home Assistant» com a de conversar pelo CorrerIA. A escolhida que saiu fica na caixa só com o nome (o «(não encontrada)»
+  cortava a 390 px nos apps em Node) e o porquê vai no `#iaMotivo`, o primeiro do quadro das IAs. Ligar ou desligar o
+  CorrerIA lê as IAs de novo depois de gravar. No Uso da IA, o custo na linha da chamada e a nota «Claude e Gemini pelo
+  CorrerIA: …» (sem a do Claude Console ou do Google AI Studio por eles).
+- Testes: `tests/test_central_ia.py` (o CorrerIA de mentira em 127.0.0.1:0; o módulo, as caixas, cada caminho com
+  arquivos, a escolhida que saiu, os erros, o Uso da IA, a rota e o caminho único) e `tests/e2e/ec_central.py` (as caixas,
+  a escolhida que cabe fechada a 390 px, a Conversa e o Uso da IA, o arquivo que some e a opção desligada).

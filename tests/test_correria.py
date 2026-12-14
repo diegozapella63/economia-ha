@@ -89,13 +89,15 @@ class Ferramentas(Cenario):
         anexos = [foto, pdf, dict(foto, tipo="image/png"), dict(foto, b64="")]
         with unittest.mock.patch.object(S, "chamar_ai_task", return_value={"itens": [{"produto": "Arroz"}]}) as ia:
             txt = S.usar_ferramenta("ler_arquivo", {}, "CorrerIA", anexo=foto, anexos=anexos)
-        self.assertEqual(len(ia.call_args[0][2]), 2, "as duas fotos, sem o PDF")
+        self.assertEqual(len(ia.call_args.kwargs["arquivos"]), 2, "as duas fotos, sem o PDF (1.119.0: pelo caminho único)")
         self.assertTrue(txt.startswith("Nas 2 fotos (lidas pela IA do EconomIA) há 1 item:"), txt)
         with unittest.mock.patch.object(S, "chamar_ai_task", return_value={"itens": [{"produto": "Arroz", "preco": 10}]}) as ia:
             S.usar_ferramenta("ler_arquivo", {"nota": True}, "CorrerIA", anexo=foto, anexos=[foto] * 8)
-        self.assertEqual(len(ia.call_args[0][2]), 6, "até 6")
+        self.assertEqual(len(ia.call_args.kwargs["arquivos"]), 6, "até 6")
+        self.assertEqual(ia.call_args.kwargs["prefixo"], "nota")
         self.assertIn("As 6 imagens em anexo são partes de uma nota", ia.call_args[0][1])
-        self.assertFalse([f for f in os.listdir(os.path.join(S.MEDIA, "economia")) if f.startswith("nota-")], "as fotos saem da pasta de mídia")
+        pasta = os.path.join(S.MEDIA, "economia")
+        self.assertFalse(os.path.isdir(pasta) and [f for f in os.listdir(pasta) if f.startswith("nota-")], "as fotos saem da pasta de mídia")
         for anexos, parte in (([pdf, pdf], "PDF, não"), ([foto, dict(foto, b64=base64.b64encode(b"x" * (6 * 1024 * 1024 + 1)).decode())], "Uma das fotos")):
             with self.assertRaises(S.ErroFerramenta) as cm:
                 S.usar_ferramenta("ler_arquivo", {}, "CorrerIA", anexo=foto, anexos=anexos)

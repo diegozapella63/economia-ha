@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.119.0
+
+- **Claude e Gemini pelo CorrerIA** nas caixas da IA (**Mais › Configurações › Integrações › IA**): com **Usar com o CorrerIA** ligado e as chaves no CorrerIA, **Para conversar** e **Para ler fotos e PDFs** mostram **Claude pelo CorrerIA** e **Gemini pelo CorrerIA**. As chaves ficam só no CorrerIA.
+- Por lá a IA não busca na web: os dois não aparecem em **Para pesquisar na internet**. Com a de conversar pelo CorrerIA, a de pesquisar em branco usa a padrão do Home Assistant, e a caixa diz isso.
+- Toda chamada da IA passa pelo mesmo caminho: a Conversa, as fotos da lista, os encartes, os folhetos, a nota de compra e os cupons. Pelo CorrerIA, as fotos e os PDFs vão direto para ele, sem passar pela pasta de mídia.
+- Se a escolhida deixar de estar disponível (a chave saiu do CorrerIA ou a opção foi desligada), a caixa continua com o nome dela, o alto do cartão diz o porquê e nada vai para outra IA até você escolher outra.
+- **Uso da IA**: as chamadas pelo CorrerIA aparecem como «Claude pelo CorrerIA», com os tokens de verdade e o custo, e a nota diz onde ver o consumo e o limite (no CorrerIA).
+
 ## 1.118.0
 
 - Novo em **Mais › Configurações › Integrações**: **Esse preço está bom?**. Ligado, cada oferta ganha um botão que diz se o preço está **bom**, **normal** ou **caro**, com uma linha do porquê e os links das fontes:
