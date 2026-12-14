@@ -1260,3 +1260,25 @@ central dessa configuração e que os outros apps possam também ser configurado
   (ou null) e `{"sentido": "correria" | "chave" | "desligado"}`; o `POST /api/integracoes/testar` aceita `gemini` e
   `sentido`. Na tela, o cartão fica depois do Google Places (`pintaSentido`, as escolhas no `.seg.temas`; os passos,
   `#geComo`, abertos sem a chave). Testes: `test_sentido.py` (vetores e servidores falsos) e `e2e/ec_sentido.py`.
+
+## 1.117.0, de carro pelo Routes do Google
+
+- A mesma chave do Google Places (`google_chave()`); sem ela, nada roda. `rotas_lojas(cfg, of)`: a ida da casa (`casa()`)
+  a cada loja acompanhada com o lugar no mapa (`_lojas_com_lugar`, a última de cada rede, como o `LOJA` da página), num
+  `computeRouteMatrix` (`ROTAS_MATRIZ`; `OFERTAS_ROTAS_MATRIZ` nos testes) só com as que faltam ou passaram de
+  `ROTAS_DIAS` (30). `rota_roteiro(cfg, of, ids)`: `computeRoutes` (`ROTAS_ROTA`) da casa à casa pelas lojas, com
+  `optimizeWaypointOrder` (até 25), guardado por 30 dias pela lista ordenada das lojas (as 40 mais novas).
+- `/data/rotas.json` (600): `{"casa": resumo, "lojas": {rede: {m, s, em}}, "roteiros": {...}}`; o resumo é o sha256 da casa
+  (16 letras): outra casa apaga tudo. Nem a casa nem as lojas vão para o registro.
+- Erros (`_routes_post`): 401 e 403 viram o `ROTAS_RECUSA` (a linha na tela: «ative também a Routes API e inclua na
+  restrição da chave») e `ROTAS_PAUSA` (uma hora) sem pedir; o resto fica só no registro. Sempre a linha reta de volta.
+  `_testar_rotas`, no `testar_google`, pede uma vez (zera a pausa) e só fala quando respondeu ou recusou.
+- Rotas: `GET /api/rotas` (`{ligado, lojas: {rede: {km, min}}, erro}`) e `POST /api/rotas/roteiro {"ids"}`. Página:
+  `carregaRotas` (ao abrir, depois de cada busca e do Testar), `ROTAS` no `distLoja` e na linha da parada (`carroTxt`),
+  `ordemGoogle` (um pedido por conjunto de lojas), a linha `cmp-km` do `blocoComparar` e o `#gComo` e `#gRotasSt` no
+  cartão do Google Places. A ferramenta `roteiro` do CorrerIA ganhou as linhas «De carro…» e «a melhor ordem».
+- O custo da viagem ficou de fora: o consumo do carro saiu no 1.109.0 (o dono: «pode tirar por hora») e o app não sabe os
+  km por litro; o Roteiro mostra só os km e o tempo. Testes: `test_rotas.py` e `e2e/ec_rotas.py`, com o Routes falso.
+- Conserto do 1.116.0: a escolha do Comparar pelo sentido, gravada pelo `PUT /api/integracoes`, entra no diário
+  (`{"tipo": "cfg", "chave", "valor"}`, que o `aplicar_diario` põe de volta) e no `normaliza` da página (`sentido`): sem
+  isso, o Salvar seguinte da página a tirava ou dava o conflito de outro aparelho.

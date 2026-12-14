@@ -34,6 +34,8 @@ async def main():
                                              ["h-shopee", "affiliate.shopee.com.br", "https://affiliate.shopee.com.br/"], ["h-ali", "openservice.aliexpress.com", "https://openservice.aliexpress.com/"],
                                              ["h-ali", "portals.aliexpress.com", "https://portals.aliexpress.com/"], ["h-google", "OpenStreetMap", "https://www.openstreetmap.org/"],
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],
+                                             ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],  # 1.117.0: os passos
+                                             ["h-sentido", "aistudio.google.com/apikey", "https://aistudio.google.com/apikey"],  # 1.116.0
                                              ["h-brave", "api-dashboard.search.brave.com", "https://api-dashboard.search.brave.com/"], ["h-ml", "developers.mercadolivre.com.br", "https://developers.mercadolivre.com.br/"],
                                              ["h-insta", "developers.facebook.com", "https://developers.facebook.com/tools/explorer"]]
                   and all(x[3] == "_blank" and "noopener" in x[4] for x in sites), f"1.46.0: cada site citado é um link que abre o site ({sites})")

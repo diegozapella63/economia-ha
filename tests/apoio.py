@@ -162,7 +162,8 @@ class LojasFalsas:
 
     def env(self):
         return {"OFERTAS_VTEX_TESTE": self.base, "OFERTAS_ML_API": self.base + "/ml", "OFERTAS_ML_AUTH": self.base + "/ml-auth",
-                "OFERTAS_OFF": self.base + "/off", "OFERTAS_BRASILAPI": self.base + "/brasilapi"}
+                "OFERTAS_OFF": self.base + "/off", "OFERTAS_BRASILAPI": self.base + "/brasilapi",
+                "OFERTAS_ROTAS_MATRIZ": self.base + "/rotas/matriz", "OFERTAS_ROTAS_ROTA": self.base + "/rotas/rota"}
 
     def env_servicos(self):
         """env() mais o mapa (Overpass, Google), Brave, Instagram, Shopee, sites de encartes e a casa, todos aqui."""
@@ -288,7 +289,8 @@ def servidor(env=None):
     for k in ("OFERTAS_VTEX_TESTE", "OFERTAS_ML_API", "OFERTAS_ML_AUTH", "OFERTAS_OFF", "OFERTAS_SHOPEE_API", "OFERTAS_OVERPASS",
               "OFERTAS_GOOGLE_PLACES", "OFERTAS_GOOGLE_TEXTO", "OFERTAS_BRAVE", "OFERTAS_GRAPH", "OFERTAS_FOLHETOS_TESTE",
               "OFERTAS_CASA", "OFERTAS_ANP", "OFERTAS_ITENS", "OFERTAS_VOZ_SIMULADA", "OFERTAS_ESPERA_COTA", "OFERTAS_SYNC_SEG", "OFERTAS_AUTO_ENCARTES",
-              "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN", "SENTIDO_GEMINI"):
+              "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN", "SENTIDO_GEMINI",
+              "OFERTAS_ROTAS_MATRIZ", "OFERTAS_ROTAS_ROTA"):
         os.environ.pop(k, None)
     os.environ.update(env or {})
     if APP not in sys.path:

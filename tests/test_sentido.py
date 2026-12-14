@@ -294,6 +294,18 @@ class Rotas(Cenario):
         except urllib.error.HTTPError as e:
             return json.loads(e.read())
 
+    def test_a_escolha_no_diario(self):
+        """1.117.0: a escolha gravada pelo servidor entra no diário: a página que grava com a revisão de antes (e sem ela,
+        como a página velha) não dá conflito e não perde a escolha."""
+        S = self.S
+        rev = S.ler_config()["rev"]
+        self.pede("PUT", "/api/integracoes", {"sentido": "desligado"})
+        cfg = dict(S.ler_config(), rev=rev, lista=[{"produto": "Café Vale 500 g"}])
+        cfg.pop("sentido")
+        j = self.pede("PUT", "/api/config", cfg)
+        self.assertTrue(j.get("ok"), j)
+        self.assertEqual((S.ler_config()["sentido"], S.ler_config()["lista"]), ("desligado", [{"produto": "Café Vale 500 g"}]))
+
     def test_a_chave_propria_pela_tela(self):
         S = self.S
         gemini_falso(self.lojas, [])

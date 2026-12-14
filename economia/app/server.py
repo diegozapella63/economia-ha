@@ -29,6 +29,8 @@ Rotas:
 - POST /api/voz   áudio PCM 16 kHz, 16 bits, mono → {"texto"} pela fala para texto do Home Assistant
 - GET  /api/versoes   cópias anteriores do config.json (as 3 automáticas e as 3 de antes mais recentes)
 - GET  /api/lojas-diretas   lojas com busca direta no site (Giassi, Angeloni) e se atendem o CEP
+- GET  /api/rotas         1.117.0: de carro, pelo Routes do Google: {ligado, lojas: {rede: {km, min}}, erro} (a ida de cada loja)
+- POST /api/rotas/roteiro {"ids"}: a melhor ordem das lojas, ida e volta: {ordem, km, min} ou {erro}
 - GET  /api/integracoes   Shopee Afiliados: App ID e se a senha está guardada (a senha nunca sai daqui)
 - PUT  /api/integracoes   {"shopee": {"app_id", "secret"}}, {"aliexpress": {"app_key", "secret"}}, {"google": {"key"}}, {"instagram": {"token"}} guardam em segredos.json; null apaga
 - POST /api/integracoes/testar   {"servico": "shopee" | "aliexpress" | "google" | "instagram" | "brave" | "ml"} faz uma consulta de teste
@@ -830,6 +832,9 @@ def _sem_juntar(base, cur, pagina):
 def aplicar_diario(cfg, d):
     if d.get("repor"):  # 1.49.0: a compra anotada pela CorrerIA que também recomeçou a Reposição do item
         aplicar_diario(cfg, {"tipo": "repor", "item": d["repor"]})
+    if d["tipo"] == "cfg":  # 1.117.0: uma escolha gravada fora da tela (o Comparar pelo sentido, em Integrações)
+        cfg[d["chave"]] = d["valor"]
+        return
     if d["tipo"] == "refaz":  # 1.64.0: a mesma ferramenta de novo, na configuração da página que gravou com a revisão velha
         try:
             FERR_IMPL[d["nome"]](dict(d["args"]), cfg, {})
@@ -8226,6 +8231,177 @@ def sonda_loja(cfg, cat_id, rid):
             pass
 
 
+# ---------- 1.117.0: de carro, pelo Routes do Google (a mesma chave do Google Places) ----------
+# O dono, na rodada de melhorias: a distância e o tempo de carro da casa a cada loja (computeRouteMatrix) e a ordem das
+# lojas do Roteiro (computeRoutes com optimizeWaypointOrder). Cada loja é pedida uma vez a cada 30 dias; a casa entra só
+# como um resumo (sha256) no arquivo, nunca no registro. Sem a chave ou com o Routes desligado: a linha reta de sempre.
+ROTAS_MATRIZ = os.environ.get("OFERTAS_ROTAS_MATRIZ", "https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix")
+ROTAS_ROTA = os.environ.get("OFERTAS_ROTAS_ROTA", "https://routes.googleapis.com/directions/v2:computeRoutes")
+ROTAS_ARQ = os.path.join(DATA, "rotas.json")  # {"casa": resumo, "lojas": {rede: {m, s, em}}, "roteiros": {chave: {...}}} (600)
+ROTAS_DIAS = 30
+ROTAS_RECUSA = ("O Google recusou o Routes: ative também a Routes API e inclua na restrição da chave do Google Places. "
+                "As distâncias ficam em linha reta.")
+ROTAS_PAUSA = 3600  # depois de uma recusa, uma hora sem pedir (o Salvar e testar do Google Places pede de novo)
+_ROTAS = {"erro": None, "recusou": 0.0}
+
+
+def _casa_resumo(c):
+    return hashlib.sha256(f"{c[0]:.5f},{c[1]:.5f}".encode()).hexdigest()[:16]
+
+
+def _rotas_ler(c):
+    d = ler_json(ROTAS_ARQ, {}) or {}
+    if not isinstance(d, dict) or d.get("casa") != _casa_resumo(c):  # outra casa: tudo de novo
+        d = {"casa": _casa_resumo(c)}
+    for k in ("lojas", "roteiros"):
+        if not isinstance(d.get(k), dict):
+            d[k] = {}
+    return d
+
+
+def _rotas_fresco(x):
+    em = str((x or {}).get("em") or "") if isinstance(x, dict) else ""
+    if not data_ok(em):
+        return False
+    return (datetime.strptime(hoje_br(), "%Y-%m-%d") - datetime.strptime(em, "%Y-%m-%d")).days < ROTAS_DIAS
+
+
+def _segundos(v):
+    try:
+        return int(float(str(v or "0").rstrip("s")))
+    except ValueError:
+        return 0
+
+
+def _routes_post(url, corpo, chave, campos):
+    """POST ao Routes; a recusa (401, 403) vira o ROTAS_RECUSA e pausa os pedidos por uma hora; o resto, outro ErroBusca."""
+    if time.time() - _ROTAS["recusou"] < ROTAS_PAUSA:
+        raise ErroBusca(ROTAS_RECUSA)
+    req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), method="POST", headers={
+        "Content-Type": "application/json", "X-Goog-Api-Key": chave, "X-Goog-FieldMask": campos})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read(5_000_000).decode("utf-8") or "null")
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            _ROTAS["erro"], _ROTAS["recusou"] = ROTAS_RECUSA, time.time()
+            raise ErroBusca(ROTAS_RECUSA) from e
+        raise ErroBusca(f"O Routes do Google respondeu com erro {e.code}. As distâncias ficam em linha reta.") from e
+    except (OSError, ValueError) as e:
+        raise ErroBusca("Sem conexão com o Routes do Google. As distâncias ficam em linha reta.") from e
+
+
+def _lojas_com_lugar(cfg, of):
+    """{rede: (lat, lon)} das lojas físicas acompanhadas com o lugar no mapa (a última de cada rede, como na página)."""
+    _, acompanha = redes_acompanhadas(cfg, of)
+    out = {}
+    for c in (of or {}).get("categorias") or []:
+        if not isinstance(c, dict) or c.get("id") == "online":
+            continue
+        for l in c.get("lojas") or []:
+            r = l.get("rede") if isinstance(l, dict) else None
+            if r and acompanha(r) and isinstance(l.get("lat"), (int, float)) and isinstance(l.get("lon"), (int, float)):
+                out[r] = (float(l["lat"]), float(l["lon"]))
+    return out
+
+
+def _ponto(la, lo):
+    return {"location": {"latLng": {"latitude": la, "longitude": lo}}}
+
+
+def rotas_lojas(cfg, of):
+    """{rede: {"km", "min"}} de carro, da casa a cada loja acompanhada (só a ida): o que tem menos de 30 dias e, o que falta,
+    por um computeRouteMatrix. Sem a chave do Google ou sem a casa: {}."""
+    ch = google_chave()
+    lugares = _lojas_com_lugar(cfg, of) if ch else {}
+    if not lugares:
+        return {}
+    try:
+        c = casa(cfg)
+    except Exception:  # noqa: BLE001  (sem a zona Casa)
+        return {}
+    d = _rotas_ler(c)
+    faltam = [r for r in lugares if not _rotas_fresco(d["lojas"].get(r))][:50]
+    if faltam:
+        corpo = {"origins": [{"waypoint": _ponto(*c)}], "destinations": [{"waypoint": _ponto(*lugares[r])} for r in faltam], "travelMode": "DRIVE"}
+        try:
+            els = _routes_post(ROTAS_MATRIZ, corpo, ch, "originIndex,destinationIndex,distanceMeters,duration,condition")
+            for e in els if isinstance(els, list) else []:
+                i = e.get("destinationIndex", 0) if isinstance(e, dict) else None  # o 0 pode vir sem o campo
+                if isinstance(i, int) and 0 <= i < len(faltam):  # sem rota de carro: guardada assim, para não pedir de novo
+                    d["lojas"][faltam[i]] = ({"m": int(e.get("distanceMeters") or 0), "s": _segundos(e.get("duration")), "em": hoje_br()}
+                                             if e.get("condition") == "ROUTE_EXISTS" else {"m": 0, "s": 0, "em": hoje_br(), "sem": True})
+            gravar_json(ROTAS_ARQ, d, modo=0o600)
+            _ROTAS["erro"] = None
+        except ErroBusca as e:  # a recusa fica no _ROTAS["erro"] (a linha na tela); o resto, só no registro
+            log(f"Routes: {e}")
+    return {r: {"km": round(x["m"] / 1000, 1), "min": max(1, round(x["s"] / 60))} for r, x in d["lojas"].items()
+            if r in lugares and _rotas_fresco(x) and not x.get("sem")}
+
+
+def rota_roteiro(cfg, of, ids):
+    """{"ordem": [rede], "km", "min"}: da casa pelas lojas e de volta, na melhor ordem (computeRoutes com
+    optimizeWaypointOrder), guardado por 30 dias; None sem dar (sem a chave, sem o lugar das lojas ou o Routes recusou)."""
+    ch = google_chave()
+    lugares = _lojas_com_lugar(cfg, of) if ch else {}
+    ids = [r for r in dict.fromkeys(ids or []) if r in lugares][:25]
+    if not ids:
+        return None
+    try:
+        c = casa(cfg)
+    except Exception:  # noqa: BLE001
+        return None
+    d = _rotas_ler(c)
+    k = "|".join(sorted(ids))
+    x = d["roteiros"].get(k)
+    if not _rotas_fresco(x):
+        corpo = {"origin": _ponto(*c), "destination": _ponto(*c), "intermediates": [_ponto(*lugares[r]) for r in ids],
+                 "travelMode": "DRIVE", "optimizeWaypointOrder": len(ids) > 1}
+        try:
+            j = _routes_post(ROTAS_ROTA, corpo, ch, "routes.distanceMeters,routes.duration,routes.optimizedIntermediateWaypointIndex")
+        except ErroBusca as e:
+            log(f"Routes: {e}")
+            return None
+        rt = ((j or {}).get("routes") or [None])[0] if isinstance(j, dict) else None
+        if not isinstance(rt, dict) or not rt.get("distanceMeters"):
+            return None
+        idx = rt.get("optimizedIntermediateWaypointIndex") or list(range(len(ids)))
+        ordem = [ids[i] for i in idx if isinstance(i, int) and 0 <= i < len(ids)]
+        x = {"ordem": ordem if sorted(ordem) == sorted(ids) else ids, "m": int(rt["distanceMeters"]), "s": _segundos(rt.get("duration")), "em": hoje_br()}
+        d["roteiros"][k] = x
+        for velho in list(d["roteiros"])[:-40]:
+            del d["roteiros"][velho]
+        gravar_json(ROTAS_ARQ, d, modo=0o600)
+        _ROTAS["erro"] = None
+    return {"ordem": x["ordem"], "km": round(x["m"] / 1000, 1), "min": max(1, round(x["s"] / 60))}
+
+
+def _km_txt(v):
+    return str(v).replace(".", ",").removesuffix(",0")
+
+
+def _min_txt(m):
+    return f"{m} min" if m < 60 else f"{m // 60} h" + (f" {m % 60:02d}" if m % 60 else "")
+
+
+def _testar_rotas(c, loja, chave):
+    """1.117.0: no Salvar e testar do Google Places, um pedido ao Routes, da casa à farmácia achada. Só diz algo quando o
+    Routes respondeu ou recusou (sem conexão ou outro erro: nada, como antes)."""
+    if not isinstance(loja.get("lat"), (int, float)) or not isinstance(loja.get("lon"), (int, float)):
+        return ""
+    _ROTAS["recusou"] = 0.0
+    corpo = {"origins": [{"waypoint": _ponto(*c)}], "destinations": [{"waypoint": _ponto(loja["lat"], loja["lon"])}], "travelMode": "DRIVE"}
+    try:
+        els = _routes_post(ROTAS_MATRIZ, corpo, chave, "originIndex,destinationIndex,distanceMeters,duration,condition")
+    except ErroBusca as e:
+        return " O Routes recusou: ative também a Routes API e inclua na restrição da chave, para os km de carro." if str(e) == ROTAS_RECUSA else ""
+    e = els[0] if isinstance(els, list) and els and isinstance(els[0], dict) else {}
+    if e.get("condition") != "ROUTE_EXISTS":
+        return ""
+    _ROTAS["erro"] = None
+    return f" De carro até ela, pelo Routes: {_km_txt(round(int(e.get('distanceMeters') or 0) / 1000, 1))} km, {_min_txt(max(1, round(_segundos(e.get('duration')) / 60)))}."
+
+
 def testar_google():
     g = google_chave()
     if not g:
@@ -8240,7 +8416,8 @@ def testar_google():
     if not r:
         return {"ok": True, "msg": "O Google aceitou a chave, mas não achou farmácias a 1 km da sua casa."}
     r.sort(key=lambda x: x["distancia_km"])
-    return {"ok": True, "msg": f"Pronta: {len(r)} farmácias a até 1 km, a mais perto é {r[0]['nome']} ({str(r[0]['distancia_km']).replace('.', ',')} km)."}
+    return {"ok": True, "msg": f"Pronta: {len(r)} farmácias a até 1 km, a mais perto é {r[0]['nome']} ({str(r[0]['distancia_km']).replace('.', ',')} km)."
+                               + _testar_rotas((lat, lon), r[0], g)}
 
 
 MAX_FOCADA = 8
@@ -10353,7 +10530,9 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({})},
     {"nome": "roteiro", "titulo": "Roteiro de compras", "grava": False, "apaga": False,
      "descricao": "As lojas acompanhadas (com a distância) e o total da lista em cada loja física: quantos itens têm preço "
-                  "nela e quanto dá, da que tem mais itens e o menor total. Serve para \"onde compro tudo de uma vez?\".",
+                  "nela e quanto dá, da que tem mais itens e o menor total. Com a chave do Google Places e a Routes API, também os km "
+                  "e o tempo de carro até cada loja e a melhor ordem para passar nas de menor total (ida e volta). Serve para "
+                  "\"onde compro tudo de uma vez?\" e \"em que ordem eu passo?\".",
      "entrada": _obj({})},
     {"nome": "cupons", "titulo": "Cupons", "grava": False, "apaga": False,
      "descricao": "Os cupons válidos das lojas acompanhadas e os guardados pela pessoa, com o código e a validade.",
@@ -12202,6 +12381,18 @@ def _ferr_roteiro(a, cfg, of):
     linhas.append(f"Total da lista em cada loja física (de {n} itens; com a quantidade; o clube só onde é sócia"
                   + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
     linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
+    # 1.117.0: de carro, pelo Routes do Google (a mesma chave do Places): a ida de cada loja e a melhor ordem das de menor total
+    rl = rotas_lojas(cfg, of)
+    if rl:
+        linhas.append("De carro, da casa até a loja (só a ida), pelo Google: "
+                      + "; ".join(f'{info[r]["nome"]} {_km_txt(rl[r]["km"])} km, {_min_txt(rl[r]["min"])}' for r in lojas if r in rl) + ".")
+        top = [r for r, _ in ordem[:3] if r in rl]
+        ro = rota_roteiro(cfg, of, top) if len(top) > 1 else None
+        if ro:
+            linhas.append(f"Para passar nas {len(top)} de menor total, a melhor ordem: " + " › ".join(info[r]["nome"] for r in ro["ordem"])
+                          + f', {_km_txt(ro["km"])} km e {_min_txt(ro["min"])}, ida e volta, de carro.')
+    if _ROTAS["erro"] and google_chave():
+        linhas.append(_ROTAS["erro"])
     return "\n".join(linhas)
 
 
@@ -13585,6 +13776,10 @@ class Painel(BaseHTTPRequestHandler):
             if "novo=1" in urllib.parse.urlsplit(self.path).query:  # 1.46.0, o Verificar de novo do Falar: lê os motores de novo, sem esperar o minuto
                 VOZ.cache = None
             self._json(200, voz_status())
+        elif rota == "/api/rotas":  # 1.117.0: de carro, pelo Routes (a ida de cada loja acompanhada)
+            cfg_r = ler_config()
+            lojas_r = rotas_lojas(cfg_r, ler_json(OFERTAS, {}) or {})
+            self._json(200, {"ligado": bool(google_chave()), "lojas": lojas_r, "erro": _ROTAS["erro"] if google_chave() else None})
         elif rota == "/api/integracoes":
             ch = segredos().get("shopee") or {}
             al = segredos().get("aliexpress") or {}
@@ -13801,10 +13996,10 @@ class Painel(BaseHTTPRequestHandler):
                 elif not novo:
                     seg.pop("gemini", None)
             if dado.get("sentido") in ("correria", "chave", "desligado"):
-                with _cfg_trava:
+                with _cfg_trava:  # 1.117.0: no diário, para a página que gravar com a revisão de antes não dar conflito
                     c = ler_config()
                     c["sentido"] = dado["sentido"]
-                    gravar_config(c)
+                    _no_diario([{"tipo": "cfg", "chave": "sentido", "valor": dado["sentido"]}], gravar_config(c)["rev"])
             if "instagram" in dado:
                 novo = dado.get("instagram")
                 chave = re.sub(r"\s", "", str((novo or {}).get("token") or ""))[:600]
@@ -13901,6 +14096,10 @@ class Painel(BaseHTTPRequestHandler):
             SONDA["rodando"] = True
             threading.Thread(target=sonda_loja, args=(ler_config(), cat_id, rid), daemon=True).start()
             return self._json(200, {"ok": True})
+        if urllib.parse.urlsplit(self.path).path == "/api/rotas/roteiro":  # 1.117.0: a melhor ordem das lojas do Roteiro
+            ids = self._corpo_pequeno(10000).get("ids")
+            ro = rota_roteiro(ler_config(), ler_json(OFERTAS, {}) or {}, [str(x) for x in ids][:25] if isinstance(ids, list) else [])
+            return self._json(200, ro or {"erro": _ROTAS["erro"]})
         if urllib.parse.urlsplit(self.path).path == "/api/integracoes/testar":
             serv = self._corpo_pequeno(10000).get("servico")
             if serv in ("gemini", "sentido"):  # 1.116.0: a chave própria e o Pelo CorrerIA

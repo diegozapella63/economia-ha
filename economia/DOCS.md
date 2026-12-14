@@ -220,11 +220,11 @@ Dá para continuar perguntando na Conversa. **Cancelar** ou o Voltar do celular 
 Na aba **Roteiro**, ao lado do Agora, o cartão **Preparação** vem primeiro: diga em até quantas lojas você topa parar (1 a 4) e se é a lista toda ou só o que está acabando. O EconomIA testa as combinações de lojas e mostra, no cartão **Roteiro de compras**:
 
 - o total e a economia sobre o preço médio;
-- o que comprar em cada parada, da loja mais perto para a mais longe, com link para a rota no Maps; sem uma escolha sua, cada item vai no tamanho que compensa mais (a Melhor compra do Agora), com o preço do pacote;
+- o que comprar em cada parada, da loja mais perto para a mais longe (com o Routes do Google, na melhor ordem de carro, com os km e o tempo de cada uma e o total de ida e volta), com link para a rota no Maps; sem uma escolha sua, cada item vai no tamanho que compensa mais (a Melhor compra do Agora), com o preço do pacote;
 - o que compensa pedir online (pode desligar);
 - quanto uma parada a mais economizaria. Se for pouco, ele recomenda menos paradas, e dá para comparar as opções com um toque.
 
-O total do Roteiro é o dos produtos: o combustível da ida e volta saiu por enquanto (o preço dos postos continua no cartão **Combustível**).
+O total do Roteiro é o dos produtos: o combustível da ida e volta saiu por enquanto (o preço dos postos continua no cartão **Combustível**). Com o Routes, o Roteiro mostra os km e o tempo, não o custo da viagem: o consumo do carro não está no app.
 
 **Simular carrinho**: numa parada no Giassi, no Angeloni ou em outra loja com o mesmo site, o botão embaixo dos itens põe esses itens no carrinho do site da loja, pelo CEP da casa, sem comprar nada. A janela mostra o preço de agora de cada um, o total, o frete para entregar e para retirar na loja, o frete grátis e as promoções do carrinho, e o que está fora do estoque. Usa o produto que a última busca achou em cada item. O CEP precisa ser o da sua rua: com o CEP geral da cidade (o que termina em 000), as lojas não atendem.
 
@@ -312,6 +312,8 @@ O Instagram de cada loja vem do mapa ou de você: em Mais › Lojas, toque em Ad
 ## Google Places (opcional)
 
 O OpenStreetMap é gratuito, mas pode não ter as lojas pequenas do bairro. Em **Mais › Configurações › Integrações › Google Places**, cole uma chave da Places API (New), criada em console.cloud.google.com › APIs e serviços. O Google pede cartão cadastrado e dá uma cota gratuita por mês; o EconomIA consulta uma vez por semana e quando você toca em Encontrar lojas: as lojas mais perto de cada tipo, a busca por "farmácia", "supermercado"… e o site das lojas que vieram sem site (guardado por 30 dias). São algumas dezenas de pedidos por vez, o que cabe na cota gratuita no uso normal. A chave fica em `segredos.json`.
+
+**De carro, pelo Routes** (1.117.0): ative também a **Routes API** no mesmo projeto e inclua na restrição da chave (os passos estão no cartão, em **Como conseguir a chave do Google**). Com ela, o Roteiro mostra os km e o tempo de carro de cada parada e a melhor ordem das lojas (o total de ida e volta), a oferta comparada diz quantos km a mais a loja mais barata pede, e o CorrerIA recebe os km e a ordem. Cada loja é pedida uma vez a cada 30 dias; a casa vai só como o ponto de partida das rotas e não fica guardada. Se o Google recusar o Routes, o cartão e o Roteiro avisam, e as distâncias ficam em linha reta. O **Salvar e testar** do cartão testa as duas.
 
 ## Comparar pelo sentido (opcional)
 

@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.117.0
+
+- Com a chave do **Google Places** e a **Routes API** ligada no mesmo projeto do Google, o EconomIA passa a usar as distâncias de carro:
+  - no **Roteiro**, cada parada mostra os km e o tempo de carro, e as lojas vêm na melhor ordem pelo Google, com o total de km e de tempo, ida e volta;
+  - na oferta comparada, a loja mais barata diz quanto economiza e quantos km a mais são, ida e volta («economiza R$ 4,00, mas são 3,2 km a mais»);
+  - o CorrerIA recebe os km, o tempo e a ordem na ferramenta do Roteiro.
+- O cartão do Google Places ganhou os passos para criar a chave, com o de ativar também a Routes API. Se o Google recusar o Routes, o cartão e o Roteiro dizem o que fazer, e as distâncias ficam em linha reta, como antes.
+- Cada loja é pedida uma vez a cada 30 dias. A casa vai só como o ponto de partida das rotas e não fica guardada em lugar nenhum.
+
 ## 1.116.0
 
 - Novo em **Mais › Configurações › Integrações**: **Comparar pelo sentido**. Com ele, o EconomIA confere se a oferta é mesmo o item da lista pelo sentido do nome, não só pelas letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não passa por «batata». Três escolhas:

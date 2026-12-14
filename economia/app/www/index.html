@@ -2472,6 +2472,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="sh-row"><label for="gKey"><span>Chave <span class="chip selo" id="gKeyOk" hidden>Guardada</span></span><input class="field" id="gKey" type="password" autocomplete="off" spellcheck="false"></label></div>
       <div class="row-form"><button type="button" class="btn" id="gSalvar">Salvar e testar</button><button type="button" class="ghost big" id="gTestar">Testar</button><button type="button" class="ghost big perigo" id="gApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="gSt"></p>
+      <p class="ia-st erro" id="gRotasSt" hidden></p>
+      <!-- 1.117.0: a mesma chave dá os km e o tempo de carro e a melhor ordem do Roteiro, pelo Routes do Google -->
+      <details class="ml-como" id="gComo"><summary>Como conseguir a chave do Google</summary>
+        <ol class="passos">
+          <li>Abra <b><a class="site" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">console.cloud.google.com</a></b>, escolha um projeto (ou crie um) e cadastre o cartão no faturamento.</li>
+          <li>Em <b>APIs e serviços › Biblioteca</b>, ative a <b>Places API (New)</b>.</li>
+          <li>Ative também a <b>Routes API</b> e inclua na restrição da chave: com ela, o Roteiro mostra os km e o tempo de carro e a melhor ordem das lojas.</li>
+          <li>Em <b>Credenciais</b>, crie uma chave de API, cole aqui e toque em <b>Salvar e testar</b>.</li>
+        </ol>
+        <p class="hint">Sem a Routes API, as distâncias ficam em linha reta. A casa vai só como o ponto de partida das rotas, nada mais.</p>
+      </details>
     </section>
     <section class="panel settings" aria-labelledby="h-sentido">
       <div class="set-head"><h2 id="h-sentido"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span>Comparar pelo sentido (opcional)</h2><p class="sec-meta">Confere se a oferta é mesmo o item da lista pelo sentido do nome, não pelas letras: «ovo» não é «Ovomaltine», e «Leite integral 1 L» é o «Leite UHT Integral … 1 litro». Pelo Gemini, do Google; vão só nomes de produtos e de ofertas.</p></div>
@@ -5136,7 +5147,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         if (x.origem === 'cronologia' || x.origem === 'inventario') r.origem = x.origem;
         return r;
       }).slice(0, 200),
-      repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true}
+      repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true},
+      // 1.117.0: a escolha do Comparar pelo sentido (gravada pelo servidor, em Integrações) vai junto no Salvar
+      sentido: ['correria', 'chave', 'desligado'].indexOf(c.sentido) >= 0 ? c.sentido : undefined
     };
   }
 
@@ -5353,7 +5366,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.116.0';
+  var VERSAO = '1.117.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5643,9 +5656,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return '<li' + (p.equivale < alvo - 0.005 ? ' class="barato"' : '') + (p.obs ? ' title="' + esc(p.obs) + '"' : '') + '>'
         + (p.fonte ? abreLink({url:p.fonte}, 'i-chip', dentro) : '<span class="i-chip">' + dentro + '</span>') + '</li>';
     };
+    // 1.117.0: na mais barata, o que economiza e os km a mais de carro (ida e volta), pelo Routes
+    var longe = '', b0 = baratos[0], a = ROTAS[o.rede], idB = b0 ? Object.keys(G).filter(function(k){ return G[k].nome === b0.loja; })[0] : null;
+    if (a && idB && ROTAS[idB] && ROTAS[idB].km > a.km + 0.05){
+      longe = '<p class="hint cmp-km">' + esc(b0.loja) + ': economiza ' + brl.format(alvo - b0.equivale) + ', mas são ' + km(Math.round((ROTAS[idB].km - a.km) * 20) / 10) + ' a mais (ida e volta).</p>';
+    }
     // 1.36.1: recolhido, como o Comparar tamanhos da Minha lista (aberto logo depois de comparar)
     return '<details class="i-det cmp ' + (baratos.length ? 'caro' : 'ok') + '" data-cmpdet="' + esc(id) + '"' + (CMP_ABERTO[id] ? ' open' : '') + '><summary class="cmp-t">' + tit + quando + '</summary>'
-      + '<ul class="i-others num">' + ps.slice(0, 4).map(chip).join('') + '</ul></details>';
+      + '<ul class="i-others num">' + ps.slice(0, 4).map(chip).join('') + '</ul>' + longe + '</details>';
   }
   var CMP_ABERTO = {};
   function comparar(id){
@@ -8649,7 +8667,34 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   // ===== Roteiro de compras: em até N lojas, onde comprar cada item =====
   var rotVer = null;  // plano que a pessoa tocou para ver (null = o recomendado)
-  function distLoja(id){ var l = LOJA[id]; return l && l.distancia_km != null ? l.distancia_km : 5; }
+  // 1.117.0: de carro, pelo Routes do Google (a chave do Google Places): a ida da casa a cada loja e a melhor ordem do Roteiro
+  var ROTAS = {}, ROTAS_LIGADO = false, ROTAS_ERRO = '', ROTA_ROT = {};
+  function carregaRotas(){
+    if (MODO !== 'addon' || exemplo) return;
+    fetch('api/rotas').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if (!j) return;
+      ROTAS = j.lojas || {}; ROTAS_LIGADO = !!j.ligado; ROTAS_ERRO = j.erro || ''; ROTA_ROT = {};
+      var st = $('gRotasSt'); st.textContent = ROTAS_ERRO; st.hidden = !ROTAS_ERRO;
+      pintaRoteiro(); pintaDeals();
+    }).catch(function(){});
+  }
+  function minTxt(m){ return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); }
+  function carroTxt(id){ var r = ROTAS[id]; return r ? km(r.km) + ' · ' + minTxt(r.min) + ' de carro' : ''; }
+  function distLoja(id){ var r = ROTAS[id], l = LOJA[id]; return r ? r.km : l && l.distancia_km != null ? l.distancia_km : 5; }
+  // a melhor ordem pelo Google (um pedido por conjunto de lojas; o servidor guarda por 30 dias); sem ela, da mais perto
+  function ordemGoogle(ids){
+    if (ids.length < 2 || !ROTAS_LIGADO || ROTAS_ERRO || MODO !== 'addon' || exemplo) return null;
+    var k = ids.toSorted().join('|'), r = ROTA_ROT[k];
+    if (r === undefined){
+      ROTA_ROT[k] = 'pede';
+      fetch('api/rotas/roteiro', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids:ids})})
+        .then(function(x){ return x.ok ? x.json() : {}; })
+        .then(function(j){ ROTA_ROT[k] = j && arr(j.ordem).length ? j : null; if (j && j.erro){ ROTAS_ERRO = j.erro; } pintaRoteiro(); })
+        .catch(function(){ ROTA_ROT[k] = null; });
+      return null;
+    }
+    return r && r !== 'pede' ? r : null;
+  }
   // principal: os da lista aberta (o cupom do Início); senão, os das listas escolhidas no Roteiro (nenhuma: todos)
   // 1.25.0: sem uma escolha sua, o tamanho que compensa mais (a Melhor compra da Minha lista, numa loja física) vale como
   // escolhido no roteiro: o preço do pacote e a loja dele; a escolha com o ✓ continua mandando
@@ -8813,9 +8858,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var dif = pl.custo - c.max.custo;
       h += '<p class="i-nota">' + esc(dif > 0.004 ? 'Com ' + paradasTxt(c.max.ids.length) + ' a economia sobe só ' + brl.format(dif) + ', por isso recomendo ' + paradasTxt(n) + '. Compare as opções abaixo.' : 'Mais paradas não baixariam o total.') + '</p>';
     }
-    var lis = pl.ids.map(function(id, i){
+    var og = ordemGoogle(pl.ids), ids = og ? og.ordem.filter(function(id){ return pl.lojas[id]; }) : pl.ids;
+    if (ids.length !== pl.ids.length) ids = pl.ids;
+    var lis = ids.map(function(id, i){
       var its = pl.lojas[id], sub = its.reduce(function(s, z){ return s + z.y.v * (z.x.n || 1); }, 0), l = LOJA[id];
-      return '<li class="parada"><div class="parada-h"><span class="parada-n">' + (i + 1) + '</span><b>' + esc(G[id].nome) + '</b><span class="chip">' + esc(G[id].singular) + '</span><span class="sub num">' + (l && l.distancia_km != null ? km(l.distancia_km) + ' · ' : '') + brl.format(sub) + '</span></div>'
+      return '<li class="parada"><div class="parada-h"><span class="parada-n">' + (i + 1) + '</span><b>' + esc(G[id].nome) + '</b><span class="chip">' + esc(G[id].singular) + '</span><span class="sub num">' + (ROTAS[id] ? carroTxt(id) + ' · ' : l && l.distancia_km != null ? km(l.distancia_km) + ' · ' : '') + brl.format(sub) + '</span></div>'
         + '<ul>' + its.map(function(z){
           var e = z.x.it.escolha, mt = e && e.sim || z.x.auto ? null : melhorTamanho(z.x.it, z.x.r, z.x.p);
           var dica = z.x.auto ? '<small class="r-dica">' + esc(z.y.obs) + ', o que compensa mais</small>'
@@ -8831,7 +8878,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '<ul>' + its.map(function(z){ return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.carrinho ? ' + frete' : z.y.frete ? ' c/ frete' : '') + '</span></li>'; }).join('') + '</ul></li>');
     });
     h += '<ol class="paradas">' + lis.join('') + '</ol>';
-    if (n) h += '<p class="hint">Ordem sugerida: da loja mais perto para a mais longe.</p><div class="row-form"><a class="ghost big" href="' + esc(linkRota(pl.ids)) + '" target="_blank" rel="noopener">Abrir rota no Maps</a></div>';
+    if (n) h += '<p class="hint">' + (og ? 'Ordem pelo Google, de carro: ' + km(og.km) + ' e ' + minTxt(og.min) + ', ida e volta.' : 'Ordem sugerida: da loja mais perto para a mais longe.') + '</p>'
+      + (ROTAS_ERRO ? '<p class="hint">' + esc(ROTAS_ERRO) + '</p>' : '')
+      + '<div class="row-form"><a class="ghost big" href="' + esc(linkRota(ids)) + '" target="_blank" rel="noopener">Abrir rota no Maps</a></div>';
     if (pl.fora.length) h += '<p class="hint">Sem preço nas lojas deste roteiro: ' + esc(pl.fora.map(function(x){ return nomeCurto(x.it.produto); }).join(', ')) + '.</p>';
     if (c.semPreco.length) h += '<p class="hint">Ainda sem preço: ' + esc(c.semPreco.map(function(x){ return nomeCurto(x.it.produto); }).join(', ')) + '.</p>';
     var vistos = {}, ops = [];
@@ -10280,7 +10329,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       bSt(br.tem_chave ? 'Ligado.' : 'Desligado.', br.tem_chave ? true : null);
       guardado('iKey', ig.tem_chave);
       $('iApagar').hidden = !ig.tem_chave;
-      guardado('gKey', g.tem_chave);
+      guardado('gKey', g.tem_chave); $('gComo').open = !g.tem_chave;
       $('gApagar').hidden = !g.tem_chave;
       gSt(g.tem_chave ? 'Ligada: as lojas vêm do OpenStreetMap e do Google Maps.' : 'Desligada: as lojas vêm só do OpenStreetMap.', g.tem_chave ? true : null);
       $('shApp').value = sh.app_id || '';
@@ -10450,7 +10499,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function testaGoogle(){
     gSt('Testando com o Google…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'google'})})
-      .then(function(r){ return r.json(); }).then(function(j){ gSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ gSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ gSt(j.msg || 'Sem resposta.', !!j.ok); carregaRotas(); }).catch(function(){ gSt('Sem conexão com o Home Assistant.', false); });
   }
   $('gSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -10463,7 +10512,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('gTestar').addEventListener('click', function(){ if (MODO === 'addon') testaGoogle(); else toast('Só no Home Assistant'); });
   $('gApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({google:null})})
-      .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant.'); });
+      .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); carregaRotas(); }).catch(function(){ toast('Sem conexão com o Home Assistant.'); });
   });
   // ----- 1.116.0: Comparar pelo sentido (Gemini): pelo CorrerIA, chave própria ou desligado -----
   function sentSt(msg, ok){ var el = $('sentSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
@@ -10491,7 +10540,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function putSentido(corpo, depois){
     return fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
-      .then(function(r){ return r.json(); }).then(function(j){ pintaSentido(j); if (depois) depois(j); })
+      .then(function(r){ return r.json(); }).then(function(j){ if (corpo.sentido) estado.sentido = corpo.sentido; pintaSentido(j); if (depois) depois(j); })
       .catch(function(){ sentSt('Sem conexão com o Home Assistant.', false); });
   }
   $('sentModo').addEventListener('click', function(e){
@@ -11747,7 +11796,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
       COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
-      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); if (!comp) toast('Ofertas atualizadas'); }
+      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp) toast('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);
     }).catch(function(){ if (comp) pintaDeals(); });
@@ -11933,7 +11982,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
       pintaAtalho(api.atalho);
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
-      estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar();
+      estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar(); carregaRotas();
     })
     .catch(function(){ clearTimeout(limite); usarExemplo(); });
 })();
