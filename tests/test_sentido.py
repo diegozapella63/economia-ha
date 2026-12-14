@@ -338,3 +338,61 @@ class Rotas(Cenario):
         self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"}), {"ok": True, "msg": "Pronto: 3 números por nome pelo CorrerIA."})
         self.lojas.rotas["/api/central/embeddings"] = lambda p: (503, {"erro": "O CorrerIA ainda não tem a chave do Gemini."})
         self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"}), {"ok": False, "msg": "O CorrerIA ainda não tem a chave do Gemini."})
+
+
+class Caminhos(Cenario):
+    """1.120.0: o sentido também nos preços das lojas (_casa_busca), nas ferramentas ofertas e preco e no histórico do
+    Esse preço está bom?; com ele desligado, as letras e nenhum pedido."""
+
+    def vet(self, textos):
+        return {self.S.sentido.texto_limpo(t): self.S.sentido.unitario(vetor(t)) for t in textos}
+
+    def res(self, *nomes):
+        return [{"nome": n, "busca_em": n} for n in nomes]
+
+    def test_os_precos_das_lojas(self):
+        S = self.S
+        res = self.res("Batata palha Bemtal 1 kg", "Batata inglesa Corvelo 1 kg")
+        self.assertEqual([c["nome"] for c in S._casa_busca("Batata", res)], [c["nome"] for c in res], "sem o sentido: as letras")
+        self.assertEqual([c["nome"] for c in S._casa_busca("Batata", res, self.vet, ["Batata", "Arroz"], segunda=True)],
+                         ["Batata inglesa Corvelo 1 kg"], "o sentido tira a armadilha")
+        self.assertEqual(S._casa_busca("Batata", [], self.vet), [])
+        # o que o sentido não decide fica como as letras disseram, o «parecido» também
+        self.assertEqual(S._pelo_sentido("Leite integral", ["Leite integral Bemtal 1 L"], ["parecido"], lambda t: None, []), ["parecido"])
+
+        def meio(textos):
+            v = self.vet(textos)
+            v[S.sentido.texto_limpo("Leite integral Bemtal 1 L")] = S.sentido.unitario([1.0, 0.4] + [0.0] * 9 + [0.5])
+            return v
+        self.assertEqual(S._pelo_sentido("Leite integral", ["Leite integral Bemtal 1 L"], ["parecido"], meio, []), ["parecido"])
+
+    def ofertas_e_historico(self):
+        self.ofertas({"gerado_em": "2026-12-01T10:00:00", "categorias": [{"id": "mercados", "nome": "Mercados", "singular": "Mercado",
+                      "redes": [{"id": "m-sol", "nome": "Mercado Solaris"}], "lojas": [{"rede": "m-sol", "distancia_km": 1}],
+                      "ofertas": [{"rede": "m-sol", "produto": "Batata palha Bemtal 1 kg", "preco_oferta": 9.9, "preco_normal": 12.9},
+                                  {"rede": "m-sol", "produto": "Batata inglesa Corvelo 1 kg", "preco_oferta": 5.9, "preco_normal": 7.9}],
+                      "cupons": []}]})
+        hoje = self.S.hoje_br()
+        self.S.gravar_json(self.S.PRECOS_DIA, {"batata": {"nome": "Batata", "dias": {hoje: [6.5]}}})
+
+    def test_as_ferramentas_e_o_historico(self):
+        S, pedidos = self.S, []
+        gemini_falso(self.lojas, pedidos)
+        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
+        self.ofertas_e_historico()
+        self.config(sentido="desligado", lista=[{"produto": "Batata"}])
+        self.assertIsNone(S._sentido_de(S.ler_config()))
+        self.assertIn("Batata palha", S.usar_ferramenta("ofertas", {"busca": "batata"}, "CorrerIA"), "desligado: as letras")
+        self.assertIn("Batata palha", S.usar_ferramenta("preco", {"produto": "batata"}, "CorrerIA"))
+        self.assertEqual(S._hist_do_produto("Batata palha Bemtal 1 kg"), [6.5], "pelas letras, a batata da lista é a palha")
+        self.assertEqual(pedidos, [], "desligado: nenhum pedido")
+        self.config(sentido="chave", lista=[{"produto": "Batata"}])
+        r = S.usar_ferramenta("ofertas", {"busca": "batata"}, "CorrerIA")
+        self.assertIn("Batata inglesa", r)
+        self.assertNotIn("Batata palha", r, "o sentido tira a armadilha")
+        r = S.usar_ferramenta("preco", {"produto": "batata"}, "CorrerIA")
+        self.assertIn("Batata inglesa", r)
+        self.assertNotIn("Batata palha", r)
+        self.assertEqual(S._hist_do_produto("Batata palha Bemtal 1 kg", S._sentido_de(S.ler_config())), [])
+        self.assertEqual(S._hist_do_produto("Batata inglesa Corvelo 1 kg", S._sentido_de(S.ler_config())), [6.5])
+        self.assertEqual(len(pedidos), 1, "um pedido só: o resto do cache")

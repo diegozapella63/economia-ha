@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.120.0
+
+- **Comparar pelo sentido** vale agora também para os preços das lojas na busca (a «Batata palha» não vira o preço da «Batata»), para o preço e as ofertas que o CorrerIA e a Conversa mostram e para os preços que o **Esse preço está bom?** já viu. Antes, só as Promoções e o sensor da oferta usavam o sentido.
+- Desligado, continua só pelas letras e nenhum nome sai daqui; cada nome é pedido uma vez e fica guardado, e quando o Gemini pede para esperar, as letras seguem sozinhas.
+
 ## 1.119.0
 
 - **Claude e Gemini pelo CorrerIA** nas caixas da IA (**Mais › Configurações › Integrações › IA**): com **Usar com o CorrerIA** ligado e as chaves no CorrerIA, **Para conversar** e **Para ler fotos e PDFs** mostram **Claude pelo CorrerIA** e **Gemini pelo CorrerIA**. As chaves ficam só no CorrerIA.

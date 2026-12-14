@@ -318,7 +318,7 @@ O OpenStreetMap é gratuito, mas pode não ter as lojas pequenas do bairro. Em *
 
 ## Comparar pelo sentido (opcional)
 
-Em **Mais › Configurações › Integrações › Comparar pelo sentido**, o EconomIA passa a conferir se uma oferta é mesmo o item da lista pelo sentido do nome (os vetores do Gemini, do Google), além das letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não conta como «batata». Vale para o preço e as ofertas que o CorrerIA mostra, as **Promoções** e o sensor **oferta da lista**. Três escolhas:
+Em **Mais › Configurações › Integrações › Comparar pelo sentido**, o EconomIA passa a conferir se uma oferta é mesmo o item da lista pelo sentido do nome (os vetores do Gemini, do Google), além das letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não conta como «batata». Vale para os preços das lojas na busca, o preço e as ofertas que o CorrerIA e a Conversa mostram, as **Promoções**, o sensor **oferta da lista** e os preços que o **Esse preço está bom?** já viu. Desligado, é só pelas letras e nenhum nome sai daqui. Três escolhas:
 
 - **Pelo CorrerIA**: a chave do Gemini fica no CorrerIA e serve a todos os apps (a escolhida sozinha quando o CorrerIA tem a chave e a integração com ele está ligada). Sem isso, o cartão diz o que falta.
 - **Chave própria**: crie a chave em [aistudio.google.com/apikey](https://aistudio.google.com/apikey), cole e toque em **Salvar e testar** (um pedido de teste). A chave fica só no Home Assistant; a tela mostra só o fim (••••1234).

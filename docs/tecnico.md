@@ -1335,3 +1335,17 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
 - Testes: `tests/test_central_ia.py` (o CorrerIA de mentira em 127.0.0.1:0; o módulo, as caixas, cada caminho com
   arquivos, a escolhida que saiu, os erros, o Uso da IA, a rota e o caminho único) e `tests/e2e/ec_central.py` (as caixas,
   a escolhida que cabe fechada a 390 px, a Conversa e o Uso da IA, o arquivo que some e a opção desligada).
+
+## 1.120.0, as ofertas e os preços pelo sentido
+
+- O `_pelo_sentido` (a regra do 1.116.0: `SENTIDO_ACEITA` com `SENTIDO_MARGEM` aceita, abaixo de `SENTIDO_RECUSA` recusa, o
+  meio fica com as letras) passa a valer em todo lugar que casa uma oferta ou um preço com o item: `_casa_busca(nome, res,
+  vet, rivais, segunda)` nos três casamentos do `busca_direta` (o nome da loja, o núcleo e o corrigido), o `_ferr_ofertas`
+  e o `_ferr_preco` (com os itens da lista de rivais) e o `_hist_do_produto(produto, vet)` do `preco_bom`. O que o sentido
+  não decide fica como as letras disseram (`out = list(bate)`: o «parecido» da busca também).
+- Sem nada ligado, `_sentido_de(cfg)` é None: nenhum pedido. O cache (`/data/sentido.json`) e a espera do 429
+  (`_SENTIDO["espera_ate"]`) são os do `sentido_vetores`.
+- Cenários: `tests/simulacao/test_cenarios.py` roda sem internet, então pelas letras (o caminho de quem não liga nada). As
+  51 falhas da categoria `oferta` ficam: 42 armadilhas e cosméticos (a palavra do item inteira no nome, a outra muda o
+  produto) e 9 do mesmo produto com outro nome são limite das letras; o porquê vai no `falhas_conhecidas.json` (`LIMITES`,
+  `_limite`). O sentido é conferido com vetores falsos no `tests/test_sentido.py` (`Caminhos`).

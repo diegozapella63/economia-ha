@@ -51,6 +51,25 @@ MOTIVOS = {
               "o cosmético ou o de outro tipo contou, o do tipo do item não contou ou o outro tamanho não ficou à parte",
 }
 
+# 1.120.0: as falhas que são um limite das letras, com o porquê (vai para o falhas_conhecidas.json, depois do motivo). Os
+# cenários rodam sem internet, então sem o Comparar pelo sentido (o caminho de quem não liga nada); o sentido é conferido
+# com vetores falsos no tests/test_sentido.py e medido à mão, com a chave, no tests/ia/embeddings.py.
+_ARMADILHA = ("limite das letras: a palavra do item está inteira no nome e a outra muda o produto («Alho frito», «Batata "
+              "palha»); uma lista dessas palavras só decoraria os cenários. Com o Comparar pelo sentido ligado, o sentido tira "
+              "a que fica longe do item (abaixo do SENTIDO_RECUSA)")
+LIMITES = {
+    "oferta": (("(armadilha)", _ARMADILHA), ("(cosmetico)", _ARMADILHA),
+               ("não contou", "limite das letras: a loja chama o mesmo produto por outro nome («Tábua de corte», «Escova dental», "
+                              "«Bebida vegetal de amêndoas»). Com o Comparar pelo sentido ligado, o sentido aceita quando tem certeza "
+                              "e o tipo do item está no nome")),
+}
+
+
+def _limite(categoria, detalhe):
+    """O porquê de uma falha que é limite (LIMITES), ou ""."""
+    return next((". Por quê: " + t for chave, t in LIMITES.get(categoria, ()) if chave in detalhe), "")
+
+
 _ctx = {}
 
 
@@ -501,7 +520,7 @@ def atualizar():
     for test, tb in res.failures + res.errors:
         # a primeira linha do que deu errado (o self.fail do teste) ou a última do erro inesperado
         detalhe = tb.split("AssertionError: ", 1)[1].splitlines()[0] if "AssertionError: " in tb else tb.strip().splitlines()[-1]
-        falhas[_metodo(test)] = MOTIVOS[_categoria(test)] + ". Hoje: " + detalhe[:240]
+        falhas[_metodo(test)] = MOTIVOS[_categoria(test)] + _limite(_categoria(test), detalhe) + ". Hoje: " + detalhe[:240]
     dado = {"sobre": ("Os cenários de test_cenarios.py que falham no código de hoje, com o motivo: a lista do que falta consertar "
                       "na busca de itens. Refeita por «python tests/simulacao/test_cenarios.py --atualizar»; não edite à mão."),
             "falhas": dict(sorted(falhas.items()))}

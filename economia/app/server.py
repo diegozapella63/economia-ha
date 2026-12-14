@@ -4415,9 +4415,19 @@ def guarda_parecidos(marcados):
     gravar_json(PARECIDOS, p)
 
 
+def _casa_busca(nome, res, vet=None, rivais=(), segunda=False):
+    """Os produtos de uma busca que são o item: as letras (casa_lista) e, com Comparar pelo sentido ligado (vet:
+    _sentido_de), o sentido quando tem certeza (_pelo_sentido; 1.120.0). Sem nada ligado, nenhum pedido sai."""
+    bate = casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res], segunda=segunda)
+    if vet and res:
+        bate = _pelo_sentido(nome, [c["nome"] for c in res], bate, vet, rivais)
+    return [c for c, ok in zip(res, bate) if ok]
+
+
 def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
     """Pergunta a cada loja com busca direta o preço de cada item da lista. Devolve [(categoria, parcial)]."""
     nomes = itens or nomes_da_lista(cfg)
+    vet, rivais = _sentido_de(cfg), nomes_da_lista(cfg)  # 1.120.0: o sentido, só com ele ligado
     if not nomes or not cfg.get("cep"):
         return []
     todas = {k: v for k, v in todas_diretas().items() if (v.get("categoria") or "mercados") in cats or not v.get("fixa")}
@@ -4437,15 +4447,15 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
             try:
                 alts = alternativas(nome)  # "coxinha da asa ou asinha": busca cada lado
                 res = unicos([c for a in alts for c in busca_vtex(k, a, reg)])
-                cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res], segunda=True)) if ok]
+                cand = _casa_busca(nome, res, vet, rivais, segunda=True)
                 nucleos = [t for t in (termo_nucleo(a) for a in alts) if t]
                 if not cand and nucleos:  # "álcool perfumado": busca "álcool" e fica com os que combinam
                     res = unicos(res + [c for t in nucleos for c in busca_vtex(k, t, reg, 40)])
-                    cand = [c for c, ok in zip(res, casa_lista(nome, [c["busca_em"] for c in res], nomes=[c["nome"] for c in res], segunda=True)) if ok]
+                    cand = _casa_busca(nome, res, vet, rivais, segunda=True)
                 if not cand and corrige_texto(nome):  # "Álcool de lompeza": busca como "Álcool de limpeza"
                     corr = corrige_texto(nome)
                     res2 = busca_vtex(k, corr, reg)
-                    cand = [c for c, ok in zip(res2, casa_lista(corr, [c["busca_em"] for c in res2], nomes=[c["nome"] for c in res2], segunda=True)) if ok]
+                    cand = _casa_busca(corr, res2, vet, rivais, segunda=True)
                     res = unicos(res + res2)
                 eans = set((casados().get(norm(nome)) or {}).get("eans") or [])
                 e_item = ean_item.get(norm(nome))
@@ -10892,7 +10902,8 @@ def _sentido_de(cfg):
 def _pelo_sentido(item, termos, bate, vetores_de, outros):
     """Os candidatos passam primeiro pelo barato: a palavra do tipo do item inteira no nome (ou as letras já batendo). O
     sentido decide quando tem certeza: SENTIDO_ACEITA ou mais, com SENTIDO_MARGEM sobre o outro item da lista mais
-    parecido, é o item; abaixo de SENTIDO_RECUSA, não é. Entre os dois, ou sem os vetores, fica o das letras."""
+    parecido, é o item; abaixo de SENTIDO_RECUSA, não é. Entre os dois, ou sem os vetores, fica o das letras.
+    1.120.0: também nos preços das lojas (_casa_busca), nas ofertas do CorrerIA e no histórico do Esse preço está bom?."""
     tipo = palavras_tipo(item) or palavras_busca(item)[:1]
     cand = [i for i, (t, b) in enumerate(zip(termos, bate))
             if b is True or b == "parecido" or (tipo and all(palavra_bate(w, norm(t).split()) for w in tipo))]
@@ -10902,7 +10913,7 @@ def _pelo_sentido(item, termos, bate, vetores_de, outros):
         return bate
     vi = vs.get(sentido.texto_limpo(item))
     vr = [vs[k] for k in (sentido.texto_limpo(x) for x in rivais) if k in vs]
-    out = [b is True for b in bate]
+    out = list(bate)  # 1.120.0: o que o sentido não decide fica como as letras disseram (o «parecido» da busca também)
     for i in cand:
         vo = vs.get(sentido.texto_limpo(termos[i]))
         if not vi or not vo:
@@ -10997,16 +11008,16 @@ def _tam_do_produto(produto, tam=None):
     return tam_txt(tn) if tn else ""
 
 
-def _hist_do_produto(produto):
-    """Os preços que o EconomIA viu deste produto (o menor do dia de cada item da lista que é ele, pela regra das ofertas),
-    dos últimos PRECO_BOM_HIST_DIAS dias."""
+def _hist_do_produto(produto, vet=None):
+    """Os preços que o EconomIA viu deste produto (o menor do dia de cada item da lista que é ele, pela regra das ofertas,
+    com o sentido quando ligado: vet), dos últimos PRECO_BOM_HIST_DIAS dias."""
     hist = ler_json(PRECOS_DIA, {}) or {}
     if not isinstance(hist, dict):
         return []
     desde = (datetime.strptime(hoje_br(), "%Y-%m-%d") - timedelta(days=PRECO_BOM_HIST_DIAS)).date().isoformat()
     o, out = {"produto": produto}, []
     for k, h in hist.items():
-        if not isinstance(h, dict) or not isinstance(h.get("dias"), dict) or not ofertas_do_item(str(h.get("nome") or k), [o])[0]:
+        if not isinstance(h, dict) or not isinstance(h.get("dias"), dict) or not ofertas_do_item(str(h.get("nome") or k), [o], vet)[0]:
             continue
         out += [float(v[0]) for d, v in h["dias"].items() if str(d) >= desde and isinstance(v, list) and v and numero(v[0])]
     return out
@@ -11076,7 +11087,7 @@ def preco_bom(cfg, produto, preco, tam=None):
     if not preco_bom_modo(cfg):
         return {"ok": False, "msg": PRECO_BOM_DESLIGADO}
     tam = _tam_do_produto(produto, tam)
-    hs = _hist_do_produto(produto)
+    hs = _hist_do_produto(produto, _sentido_de(cfg))
     hist = {"media": _mediana(hs), "dias": len(hs), "menor": min(hs)} if len(hs) >= PRECO_BOM_HIST_MIN else None
     web = faixa_web(cfg, produto, tam)
     ref = (hist or {}).get("media") or (web or {}).get("tipico")
@@ -12030,7 +12041,7 @@ def _ferr_ofertas(a, cfg, of):
         if all(w in vocab()["marcas"] for w in palavras_busca(busca)):  # uma marca: tudo dela
             achadas = soltas
         else:
-            achadas, outras = ofertas_do_item(busca, todas)
+            achadas, outras = ofertas_do_item(busca, todas, _sentido_de(cfg), nomes_da_lista(cfg))
             if not achadas and not outras and soltas:  # nada do produto: as com a palavra, dizendo que podem ser outra coisa
                 achadas, aviso = soltas, f" Nenhuma é «{busca}» mesmo: estas só têm a palavra no nome e podem ser outro produto."
     if not achadas and not outras:
@@ -12067,7 +12078,7 @@ def _ferr_preco(a, cfg, of):
     alvo, t_item = prod, tamanho_nome(nome_item(itens[0])) if len(itens) == 1 else None
     if t_item and not tamanho_nome(prod):
         alvo = f"{prod} {tam_txt(t_item)}"
-    mesmas, outras = ofertas_do_item(alvo, _ofertas_vivas(cfg, of)[0])
+    mesmas, outras = ofertas_do_item(alvo, _ofertas_vivas(cfg, of)[0], _sentido_de(cfg), nomes_da_lista(cfg))
     quando = f" ({_quando_busca(of)})" if _quando_busca(of) else ""
     if mesmas:
         linhas.append(f"Ofertas que batem{quando}:")
