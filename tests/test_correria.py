@@ -437,12 +437,13 @@ class Ferramentas(Cenario):
 
     def test_preco(self):
         t = self.usa("preco", produto="café pilão")
-        self.assertIn("Café Pilão 500 g (na lista), da última busca: Giassi R$ 19,90; Angeloni R$ 21,50.", t)
-        self.assertIn("Ofertas que batem:\n- Café Pilão 500 g, no Giassi: R$ 19,90 (era R$ 22,90, 13% menos) [Mercados]", t)
+        self.assertIn("Café Pilão 500 g (na lista), da busca de 01/11/2026: Giassi R$ 19,90; Angeloni R$ 21,50.", t)
+        self.assertIn("Ofertas que batem (da busca de 01/11/2026):\n- Café Pilão 500 g, no Giassi: R$ 19,90 (era R$ 22,90, 13% menos), "
+                      "500 g (R$ 39,80 por kg) [Mercados]", t)
         self.assertIn("Leite integral está na lista, mas ficou sem preço na última busca.", self.usa("preco", produto="Leite integral"))
         self.assertEqual(self.usa("preco", produto="Abacaxi"),
                          'Não achei preço de "Abacaxi" na última busca. Com economia_por_na_lista, o preço vem na próxima busca do app.')
-        self.assertIn("Ofertas que batem:\n- Picanha kg", self.usa("preco", produto="picanha"), "fora da lista, só as ofertas")
+        self.assertIn("Ofertas que batem (da busca de 01/11/2026):\n- Picanha kg", self.usa("preco", produto="picanha"), "fora da lista, só as ofertas")
         with self.assertRaisesRegex(self.S.ErroFerramenta, 'Falta "produto"'):
             self.usa("preco")
 
@@ -463,16 +464,16 @@ class Ferramentas(Cenario):
     def test_ofertas_e_filtros(self):
         S = self.S
         t = self.usa("ofertas")
-        self.assertTrue(t.startswith("Ofertas (4 de 4, as de maior desconto primeiro):"), t)
+        self.assertTrue(t.startswith("Ofertas (4 de 4, as de maior desconto primeiro; da busca de 01/11/2026):"), t)
         linhas = t.splitlines()[1:]
-        self.assertTrue(linhas[0].startswith("- Detergente Finish 1 kg, no Mercado Livre: R$ 48,86 (era R$ 98,99, 51% menos), frete R$ 15,90 [Online]"), linhas)
+        self.assertTrue(linhas[0].startswith("- Detergente Finish 1 kg, no Mercado Livre: R$ 48,86 (era R$ 98,99, 51% menos), 1 kg, frete R$ 15,90 [Online]"), linhas)
         self.assertIn("- Cerveja lata, no Angeloni: R$ 2,00 (era R$ 4,00, 50% menos), com o clube da loja, até 10/11/2026 [Mercados]", linhas)
         self.assertNotIn("escondida", t, "a escondida pela pessoa não vai")
         self.assertNotIn("Amazon", t, "o marketplace fora da busca não vai")
         self.assertNotIn("Bistek", t, "os mercados da região com a opção desligada não vão")
         self.assertIn("Picanha", self.usa("ofertas", categoria="mercados", loja="gias"))
         self.assertNotIn("Detergente", self.usa("ofertas", categoria="mercados"))
-        self.assertEqual(self.usa("ofertas", busca="café", limite=1).splitlines()[0], "Ofertas (1 de 1, as de maior desconto primeiro):")
+        self.assertEqual(self.usa("ofertas", busca="café", limite=1).splitlines()[0], "Ofertas (1 de 1, as de maior desconto primeiro; da busca de 01/11/2026):")
         self.assertEqual(len(self.usa("ofertas", limite=2).splitlines()), 3)
         self.assertEqual(self.usa("ofertas", busca="abacaxi"), "Nenhuma oferta com esse filtro nas lojas acompanhadas.")
         with self.assertRaisesRegex(S.ErroFerramenta, "categoria vale: farmacias, mercados, petshops, online"):
@@ -578,7 +579,7 @@ class Ferramentas(Cenario):
         self.assertEqual([i["produto"] for i in cfg["lista"]], ["Leite integral", "Leite desnatado"])
         self.assertEqual(cfg["historico"][-1], {"produto": "Café Pilão 500 g", "compras": ["2026-10-05", "2026-10-19"], "saiu": HOJE})
         self.assertEqual(S.DIARIO[-1]["tipo"], "saiu")
-        with self.assertRaisesRegex(S.ErroFerramenta, '"leite" bate com mais de um item da lista: Leite integral; Leite desnatado. Use o nome inteiro.'):
+        with self.assertRaisesRegex(S.ErroAmbiguo, '"leite" bate com mais de um item da lista: Leite integral; Leite desnatado. Pergunte qual e use o nome inteiro.'):
             self.usa("tirar_da_lista", produto="leite")
         with self.assertRaisesRegex(S.ErroFerramenta, '"Abacaxi" não está na lista'):
             self.usa("tirar_da_lista", produto="Abacaxi")

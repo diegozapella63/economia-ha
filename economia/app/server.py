@@ -1376,19 +1376,18 @@ def totais_por_loja(cfg, of):
 
 
 def ofertas_da_lista(cfg, of):
-    """As ofertas vivas (_ofertas_vivas: as lojas acompanhadas, sem as escondidas) que batem com um item da lista: todas as
-    palavras do item no nome da oferta, como no economia_preco. ([{item, produto, loja, preco, preco_normal, desconto,
-    valido_ate}], {itens com oferta}), o maior desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes."""
+    """As ofertas vivas (_ofertas_vivas: as lojas acompanhadas, sem as escondidas e, desde a 1.114.0, sem as vencidas) que são
+    um item da lista (1.114.0, ofertas_do_item: a regra do Buscar item e, com tamanho no nome do item, o mesmo tamanho), como
+    no economia_preco. ([{item, produto, loja, preco, preco_normal, desconto, valido_ate}], {itens com oferta}), o maior
+    desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes."""
     vivas, _ = _ofertas_vivas(cfg, of)
     achadas, com = [], set()
     for prod in (nome_item(it) for it in cfg.get("lista") or [] if nome_item(it)):
-        palavras = [w for w in norm(prod).split() if len(w) > 2 and not w.isdigit()] or norm(prod).split()
-        for o in vivas:
-            if palavras and all(w in norm(o["produto"]) for w in palavras):
-                com.add(prod)
-                achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
-                                "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
-                                "valido_ate": o["valido_ate"] if data_ok(o.get("valido_ate")) else None})
+        for o in ofertas_do_item(prod, vivas)[0]:
+            com.add(prod)
+            achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
+                            "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
+                            "valido_ate": o["valido_ate"] if data_ok(o.get("valido_ate")) else None})
     achadas.sort(key=lambda x: (-(x["desconto"] or 0), x["preco"]))
     return achadas, com
 
@@ -10277,8 +10276,9 @@ _PRODUTO = {"type": "string", "description": "O produto, com marca e tamanho qua
 _DO_ITEM = {"type": "string", "description": "O item, com o nome como está na lista (de economia_lista)."}
 FERRAMENTAS_CORRERIA = [
     {"nome": "lista", "titulo": "Lista de compras", "grava": False, "apaga": False,
-     "descricao": "Os itens da lista de compras com o preço mais barato de cada um (a loja e as outras), quantas vezes foi "
-                  "comprado, de quanto em quanto tempo e se deve estar acabando. Comece por aqui.",
+     "descricao": "Os itens da lista de compras com o preço mais barato de cada um (a loja e as outras, o tamanho de sempre e o "
+                  "preço por quilo, litro ou unidade), quantas vezes foi comprado, de quanto em quanto tempo e se deve estar "
+                  "acabando. Comece por aqui.",
      "entrada": _obj({})},
     {"nome": "indicadores", "titulo": "Indicadores e gráficos", "grava": False, "apaga": False,
      "descricao": "A fonte para «análise», «como estamos», «o que piorou» e «estou gastando mais?» nas compras: os números do EconomIA "
@@ -10291,7 +10291,9 @@ FERRAMENTAS_CORRERIA = [
                   "os itens da lista de compras, com o mais barato de cada um. Para os detalhes, use economia_lista e economia_reposicao.",
      "entrada": _obj({})},
     {"nome": "preco", "titulo": "Onde está mais barato", "grava": False, "apaga": False,
-     "descricao": "O preço de um produto em cada loja (da lista, pela última busca) e as ofertas que batem com ele.",
+     "descricao": "O preço de um produto em cada loja (da lista, pela última busca: o dia, o tamanho e o preço por quilo, litro ou "
+                  "unidade) e as ofertas que são esse produto; as de outro tamanho vêm à parte, para comparar pelo preço por medida. "
+                  "Com mais de um item parecido na lista (dois leites), traz cada um: diga os dois ou pergunte qual.",
      "entrada": _obj({"produto": _PRODUTO}, ["produto"])},
     # 1.110.0 (o dono: "quero comprar leite, mas não sei qual marca ainda… traga as marcas disponíveis"): o Escolher a marca
     {"nome": "escolher_marca", "titulo": "Escolher a marca", "grava": False, "apaga": False,
@@ -10332,8 +10334,9 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({"loja": {"type": "string", "description": "A loja, como \"Giassi\" ou \"Angeloni\"."},
                       "produtos": {"type": "array", "items": {"type": "string"}, "description": "Os itens, com os nomes da lista. Vazio: a lista toda."}}, ("loja",))},
     {"nome": "ofertas", "titulo": "Ofertas", "grava": False, "apaga": False,
-     "descricao": "As ofertas das lojas acompanhadas, as de maior desconto primeiro. Dá para filtrar pelo tipo de loja, pela "
-                  "loja e por palavras do produto.",
+     "descricao": "As ofertas válidas hoje das lojas acompanhadas, as de maior desconto primeiro, cada uma com o tamanho e o preço "
+                  "por quilo, litro ou unidade. Dá para filtrar pelo tipo de loja, pela loja e pelo produto (busca: o produto mesmo, "
+                  "não outro com a palavra no nome; com o tamanho, como \"arroz 5 kg\", as de outro tamanho vêm à parte).",
      "entrada": _obj({"categoria": {"type": "string", "enum": list(CATS_CORRERIA), "description": "O tipo de loja."},
                       "loja": {"type": "string", "description": "Parte do nome da loja, como \"Giassi\"."},
                       "busca": {"type": "string", "description": "Palavras do produto, como \"café\"."},
@@ -11147,20 +11150,90 @@ def _texto_arg(a, campo, obrig=True, n=120):
     return v
 
 
+class ErroAmbiguo(ErroFerramenta):
+    """1.114.0: o nome bate com mais de um item da lista; `candidatos`: os índices deles."""
+
+    def __init__(self, msg, candidatos):
+        super().__init__(msg)
+        self.candidatos = candidatos
+
+
+def _singular(w):
+    """A palavra sem o plural, para comparar nomes (os dois lados passam por aqui): «ovos» → «ovo», «pães» e «pão» → «pao»,
+    «limões» → «limao», «papéis» → «papel», «flores» → «flor», «bombons» → «bombom»."""
+    if len(w) > 3 and w.endswith(("oes", "aes")):
+        return w[:-3] + "ao"
+    if len(w) > 4 and w.endswith("eis"):
+        return w[:-3] + "el"
+    if len(w) > 3 and w.endswith("ns"):
+        return w[:-2] + "m"
+    if len(w) > 4 and w.endswith(("res", "zes")):
+        return w[:-2]
+    if len(w) > 2 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
+
+
+def _chave_nome(t):
+    """As palavras de um nome sem acento, sem plural e sem «de», «com»…: «Pães de queijo» → [pao, queijo]."""
+    return [_singular(w) for w in norm(t).split() if w not in VAZIAS_BUSCA]
+
+
+def _palavra_quase(a, b):
+    """A mesma palavra com um erro de digitação (dois a partir de 8 letras), de 4 letras ou mais e com a primeira letra igual;
+    número, só igual."""
+    if a == b:
+        return True
+    if len(a) < 4 or len(b) < 4 or a[0] != b[0] or a.isdigit() or b.isdigit():
+        return False
+    lim = 1 if min(len(a), len(b)) < 8 else 2
+    return _distancia(a, b, lim) <= lim
+
+
+def _dentro_quase(a, b):
+    """Cada palavra de a tem a sua em b (uma para cada), pelo _palavra_quase."""
+    livres = list(b)
+    for w in a:
+        x = next((x for x in livres if _palavra_quase(w, x)), None)
+        if x is None:
+            return False
+        livres.remove(x)
+    return True
+
+
+def _parecidos_na_lista(nome, nomes):
+    """1.114.0: quando nem o nome igual nem a palavra inteira acham o item: sem o plural e sem o acento (o mesmo nome, ou um
+    dentro do outro) e, sem nada assim, com um erro de digitação por palavra. Os índices de todos os que batem."""
+    q = _chave_nome(nome)
+    if not q:
+        return []
+    chaves = [(i, _chave_nome(n)) for i, n in nomes]
+    iguais = [i for i, c in chaves if c == q]
+    if iguais:
+        return iguais
+    junto = lambda a, b: f" {' '.join(a)} " in f" {' '.join(b)} "  # noqa: E731
+    dentro = [i for i, c in chaves if c and (junto(q, c) or junto(c, q))]
+    return dentro or [i for i, c in chaves if c and (_dentro_quase(q, c) or _dentro_quase(c, q))]
+
+
 def _indice_na_lista(cfg, nome):
-    """O item da lista pelo nome: igual, ou o único que contém (ou está contido em) o nome dado."""
+    """O item da lista pelo nome: igual, ou o único que contém (ou está contido em) o nome dado. 1.114.0: sem esses, o único
+    pelo plural, pelo acento ou por um erro de digitação (_parecidos_na_lista); com mais de um, nunca escolhe: ErroAmbiguo,
+    com os candidatos."""
     lista = cfg.get("lista") or []
     k = norm(nome)
     nomes = [(i, norm(nome_item(it))) for i, it in enumerate(lista) if nome_item(it)]
     igual = [i for i, n in nomes if n == k]
     if igual:
         return igual[0]
-    parecidos = [i for i, n in nomes if f" {k} " in f" {n} " or f" {n} " in f" {k} "]
+    if not _chave_nome(k):  # só «de», «com»…: antes, o «de» achava o «Pão de queijo»
+        raise ErroFerramenta(f'"{nome}" não está na lista. Os itens estão em economia_lista.')
+    parecidos = [i for i, n in nomes if f" {k} " in f" {n} " or f" {n} " in f" {k} "] or _parecidos_na_lista(k, nomes)
     if len(parecidos) == 1:
         return parecidos[0]
     if parecidos:
-        raise ErroFerramenta(f'"{nome}" bate com mais de um item da lista: ' + "; ".join(nome_item(lista[i]) for i in parecidos[:8])
-                             + ". Use o nome inteiro.")
+        raise ErroAmbiguo(f'"{nome}" bate com mais de um item da lista: ' + "; ".join(nome_item(lista[i]) for i in parecidos[:8])
+                          + ". Pergunte qual e use o nome inteiro.", parecidos)
     raise ErroFerramenta(f'"{nome}" não está na lista. Os itens estão em economia_lista.')
 
 
@@ -11174,6 +11247,7 @@ def _prazo(item):
 def _ferr_lista(a, cfg, of):
     itens, gerado = dados_lista(cfg, of)
     crus = {norm(nome_item(i)): i for i in cfg.get("lista") or [] if nome_item(i)}
+    bases = _bases_da_lista(of)
     if not itens:
         return "A lista de compras está vazia."
     linhas = [f"Lista de compras ({len(itens)} itens)." + (f" Preços da última busca, de {br_data(gerado[:10])}." if data_ok(str(gerado or "")[:10]) else "")]
@@ -11189,8 +11263,12 @@ def _ferr_lista(a, cfg, of):
             em = [prontas[x] for x in (cru.get("listas") or []) if x in prontas] if isinstance(cru, dict) else []
             partes.append("em " + " e ".join(em) if em else "sem lista")
         if i["mais_barato"]:
-            outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}' for p in i["precos"][1:3])
-            partes.append(f'mais barato no {i["mais_barato"]["loja"]}, {br_preco(i["mais_barato"]["preco"])}' + (f" ({outros})" if outros else ""))
+            # 1.114.0: os outros sem o mais barato e sem os à parte (antes, o à parte mais barato aparecia como outro), e o tamanho
+            # de sempre com o preço por quilo, litro ou unidade
+            mb, tam = i["mais_barato"], bases.get(norm(i["produto"]))
+            outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}' for p in [p for p in i["precos"] if p is not mb and not p.get("a_parte")][:2])
+            partes.append(f'mais barato no {mb["loja"]}, {br_preco(mb["preco"])}' + (f" ({outros})" if outros else "")
+                          + (f", {tam_txt(tam)}" if tam else "") + (f" ({por_medida_txt(mb['preco'], tam)})" if por_medida_txt(mb["preco"], tam) else ""))
         else:
             partes.append("sem preço na última busca")
         if i["compras"]:
@@ -11203,7 +11281,8 @@ def _ferr_lista(a, cfg, of):
 
 
 def _ofertas_vivas(cfg, of):
-    """As ofertas e os cupons das lojas acompanhadas, sem as escondidas, com o nome da loja e o tipo."""
+    """As ofertas e os cupons das lojas acompanhadas, sem as escondidas, com o nome da loja e o tipo. 1.114.0: sem as ofertas
+    vencidas (o valido_ate antes de hoje), como os cupons."""
     info, acompanha = redes_acompanhadas(cfg, of)
     hoje = hoje_br()
     ofertas, cupons = [], []
@@ -11212,7 +11291,7 @@ def _ofertas_vivas(cfg, of):
             continue
         for o in c.get("ofertas") or []:
             if isinstance(o, dict) and o.get("produto") and numero(o.get("preco_oferta")) and acompanha(o.get("rede")) \
-                    and not oferta_escondida(cfg, o):
+                    and not oferta_escondida(cfg, o) and (not data_ok(o.get("valido_ate")) or o["valido_ate"] >= hoje):
                 ofertas.append(dict(o, _loja=info[o["rede"]]["nome"], _cat=c.get("id")))
         for k in c.get("cupons") or []:
             if isinstance(k, dict) and acompanha(k.get("rede")) and k.get("status") == "confirmado" and k.get("beneficio") \
@@ -11253,8 +11332,13 @@ def _ferr_promocoes(a, cfg, of):
 
 
 def _linha_oferta(o):
-    de = numero(o.get("preco_normal"))
-    t = f'- {o["produto"]}, no {o["_loja"]}: {br_preco(numero(o["preco_oferta"]))}' + (f" (era {br_preco(de)}, {_pct(o)}% menos)" if _pct(o) else "")
+    de, preco = numero(o.get("preco_normal")), numero(o["preco_oferta"])
+    por = medida(1, o.get("unidade")) if o.get("unidade") else None  # o preço por quilo ou por litro
+    t = f'- {o["produto"]}, no {o["_loja"]}: {br_preco(preco)}' + (f" por {UN_TXT.get(por[1], por[1])}" if por else "") \
+        + (f" (era {br_preco(de)}, {_pct(o)}% menos)" if _pct(o) else "")
+    tam = None if por else tamanho_da_oferta(o)  # 1.114.0: o tamanho e o preço por quilo, litro ou unidade, para comparar
+    if tam:
+        t += f", {tam_txt(tam)}" + (f" ({por_medida_txt(preco, tam)})" if por_medida_txt(preco, tam) else "")
     if o.get("tipo") == "clube":
         t += ", com o clube da loja"
     if isinstance(o.get("frete"), (int, float)):
@@ -11262,6 +11346,110 @@ def _linha_oferta(o):
     if data_ok(o.get("valido_ate")):
         t += f', até {br_data(o["valido_ate"])}'
     return t + f' [{CATS_CORRERIA.get(o["_cat"], o["_cat"])}]'
+
+
+# ---------- 1.114.0 (o dono, na rodada de melhorias: «pode fazer o 1, 2, 3, 4, 5, 6»; o 2, a IA do EconomIA) ----------
+# A oferta é o item? Antes, as letras do item dentro do nome da oferta («ovo» no «Ovomaltine», «leite» no «Leite condensado»,
+# «arroz» na «Farinha de arroz»), sem o número («Arroz 5 kg» no de 1 kg). Agora, a regra do Buscar item (casa_lista: o tipo
+# na frente, a palavra inteira, os COMPOSTOS e o «<x> de <item>»), o plural das palavras curtas («ovo» e «Ovos») e o tamanho.
+UN_TXT = {"L": "litro", "kg": "kg", "un": "unidade", "m": "metro"}
+
+
+def tam_txt(t):
+    """(0.5, "kg") → «500 g»; (1.6, "kg") → «1,6 kg»; (0.2, "L") → «200 ml»; (12.0, "un") → «12 un»."""
+    q, u = t
+    if u in ("kg", "L") and q < 1:
+        return f"{round(q * 1000, 1):g} {'g' if u == 'kg' else 'ml'}".replace(".", ",")
+    return f"{round(q, 3):g} {u}".replace(".", ",")
+
+
+def por_medida_txt(preco, t):
+    """«R$ 4,98 por kg» (litro, unidade, metro); None sem tamanho, ou com 1 da medida (o preço já é esse)."""
+    if not t or not preco or t[0] <= 0 or abs(t[0] - 1) < 1e-9:
+        return None
+    return f"{br_preco(preco / t[0])} por {UN_TXT.get(t[1], t[1])}"
+
+
+def _no_numero_do_item(item, texto):
+    """O nome da oferta com as palavras do item no número do item («Ovos brancos», no item «ovo», → «ovo brancos»; «Pães de
+    queijo», no «pão», → «pao de queijo»): a palavra inteira não junta o plural das curtas (de 4 letras para cima, o começo
+    da palavra já junta «biscoito» e «biscoitos»)."""
+    raiz = {_singular(w): w for w in norm(item).split() if w not in VAZIAS_BUSCA and not any(ch.isdigit() for ch in w)}
+    out = []
+    for w in str(texto or "").split():  # a palavra com hífen fica inteira («Couve-flor» não é «couve flor»)
+        n = norm(w)
+        out.append(raiz[_singular(n)] if " " not in n and _singular(n) in raiz and raiz[_singular(n)] != n else w)
+    return " ".join(out)
+
+
+def _tamanho_de_cada(ti, o):
+    """O tamanho do item é o de cada unidade da oferta («Copo descartável 200 ml» na «Copo 200ml 100 Unidades», «Saco de lixo
+    50 L» no «Saco 50 Litros 30 Unidades»): a oferta conta as unidades e o tamanho do item está no nome dela."""
+    to = tamanho_da_oferta(o)
+    if not ti or ti[1] == "un" or not to or to[1] != "un":
+        return False
+    for m in UNIDADE_NOME.finditer(str(o.get("produto") or "")):
+        x = medida(m.group(1).replace(",", "."), _un_nome(m.group(2)))
+        if x and x[1] == ti[1] and mesmo_tamanho(x[0], ti[0]):
+            return True
+    return False
+
+
+def ofertas_do_item(item, ofertas):
+    """(mesmas, outras): as ofertas que são o item, pela regra do Buscar item (casa_lista, com o plural das palavras curtas
+    pelo _no_numero_do_item). Com tamanho no nome do item («Arroz 5 kg»), a oferta de outro tamanho ou de outra medida vai
+    para outras (para comparar pelo preço por quilo, litro ou unidade); a sem tamanho e a vendida por quilo contam."""
+    if not ofertas or not palavras_busca(item):
+        return [], []
+    bate = casa_lista(item, [_no_numero_do_item(item, termo_da_oferta(o.get("produto"))) for o in ofertas], traduzir=False)
+    ti = tamanho_nome(item)
+    mesmas, outras = [], []
+    for o, b in zip(ofertas, bate):
+        if b is not True:
+            continue
+        to = None if o.get("unidade") else tamanho_da_oferta(o)
+        outro = ti and to and (to[1] != ti[1] or not mesmo_tamanho(to[0], ti[0])) and not _tamanho_de_cada(ti, o)
+        (outras if outro else mesmas).append(o)
+    return mesmas, outras
+
+
+def _quando_busca(of):
+    """«da busca de 12/12/2026»: o dia dos preços da última busca ("" sem ele)."""
+    d = str((of or {}).get("gerado_em") or "")[:10]
+    return f"da busca de {br_data(d)}" if data_ok(d) else ""
+
+
+def _bases_da_lista(of):
+    """{item: (quantidade, unidade)}: o tamanho de sempre de cada item da lista nas lojas, da última busca."""
+    out = {}
+    for i in (of or {}).get("lista") or []:
+        b = i.get("base") if isinstance(i, dict) and isinstance(i.get("base"), dict) else {}
+        m = medida(b.get("quantidade"), b.get("unidade"))
+        if m:
+            out[norm(i.get("produto"))] = m
+    return out
+
+
+A_PARTE_TXT = {"tamanho": "sem tamanho no nome, à parte", "kit": "parece caixa ou kit, à parte"}
+
+
+def _linha_precos(dados, of):
+    """«Arroz 5 kg (na lista, 5 kg), da busca de 12/12/2026: Solaris R$ 24,90 (R$ 4,98 por kg); Lume R$ 26,00 (R$ 5,20 por kg,
+    de 10/12)»: cada loja com o preço por medida, o dia em que foi vista quando não é o da busca e o porquê do à parte."""
+    tam = _bases_da_lista(of).get(norm(dados["produto"]))
+    ent = next((i for i in (of or {}).get("lista") or [] if isinstance(i, dict) and norm(i.get("produto")) == norm(dados["produto"])), {})
+    info = redes_acompanhadas({}, of)[0] if ent.get("vistos") else {}
+    dia = {norm(info[r]["nome"]): str(v.get("em") or "")[:10] for r, v in (ent.get("vistos") or {}).items() if r in info and isinstance(v, dict)}
+    geral = str((of or {}).get("gerado_em") or "")[:10]
+    partes = []
+    for p in dados["precos"][:8]:
+        d = dia.get(norm(p["loja"])) or ""
+        extra = [A_PARTE_TXT.get(p["a_parte"], "à parte") if p.get("a_parte") else por_medida_txt(p["preco"], tam),
+                 f"de {br_data(d)[:5]}" if data_ok(d) and d != geral else None]
+        extra = [x for x in extra if x]
+        partes.append(f'{p["loja"]} {br_preco(p["preco"])}' + (f" ({', '.join(extra)})" if extra else ""))
+    quando = _quando_busca(of) or "da última busca"
+    return f'{dados["produto"]} (na lista' + (f", {tam_txt(tam)}" if tam else "") + f"), {quando}: " + "; ".join(partes) + "."
 
 
 def _ferr_ofertas(a, cfg, of):
@@ -11273,34 +11461,60 @@ def _ferr_ofertas(a, cfg, of):
     except (TypeError, ValueError):
         raise ErroFerramenta("limite é um número de 1 a 50.") from None
     limite = max(1, min(MAX_OFERTAS_CORRERIA, limite))
-    loja, palavras = norm(a.get("loja") or ""), norm(a.get("busca") or "").split()
-    todas, _ = _ofertas_vivas(cfg, of)
-    achadas = [o for o in todas if (not cat or o["_cat"] == cat) and (not loja or loja in norm(o["_loja"]))
-               and all(w in norm(o["produto"]) for w in palavras)]
-    if not achadas:
-        return "Nenhuma oferta" + (" com esse filtro" if cat or loja or palavras else "") + " nas lojas acompanhadas."
-    cab = f"Ofertas ({min(limite, len(achadas))} de {len(achadas)}, as de maior desconto primeiro):"
-    return "\n".join([cab] + [_linha_oferta(o) for o in achadas[:limite]])
+    loja, busca = norm(a.get("loja") or ""), " ".join(str(a.get("busca") or "").split())[:80]
+    todas = [o for o in _ofertas_vivas(cfg, of)[0] if (not cat or o["_cat"] == cat) and (not loja or loja in norm(o["_loja"]))]
+    achadas, outras, aviso = todas, [], ""
+    if palavras_busca(busca):  # 1.114.0: a regra do Buscar item (o tipo, a palavra inteira, os compostos e o tamanho)
+        q = set(_chave_nome(" ".join(palavras_busca(busca))))
+        soltas = [o for o in todas if q <= set(_chave_nome(termo_da_oferta(o["produto"])))]  # a palavra inteira no nome
+        if all(w in vocab()["marcas"] for w in palavras_busca(busca)):  # uma marca: tudo dela
+            achadas = soltas
+        else:
+            achadas, outras = ofertas_do_item(busca, todas)
+            if not achadas and not outras and soltas:  # nada do produto: as com a palavra, dizendo que podem ser outra coisa
+                achadas, aviso = soltas, f" Nenhuma é «{busca}» mesmo: estas só têm a palavra no nome e podem ser outro produto."
+    if not achadas and not outras:
+        return "Nenhuma oferta" + (" com esse filtro" if cat or loja or busca else "") + " nas lojas acompanhadas."
+    quando = _quando_busca(of)
+    linhas = [f"Ofertas ({min(limite, len(achadas))} de {len(achadas)}, as de maior desconto primeiro" + (f"; {quando}" if quando else "") + f"):{aviso}"
+              if achadas else f"Nenhuma oferta de «{busca}» nesse tamanho" + (f" ({quando})" if quando else "") + "."]
+    linhas += [_linha_oferta(o) for o in achadas[:limite]]
+    if outras:
+        linhas += ["Em outro tamanho (compare pelo preço por quilo, litro ou unidade):"] + [_linha_oferta(o) for o in outras[:limite]]
+    return "\n".join(linhas)
 
 
 def _ferr_preco(a, cfg, of):
     prod = _texto_arg(a, "produto")
-    linhas = []
+    linhas, lista = [], cfg.get("lista") or []
     try:
-        item = (cfg.get("lista") or [])[_indice_na_lista(cfg, prod)]
+        itens = [lista[_indice_na_lista(cfg, prod)]]
+    except ErroAmbiguo as e:  # 1.114.0: mais de um item (os dois leites): cada um, nunca um escolhido à toa nem a média
+        itens = [lista[i] for i in e.candidatos[:4]]
+        linhas.append(f'"{prod}" bate com {len(e.candidatos)} itens da lista: ' + "; ".join(nome_item(lista[i]) for i in e.candidatos[:8])
+                      + ". Diga o preço de cada um, separado, ou pergunte qual.")
     except ErroFerramenta:
-        item = None
-    if item is not None:
-        dados = next((i for i in dados_lista(cfg, of)[0] if norm(i["produto"]) == norm(nome_item(item))), None)
+        itens = []
+    dl = {norm(i["produto"]): i for i in dados_lista(cfg, of)[0]} if itens else {}
+    for item in itens:
+        dados = dl.get(norm(nome_item(item)))
         if dados and dados["precos"]:
-            linhas.append(f'{dados["produto"]} (na lista), da última busca: ' + "; ".join(f'{p["loja"]} {br_preco(p["preco"])}' for p in dados["precos"][:8]) + ".")
+            linhas.append(_linha_precos(dados, of))
         else:
             linhas.append(f"{nome_item(item)} está na lista, mas ficou sem preço na última busca.")
-    palavras = [w for w in norm(prod).split() if len(w) > 2 and not w.isdigit()] or norm(prod).split()
-    bate = [o for o in _ofertas_vivas(cfg, of)[0] if all(w in norm(o["produto"]) for w in palavras)][:5]
-    if bate:
-        linhas.append("Ofertas que batem:")
-        linhas += [_linha_oferta(o) for o in bate]
+    # 1.114.0: as ofertas pela regra do Buscar item (antes, as letras dentro do nome: «ovo» no «Ovomaltine»); sem tamanho na
+    # pergunta, o do item da lista («arroz» com o «Arroz 5 kg» na lista: as de 1 kg vão para o outro tamanho)
+    alvo, t_item = prod, tamanho_nome(nome_item(itens[0])) if len(itens) == 1 else None
+    if t_item and not tamanho_nome(prod):
+        alvo = f"{prod} {tam_txt(t_item)}"
+    mesmas, outras = ofertas_do_item(alvo, _ofertas_vivas(cfg, of)[0])
+    quando = f" ({_quando_busca(of)})" if _quando_busca(of) else ""
+    if mesmas:
+        linhas.append(f"Ofertas que batem{quando}:")
+        linhas += [_linha_oferta(o) for o in mesmas[:5]]
+    if outras:
+        linhas.append(f"Ofertas em outro tamanho{quando}; compare pelo preço por quilo, litro ou unidade:")
+        linhas += [_linha_oferta(o) for o in outras[:5]]
     if not linhas:
         return f'Não achei preço de "{prod}" na última busca. Com economia_por_na_lista, o preço vem na próxima busca do app.'
     return "\n".join(linhas)

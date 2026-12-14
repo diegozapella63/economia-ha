@@ -32,6 +32,10 @@ com a variável: `python3 tools/cobertura_tela.py --juntar <pasta>`.
 Regras: nada de relógio real além do que o app já usa (o GitHub roda com `TZ=America/Sao_Paulo`), nada de `sleep` para
 esperar (espera-se a condição: `Cenario.espera`, `espera()` nas visuais), sempre portas livres.
 
+A IA de verdade, à mão (nunca no CI): `tests/ia/rodar.py` faz as 25 perguntas do `tests/ia/perguntas.json` à IA do Home
+Assistant (o endereço e o token só nas variáveis `ECONOMIA_HA_URL` e `ECONOMIA_HA_TOKEN`), numa casa de teste, e dá a nota;
+o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA.
+
 ## Peças de apoio
 
 - `apoio.py`: `servidor()` carrega o `server.py` do zero numa pasta de dados temporária, sem internet; `LojasFalsas`

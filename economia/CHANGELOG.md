@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.114.0
+
+- A IA do CorrerIA (WhatsApp, Claude, MCP) acerta mais nos preços e nas ofertas:
+  - uma oferta só conta quando é o produto mesmo, pela regra do **Buscar item**: «ovo» não traz mais o achocolatado com «ovo» no nome, «leite» não traz o leite condensado e «arroz» não traz a farinha de arroz; e «ovo» acha os «Ovos»;
+  - com o tamanho no item («Arroz 5 kg»), a oferta de outro tamanho vem à parte, para comparar pelo preço por quilo;
+  - a oferta vencida não aparece mais;
+  - o preço, a lista e as ofertas dizem o tamanho, o preço por quilo, litro ou unidade e o dia da busca;
+  - o item da lista é achado também pelo plural, sem acento ou com um erro de digitação («arros», «papel tolha»); com dois parecidos (os dois leites), a IA traz os dois e pergunta qual, nunca escolhe um sem avisar.
+- O sensor **oferta da lista** e as **Promoções** do CorrerIA seguem a mesma regra.
+
 ## 1.113.0
 
 - Privacidade: o CEP e o endereço da casa não saem mais do app pelo CorrerIA (WhatsApp, Claude, MCP).

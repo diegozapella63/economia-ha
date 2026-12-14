@@ -1185,3 +1185,34 @@ postos fica; outra cidade começa de novo). As rotas: `GET /api/graficos` (o `pa
 
 Na página, `carregaGraficos` busca `api/graficos` ao abrir Mais › Gráficos ou Relatório; enquanto carrega, o que está à
 vista fica com a classe `lendo` (opacidade, com atraso de 0,15 s, sem animação com o movimento reduzido) e `aria-busy`.
+
+## 1.114.0, a oferta é o item (a IA do EconomIA)
+
+O dono, na rodada de melhorias («pode fazer o 1, 2, 3, 4, 5, 6»; o 2). As ferramentas do CorrerIA casavam a oferta com o
+item pelas letras (`all(w in norm(produto))`): «ovo» no «Ovomaltine», «leite» no «Leite condensado», «arroz» na «Farinha de
+arroz», e o número ficava de fora («Arroz 5 kg» no de 1 kg).
+
+- `ofertas_do_item(item, ofertas)` → `(mesmas, outras)`: a regra do Buscar item (`casa_lista(..., traduzir=False)`: o tipo
+  na frente, `palavra_bate`, os `COMPOSTOS` e o «<x> de <item>» do `_sem_outros`), sobre o `termo_da_oferta` (o nome sem o
+  « · tamanho»), com o outro número das palavras curtas (`_outro_numero`: «ovo» ↔ «ovos», «pão» ↔ «pães», como alternativas
+  do «ou»). Com tamanho no nome do item (`tamanho_nome`), a oferta de outro tamanho ou de outra medida (`tamanho_da_oferta`,
+  `mesmo_tamanho`) vai para `outras`; a sem tamanho e a por quilo (`unidade`) contam. Usam: `ofertas_da_lista` (o sensor e o
+  `economia_promocoes`), `_ferr_preco` (sem tamanho na pergunta, o do item da lista: «arroz» → «arroz 5 kg») e
+  `_ferr_ofertas` (a `busca`; sem nada, a palavra inteira no nome pelo `_chave_nome`, com o aviso «Nenhuma é … mesmo»,
+  menos para uma marca do vocabulário).
+- `_ofertas_vivas` tira a oferta com `valido_ate` antes de hoje, como os cupons.
+- O tamanho e o preço por medida: `tam_txt` («500 g», «1,6 kg»), `por_medida_txt` («R$ 4,98 por kg»; nada com 1 da medida),
+  `_bases_da_lista` (o `base` de cada item do `ofertas.json`). `_linha_oferta` põe o tamanho (ou «por kg», com `unidade`);
+  `_linha_precos` (o `economia_preco`) põe, em cada loja, o preço por medida, o dia do `vistos[rede].em` quando não é o da
+  busca e o porquê do à parte (`A_PARTE_TXT`); o `_ferr_lista` põe o tamanho de sempre e o preço por medida do mais barato,
+  e os outros sem o à parte. O dia: `_quando_busca` («da busca de 12/12/2026», o `gerado_em`).
+- `_indice_na_lista`: depois do igual e da palavra inteira, `_parecidos_na_lista` (sem o plural e o acento, `_singular` e
+  `_chave_nome`; depois um erro de digitação por palavra, `_palavra_quase`: 4 letras ou mais, a primeira igual, 1 erro, 2 a
+  partir de 8 letras, pelo `_distancia`). Mais de um: `ErroAmbiguo` (um `ErroFerramenta` com os `candidatos`), que o
+  `_ferr_preco` mostra item por item.
+- As perguntas de teste: `tests/ia/perguntas.json` (25, com as ferramentas esperadas, os argumentos-chave, o que é errado e
+  o `nao_deve`), conferidas pelo `tests/ia/test_perguntas.py` (as ferramentas existem e os argumentos valem pelo esquema; a
+  casa de teste responde). `tests/ia/rodar.py` pergunta à IA do Home Assistant de verdade (`ECONOMIA_HA_URL` e
+  `ECONOMIA_HA_TOKEN`, só no ambiente), roda as de leitura numa casa de teste (`montar_casa`) e dá a nota; à mão, nunca no CI.
+- A simulação: a categoria `oferta` do `tests/simulacao/test_cenarios.py` (`c_oferta`) passa as armadilhas, os cosméticos,
+  o de outro tipo e os outros tamanhos de cada item do `itens.json` pelo `ofertas_do_item`.

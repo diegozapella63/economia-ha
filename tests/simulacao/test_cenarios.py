@@ -47,6 +47,8 @@ MOTIVOS = {
     "online": "o resultado da Shopee pela API conta como online coberto e a IA não procura no Mercado Livre e na Amazon",
     "vocabulario": "a busca de um item numa loja quebra quando a loja anterior ensinou nomes novos ao vocabulário (visto ao vivo: a loja fica sem preço)",
     "ao_vivo": "padrão de erro visto na rodada ao vivo (ao_vivo.py), refeito com marcas inventadas",
+    "oferta": "a oferta do CorrerIA (economia_preco, economia_ofertas, economia_promocoes e o sensor) não é o item: uma armadilha, "
+              "o cosmético ou o de outro tipo contou, o do tipo do item não contou ou o outro tamanho não ficou à parte",
 }
 
 _ctx = {}
@@ -364,6 +366,32 @@ def c_ao_vivo(cen):
     return probs
 
 
+def c_oferta(it):
+    """1.114.0: as ofertas das lojas que o CorrerIA mostra (ofertas_do_item): o produto do tipo do item conta; com tamanho no
+    nome do item, o outro tamanho e a caixa vão à parte (o preço por medida compara), a não ser que o tamanho do item seja o
+    de cada unidade («Copo 200 ml»); sem tamanho no nome, contam; as armadilhas, o cosmético e o de outro tipo nunca (antes,
+    as letras do item dentro do nome bastavam). As ofertas não têm a seção da loja nem passam pela IA, como a busca."""
+    S = _ctx["S"]
+    t = G.tam(it["base"])
+    certa = G.certa(it, 0)
+    m = G.menor(t)
+    outros = [G.certa(it, 2, t=m, papel="menor")] if m else []
+    outros += [G.certa(it, 3 + k, t=G.tam(a), papel="atacado") for k, a in enumerate(it.get("atacado") or [])]
+    ruins = [G.ruim(it, papel, nome, 1 + k, 0.8) for k, (papel, nome) in enumerate(G.ruins(it, _ctx["cat"]))]
+    todas = [certa] + outros + ruins
+    mesmas, outras = S.ofertas_do_item(it["nome"], [{"produto": o["titulo"], "preco_oferta": o["preco"], "_id": o["id"]} for o in todas])
+    em_m, em_o = {o["_id"] for o in mesmas}, {o["_id"] for o in outras}
+    probs = [f"«{o['titulo']}» ({o['papel']}) contou como oferta do item" for o in ruins if o["id"] in em_m | em_o]
+    if certa["id"] not in em_m:
+        probs.append(f"«{certa['titulo']}» não contou como oferta do item" + (" (foi para o outro tamanho)" if certa["id"] in em_o else ""))
+    ti = S.tamanho_nome(it["nome"])
+    for o in outros:  # o tamanho do item que é o de cada unidade da oferta («Copo 200 ml», a caixa com 100): conta
+        a_parte = ti is not None and not S._tamanho_de_cada(ti, {"produto": o["titulo"], "preco_oferta": o["preco"]})
+        if o["id"] not in (em_o if a_parte else em_m):
+            probs.append(f"«{o['titulo']}» ({o['papel']}) " + ("não ficou à parte no outro tamanho" if a_parte else "não contou como oferta do item"))
+    return probs
+
+
 # ---------- a montagem dos testes: uma classe por categoria, um teste por item (e por armadilha, forma…) ----------
 def _falhas():
     try:
@@ -407,6 +435,7 @@ def casos():
         poe("sinonimo", n, None, c_sinonimo, it)
         poe("generico", n, None, c_generico, it)
         poe("marcas", n, None, c_marcas, it)
+        poe("oferta", n, None, c_oferta, it)
         if it.get("atacado") and it["setor"] not in online and len(online) < ONLINE_AMOSTRA:
             online[it["setor"]] = it
     for it in online.values():

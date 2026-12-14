@@ -455,6 +455,8 @@ Também dá para ver e mudar as **opções** (o CEP, que pelo CorrerIA só se tr
 | `folhetos` | **Folhetos** em Mais › Configurações › Opções |
 | `ia` | **Usar IA**; desligado, saem o `economia_ler_arquivo` e o `economia_avaliar_produto` (e o sensor da IA) |
 
+**Preços e ofertas pela IA** (1.114.0): o `economia_preco`, o `economia_lista` e o `economia_ofertas` dizem o tamanho, o preço por quilo, litro ou unidade e o dia da busca de cada preço. Uma oferta só conta quando é o produto mesmo, pela regra do Buscar item («leite» não é o leite condensado, «ovo» não é o achocolatado com «ovo» no nome); com o tamanho no item («Arroz 5 kg»), a de outro tamanho vem à parte, para comparar pelo preço por medida. A oferta vencida sai. O item da lista é achado também pelo plural, sem acento ou com um erro de digitação; com mais de um parecido, a IA traz cada um e pergunta qual. As 25 perguntas de teste ficam em `tests/ia/perguntas.json`.
+
 **Avaliar** (1.111.0): o `economia_avaliar_produto` faz o Avaliar da tela pela conversa (com `comparar_com`, contra o item de agora); some com o **Usar IA** desligado.
 
 **Indicadores** (1.112.0): o `economia_indicadores` é a fonte para «análise», «como estamos», «o que piorou» e «estou gastando mais?». Devolve `{app, em, itens, mensal}`: cada item com `id`, `titulo`, `valor`, `unidade`, o `sinal` (`bom`, `ruim` ou `neutro`) e o `detalhe` (a frase da tela), e os 12 meses em `mensal`. Com `graficos: true`, também `graficos`: os números de cada gráfico, em poucas linhas. Só ler os números não conta como uso no CorrerIA; com os gráficos, conta.
