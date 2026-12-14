@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.111.0
+
+- **Avaliar**: com a IA ligada, o cartão do item tem o botão **Avaliar** (a estrela), e cada linha dos **Similares** e do **Comparar tamanhos** também. A janela **Avaliação** procura na internet as avaliações de verdade daquele produto (o nome, a marca e o tamanho): a nota e quantas avaliações em cada lugar (as páginas das lojas, o Mercado Livre, a Amazon e o Reclame Aqui da marca), a média, 3 prós, 3 contras, os problemas que se repetem e uma linha dizendo se ele é melhor, igual ou pior que o item de agora da lista. Tudo vem com o link de onde saiu; sem nada achado, «Não achei avaliações desse produto».
+- A avaliação fica guardada por 30 dias; o **Avaliar de novo** procura outra vez. Na janela, o **Amar** e o **Odiar** marcam o produto no InventarIA, como no Escolher a marca. Conta no **Uso da IA** (Avaliação).
+- Nos **Similares**, o **Pôr na lista**, o **Trocar por este** e o **Avaliar** viram botões com ícone, lado a lado e do mesmo tamanho.
+- No CorrerIA, a ferramenta nova **economia_avaliar_produto** faz o mesmo pela conversa ("esse é bom?", "vale a pena trocar?").
+
 ## 1.110.2
 
 - O **Buscar item** acha mais o item certo e menos o produto errado:

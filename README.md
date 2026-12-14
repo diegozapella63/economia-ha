@@ -41,6 +41,7 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Melhor tamanho**: compara o preço por litro, quilo ou unidade (1 L, galão de 5 L, 5 × 1 L, kits online com frete) e diz quanto tempo dura no seu ritmo.
 - **Sua escolha e similares**: o ✓ fixa a loja ou o tamanho que você prefere, mesmo que não seja o mais barato, e **Buscar similares** mostra os produtos parecidos da mesma seção da loja, marcando os mais em conta pelo preço do quilo ou do litro (guardados para a próxima vez).
 - **Escolher a marca**: no item sem marca («Leite»), o **Buscar item** traz as marcas das lojas com busca no site, com a foto, o preço e o preço por litro; o que vocês amam no alto, o que odeiam no fim (e dá para marcar ali, no InventarIA). Escolha uma e ela entra na lista.
+- **Avaliar**: a estrela no item, nos Similares e no Comparar tamanhos procura as avaliações de verdade do produto (a nota em cada loja, no Mercado Livre, na Amazon e no Reclame Aqui, prós, contras e o que se repete), tudo com o link, e diz se é melhor ou pior que o da lista.
 - **Histórico de preços**: o app guarda o menor preço de cada item a cada busca. O gráfico mostra o preço de hoje contra a média, o menor e o maior.
 - **Comparar com IA**: marque de 2 a 6 opções dos cartões e a IA diz qual levar, se a marca é confiável e quanto rende de verdade.
 - **Roteiro de compras**: diga em até quantas lojas topa parar e o app testa as combinações, mostra onde comprar cada item (no tamanho que compensa mais), a ordem e a rota no Maps.

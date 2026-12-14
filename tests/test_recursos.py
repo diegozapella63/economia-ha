@@ -53,7 +53,8 @@ class Opcoes(Cenario):
         sem = nomes(self.config(postos=False, usar_ia=False))
         self.assertNotIn("combustivel", sem)
         self.assertNotIn("ler_arquivo", sem)
-        self.assertEqual(len(sem), len(todas) - 2)
+        self.assertNotIn("avaliar_produto", sem, "1.111.0: o Avaliar é da IA")
+        self.assertEqual(len(sem), len(todas) - 3)
         desc = next(f for f in S.ferramentas_ligadas(self.config(postos=False)) if f["nome"] == "mudar_opcoes")["descricao"]
         self.assertNotIn("economia_combustivel", desc)
         self.assertIn("economia_combustivel", next(f for f in S.FERRAMENTAS_CORRERIA if f["nome"] == "mudar_opcoes")["descricao"], "a lista fixa fica")

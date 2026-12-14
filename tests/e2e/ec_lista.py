@@ -131,7 +131,8 @@ async def main():
             check(larg, "1.29.0: os similares dentro do cartão (a borda não passa)")
             # 1.29.0: Pôr na lista (um item novo) e Trocar por este (o item vira o similar)
             sc = carne.locator(".sim-list li", has_text="Acém Moído Bovino Kg")
-            check(await sc.locator(".sim-acoes button").all_inner_texts() == ["Pôr na lista", "Trocar por este"], "as duas ações embaixo do similar")
+            # 1.111.0: com o Avaliar (a IA ligada), os três lado a lado
+            check(await sc.locator(".sim-acoes button").all_inner_texts() == ["Pôr na lista", "Trocar por este", "Avaliar"], "as ações embaixo do similar")
             await sc.locator("[data-simpor]").click()
             await pg.wait_for_timeout(600)
             check(any(i["produto"] == "Acém moído bovino" for i in app.config_salva()["lista"]) and await pg.locator("#wish li.item", has_text="Acém moído bovino").count() >= 1,
@@ -181,9 +182,11 @@ async def main():
             # 1.36.0: Buscar de novo, os similares, o setor (com mais de um setor ligado) e o remover são botões do app,
             # dois por linha na largura do cartão; o item sem preço tem só o setor e o remover
             bts = await carne.locator(".i-botoes > *").evaluate_all("els => els.map((e) => (e.tagName === 'SELECT' ? e.selectedOptions[0].text : e.textContent).trim())")
-            check(bts == ["Buscar de novo", "Similares", "Qualquer", "Tirar da lista"], f"os botões do cartão ({bts})")
+            # 1.111.0: o Avaliar (com a IA ligada) depois dos Similares; o Tirar da lista, sozinho, ocupa a linha de baixo
+            check(bts == ["Buscar de novo", "Similares", "Avaliar", "Qualquer", "Tirar da lista"], f"os botões do cartão ({bts})")
             caixas = await carne.locator(".i-botoes > *").evaluate_all("els => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })")
-            check(caixas[0][1] == caixas[1][1] and caixas[2][1] == caixas[3][1] and caixas[0][2] == caixas[1][2] and all(c[3] >= 50 for c in caixas),
+            check(caixas[0][1] == caixas[1][1] and caixas[2][1] == caixas[3][1] and caixas[0][2] == caixas[1][2] == caixas[2][2] and caixas[4][2] > caixas[0][2] * 1.8
+                  and all(c[3] >= 50 for c in caixas),
                   f"dois por linha, do mesmo tamanho, com 50 px ({caixas})")
             sem = await item(pg, "Detergemte Ypê")
             check(await sem.locator(".i-botoes [data-rm]").count() == 1 and await sem.locator(".i-rebusca").count() == 0, "sem preço: o remover nos botões")

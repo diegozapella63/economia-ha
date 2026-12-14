@@ -564,6 +564,27 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .marca-anda{display:flex;align-items:center;gap:8px}
 .marca-gira{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
 @media (prefers-reduced-motion:no-preference){.marca-gira{animation:gira 1s linear infinite}}
+/* 1.111.0: o Avaliar: a estrela no cartão, nos Similares e no Comparar tamanhos; a janela Avaliação */
+.i-botoes > .i-avaliar svg{fill:none}
+.av-btn svg{stroke:var(--muted)}
+.av-prod{margin:0 0 10px;display:flex;flex-direction:column;gap:2px}
+.av-prod b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.av-prod small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.av-media{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;color:var(--muted)}
+.av-media b{font-size:26px;font-weight:700;color:var(--ink)}
+.av-media svg{width:24px;height:24px;flex:none;fill:var(--warn,#e0a100);stroke:none}
+.av-fontes{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
+.av-fontes a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:14px}
+.av-fontes a span{color:var(--muted);white-space:nowrap}
+.av-veredito{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px}
+.av-veredito.pior{background:color-mix(in srgb,var(--muted) 18%,transparent)}
+.av-bloco{margin:0 0 10px}
+.av-bloco > b{display:block;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.av-bloco ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.av-bloco.alertas li::marker{color:var(--accent)}
+.av-fonte{font-size:12.5px;white-space:nowrap}
+.av-acoes{align-items:center}
+.av-acoes .marca-gostos{flex-direction:row;padding:0}
 /* 1.110.0: a dica do Novo item: o amado que bate com o que se escreve (tocar usa o nome) e o aviso do odiado, em laranja */
 #addGosto{display:flex;flex-direction:column;gap:4px;margin:0}
 #addGosto[hidden]{display:none}
@@ -807,9 +828,12 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .sim-list b{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
 .i-det,.i-tam,.tam-list{min-width:0}
 .tam-list.sim-list li{flex-wrap:wrap}
-.tam-list.sim-list a.tam-a{flex:1 1 100%}
-.sim-acoes{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 8px 4px;font-size:13px}
-.sim-list .esc-btn{margin-bottom:4px}
+.tam-list.sim-list a.tam-a{flex:1 1 0}
+.sim-acoes{flex:1 1 100%;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:2px 8px 6px}
+.sim-acoes .sim-b{min-height:48px;flex-direction:column;justify-content:center;text-align:center;font-size:13px;line-height:1.15;padding:4px 4px;gap:3px}
+.sim-acoes .sim-b svg{width:15px;height:15px;flex:none}
+.sim-acoes .sim-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.sim-list .esc-btn{margin:0 8px 0 4px}
 li.escolhida{border-color:var(--accent) !important}
 .i-esc-nota{font-size:13px;color:var(--muted)}
 
@@ -3832,9 +3856,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // 1.29.0: embaixo de cada um, pôr na lista como item novo ou trocar o item por ele
       // 1.95.0: o similar que já entrou na lista (como outro item, não este) diz Tirar da lista
       var npS = SIM_NOME[norm(s.nome)], iS = npS ? itemDaLista(npS) : -1, naL = iS >= 0 && iS !== x.i;
-      return '<li' + (cls ? ' class="' + cls + '"' : '') + cmpAttr(x.it.produto, s.nome, G[s.rede].nome, pr, q, bu) + '>' + abreLink(linkCompra(s.rede, s.nome, s.fonte), 'tam-a', '<b>' + esc(s.nome) + '</b><span>' + esc(G[s.rede].curto) + ' · ' + esc(medidaTxt(q, bu)) + '</span><span>' + brl.format(pr) + '</span><span class="pu">' + esc(porUn(pr, q, bu)) + '</span>')
-        + '<p class="sim-acoes"><button type="button" class="link" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '" aria-pressed="' + naL + '">' + (naL ? 'Tirar da lista' : 'Pôr na lista') + '</button>'
-        + '<button type="button" class="link" data-simtroca="' + x.i + '" data-sim-nome="' + esc(s.nome) + '">Trocar por este</button></p>' + botaoSim(x.it, s) + '</li>';
+      return '<li' + (cls ? ' class="' + cls + '"' : '') + cmpAttr(x.it.produto, s.nome, G[s.rede].nome, pr, q, bu) + '>' + abreLink(linkCompra(s.rede, s.nome, s.fonte), 'tam-a', '<b>' + esc(s.nome) + '</b><span>' + esc(G[s.rede].curto) + ' · ' + esc(medidaTxt(q, bu)) + '</span><span>' + brl.format(pr) + '</span><span class="pu">' + esc(porUn(pr, q, bu)) + '</span>') + botaoSim(x.it, s)
+        // 1.111.0: o Pôr na lista, o Trocar por este e o Avaliar viram botões com ícone, lado a lado e do mesmo tamanho (o
+        // Escolher fica ao lado do nome, para a linha dos três caber)
+        + '<div class="sim-acoes"><button type="button" class="ghost ic-btn sim-b" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '" aria-pressed="' + naL + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (naL ? 'M5 12h14' : 'M12 5v14M5 12h14') + '"/></svg>' + (naL ? 'Tirar da lista' : 'Pôr na lista') + '</button>'
+        + '<button type="button" class="ghost ic-btn sim-b" data-simtroca="' + x.i + '" data-sim-nome="' + esc(s.nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Trocar por este</button>'
+        + (iaOn() ? '<button type="button" class="ghost ic-btn sim-b so-ia" data-avaliar="' + esc(s.nome) + '" data-avaliar-atual="' + esc(x.it.produto) + '">' + ICO_ESTRELA + 'Avaliar</button>' : '') + '</div></li>';
     }).join('');
     var nota = ref && b && ss[0].unidade === b.unidade ? 'O item pedido sai ' + porUn(best.v, Number(b.quantidade), b) + ' (' + G[best.id].nome + ').' : '';
     var quantos = !ref ? '' : nConta ? (nConta === 1 ? '1 sai' : nConta + ' saem') + ' mais em conta que o item. ' : 'Nenhum sai mais em conta que o item agora. ';
@@ -3996,6 +4023,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var linhaTam = function(o, i){
       var escolhida = ehEscolha(it, o.id, o.q, o.obs || o.emb);
       return '<li' + (i === 0 || escolhida ? ' class="' + (i === 0 ? 'top' : '') + (escolhida ? ' escolhida' : '') + '"' : '') + cmpAttr(it.produto, o.obs || o.emb || it.produto, G[o.id].nome, o.total, o.q, b) + '>' + abreLink(linkCompra(o.id, o.obs || (it.produto + (o.emb ? ' ' + o.emb : '')), o.link), 'tam-a', '<b>' + esc(o.emb || medidaTxt(o.q, b)) + '</b><span>' + esc(G[o.id].curto) + '</span><span>' + brl.format(o.total) + (o.online ? freteTxt(o, true) : '') + '</span><span class="pu">' + esc(porUn(o.total, o.q, b)) + '</span>')
+        + botaoAvaliar(o.obs || (o.emb ? it.produto + ' ' + o.emb : igualQ(o.q, q0) ? it.produto : it.produto + ' (' + medidaTxt(o.q, b) + ')'), it.produto)  // 1.111.0: o produto desse tamanho
         + botaoEscolher(it, o.id, o.q, o.obs || o.emb, (o.emb || medidaTxt(o.q, b)) + ' no ' + G[o.id].nome + ' por ' + brl.format(o.total)) + '</li>';
     };
     var det = cabem.slice(0, 8).map(linhaTam).join('');
@@ -4388,7 +4416,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // 1.36.0: Buscar de novo, os similares, o setor e o tirar desta lista (ou remover) são botões como os outros do app,
       // dois por linha na largura do cartão (antes, links no pé); o item sem preço tem só o setor e o tirar
       var tirar = '<button type="button" class="ghost big ic-btn rm" data-rm="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>' + (aberta ? 'Tirar desta lista' : 'Tirar da lista') + '</button>';
-      var botoes = function(mais){ return '<div class="i-botoes">' + mais + seletorSetor(x) + tirar + '</div>'; };
+      // 1.111.0: o Avaliar (a estrela), com a IA ligada; o Tirar da lista fica sozinho na linha de baixo quando sobra
+      var avaliar = iaOn() ? '<button type="button" class="ghost big ic-btn i-avaliar so-ia" data-avaliar="' + esc(x.it.produto) + '">' + ICO_ESTRELA + 'Avaliar</button>' : '';
+      var botoes = function(mais){ return '<div class="i-botoes">' + mais + avaliar + seletorSetor(x) + tirar + '</div>'; };
       if (!p.length){
         var procurou = arr((D.relatorio || {}).sem_preco).map(norm).indexOf(norm(x.it.produto)) >= 0;
         var buscando = itBuscando(x.it.produto), erroB = itErro(x.it.produto), sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
@@ -4805,6 +4835,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
   $('wish').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.avaliar != null){ abreAvaliacao(b.dataset.avaliar, b.dataset.avaliarAtual || ''); return; }  // 1.111.0
     if (b.dataset.selit != null && SELL){
       if (SELL.sel[b.dataset.selit]) delete SELL.sel[b.dataset.selit]; else SELL.sel[b.dataset.selit] = true;
       pintaLista(); return;
@@ -8571,7 +8602,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 
   // ----- uso da IA -----
   var USO = null, usoDia = null;
-  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', clube:'Benefícios do clube', teste:'Testes'};
+  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', clube:'Benefícios do clube', teste:'Testes'};
   var USO_RES = {ok:'', cota:'cota excedida', formato:'fora do formato', erro:'erro'};
   var DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function usoExemplo(){
@@ -9185,7 +9216,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function postGosto(corpo){
     return fetch('api/gostos', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'O InventarIA não respondeu. Tente de novo.'); return j; }); })
-      .then(function(j){ GOSTOS_PG = Object.assign({}, j.gostos, {ligados:true}); GOSTOS_EM = Date.now(); lerMarcas(); recarrega(true); return j; });
+      .then(function(j){ GOSTOS_PG = Object.assign({}, j.gostos, {ligados:true}); GOSTOS_EM = Date.now(); lerMarcas(); pintaAvaliacao(); recarrega(true); return j; });
   }
   function marcaGosto(l, g, b){
     if (!l || b.disabled) return;
@@ -9210,6 +9241,99 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     this.hidden = true; this.classList.remove('com-acao');
     f();
   });
+  /* 1.111.0 (o dono: um Avaliar com a estrela no item e em cada linha dos Similares e do Comparar tamanhos): a janela
+     Avaliação. A IA (com a busca na web, no servidor) procura as avaliações do produto exato; a janela acompanha sozinha
+     (o girando da família), mostra a média e quantas avaliações em cada fonte, 3 prós, 3 contras, os problemas que se
+     repetem e uma linha contra o item de agora, tudo com o link de onde veio. Guardada 30 dias (Avaliar de novo pergunta
+     outra vez); o Amar e o Odiar marcam no InventarIA, como no Escolher a marca. */
+  var AV_JN = null;
+  var ICO_ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>';
+  var AV_COMP = {melhor:'Melhor que o de agora', igual:'Igual ao de agora', pior:'Pior que o de agora'};
+  function botaoAvaliar(nome, atual){
+    if (!iaOn() || !nome) return '';
+    return '<button type="button" class="esc-btn av-btn so-ia" data-avaliar="' + esc(nome) + '"' + (atual && norm(atual) !== norm(nome) ? ' data-avaliar-atual="' + esc(atual) + '"' : '')
+      + ' aria-label="' + esc('Avaliar: ' + nome) + '" title="Avaliar">' + ICO_ESTRELA + '</button>';
+  }
+  function abreAvaliacao(nome, atual){
+    if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
+    if (!iaOn()) return;
+    AV_JN = {produto:nome, atual:atual && norm(atual) !== norm(nome) ? atual : '', dado:{estado:'buscando'}, t:null};
+    abreJanela('Avaliação', 'h-lista', htmlAvaliacao(AV_JN), cliqueAvaliacao, true);
+    $('jnIc').innerHTML = ICO_ESTRELA;
+    JN.avaliacao = AV_JN;
+    JN.aoFechar = function(){ if (AV_JN) clearTimeout(AV_JN.t); AV_JN = null; };
+    lerGostosPg();
+    pedeAvaliacao(false);
+  }
+  function pedeAvaliacao(deNovo){
+    var a = AV_JN;
+    if (!a) return;
+    a.dado = {estado:'buscando'}; pintaAvaliacao();
+    fetch('api/avaliar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({produto:a.produto, atual:a.atual, de_novo:!!deNovo})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || ''); return j; }); })
+      .then(function(j){ if (AV_JN !== a) return; a.dado = j; pintaAvaliacao(); segueAvaliacao(); })
+      .catch(function(e){ if (AV_JN !== a) return; a.dado = {estado:'erro', msg:erroMsg(e)}; pintaAvaliacao(); });
+  }
+  function segueAvaliacao(){
+    var a = AV_JN;
+    if (!a) return;
+    clearTimeout(a.t);
+    if (a.dado.estado === 'buscando') a.t = setTimeout(lerAvaliacao, 2500);
+  }
+  function lerAvaliacao(){
+    var a = AV_JN;
+    if (!a) return;
+    fetch('api/avaliar?produto=' + encodeURIComponent(a.produto) + (a.atual ? '&atual=' + encodeURIComponent(a.atual) : ''), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      if (AV_JN !== a || !j || !j.estado) return;
+      a.dado = j; pintaAvaliacao(); segueAvaliacao();
+    }).catch(function(){ segueAvaliacao(); });
+  }
+  function pintaAvaliacao(){
+    var a = AV_JN;
+    if (!a || !JN || JN.avaliacao !== a) return;
+    var f = document.activeElement, de = f && f.closest && f.closest('#jnCorpo') ? (f.dataset.av ? '[data-av="' + f.dataset.av + '"]' : '') : '';
+    corpoJanela(htmlAvaliacao(a));
+    var b = de && document.querySelector('#jnCorpo ' + de);
+    if (b){ try { b.focus({preventScroll:true}); } catch(e){ /* sem foco */ } }
+  }
+  function notaBR(n){ return String(Math.round(n * 10) / 10).replace('.', ','); }
+  function qtdBR(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function siteAv(u){ var m = /^https?:\/\/(?:www\.)?([^\/:?#]+)/i.exec(u || ''); return m ? m[1] : 'fonte'; }
+  function linkAv(x){ return ' <a class="av-fonte" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + esc(siteAv(x.link)) + '</a>'; }
+  function blocoAv(cls, tit, xs){
+    return arr(xs).length ? '<div class="av-bloco ' + cls + '"><b>' + tit + '</b><ul>' + xs.map(function(x){ return '<li>' + esc(x.texto) + linkAv(x) + '</li>'; }).join('') + '</ul></div>' : '';
+  }
+  function gostoAv(nome){
+    var g = GOSTOS_PG && GOSTOS_PG.ligados ? GOSTOS_PG : null, igual = function(o){ return (o.tipo || 'produto') === 'produto' && norm(o.nome) === norm(nome); };
+    return g ? {nome:nome, chave:'av', amado:arr(g.amados).filter(igual)[0], odiado:arr(g.odiados).filter(igual)[0]} : null;
+  }
+  function htmlAvaliacao(a){
+    var j = a.dado || {}, anda = j.estado === 'buscando' || j.estado === 'novo', v = j.veredito, h = '<p class="av-prod"><b>' + esc(a.produto) + '</b>'
+      + (a.atual ? '<small>Comparado com «' + esc(a.atual) + '», o item de agora</small>' : '') + '</p>';
+    if (anda) h += '<p class="hint marca-anda" role="status"><svg class="marca-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>'
+      + 'Procurando as avaliações de ' + esc(a.produto) + ' na internet. Leva cerca de 1 minuto.</span></p>';
+    else if (j.estado === 'erro') h += '<p class="hint err" role="alert">' + esc(j.msg || 'A avaliação falhou. Tente de novo.') + '</p>';
+    else {
+      if (j.erro) h += '<p class="hint err" role="status">' + esc(j.erro) + '</p>';  // a última tentativa falhou: fica a guardada
+      if (j.nada) h += '<p class="hint">Não achei avaliações desse produto.</p>';
+      if (j.media != null) h += '<p class="av-media num">' + ICO_ESTRELA + '<b>' + notaBR(j.media) + '</b><span>de 5' + (j.total ? ' · ' + qtdBR(j.total) + (j.total === 1 ? ' avaliação' : ' avaliações') : '') + '</span></p>';
+      if (arr(j.fontes).length) h += '<ul class="av-fontes num">' + j.fontes.map(function(f){
+        return '<li><a href="' + esc(f.link) + '" target="_blank" rel="noopener"><b>' + esc(f.site) + '</b><span>' + [f.nota != null ? notaBR(f.nota) + ' de 5' : '', f.avaliacoes ? qtdBR(f.avaliacoes) + (f.avaliacoes === 1 ? ' avaliação' : ' avaliações') : ''].filter(Boolean).join(' · ') + '</span></a></li>';
+      }).join('') + '</ul>';
+      if (v) h += '<p class="av-veredito ' + esc(v.comparado || '') + '"><b>' + (AV_COMP[v.comparado] || 'Veredito') + ':</b> ' + esc(v.texto) + linkAv(v) + '</p>';
+      h += blocoAv('pros', 'Prós', j.pros) + blocoAv('contras', 'Contras', j.contras) + blocoAv('alertas', 'Atenção: se repete', j.alertas);
+      if (j.em) h += '<p class="hint">Avaliado ' + esc(quandoCurto(j.em)) + '.</p>';
+    }
+    var l = gostoAv(a.produto);
+    return h + '<div class="row-form jn-acoes av-acoes"><button type="button" class="ghost big" data-av="de-novo"' + (anda ? ' disabled' : '') + '>Avaliar de novo</button>'
+      + (l ? '<span class="marca-gostos">' + botaoGosto(l, 'amei') + botaoGosto(l, 'odiei') + '</span>' : '') + '</div>';
+  }
+  function cliqueAvaliacao(e){
+    var b = e.target.closest('button');
+    if (!b || !AV_JN) return;
+    if (b.dataset.av === 'de-novo'){ pedeAvaliacao(true); return; }
+    if (b.dataset.gosto){ marcaGosto(gostoAv(AV_JN.produto), b.dataset.gosto, b); }
+  }
   /* 1.110.0 (o dono: "como conseguir integrar tipo eu escrevo leite, o sistema sugerir que eu tenho um produto "amo" ou que eu
      selecionei um produto "odiado""): no Novo item, embaixo do campo, o amado que bate com o que se escreve (tocar usa o nome)
      e o aviso do odiado, em laranja. Os gostos vêm do /api/gostos (lidos de novo depois de 1 minuto, e na hora depois do Amar
@@ -9218,7 +9342,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function lerGostosPg(){
     if (MODO !== 'addon' || Date.now() - GOSTOS_EM < 60000) return;
     GOSTOS_EM = Date.now();
-    fetch('api/gostos', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(g){ GOSTOS_PG = g; dicaGosto(); }).catch(function(){ GOSTOS_EM = 0; });
+    fetch('api/gostos', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(g){ GOSTOS_PG = g; dicaGosto(); pintaAvaliacao(); }).catch(function(){ GOSTOS_EM = 0; });
   }
   function palavrasGosto(t){ return norm(t).split(' ').filter(function(w){ return w.length > 1 && !/^\d/.test(w); }).map(function(w){ return w.length > 3 ? w.replace(/s$/, '') : w; }); }
   function gostoBate(digitado, nome){  // o que se escreve está no nome (a última palavra pode estar pela metade), ou o nome inteiro está no que se escreve

@@ -134,6 +134,16 @@ O item é **sem marca** quando tem de 1 a 3 palavras (sem contar o tamanho), nen
 
 Cada opção diz o tamanho, a loja e quanto sai a mais por litro (ou quilo) que a mais em conta («+12% por litro»).
 
+## Avaliar
+
+Com a IA ligada, o botão **Avaliar** (a estrela) fica no cartão do item e em cada linha dos **Similares** e do **Comparar tamanhos**. A janela **Avaliação** procura na internet, pela IA com a busca na web, as avaliações de quem comprou aquele produto exato (o nome, a marca e o tamanho):
+
+- a nota e quantas avaliações em cada lugar (as páginas das lojas, o Mercado Livre, a Amazon e o Reclame Aqui da marca) e a média de todas;
+- até 3 prós e 3 contras, e os problemas que se repetem em várias avaliações (vazamento, embalagem, validade);
+- uma linha de veredito: no cartão, se vale a pena; nos Similares e no Comparar tamanhos, se ele é melhor, igual ou pior que o item de agora da lista.
+
+Cada afirmação vem com o link da página de onde saiu (o que vem sem link não aparece). Sem avaliações achadas, a janela diz «Não achei avaliações desse produto». A avaliação fica guardada por 30 dias; o **Avaliar de novo** procura outra vez (e conta de novo no **Uso da IA**, como Avaliação). Com os **Consumíveis do InventarIA** ligados, o **Amar** e o **Odiar** da janela marcam o produto no InventarIA. A IA usada é a de **Para buscar ofertas** (a que tem a busca na web), se for uma tarefa de IA; senão, a de conversar.
+
 ## O que o Buscar item conta como o item
 
 - O nome do item dentro do nome de outro produto não é o item: «Leite» não casa com leite de colônia, leite condensado, leite de coco, doce de leite nem creme de leite. Escreva «Leite condensado» para buscar o condensado. Com outros itens vale a mesma regra quando o item vem depois («Pão» não é o pão de queijo, «Arroz» não é o sabonete de arroz), a não ser que quase tudo nas lojas seja assim. O item com o que vem depois continua sendo o item («Macarrão de sêmola» é macarrão, «Vinagre de álcool» é vinagre).
@@ -418,7 +428,9 @@ Também dá para ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a
 | `postos` | **Postos de combustível** em Configurações › Casa; desligado, sai o `economia_combustivel` |
 | `repor` | **Remédios do CronologIA** ou **Consumíveis do InventarIA** em Opções › Reposição |
 | `folhetos` | **Folhetos** em Mais › Configurações › Opções |
-| `ia` | **Usar IA**; desligado, sai o `economia_ler_arquivo` (e o sensor da IA) |
+| `ia` | **Usar IA**; desligado, saem o `economia_ler_arquivo` e o `economia_avaliar_produto` (e o sensor da IA) |
+
+**Avaliar** (1.111.0): o `economia_avaliar_produto` faz o Avaliar da tela pela conversa (com `comparar_com`, contra o item de agora); some com o **Usar IA** desligado.
 
 **Ler a foto da lista** (1.50.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma lista de compras, de um bilhete ou um print e peça para pôr na lista. A IA do EconomIA lê e o CorrerIA mostra os itens que achou para você escolher. Várias fotos na mesma mensagem (até 6) são lidas juntas, também as partes de uma nota comprida.
 

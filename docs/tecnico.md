@@ -1129,3 +1129,17 @@ O `buscar_itens` grava em `/data/procurados.json` (`PROCURADOS`, 60 itens) o que
 na `busca_shopee` e na `busca_aliexpress` (achou, nada, falhou) e o estado da IA no online (ok, falhou, desligada,
 sem_online). Com a IA a caminho, ele junta antes o que os sites acharam e põe "online" na mensagem do item, que continua
 "buscando" (a página recarrega nessa hora e mostra «Buscando online…»).
+
+### O Avaliar (1.111.0)
+
+`pedir_avaliacao(produto, atual, de_novo)` (o `POST /api/avaliar`) devolve a guardada (200) ou põe a busca numa thread
+(202, `AVALIANDO[chave] = buscando`); a página lê o `GET /api/avaliar?produto=&atual=` a cada 2,5 s
+(`estado_avaliacao`: buscando, pronto, erro ou novo; com a guardada e um erro novo, pronto com o `erro`). A chave é o
+produto normalizado e, nos Similares e no Comparar tamanhos, o item de agora (`chave_avaliacao`), porque o veredito
+muda. `avaliar_agora` chama a IA com o uso `avaliar` (a de pesquisar, se for uma tarefa de IA) e as
+`instrucoes_avaliar`; `{"erro": "sem_busca"}` vira o `sem_busca()`, texto solto vira erro. `limpa_avaliacao` só deixa o
+que tem link (`url_ok`): as fontes (a nota de 0 a 5; "de" 10 vira 5; `_qtd_avaliacoes` lê "1.250 avaliações"), a média
+pesada pelo número de avaliações, até 3 prós, 3 contras e 3 alertas, e o veredito (o `comparado` só com o item de agora;
+sem link próprio, o da primeira fonte). Sem fonte, pró, contra nem alerta: `nada`. Fica em `/data/avaliacoes.json`
+(`AVALIACOES`, 30 dias, as 300 mais novas). A ferramenta `avaliar_produto` do CorrerIA espera a IA (sem a thread) e
+some sem a IA (`FERR_DA_CHAVE`).
