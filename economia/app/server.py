@@ -91,6 +91,7 @@ import avisos
 import graficos
 import memoria_ia
 import seguranca
+import sentido
 import voz
 
 DATA = os.environ.get("OFERTAS_DATA", "/data")
@@ -1256,6 +1257,8 @@ def tipo_uso(nome):
         return "conversa"
     if n == "avaliar":  # 1.111.0: o Avaliar
         return "avaliar"
+    if n == "sentido":  # 1.116.0: Comparar pelo sentido (os vetores do Gemini)
+        return "sentido"
     return "busca"
 
 
@@ -1382,8 +1385,9 @@ def ofertas_da_lista(cfg, of):
     desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes."""
     vivas, _ = _ofertas_vivas(cfg, of)
     achadas, com = [], set()
-    for prod in (nome_item(it) for it in cfg.get("lista") or [] if nome_item(it)):
-        for o in ofertas_do_item(prod, vivas)[0]:
+    nomes = [nome_item(it) for it in cfg.get("lista") or [] if nome_item(it)]
+    for prod in nomes:
+        for o in ofertas_do_item(prod, vivas, _sentido_de(cfg), nomes)[0]:
             com.add(prod)
             achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
                             "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
@@ -10556,6 +10560,153 @@ def _integracao_de(app):
     return j if isinstance(j, dict) else None
 
 
+# ---------- 1.116.0: Comparar pelo sentido (os vetores do Gemini, pelo CorrerIA ou pela chave própria) ----------
+# O dono, na rodada de melhorias: «o correria seja a central dessa configuração e que os outros apps possam também ser
+# configurados para o Gemini próprio». O transporte fica no sentido.py (igual para os apps que quiserem); aqui, a escolha,
+# o cache, o Uso da IA e a regra. Sem nada ligado (ou com erro), a comparação é a das letras, como antes.
+CENTRAL_ARQ = os.path.join(SHARE_CASA, "correria", "central.json")  # «Embeddings pelo CorrerIA v1»: sem segredo
+SENTIDO_ARQ = os.path.join(DATA, "sentido.json")  # os vetores já pedidos (600)
+SENTIDO_ACEITA = 0.86  # o sentido diz «é o item»: daqui para cima, com a folga sobre o outro item da lista
+SENTIDO_MARGEM = 0.04  # a folga sobre o segundo melhor (o outro item da lista que disputa a oferta)
+SENTIDO_RECUSA = 0.70  # abaixo, outro produto mesmo com as letras batendo; entre os dois, a comparação pelas letras decide
+_SENTIDO = {"espera_ate": 0.0, "erro": None}
+_SENTIDO_CACHE = sentido.Cache(SENTIDO_ARQ)
+
+
+def _gemini_tela(seg=None):
+    """A chave própria na tela: só se tem e o fim (••••1234)."""
+    ch = str(((segredos() if seg is None else seg).get("gemini") or {}).get("key") or "")
+    return {"tem_chave": bool(ch), "final": ch[-4:] if len(ch) >= 8 else ""}
+
+
+def gemini_chave():
+    return str((segredos().get("gemini") or {}).get("key") or "").strip() or None
+
+
+def central_sentido():
+    """O share/correria/central.json com os embeddings (None sem o arquivo ou sem eles)."""
+    j = ler_json(CENTRAL_ARQ)
+    emb = j.get("embeddings") if isinstance(j, dict) else None
+    return j if isinstance(emb, dict) and str(emb.get("rota") or "").startswith("/") else None
+
+
+def sentido_estado(cfg):
+    """Para a tela: a escolha, o que vale agora e por que o Pelo CorrerIA não dá."""
+    cor = correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ)
+    msg = ("" if cor and central_sentido() else "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações." if not cor
+           else "Pelo CorrerIA: o CorrerIA ainda não tem a chave do Gemini.")
+    return {"escolha": cfg.get("sentido") if cfg.get("sentido") in ("correria", "chave", "desligado") else "",
+            "modo": sentido_modo(cfg) or "", "correria": {"ok": not msg, "msg": msg}, "erro": _SENTIDO["erro"]}
+
+
+def sentido_modo(cfg):
+    """«correria», «chave» ou None (as letras). Sem escolha, o CorrerIA quando ele tem a chave e a integração está ligada."""
+    escolha = (cfg or {}).get("sentido")
+    if escolha == "desligado":
+        return None
+    if escolha == "chave":
+        return "chave" if gemini_chave() else None
+    return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_sentido() else None
+
+
+def _sentido_pedido(ia, lote, f):
+    t0 = time.time()
+    try:
+        r = f()
+    except sentido.ErroSentido as e:
+        registra_uso("EconomIA: sentido", ia, sum(len(x) for x in lote), 0, 0, time.time() - t0, "cota" if e.codigo == 429 else "erro")
+        raise
+    registra_uso("EconomIA: sentido", ia, sum(len(x) for x in lote), 0, 0, time.time() - t0, "ok")
+    return r
+
+
+def sentido_vetores(cfg, textos, modo=None):
+    """{texto: vetor} pelo caminho escolhido, do cache e (os que faltam) pela rede; None com tudo desligado, esperando
+    depois de um 429 ou com erro (quem chama compara pelas letras)."""
+    modo = modo or sentido_modo(cfg)
+    if not modo or time.time() < _SENTIDO["espera_ate"]:
+        return None
+    if modo == "chave":
+        ch, modelo = gemini_chave(), sentido.MODELO
+        pedir = lambda lote: _sentido_pedido("Gemini (chave própria)", lote, lambda: sentido.pelo_gemini(lote, ch))  # noqa: E731
+    else:
+        c = central_sentido() or {}
+        modelo = str((c.get("embeddings") or {}).get("modelo") or sentido.MODELO)
+        pedir = lambda lote: _sentido_pedido("Gemini pelo CorrerIA", lote, lambda: sentido.pelo_correria(lote, c, correria_chave(), "economia"))  # noqa: E731
+    try:
+        out = sentido.vetores(textos, pedir, _SENTIDO_CACHE, modelo)
+    except sentido.ErroSentido as e:
+        _SENTIDO["erro"] = str(e)
+        if e.espera:
+            _SENTIDO["espera_ate"] = time.time() + e.espera
+        log(f"comparar pelo sentido: {e}")
+        return None
+    _SENTIDO["erro"] = None
+    return out
+
+
+def _sentido_de(cfg):
+    """A função textos → vetores para o ofertas_do_item (None com tudo desligado: nada roda)."""
+    return (lambda textos: sentido_vetores(cfg, textos)) if sentido_modo(cfg) else None
+
+
+def _pelo_sentido(item, termos, bate, vetores_de, outros):
+    """Os candidatos passam primeiro pelo barato: a palavra do tipo do item inteira no nome (ou as letras já batendo). O
+    sentido decide quando tem certeza: SENTIDO_ACEITA ou mais, com SENTIDO_MARGEM sobre o outro item da lista mais
+    parecido, é o item; abaixo de SENTIDO_RECUSA, não é. Entre os dois, ou sem os vetores, fica o das letras."""
+    tipo = palavras_tipo(item) or palavras_busca(item)[:1]
+    cand = [i for i, (t, b) in enumerate(zip(termos, bate))
+            if b is True or b == "parecido" or (tipo and all(palavra_bate(w, norm(t).split()) for w in tipo))]
+    rivais = [x for x in dict.fromkeys(outros or ()) if norm(x) != norm(item)]
+    vs = vetores_de([item] + rivais + [termos[i] for i in cand]) if cand else None
+    if not vs:
+        return bate
+    vi = vs.get(sentido.texto_limpo(item))
+    vr = [vs[k] for k in (sentido.texto_limpo(x) for x in rivais) if k in vs]
+    out = [b is True for b in bate]
+    for i in cand:
+        vo = vs.get(sentido.texto_limpo(termos[i]))
+        if not vi or not vo:
+            continue
+        s = sentido.cosseno(vi, vo)
+        rival = max((sentido.cosseno(v, vo) for v in vr), default=-1.0)
+        if s >= SENTIDO_ACEITA and s - rival >= SENTIDO_MARGEM:
+            out[i] = True
+        elif s < SENTIDO_RECUSA:
+            out[i] = False
+    return out
+
+
+def _melhor_pelo_sentido(cfg, nome, cands):
+    """O índice do candidato que o sentido escolhe com certeza (SENTIDO_ACEITA e SENTIDO_MARGEM sobre o segundo), ou None."""
+    vs = sentido_vetores(cfg, [nome] + [n for _, n in cands]) if sentido_modo(cfg) else None
+    vn = (vs or {}).get(sentido.texto_limpo(nome))
+    if not vn:
+        return None
+    nota = sorted(((sentido.cosseno(vn, vs[sentido.texto_limpo(n)]), i) for i, n in cands if sentido.texto_limpo(n) in vs), reverse=True)
+    if nota and nota[0][0] >= SENTIDO_ACEITA and (len(nota) == 1 or nota[0][0] - nota[1][0] >= SENTIDO_MARGEM):
+        return nota[0][1]
+    return None
+
+
+def testar_sentido(modo):
+    """Salvar e testar (a chave própria) e Testar (pelo CorrerIA): um pedido só, de um nome."""
+    if modo == "chave" and not gemini_chave():
+        return {"ok": False, "msg": "Cole a chave do Gemini."}
+    if modo != "chave":
+        cfg = ler_config()
+        st = sentido_estado(cfg)
+        if not st["correria"]["ok"]:
+            return {"ok": False, "msg": st["correria"]["msg"]}
+    _SENTIDO["espera_ate"] = 0.0
+    t = f"teste {secrets.token_hex(4)} leite integral 1 L"  # um texto novo: o cache não responde no lugar da rede
+    vs = sentido_vetores({}, [t], modo="chave" if modo == "chave" else "correria")
+    if not vs:
+        return {"ok": False, "msg": _SENTIDO["erro"] or "Não deu certo agora."}
+    v = next(iter(vs.values()))
+    return {"ok": True, "msg": f"Pronto: {len(v)} números por nome" + (" pela chave própria." if modo == "chave" else " pelo CorrerIA.")}
+
+
 def remedios_cronologia():
     """Os remédios cadastrados no CronologIA (1.106.0 grava `remedios` no integracao.json dele): o nome e a dose."""
     j = _integracao_de("cronologia") or {}
@@ -11231,6 +11382,10 @@ def _indice_na_lista(cfg, nome):
     parecidos = [i for i, n in nomes if f" {k} " in f" {n} " or f" {n} " in f" {k} "] or _parecidos_na_lista(k, nomes)
     if len(parecidos) == 1:
         return parecidos[0]
+    if len(parecidos) > 1:  # 1.116.0: o sentido escolhe só com certeza e folga sobre o segundo; senão, pergunta
+        i = _melhor_pelo_sentido(cfg, nome, [(j, nome_item(lista[j])) for j in parecidos])
+        if i is not None:
+            return i
     if parecidos:
         raise ErroAmbiguo(f'"{nome}" bate com mais de um item da lista: ' + "; ".join(nome_item(lista[i]) for i in parecidos[:8])
                           + ". Pergunte qual e use o nome inteiro.", parecidos)
@@ -11395,13 +11550,18 @@ def _tamanho_de_cada(ti, o):
     return False
 
 
-def ofertas_do_item(item, ofertas):
+def ofertas_do_item(item, ofertas, vetores_de=None, outros=()):
     """(mesmas, outras): as ofertas que são o item, pela regra do Buscar item (casa_lista, com o plural das palavras curtas
     pelo _no_numero_do_item). Com tamanho no nome do item («Arroz 5 kg»), a oferta de outro tamanho ou de outra medida vai
-    para outras (para comparar pelo preço por quilo, litro ou unidade); a sem tamanho e a vendida por quilo contam."""
+    para outras (para comparar pelo preço por quilo, litro ou unidade); a sem tamanho e a vendida por quilo contam.
+    1.116.0: com Comparar pelo sentido (vetores_de: _sentido_de), o sentido decide quando tem certeza (_pelo_sentido);
+    outros: os outros itens da lista, que disputam a mesma oferta."""
     if not ofertas or not palavras_busca(item):
         return [], []
-    bate = casa_lista(item, [_no_numero_do_item(item, termo_da_oferta(o.get("produto"))) for o in ofertas], traduzir=False)
+    termos = [_no_numero_do_item(item, termo_da_oferta(o.get("produto"))) for o in ofertas]
+    bate = casa_lista(item, termos, traduzir=False)
+    if vetores_de:
+        bate = _pelo_sentido(item, termos, bate, vetores_de, outros)
     ti = tamanho_nome(item)
     mesmas, outras = [], []
     for o, b in zip(ofertas, bate):
@@ -13433,6 +13593,7 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, {"shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))}, "google": {"tem_chave": bool(google_chave())},
                              "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario")}, "brave": {"tem_chave": bool(brave_chave())},
+                             "gemini": _gemini_tela(), "sentido": sentido_estado(ler_config()),
                              "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")), "url_retorno": str(ml.get("url_retorno") or ""),
                                     "conectado": ml_ligado(), "autorizar": ml_autorizar_url(ml), "erro": _ml["erro"]}})
         elif rota == "/api/gostos":  # 1.105.0: os amados e os odiados, lidos do InventarIA agora
@@ -13632,6 +13793,18 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(200, {"ok": True, "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")),
                                                            "url_retorno": str(ml.get("url_retorno") or ""), "conectado": ml_ligado(),
                                                            "autorizar": ml_autorizar_url(ml)}})
+            if "gemini" in dado:  # 1.116.0: a chave própria do Comparar pelo sentido
+                novo = dado.get("gemini")
+                chave = re.sub(r"\s", "", str((novo or {}).get("key") or ""))[:200]
+                if chave:
+                    seg["gemini"] = {"key": chave}
+                elif not novo:
+                    seg.pop("gemini", None)
+            if dado.get("sentido") in ("correria", "chave", "desligado"):
+                with _cfg_trava:
+                    c = ler_config()
+                    c["sentido"] = dado["sentido"]
+                    gravar_config(c)
             if "instagram" in dado:
                 novo = dado.get("instagram")
                 chave = re.sub(r"\s", "", str((novo or {}).get("token") or ""))[:600]
@@ -13643,7 +13816,8 @@ class Painel(BaseHTTPRequestHandler):
             ch, al = seg.get("shopee") or {}, seg.get("aliexpress") or {}
             self._json(200, {"ok": True, "shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))},
-                             "google": {"tem_chave": bool((seg.get("google") or {}).get("key"))}})
+                             "google": {"tem_chave": bool((seg.get("google") or {}).get("key"))}, "gemini": _gemini_tela(seg),
+                             "sentido": sentido_estado(ler_config())})
         elif rota == "/api/ofertas":
             dado = self._corpo()
             if dado is None:
@@ -13729,6 +13903,8 @@ class Painel(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True})
         if urllib.parse.urlsplit(self.path).path == "/api/integracoes/testar":
             serv = self._corpo_pequeno(10000).get("servico")
+            if serv in ("gemini", "sentido"):  # 1.116.0: a chave própria e o Pelo CorrerIA
+                return self._json(200, testar_sentido("chave" if serv == "gemini" else "correria"))
             return self._json(200, testar_google() if serv == "google" else testar_instagram() if serv == "instagram"
                               else testar_brave() if serv == "brave" else testar_ml() if serv == "ml"
                               else testar_aliexpress() if serv == "aliexpress" else testar_shopee())

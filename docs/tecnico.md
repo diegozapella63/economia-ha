@@ -1231,3 +1231,32 @@ O dono, na rodada de melhorias («pode fazer o 1, 2, 3, 4, 5, 6»; o 4, mais dad
   `PALAVRAS_DA_LOJA`. O `dados_graficos` passa `tipo_da_loja=tipo_da_loja(cfg, of)`.
 - Os testes: `test_graficos.GastoPorTipo` e `test_graficos.Servidor.test_o_tipo_da_loja` /
   `test_o_gasto_por_tipo_no_indicadores`.
+
+## 1.116.0, Comparar pelo sentido (embeddings do Gemini)
+
+O dono, na rodada de melhorias, pediu os embeddings do Gemini para casar a oferta com o item, e depois: «o correria seja a
+central dessa configuração e que os outros apps possam também ser configurados para o Gemini próprio».
+
+- `sentido.py` (só biblioteca padrão, sem nada do app: pode virar arquivo igual): `pelo_gemini(textos, chave)` (POST
+  `…/v1beta/models/<MODELO>:batchEmbedContents`, `x-goog-api-key`, `taskType` SEMANTIC_SIMILARITY, `outputDimensionality`
+  768, até `LOTE` = 100 textos; `SENTIDO_GEMINI` no ambiente troca o endereço nos testes), `pelo_correria(textos, central,
+  chave, app)` («Embeddings pelo CorrerIA v1»: POST `<url><rota>` e, de reserva, o `ip_url`, com `Authorization: Bearer` a
+  chave do `share/economia/correria.json` e `X-App: economia`; `{"textos", "tipo"}` → `{"modelo", "dim", "vetores"}`; 401 e
+  403, 429 com `espera`, 503 com `erro`), `ErroSentido` (`codigo`, `espera`), `Cache` (`/data/sentido.json`, 600, o
+  sha256 do modelo, da dimensão e do texto normalizado → float16 em base64, as 4.000 mais novas) e `vetores(textos, pedir,
+  cache, modelo)`. `MODELO` = gemini-embedding-001 (o estável; o models.list não foi conferido sem uma chave).
+- No servidor: `CENTRAL_ARQ` (`share/correria/central.json`), `sentido_modo(cfg)` (o `cfg["sentido"]`: correria, chave
+  ou desligado; sem escolha, o CorrerIA quando o central.json tem os embeddings e a integração com o CorrerIA está ligada),
+  `sentido_estado` (para a tela), `sentido_vetores` (do cache e da rede; o 429 para os pedidos pelo `espera`; erro → None,
+  com o motivo no `_SENTIDO["erro"]` e no registro), `_sentido_pedido` (cada pedido no Uso da IA, o tipo `sentido`),
+  `_sentido_de(cfg)` (None com tudo desligado: nada roda), `testar_sentido`, `_gemini_tela` (só o fim da chave).
+- A regra (`_pelo_sentido`, no `ofertas_do_item`): os candidatos passam pelo barato (a palavra do tipo inteira no nome, ou
+  as letras já batendo; a oferta vencida já saiu e o tamanho continua à parte); `SENTIDO_ACEITA` (0,86) ou mais, com
+  `SENTIDO_MARGEM` (0,04) sobre o outro item da lista mais parecido, é o item; abaixo de `SENTIDO_RECUSA` (0,70), não é;
+  no meio, as letras. `_melhor_pelo_sentido` desempata no `_indice_na_lista` com a mesma certeza e folga; sem ela, o
+  `ErroAmbiguo` de sempre. Os limites são conservadores e ainda não foram medidos na API de verdade:
+  `tests/ia/embeddings.py` (à mão, `GEMINI_API_KEY` no ambiente) mostra o cosseno dos pares inventados e sugere os valores.
+- Rotas: o `GET /api/integracoes` traz `gemini` (`tem_chave`, `final`) e `sentido`; o `PUT` aceita `{"gemini": {"key"}}`
+  (ou null) e `{"sentido": "correria" | "chave" | "desligado"}`; o `POST /api/integracoes/testar` aceita `gemini` e
+  `sentido`. Na tela, o cartão fica depois do Google Places (`pintaSentido`, as escolhas no `.seg.temas`; os passos,
+  `#geComo`, abertos sem a chave). Testes: `test_sentido.py` (vetores e servidores falsos) e `e2e/ec_sentido.py`.

@@ -169,7 +169,7 @@ class LojasFalsas:
         return dict(self.env(), OFERTAS_OVERPASS=self.base + "/overpass", OFERTAS_GOOGLE_PLACES=self.base + "/google/nearby",
                     OFERTAS_GOOGLE_TEXTO=self.base + "/google/texto", OFERTAS_BRAVE=self.base + "/brave",
                     OFERTAS_GRAPH=self.base + "/graph", OFERTAS_SHOPEE_API=self.base + "/shopee", OFERTAS_ALIEXPRESS_API=self.base + "/aliexpress",
-                    OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-23.5000,-46.6500")
+                    OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-23.5000,-46.6500", SENTIDO_GEMINI=self.base + "/gemini")
 
     # ----- respostas -----
     def _get(self, h):
@@ -288,7 +288,7 @@ def servidor(env=None):
     for k in ("OFERTAS_VTEX_TESTE", "OFERTAS_ML_API", "OFERTAS_ML_AUTH", "OFERTAS_OFF", "OFERTAS_SHOPEE_API", "OFERTAS_OVERPASS",
               "OFERTAS_GOOGLE_PLACES", "OFERTAS_GOOGLE_TEXTO", "OFERTAS_BRAVE", "OFERTAS_GRAPH", "OFERTAS_FOLHETOS_TESTE",
               "OFERTAS_CASA", "OFERTAS_ANP", "OFERTAS_ITENS", "OFERTAS_VOZ_SIMULADA", "OFERTAS_ESPERA_COTA", "OFERTAS_SYNC_SEG", "OFERTAS_AUTO_ENCARTES",
-              "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN"):
+              "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN", "SENTIDO_GEMINI"):
         os.environ.pop(k, None)
     os.environ.update(env or {})
     if APP not in sys.path:

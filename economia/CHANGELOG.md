@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.116.0
+
+- Novo em **Mais › Configurações › Integrações**: **Comparar pelo sentido**. Com ele, o EconomIA confere se a oferta é mesmo o item da lista pelo sentido do nome, não só pelas letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não passa por «batata». Três escolhas:
+  - **Pelo CorrerIA**: usa a chave do Gemini que está no CorrerIA, a mesma para todos os apps (a escolhida quando o CorrerIA tem a chave);
+  - **Chave própria**: uma chave do Gemini só para o EconomIA, criada no Google AI Studio (os passos estão no cartão); a tela mostra só o fim, ••••1234;
+  - **Desligado**: compara pelas letras, como antes.
+- Vão só nomes de produtos e de ofertas, cada um uma vez (fica guardado). Se o Gemini não responder, a comparação pelas letras continua. As chamadas aparecem no **Uso da IA**, em «Comparar pelo sentido».
+
 ## 1.115.0
 
 - O CorrerIA recebe o gasto de cada mês separado em **mercado**, **farmácia** e **pet shop**, para o «Orçamento × realizado» comparar com o orçamento de cada um. O tipo vem da loja no **Onde** (pelo nome, também quando a nota traz o nome comprido) ou, de uma loja que o app não conhece, pelo nome («Drogaria…», «Supermercado…», «Pet…»). A loja online e o posto ficam só no gasto total.

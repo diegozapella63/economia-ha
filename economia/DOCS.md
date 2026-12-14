@@ -313,6 +313,16 @@ O Instagram de cada loja vem do mapa ou de você: em Mais › Lojas, toque em Ad
 
 O OpenStreetMap é gratuito, mas pode não ter as lojas pequenas do bairro. Em **Mais › Configurações › Integrações › Google Places**, cole uma chave da Places API (New), criada em console.cloud.google.com › APIs e serviços. O Google pede cartão cadastrado e dá uma cota gratuita por mês; o EconomIA consulta uma vez por semana e quando você toca em Encontrar lojas: as lojas mais perto de cada tipo, a busca por "farmácia", "supermercado"… e o site das lojas que vieram sem site (guardado por 30 dias). São algumas dezenas de pedidos por vez, o que cabe na cota gratuita no uso normal. A chave fica em `segredos.json`.
 
+## Comparar pelo sentido (opcional)
+
+Em **Mais › Configurações › Integrações › Comparar pelo sentido**, o EconomIA passa a conferir se uma oferta é mesmo o item da lista pelo sentido do nome (os vetores do Gemini, do Google), além das letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não conta como «batata». Vale para o preço e as ofertas que o CorrerIA mostra, as **Promoções** e o sensor **oferta da lista**. Três escolhas:
+
+- **Pelo CorrerIA**: a chave do Gemini fica no CorrerIA e serve a todos os apps (a escolhida sozinha quando o CorrerIA tem a chave e a integração com ele está ligada). Sem isso, o cartão diz o que falta.
+- **Chave própria**: crie a chave em [aistudio.google.com/apikey](https://aistudio.google.com/apikey), cole e toque em **Salvar e testar** (um pedido de teste). A chave fica só no Home Assistant; a tela mostra só o fim (••••1234).
+- **Desligado**: só as letras, como antes.
+
+Vão só nomes de produtos e de ofertas, nada da casa; cada nome é pedido uma vez e fica guardado. No plano gratuito do Gemini, o Google pode usar os textos para melhorar os produtos dele; com o faturamento ligado no projeto, não usa. Se o Gemini pedir para esperar ou der erro, a comparação pelas letras continua sozinha. As chamadas contam no **Uso da IA**, em «Comparar pelo sentido».
+
 ## Brave Search (opcional)
 
 Acha o site das lojas que o mapa trouxe sem site, sem IA: o EconomIA busca "nome da loja + cidade" e fica com o primeiro resultado que é o site da própria loja (pula redes sociais, guias, marketplaces e sites de encartes). O site achado é testado na hora. Em **Mais › Configurações › Integrações › Brave Search**, cole uma chave grátis (2.000 buscas por mês), criada em api-dashboard.search.brave.com, e toque em **Salvar e testar**. O app faz uma busca por segundo, só para as lojas sem site, e guarda a resposta por 30 dias. Com a IA ligada, ela procura só as lojas que o Brave não achou. A chave fica em `segredos.json`.

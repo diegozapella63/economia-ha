@@ -2473,6 +2473,23 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form"><button type="button" class="btn" id="gSalvar">Salvar e testar</button><button type="button" class="ghost big" id="gTestar">Testar</button><button type="button" class="ghost big perigo" id="gApagar" hidden>Apagar</button></div>
       <p class="ia-st" id="gSt"></p>
     </section>
+    <section class="panel settings" aria-labelledby="h-sentido">
+      <div class="set-head"><h2 id="h-sentido"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span>Comparar pelo sentido (opcional)</h2><p class="sec-meta">Confere se a oferta é mesmo o item da lista pelo sentido do nome, não pelas letras: «ovo» não é «Ovomaltine», e «Leite integral 1 L» é o «Leite UHT Integral … 1 litro». Pelo Gemini, do Google; vão só nomes de produtos e de ofertas.</p></div>
+      <div class="seg temas" id="sentModo" role="radiogroup" aria-label="Comparar pelo sentido"></div>
+      <p class="ia-st" id="sentSt"></p>
+      <div id="sentChave" hidden>
+        <div class="sh-row"><label for="geKey"><span>Chave do Gemini <span class="chip selo" id="geKeyOk" hidden>Guardada</span></span><input class="field" id="geKey" type="password" autocomplete="off" spellcheck="false"></label></div>
+        <div class="row-form"><button type="button" class="btn" id="geSalvar">Salvar e testar</button><button type="button" class="ghost big" id="geTestar">Testar</button><button type="button" class="ghost big perigo" id="geApagar" hidden>Apagar</button></div>
+      </div>
+      <details class="ml-como" id="geComo"><summary>Como conseguir a chave do Gemini</summary>
+        <ol class="passos">
+          <li>Abra <b><a class="site" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a></b> e entre com a sua conta do Google.</li>
+          <li>Toque em <b>Criar chave de API</b> (Create API key) e escolha um projeto do Google Cloud (ou crie um).</li>
+          <li>Para usar a mesma chave em todos os apps, ponha no <b>CorrerIA</b> e escolha aqui <b>Pelo CorrerIA</b>. Só para este app: escolha <b>Chave própria</b>, cole a chave e toque em <b>Salvar e testar</b>.</li>
+        </ol>
+        <p class="hint">No plano gratuito, o Google pode usar os textos mandados para melhorar os produtos dele; com o faturamento ligado no projeto, não usa. Vão só nomes de produtos e de ofertas: nada da casa.</p>
+      </details>
+    </section>
     <section class="panel settings" aria-labelledby="h-brave">
       <div class="set-head"><h2 id="h-brave"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Brave Search (opcional)</h2><p class="sec-meta">Acha o site das lojas que o mapa não traz, sem IA. Chave grátis (2.000 buscas por mês) em <a class="site" href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">api-dashboard.search.brave.com</a>.</p></div>
       <div class="sh-row"><label for="bKey"><span>Chave <span class="chip selo" id="bKeyOk" hidden>Guardada</span></span><input class="field" id="bKey" type="password" autocomplete="off" spellcheck="false"></label></div>
@@ -5336,7 +5353,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.115.0';
+  var VERSAO = '1.116.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -10241,7 +10258,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var el = $(id); el.value = sim ? OCULTO : ''; el.placeholder = sim ? '' : 'Cole aqui';
     $(id + 'Ok').hidden = !sim;
   }
-  ['shSenha', 'alSenha', 'gKey', 'iKey', 'bKey', 'mlSenha'].forEach(function(id){
+  ['shSenha', 'alSenha', 'gKey', 'iKey', 'bKey', 'mlSenha', 'geKey'].forEach(function(id){
     $(id).addEventListener('focus', function(){ if (this.value === OCULTO) this.value = ''; });
     $(id).addEventListener('blur', function(){ if (!this.value && !$(id + 'Ok').hidden) this.value = OCULTO; });
   });
@@ -10252,11 +10269,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function carregaShopee(forcar){
     if (MODO === 'addon' && !forcar && Date.now() - INTEG_EM < 3000){ pintaIntegSt(); return; }
     INTEG_EM = Date.now();
-    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
+    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({}); sentSt('No Home Assistant, aqui você liga a comparação pelo sentido.'); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       var sh = j.shopee || {}, g = j.google || {}, ig = j.instagram || {}, br = j.brave || {};
       INTEG = j;
       pintaMl(j.ml);
+      pintaSentido(j);
       guardado('bKey', br.tem_chave);
       $('bApagar').hidden = !br.tem_chave;
       bSt(br.tem_chave ? 'Ligado.' : 'Desligado.', br.tem_chave ? true : null);
@@ -10446,6 +10464,50 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('gApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({google:null})})
       .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant.'); });
+  });
+  // ----- 1.116.0: Comparar pelo sentido (Gemini): pelo CorrerIA, chave própria ou desligado -----
+  function sentSt(msg, ok){ var el = $('sentSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
+  function pintaSentido(j){
+    var SENT_IC = {correria:'<circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',
+      chave:'<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>', desligado:'<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>'};
+    var s = (j && j.sentido) || {}, g = (j && j.gemini) || {}, cor = s.correria || {};
+    var esc = s.escolha || (cor.ok ? 'correria' : 'desligado');
+    $('sentModo').innerHTML = [['correria', 'Pelo CorrerIA'], ['chave', 'Chave própria'], ['desligado', 'Desligado']].map(function(t){
+      return '<button type="button" role="radio" data-v="' + t[0] + '" aria-checked="' + (esc === t[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + SENT_IC[t[0]] + '</svg><span>' + t[1] + '</span></button>';
+    }).join('');
+    $('sentChave').hidden = esc !== 'chave';
+    guardado('geKey', g.tem_chave);
+    if (g.tem_chave && g.final) $('geKeyOk').textContent = '••••' + g.final;
+    $('geApagar').hidden = !g.tem_chave;
+    $('geComo').open = !g.tem_chave;
+    if (esc === 'correria') sentSt(!cor.ok ? cor.msg : s.erro || 'Ligado: o CorrerIA compara os nomes pelo sentido.', !cor.ok || s.erro ? false : true);
+    else if (esc === 'chave') sentSt(!g.tem_chave ? 'Cole a chave do Gemini.' : s.erro || 'Ligado com a chave própria.', !g.tem_chave ? null : s.erro ? false : true);
+    else sentSt('Compara os nomes pelas letras, como antes.');
+  }
+  function testaSentido(serv){
+    sentSt('Testando com o Gemini…');
+    fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:serv})})
+      .then(function(r){ return r.json(); }).then(function(j){ sentSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ sentSt('Sem conexão com o Home Assistant.', false); });
+  }
+  function putSentido(corpo, depois){
+    return fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
+      .then(function(r){ return r.json(); }).then(function(j){ pintaSentido(j); if (depois) depois(j); })
+      .catch(function(){ sentSt('Sem conexão com o Home Assistant.', false); });
+  }
+  $('sentModo').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
+    putSentido({sentido:b.dataset.v}, function(j){ if (b.dataset.v === 'correria' && ((j.sentido || {}).correria || {}).ok) testaSentido('sentido'); });
+  });
+  $('geSalvar').addEventListener('click', function(){
+    if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
+    var k = $('geKey').value === OCULTO ? '' : $('geKey').value.replace(/\s/g, '');
+    if (!k){ if ($('geKey').value === OCULTO) testaSentido('gemini'); else sentSt('Cole a chave do Gemini.', false); return; }
+    putSentido({gemini:{key:k}, sentido:'chave'}, function(){ testaSentido('gemini'); });
+  });
+  $('geTestar').addEventListener('click', function(){ if (MODO === 'addon') testaSentido('gemini'); else toast('Só no Home Assistant'); });
+  $('geApagar').addEventListener('click', function(){
+    putSentido({gemini:null}, function(){ toast('Chave do Gemini apagada'); });
   });
   $('shApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({shopee:null})})
@@ -10831,7 +10893,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   // ----- uso da IA -----
   var USO = null, usoDia = null;
-  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', clube:'Benefícios do clube', teste:'Testes'};
+  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', sentido:'Comparar pelo sentido', clube:'Benefícios do clube', teste:'Testes'};
   var USO_RES = {ok:'', cota:'cota excedida', formato:'fora do formato', erro:'erro'};
   var DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function usoExemplo(){
