@@ -40,8 +40,13 @@ async def main():
             arroz = pg.locator("#wish li.item", has_text="Arroz 5 kg")
             check((await arroz.locator(".i-botoes .i-rebusca").inner_text()).strip() == "Buscar de novo", "Buscar de novo nos botões do cartão")
             check(await pg.locator("#wish li.item", has_text="Bolacha").locator(".i-rebusca").count() == 0, "o item sem preço tem o Buscar item")
-            async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
+            # 1.110.0: o «Arroz 5 kg» é sem marca: o Buscar de novo abre o Escolher a marca; o Buscar só o preço, a busca de sempre
+            async with pg.expect_request(lambda r: "api/marcas" in r.url and r.method == "POST") as rq:
                 await arroz.locator(".i-rebusca").click()
+            check(json.loads((await rq.value).post_data) == {"item": "Arroz 5 kg", "so_generico": True}, "pergunta se o item é sem marca")
+            await espera(pg, "() => document.getElementById('jnTitTxt').textContent === 'Escolher a marca' && !document.getElementById('janela').hidden")
+            async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
+                await pg.click('#jnCorpo [data-marcas="preco"]')
             check(json.loads((await rq.value).post_data) == {"itens": ["Arroz 5 kg"]}, "procura só aquele item")
             await espera(pg, "() => !document.getElementById('buscar').disabled", 30000)
             await pg.wait_for_timeout(500)

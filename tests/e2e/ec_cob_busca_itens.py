@@ -35,9 +35,9 @@ async def main():
               try {
                 // dois itens: o primeiro começa, o segundo entra na fila; nenhum para o outro
                 resp = {'Sabão Coral': {estado: 'buscando', msg: ''}, 'Ração Rex': {estado: 'fila', msg: ''}};
-                T.buscarItem('Sabão Coral'); await dorme(50); T.buscarItem('Ração Rex'); await dorme(50);
+                T.buscaPreco('Sabão Coral'); await dorme(50); T.buscaPreco('Ração Rex'); await dorme(50);
                 r.push(pedidos.slice(), T.itBusca('Sabão Coral'), T.itBusca('Ração Rex'), /Buscando…/.test(tx('Sabão Coral')), /Na fila/.test(tx('Ração Rex')));
-                t.hidden = true; T.buscarItem('Ração Rex'); r.push(pedidos.length, t.textContent);
+                t.hidden = true; T.buscaPreco('Ração Rex'); r.push(pedidos.length, t.textContent);
                 // o /api/busca: o sabão terminou com preço, a ração começou; depois a ração terminou sem preço; o café, com erro
                 r.push(T.itensDaBusca({rodando: true, itens: {'Sabão Coral': {estado: 'pronto', msg: ''}, 'Ração Rex': {estado: 'buscando', msg: ''}}}));
                 r.push(T.itBusca('Sabão Coral'), /Buscando…/.test(tx('Ração Rex')));

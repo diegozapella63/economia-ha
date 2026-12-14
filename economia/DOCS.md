@@ -123,6 +123,26 @@ Com o InventarIA (1.178.0 ou mais novo) e **Consumíveis do InventarIA** ligado 
 - **Amados**: o item da lista parecido com um amado ganha o coração, o nome do amado e o porquê. Com preço numa loja, a conta contra o mais barato do item: «O que vocês amam sai R$ 5,49 (Giassi), 17% a mais que o mais barato: R$ 4,69.». Na lista resumida, o coração fica ao lado do nome.
 - **Odiados** (um produto ou uma marca): nunca são sugeridos. O preço, o tamanho, o similar e a oferta com o nome deles saem da tela, e a busca de preços pede para não trazer. Se o item da lista já diz a marca odiada, ele continua: foi você que pediu.
 - A Conversa com a IA e o CorrerIA sabem dos dois.
+- No **Escolher a marca** (veja abaixo), os amados ficam no alto e os odiados no fim, em cinza: só ali os odiados aparecem, para você ver e poder escolher. Com o InventarIA 1.179.3 ou mais novo, o coração e o polegar para baixo de cada linha marcam o produto lá (o mesmo toque tira, com o **Desfazer**); no InventarIA, eles ficam em **Amados** e **Odiados**, com «pelo EconomIA».
+- No **Novo item**, escrevendo o item, aparece embaixo do campo o que vocês amam que bate com ele (**Vocês amam: …**; toque para usar o nome) e, em laranja, o aviso de um odiado («Vocês marcaram a marca … como odiada.»). Só avisa: dá para pôr do mesmo jeito.
+
+## Escolher a marca
+
+Para o item sem marca, como «Leite» ou «Sabão em pó», o **Buscar item** (e o **Buscar de novo**) abre a janela **Escolher a marca**, em vez de procurar só o preço. O app procura o produto nas lojas com busca no site que atendem o seu CEP (como Giassi e Angeloni; a **Busca direta nas lojas** ligada em Mais › Configurações › Opções) e mostra cada produto numa linha: a foto da loja, o nome, onde está mais barato (e em quantas lojas), o preço e o preço por litro, quilo ou unidade. Do mais em conta por litro ou quilo para o mais caro; o pacote (como «6 × 1 L») vem sem o preço por litro. A busca entra na mesma fila do Buscar item e leva cerca de 1 minuto; a janela acompanha sozinha. Toque no produto: ele entra na lista no lugar do item, com o **Desfazer**, e o preço já aparece. **Buscar de novo** procura outra vez; **Buscar só o preço** faz a busca de sempre, sem escolher. Se as lojas não têm nada com esse nome, a janela diz; o que veio pela busca mais solta aparece como **Parecido**. A busca fica guardada por algumas horas: abrir de novo mostra na hora.
+
+O item é **sem marca** quando tem de 1 a 3 palavras (sem contar o tamanho), nenhuma delas é uma marca que as lojas já mostraram ou uma das marcas da lista de sugestões, não foi posto pelo código de barras e não é do que se compra a granel (frutas, verduras, legumes e o açougue, como «Banana» ou «Carne moída»; da padaria, só o que tem marca, como «Pão de forma»). O item com marca («Leite Vaca Feliz») continua com a busca de sempre.
+
+Cada opção diz o tamanho, a loja e quanto sai a mais por litro (ou quilo) que a mais em conta («+12% por litro»).
+
+## O que o Buscar item conta como o item
+
+- O nome do item dentro do nome de outro produto não é o item: «Leite» não casa com leite de colônia, leite condensado, leite de coco, doce de leite nem creme de leite. Escreva «Leite condensado» para buscar o condensado. Com outros itens vale a mesma regra («Pão» não é o pão de queijo), a não ser que quase tudo nas lojas seja assim («Óleo de soja», «Farinha de trigo»).
+- Produto de perfumaria ou cosmético (pelo nome ou pela seção da loja) fica de fora de um item que não é de higiene nem beleza.
+- O **Parecido** (a loja não tem com o nome do item) pode trocar a marca, as variantes («3 em 1», «com secante») e o tamanho, nunca o tipo do produto («Lava-louças em pó», «Sabão líquido», «Amaciante»). Ele nunca é o **Mais barato**: com só ele, o título diz **Parecido**, e a IA continua procurando.
+- A **economia** compara só preços do mesmo tamanho. Fica numa linha à parte, com o porquê, o preço que veio **sem tamanho** (o anúncio que não diz o tamanho) e o **preço fora do comum** (o preço por litro mais de 3 vezes o dos outros do item: deve ser um kit).
+- Com a aba **Online** e a IA ligadas, a IA procura sempre nos marketplaces de **Mais › Lojas › Online** (Mercado Livre e Amazon, de início; Carrefour, Sam's Club, Magalu e outros, se você ligar), mesmo quando a Shopee ou o AliExpress já trouxeram preço. Os preços das lojas aparecem antes; o botão diz **Buscando online…** até a IA responder.
+- Em limpeza, higiene, pet, bebidas e mercearia, quando as lojas só têm embalagens pequenas, a busca procura também a grande (5 L ou 5 kg) para o **Comparar tamanhos**.
+- **Procurado em**, embaixo do item, diz onde o app procurou: as lojas que acharam, as que não acharam nada («(nada)»), as que não responderam e o online pela IA («Mercado Livre e Amazon pela IA», «a IA não respondeu» ou «desligado»).
 
 ## Lista completa ou resumida
 

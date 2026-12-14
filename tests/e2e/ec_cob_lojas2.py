@@ -91,17 +91,17 @@ async def main():
 
             # -- o Buscar de um item e a busca em andamento
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], m = () => document.getElementById('buscaMsg').textContent;
-              const c0 = T.estado.cep; T.estado.cep = ''; T.buscarItem('Arroz de Exemplo'); r.push(T.ui.maisTela); T.estado.cep = c0; T.irPara('lista');
+              const c0 = T.estado.cep; T.estado.cep = ''; T.buscaPreco('Arroz de Exemplo'); r.push(T.ui.maisTela); T.estado.cep = c0; T.irPara('lista');
               R['GET api/busca'] = {ok: true, j: {rodando: false}};
               const e = () => (T.BUSCA_IT[T.norm('Arroz de Exemplo')] || {});
-              R['POST api/buscar-itens'] = {ok: false, j: {}}; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(e().msg, e().estado);
+              R['POST api/buscar-itens'] = {ok: false, j: {}}; T.buscaPreco('Arroz de Exemplo'); await dorme(100); r.push(e().msg, e().estado);
               // 1.109.0: com outra rodando, o servidor põe na fila (nunca recusa); o card diz «Na fila» e o toque de novo só diz o andamento
               R['POST api/buscar-itens'] = {ok: true, j: {itens: {'Arroz de Exemplo': {estado: 'fila', msg: ''}}}}; T.BUSCA_IT = {}; t.hidden = true;
               R['GET api/busca'] = {ok: true, j: {rodando: true, tipo: 'tudo', fila: 0, itens: {'Arroz de Exemplo': {estado: 'fila', msg: ''}}}};  // como o servidor
-              T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(t.textContent, e().estado);
-              t.hidden = true; T.buscarItem('Arroz de Exemplo'); r.push(t.textContent); T.BUSCA_IT = {};
+              T.buscaPreco('Arroz de Exemplo'); await dorme(100); r.push(t.textContent, e().estado);
+              t.hidden = true; T.buscaPreco('Arroz de Exemplo'); r.push(t.textContent); T.BUSCA_IT = {};
               R['GET api/busca'] = {ok: true, j: {rodando: false}}; clearTimeout(T.buscaT);
-              R['POST api/buscar-itens'] = 'cai'; T.buscarItem('Arroz de Exemplo'); await dorme(100); r.push(e().msg); T.BUSCA_IT = {};
+              R['POST api/buscar-itens'] = 'cai'; T.buscaPreco('Arroz de Exemplo'); await dorme(100); r.push(e().msg); T.BUSCA_IT = {};
               T.mostraBusca({rodando: true, total: 1}); r.push(m()); T.mostraBusca({rodando: true, etapa: 'mercados', total: 3, atual: 2}); r.push(m());
               T.mostraBusca({}, true); await dorme(300); delete R['POST api/buscar-itens']; delete R['GET api/busca']; return r; }""")
             check(r[0] == "config" and r[1] == "Não deu para começar a busca." and r[2] == "erro", f"sem CEP; recusado, o erro no item ({r[:3]})")

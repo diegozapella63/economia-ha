@@ -1034,3 +1034,80 @@ borda do campo (`auto-fit`, no mínimo 6,5em), o escolhido cheio na cor do app, 
 a borda. O select do Onde comprar no pé do cartão do item continua (não cabe em botões no meio cartão). Na Preparação do Roteiro,
 o `.rot-listas` perdia para o `.rot-ctrl > .group` e a Lista ia para a linha do Paradas: agora a linha dela. Testes:
 `ec_quadrinhos`, `ec_escolhas`.
+
+### O Escolher a marca (1.110.0)
+
+O dono: "quero comprar leite, mas não sei qual marca ainda, quero clicar e que ele busque os leites para vender, e traga as
+marcas disponíveis, daí eu escolho qual eu gostei e ele traz de volta para a lista"; "Na verdade o Buscar item já poderia
+entender e abrir para a marca ao invés de ter outro botão"; "E também que essa tela que você vai virar da marca mostre os
+odiados e amados"; "como conseguir integrar tipo eu escrevo leite, o sistema sugerir que eu tenho um produto "amo" ou que eu
+selecionei um produto "odiado""; e "Sim" (marcar ali mesmo).
+
+**O item sem marca** (`item_generico(nome, cfg)`): de 1 a 3 `palavras_busca`; nenhuma palavra é marca (as `palavras` das linhas
+«Marcas ·» da lista pronta que nenhuma linha sem marca usa, ou uma marca do `vocab()["marcas"]` que não é palavra de item comum
+nem `eh_tipo`) e nenhuma sequência de 2 ou 3 palavras está no `vocab()["marcas"]` ("campo verde"); o item não tem código de
+barras (`eans_da_lista`); e não é a granel: uma linha igual do Hortifrúti, do Açougue ou das Frutas e verduras da lista
+pronta, ou o começo de 2 ou mais delas ("Banana"; o "Feijão-verde" sozinho não tira o "Feijão"); da Padaria, só se nenhuma
+linha de marca começa por ele ("Pão francês" sai, "Pão de forma" fica). `_lista_pronta_marcas` lê o `itens_comuns.txt` uma
+vez (pelo caminho do `ITENS_ARQ`).
+
+**A busca**: a página manda `POST /api/marcas {item, so_generico: true}` no `buscarItem` (o antigo virou `buscaPreco`; os
+Similares e a Conversa usam ele); com marca, `{generico: false}` e a busca de sempre; sem resposta (servidor antigo, sem
+conexão), também. Sem marca, `pedir_marcas` põe `{"tipo": "marcas"}` na `FILA` (o `_anda_fila` chama `buscar_marcas`, 6 min
+no `BUSCA_TEMPO`), a não ser que haja uma busca fresca (`MARCAS_FRESCAS`, 6 h) ou ela já esteja na fila. `marcas_nas_lojas`
+usa o mesmo laço das lojas do CEP da busca direta (`_diretas_do_cep`) e o mesmo casamento (`alternativas`, `busca_vtex` com 40
+produtos, `casa_lista`, `filtra_secao`; sem nada, `relaxa_vtex` e `parecido`), e guarda todos os produtos que casam, não só o
+mais barato: o mesmo produto em várias lojas é uma linha (o EAN ou o `norm` do nome), com o menor preço, a loja, as lojas
+(preço, link, categoria, site), `quantidade`, `unidade` e `por_unidade` (o `PACOTE`, "6x1L" e "kit", fica sem) e a foto (o
+`busca_vtex` agora devolve `marca` e `foto`, o `imageUrl` do item). Ordem: a unidade da maioria primeiro, do menor preço por
+unidade. Fica em `/data/marcas.json` (`guarda_marcas`, as `MARCAS_GUARDADAS` mais recentes). «Não achei» só com alguma loja
+respondendo; sem nenhuma, `NAO_RESPONDERAM`; sem loja no CEP, o aviso de Mais › Lojas. O erro fica em `MARCAS_ERRO` (o tempo
+do `ITEM_GUARDA`). O `mostraBusca` trata a `marcas` como a `itens` (o erro fica na janela).
+
+**O que a janela lê**: `GET /api/marcas?item=` (`marcas_do_item`): `{item, estado (fila, buscando, erro, pronto ou ""), msg,
+gostos (o amar e o odiar ligados: `gostos_ligados`), em, parecido, lojas, linhas}`; cada linha ganha `amado` (`_amado_em`: as
+palavras do amado no nome e na marca; o amado que é só o nome do item não conta) ou `odiado` (`odiado_em`), e a ordem é amados,
+o resto (até `MARCAS_LINHAS`), odiados. Os odiados aparecem só aqui (a exceção ao `sem_odiados`). A foto vem por
+`GET /api/marcas/foto?id=` (`foto_marca`): só o endereço que a loja deu na busca guardada, a VTEX na de 120 px, JPEG, PNG ou
+WebP conferidos pelos primeiros bytes, até 400 KB, guardada só na memória (`FOTOS_MARCA`, 80): o EconomIA não guarda foto de
+produto no disco, e a CSP (`img-src 'self'`) não deixa o navegador falar com a loja. `POST /api/marcas/escolher {item, chave}`
+(`escolher_marca`): os preços da linha, em cada loja, vão para o `ofertas.json` com o nome do produto (`montar_item`,
+`normalizar`, `mesclar_resultado`) e o EAN para o `casados.json`; a página troca o nome do item como o Trocar por este do
+similar (o nome de antes para o Histórico, `SELL_DESFAZ` e o `toastDesfazer`) e põe o `ean`.
+
+**O Amar e o Odiar**: `POST /api/gostos {nome, tipo, gosto, porque?, at?, by?}` (`marcar_gosto`) manda ao InventarIA
+`POST /api/integracao/gostos` com a chave do `share/inventario/integracao.json` (o `url` e o `ip_url`, como o `foto_inventario`),
+só o nome, o tipo e o gosto (`porque`, `at` e `by` só no Desfazer, o que o InventarIA devolveu em `antes`). 409 com os
+Consumíveis desligados ou o InventarIA sem a rota (404: «Atualize o InventarIA»); 400 e 409 de lá passam a mensagem; o resto,
+502. Gravou, `_aplica_gosto` muda os gostos guardados (`GOSTOS`) na hora: a janela (que lê de novo e se reordena), a dica do
+Novo item (o `GOSTOS_PG` da página vem na resposta) e o coração dos itens (`recarrega`). A página: `marcaGosto`, `postGosto`,
+`toastGosto` (o `#gostoDesfazer`). `_gostos_limpos` lê também os `amados` de fora do inventário (`{tipo, nome, porque?}`).
+
+**A dica do Novo item**: `lerGostosPg` (o `/api/gostos`, que agora diz `ligados`; de novo depois de 1 minuto), `dicaGosto` (250 ms
+depois da última tecla; `gostoBate`: as palavras escritas dentro do nome, a última pela metade, ou o nome inteiro dentro do
+que se escreveu, sem o plural) no `#addGosto`: até 2 amados (`[data-usar-gosto]` põe o nome no campo) e o primeiro odiado, na
+cor `--warn`. Nunca impede o Adicionar.
+
+**O CorrerIA**: `escolher_marca {produto}` (`_ferr_marcas`, só leitura): sem busca fresca, começa uma e diz para perguntar de
+novo em 1 minuto; pronta, as 12 primeiras linhas com o preço, a loja, o preço por litro, «Vocês amam» e «Vocês não gostam».
+Testes: `test_marcas` (e o `InventarioGostos` de mentira), `ec_marcas`; o `ec_resumida`, o `ec_cob_busca_itens` e o
+`ec_cob_lojas2` foram para o `buscaPreco` (o «Arroz 5 kg» é sem marca).
+
+### O que o Buscar item conta como o item (1.110.0)
+
+`casa_lista` e `casa_solto` terminam em `_sem_outros`: o produto em que o tipo do item aparece numa forma composta de
+`COMPOSTOS` ("leite de colonia", "doce de leite"), só se a pessoa não escreveu essa forma, sai; a forma geral ("<tipo> de
+<x>", "<x> de <tipo>", achada por `_composto` na primeira vez que o tipo aparece) sai quando os achados do tipo sozinho são
+2 ou mais e não menos que os compostos; o produto com uma palavra de `COSMETICOS` (no nome ou na seção da VTEX) sai do item
+sem nenhuma palavra de `PESSOAL`. A busca solta exige `palavras_tipo(item)`: as do `tipo_nucleo` (o nome até a forma de
+`FORMA_TIPO`, ou a primeira palavra) ou, com "para <uso>" depois da forma, a forma e o uso.
+
+Preço à parte: `juntar_item` anota em `dest["a_parte"]` ("tamanho") o preço de uma entrada sem base, ou de outra medida,
+quando o item tem base; o `mesclar_resultado` guarda esse "tamanho" na próxima busca e a loja buscada de novo com tamanho
+sai dele. `item_ofertas` junta o "kit" de `fora_do_comum` e só manda o `a_parte` quando sobra algum preço comparável. Na
+página, `precosDe` deixa de fora o `a_parte` e põe o parecido (`PARECIDOS`) depois; tudo o que o cartão calcula sai dela.
+
+O `buscar_itens` grava em `/data/procurados.json` (`PROCURADOS`, 60 itens) o que `_procurou` anotou na `busca_direta`,
+na `busca_shopee` e na `busca_aliexpress` (achou, nada, falhou) e o estado da IA no online (ok, falhou, desligada,
+sem_online). Com a IA a caminho, ele junta antes o que os sites acharam e põe "online" na mensagem do item, que continua
+"buscando" (a página recarrega nessa hora e mostra «Buscando online…»).

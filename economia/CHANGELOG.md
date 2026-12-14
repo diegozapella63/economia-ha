@@ -1,5 +1,19 @@
 # Mudanças
 
+## 1.110.0
+
+- **Escolher a marca**: no item sem marca (como «Leite» ou «Sabão em pó»), o **Buscar item** abre a janela **Escolher a marca**: o app procura o produto nas lojas com busca no site (como Giassi e Angeloni) e mostra cada um numa linha, com a foto da loja, o menor preço, onde está e o preço por litro ou quilo, do mais em conta para o mais caro. Toque no que você quer: ele entra na lista no lugar do item, com o **Desfazer**. **Buscar só o preço** faz a busca de antes. O item com marca continua como era.
+- Com o InventarIA (1.179.3 ou mais novo) e os **Consumíveis do InventarIA** ligados, o que vocês amam aparece no alto da janela, com o coração (**Vocês amam**), e o que vocês odeiam fica no fim, em cinza (**Vocês não gostam**), e ainda dá para escolher. O coração e o polegar para baixo de cada linha marcam o produto como amado ou odiado lá no InventarIA; o mesmo toque tira, com o **Desfazer**, e a lista se reordena na hora. Com o InventarIA fora do ar, aparece o aviso e nada muda.
+- **Novo item**: escrevendo, por exemplo, «leite», aparece embaixo do campo **Vocês amam: …** (toque para usar o nome) e, se for algo que vocês marcaram como odiado, o aviso em laranja. O aviso só avisa: dá para pôr do mesmo jeito.
+- O CorrerIA responde «qual leite eu compro?»: as marcas nas lojas, com o preço por litro, o que vocês amam e o que não gostam.
+- Cada opção do **Escolher a marca** diz o tamanho, a loja e quanto sai a mais por litro (ou quilo) que a mais em conta. O item que a busca de antes já tinha casado com um produto («Produto: …») também abre a janela no **Buscar de novo**.
+- O **Buscar item** não confunde mais o produto: «Leite» não traz leite de colônia, leite condensado, leite de coco nem doce de leite (só quando você escreve isso), e produto de perfumaria ou cosmético fica de fora de um item de mercado.
+- O **Parecido** (quando a loja não tem com o nome do item) mantém o tipo do produto: «Lava-louças em pó» nunca vira um limpador cremoso. E o parecido nunca aparece como **Mais barato**: com só ele, o título diz **Parecido**, e a IA continua procurando nas outras lojas.
+- A **economia** do item compara só preços do mesmo tamanho. O preço que veio sem tamanho (um anúncio da Shopee sem o tamanho no título) e o preço por litro mais de 3 vezes o dos outros (deve ser um kit ou uma caixa) aparecem numa linha à parte, com o porquê, fora da economia e do mais barato. «12x1L» e «1 L caixa com 12» contam como 12 litros.
+- Com a aba **Online** e a IA ligadas, o **Buscar item** pergunta sempre à IA pelos marketplaces de **Mais › Lojas › Online**, mesmo com preço da Shopee ou do AliExpress: os preços das lojas aparecem logo, e o online chega depois («Buscando online…»). Em limpeza, higiene, pet, bebidas e mercearia, a busca procura também as embalagens grandes (galão de 5 L, fardo, refil) para o **Comparar tamanhos**.
+- Embaixo do item, **Procurado em**: as lojas onde o app procurou, as que não acharam nada, as que não responderam e o online pela IA (ou por que não).
+- **Carrefour** e **Sam's Club** entram em **Mais › Lojas › Online**, desligados de início.
+
 ## 1.109.0
 
 - **CEP**: em Mais › Configurações › Casa, embaixo do CEP aparecem a rua, o bairro e a cidade (pela BrasilAPI), para conferir. Na **Loja que não apareceu** (Mais › Lojas), o CEP preenche o endereço; complete o número. O endereço fica na linha da loja e vai junto na busca com IA. Sem internet, os campos ficam como você escreveu.

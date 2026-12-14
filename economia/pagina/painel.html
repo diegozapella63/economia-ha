@@ -533,6 +533,44 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-wait.i-erro,.i-erro{color:var(--deal)}
 .i-erro{grid-column:1/-1;margin:6px 0 0;font-size:13px}
 .i-parecido{grid-column:1/-1;margin:2px 0 6px;font-size:13px;color:var(--muted)}
+.i-aparte{grid-column:1/-1;margin:4px 0 0}
+.i-aparte-por{font-style:italic}
+.i-procurado{grid-column:1/-1;margin:6px 0 0}
+/* 1.110.0: o Escolher a marca (a janela do Buscar item de um item sem marca): a foto, o nome, a loja e o preço numa linha que
+   se toca para escolher; ao lado, o Amar e o Odiar (o InventarIA). Os amados no alto com o coração; os odiados no fim, em cinza */
+.marca-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.marca-l{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:0 6px 0 0}
+.marca-l.amada{border-color:color-mix(in srgb,var(--deal) 45%,var(--line))}
+.marca-esc{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 4px 6px 8px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.marca-l.odiada .marca-esc{opacity:.55;filter:grayscale(1)}
+.marca-foto{flex:none;width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff}
+.marca-foto.vazia{background:color-mix(in srgb,var(--line) 60%,transparent)}
+.marca-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.marca-txt b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.marca-txt small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.marca-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--deal)}
+.marca-tag svg{width:13px;height:13px;flex:none;fill:var(--deal);stroke:none}
+.marca-tag.odiada{color:var(--muted)}
+.marca-preco{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:14px;white-space:nowrap}
+.marca-preco b{font-weight:700}
+.marca-preco small{font-size:12px;color:var(--muted)}
+.marca-gostos{flex:none;display:flex;flex-direction:column;gap:6px;padding:6px 0}
+.gosto-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;cursor:pointer;padding:0;color:var(--muted)}
+.gosto-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gosto-btn.amar[aria-pressed="true"]{color:var(--deal);border-color:var(--deal)}
+.gosto-btn.amar[aria-pressed="true"] svg{fill:var(--deal)}
+.gosto-btn.odiar[aria-pressed="true"]{color:var(--surface);background:var(--muted);border-color:var(--muted)}
+.gosto-btn:disabled{opacity:.5;cursor:default}
+.marca-anda{display:flex;align-items:center;gap:8px}
+.marca-gira{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){.marca-gira{animation:gira 1s linear infinite}}
+/* 1.110.0: a dica do Novo item: o amado que bate com o que se escreve (tocar usa o nome) e o aviso do odiado, em laranja */
+#addGosto{display:flex;flex-direction:column;gap:4px;margin:0}
+#addGosto[hidden]{display:none}
+#addGosto .gd-amado{display:flex;gap:6px;align-items:flex-start}
+#addGosto .gd-amado svg{width:15px;height:15px;flex:none;margin-top:2px;fill:var(--deal);stroke:none}
+#addGosto .gd-odiado{display:flex;gap:6px;align-items:flex-start;color:var(--warn);font-weight:600}
+#addGosto .gd-odiado svg{width:15px;height:15px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .i-avulso{font-size:13px;color:var(--muted)}
 .i-avulso b{color:var(--ink);font-weight:600}
 .item.wait .i-best{background:var(--bg);align-items:center}
@@ -2032,7 +2070,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
       <form class="add-form" id="addForm" novalidate>
         <div class="jn-campo"><label class="jn-tit" for="novoItem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
-          <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar"></div>
+          <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
+          <p class="hint" id="addGosto" aria-live="polite" hidden></p></div>
         <div class="jn-campo dobravel" data-acampo="onde" id="addOnde" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="onde"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-6h4v6"/></svg>Onde comprar<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="seg escolhas" id="novoSetorEsc" role="group" aria-label="Onde comprar"></div><input type="hidden" id="novoSetor" value=""></div>
         <div class="jn-campo dobravel" data-acampo="lista" id="addLista" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
@@ -2729,7 +2768,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function descrevePets(p){
     return PETS.filter(function(x){ return p[x.id] > 0; }).map(function(x){ return p[x.id] + ' ' + (p[x.id] > 1 ? x.varios : x.um); }).join(' e ');
   }
-  var MKT = [{id:'ifood', nome:'iFood'}, {id:'rappi', nome:'Rappi'}, {id:'mercadolivre', nome:'Mercado Livre'}, {id:'amazon', nome:'Amazon'}, {id:'shopee', nome:'Shopee'}, {id:'magalu', nome:'Magalu'}, {id:'americanas', nome:'Americanas'}, {id:'casasbahia', nome:'Casas Bahia'}, {id:'aliexpress', nome:'AliExpress'}];
+  var MKT = [{id:'ifood', nome:'iFood'}, {id:'rappi', nome:'Rappi'}, {id:'mercadolivre', nome:'Mercado Livre'}, {id:'amazon', nome:'Amazon'}, {id:'shopee', nome:'Shopee'}, {id:'magalu', nome:'Magalu'}, {id:'americanas', nome:'Americanas'}, {id:'casasbahia', nome:'Casas Bahia'}, {id:'aliexpress', nome:'AliExpress'},
+    {id:'carrefour', nome:'Carrefour'}, {id:'samsclub', nome:'Sam\'s Club'}];  // 1.110.0: desligados de início
   var ASS = [{id:'prime', nome:'Amazon Prime'}, {id:'melimais', nome:'Meli+'}, {id:'clubeifood', nome:'Clube iFood'}];
   var DIAS = [{id:'dom', n:'Dom'}, {id:'seg', n:'Seg'}, {id:'ter', n:'Ter'}, {id:'qua', n:'Qua'}, {id:'qui', n:'Qui'}, {id:'sex', n:'Sex'}, {id:'sab', n:'Sáb'}];
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -3567,6 +3607,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       : n.indexOf('magalu') >= 0 || n.indexOf('magazine') >= 0 ? 'https://www.magazineluiza.com.br/busca/' + encodeURIComponent(q) + '/'
       : n.indexOf('americanas') === 0 ? 'https://www.americanas.com.br/busca/' + norm(q).replace(/ /g, '-')
       : n.indexOf('casas bahia') === 0 ? 'https://www.casasbahia.com.br/' + norm(q).replace(/ /g, '-') + '/b'
+      : n.indexOf('carrefour') === 0 ? 'https://mercado.carrefour.com.br/s?q=' + encodeURIComponent(q)
+      : n.indexOf('sam') === 0 && n.indexOf('club') > 0 ? 'https://www.samsclub.com.br/s?q=' + encodeURIComponent(q)
       : 'https://www.google.com/search?q=' + encodeURIComponent(nome.replace(/^(iFood|Rappi) · /, '') + ' ' + q);
     return {url:base, achado:false};
   }
@@ -3577,15 +3619,45 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function precosDe(produto){
     var item = itemDe(produto);
     if (!item || !item.precos) return [];
-    var links = item.links || {}, vistos = item.vistos || {};
-    return Object.keys(item.precos).filter(function(id){ return catAtiva(id) && acompanha(id); })
+    // 1.110.0: o preço à parte (sem tamanho, ou fora do comum: um kit) não entra; o parecido (a busca solta) vem depois dos
+    // achados pelo nome e nunca é o mais barato deles. Tudo o que o cartão diz (o mais barato, a economia, o por litro do
+    // item nos Similares e no Comparar tamanhos) sai desta lista
+    var links = item.links || {}, vistos = item.vistos || {}, ap = item.a_parte || {}, par = arr(PARECIDOS[norm(produto)]);
+    return Object.keys(item.precos).filter(function(id){ return catAtiva(id) && acompanha(id) && !ap[id]; })
       .map(function(id){
         var x = precoDe(id, item.precos[id]);
         x.link = links[id] || '';
         if (vistos[id]){ x.via = vistos[id].via; x.em = vistos[id].em; }
         if (x.link && x.via === 'web' && !linkDoMkt(id, x.link)) x.link = '';  // 1.36.12: preço da IA num marketplace: Procurar nele
+        if (G[id] && par.indexOf(G[id].nome) >= 0) x.parecido = true;
         return x;
-      }).filter(function(x){ return x.v > 0; }).sort(function(a, b){ return a.v - b.v; });
+      }).filter(function(x){ return x.v > 0; }).sort(function(a, b){ return (a.parecido ? 1 : 0) - (b.parecido ? 1 : 0) || a.v - b.v; });
+  }
+  // 1.110.0 (o dono: a Shopee sem tamanho no título saía «R$ 108,31/L»): o preço que veio sem tamanho, ou com o preço por
+  // litro mais de 3 vezes o dos outros (um kit), aparece numa linha à parte, com o porquê, fora das contas
+  function aParteDe(produto){
+    var item = itemDe(produto), ap = (item && item.a_parte) || {}, links = (item && item.links) || {};
+    return Object.keys(ap).filter(function(id){ return item.precos[id] != null && catAtiva(id) && acompanha(id) && G[id]; })
+      .map(function(id){ var x = precoDe(id, item.precos[id]); x.link = links[id] || ''; x.motivo = ap[id]; return x; })
+      .filter(function(x){ return x.v > 0; });
+  }
+  function blocoAParte(x){
+    var a = aParteDe(x.it.produto);
+    return a.map(function(y){
+      return '<p class="i-sub i-aparte num">' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-txtlink', esc(G[y.id].nome)) + ' · ' + brl.format(y.online ? y.preco : y.v)
+        + (y.online ? esc(freteTxt(y, true)) : '') + ' · <span class="i-aparte-por">' + (y.motivo === 'kit' ? 'preço fora do comum: pode ser um kit' : 'tamanho não informado') + '</span></p>';
+    }).join('');
+  }
+  // 1.110.0 (o dono: «Sério que só encontrou o preço em uma farmácia?»): onde o Buscar item procurou, as lojas que não
+  // acharam nada, as que não responderam e a IA no online
+  function procuradoTxt(produto){
+    var d = PROCURADOS[norm(produto)];
+    if (!d) return '';
+    var ls = arr(d.achou).concat(arr(d.nada).map(function(n){ return n + ' (nada)'; }), arr(d.falhou).map(function(n){ return n + ' (sem resposta)'; }));
+    var ia = d.ia || {}, mk = arr(ia.mkts), mkTxt = mk.length > 1 ? mk.slice(0, -1).join(', ') + ' e ' + mk[mk.length - 1] : mk.join('');
+    var iaTxt = ia.estado === 'ok' ? mkTxt + ' pela IA' : ia.estado === 'falhou' ? 'a IA não respondeu' : ia.estado === 'desligada' ? 'online pela IA: a IA está desligada'
+      : 'online pela IA: desligado (Mais › Lojas)';
+    return '<p class="i-sub i-procurado">Procurado em: ' + esc((ls.length ? ls.join(', ') + ' · ' : '') + iaTxt) + '</p>';
   }
   // 1.70.0: o desconto fixo da loja (Mais › Lojas › Desconto: o cartão da loja, o cashback): sai do preço, não do frete, e
   // vale em tudo (o mais barato, o tamanho que compensa, o roteiro)
@@ -4330,13 +4402,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           + (erroB ? '<span class="i-wait i-erro" role="status">' + esc(erroB) + '</span>' : itNada(x.it.produto) ? '<span class="i-wait">' + esc(itNada(x.it.produto)) + '</span>' : procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
           + '</div>'
           + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscaitem="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar item') + '</button>' + comprei + '</div>'
-          + botoes('') + '</li>';
+          + blocoAParte(x) + botoes('') + procuradoTxt(x.it.produto) + '</li>';
       }
       var best = p[0], conta = {}, mt = melhorTamanho(x.it, x.r, p), dc = mt && mt.principal ? mt.dica : null;
       // economia: o que se deixa de pagar em relação à segunda opção mais barata; com o tamanho que compensa, por quilo ou
       // litro em relação ao avulso mais barato (1.35.0: antes era pelo tamanho de sempre, 400 g ou 30 ml)
       var ecoUn = dc ? Math.round(((dc.prox ? dc.prox.porUn : dc.comum || best.v / dc.q0) - dc.porUn) * 100) / 100 : 0;  // 1.36.8: contra o próximo mais barato
-      var eco = dc ? ecoUn : (p.length > 1 ? p[1].v - best.v : 0) * N;
+      var eco = dc ? ecoUn : (p.length > 1 && !p[1].parecido ? p[1].v - best.v : 0) * N;  // 1.110.0: nunca contra um parecido
       var ecoTxt = dc ? porUn(ecoUn, 1, dc.b) : brl.format(eco);
       var es = escolhaDe(x.it, p);
       p.forEach(function(y){ conta[G[y.id].cat] = (conta[G[y.id].cat] || 0) + 1; });
@@ -4354,9 +4426,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
               : '<p class="i-avulso num">Avulso, o mais barato: <b>' + brl.format(best.v / dc.q0) + '</b> por ' + esc(dc.un) + (igualQ(dc.q0, 1) ? '' : ' · ' + esc(medidaTxt(dc.q0, dc.b)) + ' por ' + brl.format(best.v))
                 + ' (' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-txtlink', esc(G[best.id].nome)) + ')</p>')
           : (best.obs && !best.online ? '<p class="i-avulso i-produto">Produto: ' + esc(best.obs) + '</p>' : '')  // 1.36.7: acima do preço
-            + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">Mais barato</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto)))
+            + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">' + (best.parecido ? 'Parecido' : 'Mais barato') + '</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto)))
             )
         + (p.length > 1 && !(dc && dc.comum && !es) ? '<ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul>' : '')
+        + blocoAParte(x)
         + dicaClube(p, best)
         + detalhesCompra(x, p, dc, mt)
         + blocoHistorico(x)
@@ -4366,6 +4439,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           // 1.28.0: os similares (a mesma seção da loja) só vêm da busca direta; ligados, o mesmo lugar os esconde
           + (estado.opcoes.lojas_diretas || x.it.similares ? '<button type="button" class="ghost big ic-btn i-sim" data-sim="' + x.i + '" aria-pressed="' + !!x.it.similares + '" aria-label="' + (x.it.similares ? 'Esconder os similares' : 'Buscar similares') + '"' + (itBuscando(x.it.produto) ? ' disabled' : '') + '>' + (x.it.similares ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5.5-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg>') + 'Similares</button>' : ''))
         + (itErro(x.it.produto) ? '<p class="i-erro" role="status">' + esc(itErro(x.it.produto)) + '</p>' : '')  // 1.109.0: o erro da busca deste item, só nele
+        + procuradoTxt(x.it.produto)
         + '<p class="i-foot">Em ' + onde + quandoPrecos(p) + '</p>'  // 1.36.7: no fim, embaixo dos botões
         + '</li>';
     };
@@ -4786,7 +4860,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       if (sv && arr(sv.itens).length && diasAte(sv.em) >= -7){ DET_ABERTO['sim|' + norm(isim.produto)] = true; salvar('Similares da busca de ' + dataBR(sv.em)); tudo(); return; }
       // Buscar similares: grava (o servidor vê quais itens querem similares) e já busca este item; o grupo abre com o que vier
       DET_ABERTO['sim|' + norm(isim.produto)] = true;
-      salvar(false).then(function(){ buscarItem(isim.produto); }); return;
+      salvar(false).then(function(){ buscaPreco(isim.produto); }); return;
     }
     if (b.dataset.escSim != null){
       var ies = estado.lista[Number(b.dataset.escSim)]; if (!ies) return;
@@ -5907,7 +5981,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }
     if (a.tipo === 'buscar'){
       if (MODO === 'addon' && !estado.cep) fechaChat();
-      buscarItem(estado.lista[i].produto);
+      buscaPreco(estado.lista[i].produto);
       return MODO === 'addon' && !!estado.cep;
     }
     return false;
@@ -7030,7 +7104,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // site dos marketplaces (o mesmo que o teste de preço usa)
   var MKT_SITE = {ifood:'https://www.ifood.com.br', rappi:'https://www.rappi.com.br', mercadolivre:'https://www.mercadolivre.com.br', amazon:'https://www.amazon.com.br',
-    shopee:'https://shopee.com.br', magalu:'https://www.magazineluiza.com.br', americanas:'https://www.americanas.com.br', casasbahia:'https://www.casasbahia.com.br', aliexpress:'https://pt.aliexpress.com'};
+    shopee:'https://shopee.com.br', magalu:'https://www.magazineluiza.com.br', americanas:'https://www.americanas.com.br', casasbahia:'https://www.casasbahia.com.br', aliexpress:'https://pt.aliexpress.com',
+    carrefour:'https://mercado.carrefour.com.br', samsclub:'https://www.samsclub.com.br'};
   function mktDe(nome){
     var n = norm(nome);
     if (/magazine luiza/.test(n)) return 'magalu';
@@ -8277,6 +8352,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     abreJanela('Novo item', 'h-lista', '', null, true);
     JN.add = true;
     $('addMsg').textContent = ''; $('addMsg').className = 'hint';
+    lerGostosPg(); dicaGosto();  // 1.110.0: a dica do amado e do odiado
     $('jnCorpo').appendChild($('addArea'));
     if (ADD_FALA) ADD_FALA = false; else fechaPaineis();  // 1.109.0: tudo fechado, menos o que o Falar trouxe para conferir
     pintaSetorAdd(); pintaListaAdd(); pintaHist();
@@ -8962,10 +9038,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // segundo (ja_rodando). Agora cada item tem o seu estado (BUSCA_IT, do /api/busca: fila, buscando, pronto ou erro, com a
   // mensagem): o servidor põe na fila o que não começa agora, o card diz «Na fila» ou «Buscando…», o preço chega no card dele
   // (pelo nome, mesmo com a lista redesenhada) e o erro fica só nele. O toque no item que já está buscando só diz o andamento
-  var buscaT = null, BUSCA_IT = {}, PARECIDOS = {};
+  var buscaT = null, BUSCA_IT = {}, PARECIDOS = {}, PROCURADOS = {};
   function itBusca(nome){ var e = BUSCA_IT[norm(nome)]; return e ? e.estado : ''; }
   function itBuscando(nome){ var s = itBusca(nome); return s === 'fila' || s === 'buscando'; }
-  function itBuscaTxt(nome){ return itBusca(nome) === 'fila' ? 'Na fila' : 'Buscando…'; }
+  // 1.110.0: os sites já acharam e a IA procura no online («Buscando online…»): o que os sites acharam já aparece
+  function itBuscaTxt(nome){ var e = BUSCA_IT[norm(nome)]; return itBusca(nome) === 'fila' ? 'Na fila' : e && e.msg === 'online' ? 'Buscando online…' : 'Buscando…'; }
   function itErro(nome){ var e = BUSCA_IT[norm(nome)]; return e && e.estado === 'erro' ? e.msg || 'A busca falhou. Tente de novo.' : ''; }
   function itNada(nome){ var e = BUSCA_IT[norm(nome)]; return e && e.estado === 'pronto' ? e.msg : ''; }
   // 1.109.0 (o dono: "não acha um lava louça em pó?"): o que veio pela busca mais solta (a loja escreve de outro jeito) é parecido
@@ -8974,7 +9051,193 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     p.forEach(function(y){ var n = G[y.id] && G[y.id].nome; if (n && em.indexOf(n) >= 0 && nomes.indexOf(n) < 0) nomes.push(n); });
     return nomes.length ? '<p class="i-parecido">Parecido' + (nomes.length < p.length ? ' em ' + esc(nomes.join(', ')) : '') + ': a loja não tem com esse nome. Veja se serve.</p>' : '';
   }
+  /* 1.110.0 (o dono: "quero comprar leite, mas não sei qual marca ainda, quero clicar e que ele busque os leites para vender, e
+     traga as marcas disponíveis, daí eu escolho qual eu gostei e ele traz de volta para a lista"; "Na verdade o Buscar item já
+     poderia entender e abrir para a marca ao invés de ter outro botão"; "E também que essa tela que você vai virar da marca
+     mostre os odiados e amados"): o Buscar item de um item sem marca (o servidor decide: item_generico) abre a janela Escolher
+     a marca. A busca vai na fila (a mesma do Buscar item); a janela acompanha sozinha. Cada produto numa linha, com a foto, a
+     loja, o preço e o preço por litro ou quilo; os amados no alto (o coração, «Vocês amam»), os odiados no fim (cinza, «Vocês
+     não gostam», e ainda dá para escolher). Tocar na linha troca o item da lista pelo produto (com o Desfazer); o coração e o
+     polegar para baixo marcam no InventarIA (o dono: "Sim"), e o mesmo toque tira. */
+  var MARCAS_JN = null, GOSTO_DESFAZ = null;
+  var ICO_AMAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.8 1.2 5.4 3.1 1.6-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+  var ICO_ODIAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3z"/><path d="M17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg>';
+  var ICO_AVISO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
   function buscarItem(nome){
+    if (MODO !== 'addon' || !estado.cep || itBuscando(nome)){ buscaPreco(nome); return; }
+    // sem a resposta das marcas (o servidor antigo, a conexão caiu), a busca de sempre: o erro aparece no cartão dela
+    fetch('api/marcas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:nome, so_generico:true})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || ''); return j; }); })
+      .then(function(j){ if (j.generico) abreMarcas(nome, j); else buscaPreco(nome); })
+      .catch(function(){ buscaPreco(nome); });
+  }
+  function abreMarcas(nome, j){
+    MARCAS_JN = {item:nome, dado:j, t:null};
+    abreJanela('Escolher a marca', 'h-lista', htmlMarcas(MARCAS_JN), cliqueMarcas, true);
+    JN.marcas = MARCAS_JN;
+    JN.aoFechar = function(){ if (MARCAS_JN) clearTimeout(MARCAS_JN.t); MARCAS_JN = null; };
+    segueMarcas();
+  }
+  function segueMarcas(){
+    var m = MARCAS_JN;
+    if (!m) return;
+    clearTimeout(m.t);
+    if (m.dado.estado === 'fila' || m.dado.estado === 'buscando') m.t = setTimeout(lerMarcas, 2000);
+  }
+  function lerMarcas(){
+    var m = MARCAS_JN;
+    if (!m) return;
+    fetch('api/marcas?item=' + encodeURIComponent(m.item), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+      if (MARCAS_JN !== m || !j || j.erro) return;
+      m.dado = j; pintaMarcas(); segueMarcas();
+    }).catch(function(){ segueMarcas(); });
+  }
+  function pintaMarcas(){  // o foco fica no botão que estava (o Amar e o Odiar redesenham a lista)
+    var m = MARCAS_JN;
+    if (!m || !JN || JN.marcas !== m) return;
+    var a = document.activeElement, de = a && a.closest && a.closest('#jnCorpo') ? (a.dataset.gosto ? '[data-gosto="' + a.dataset.gosto + '"][data-chave="' + a.dataset.chave + '"]' : a.dataset.marcas ? '[data-marcas="' + a.dataset.marcas + '"]' : '') : '';
+    corpoJanela(htmlMarcas(m));
+    var b = de && document.querySelector('#jnCorpo ' + de);
+    if (b){ try { b.focus({preventScroll:true}); } catch(e){ /* sem foco */ } }
+  }
+  function puMarca(l){ return l.por_unidade ? brl.format(l.por_unidade) + '/' + (l.unidade === 'un' ? 'un.' : l.unidade) : ''; }
+  function botaoGosto(l, g){
+    var on = g === 'amei' ? !!l.amado : !!l.odiado;
+    var lbl = g === 'amei' ? (on ? 'Tirar dos amados' : 'Amar') : (on ? 'Tirar dos odiados' : 'Odiar');
+    return '<button type="button" class="gosto-btn ' + (g === 'amei' ? 'amar' : 'odiar') + '" data-gosto="' + g + '" data-chave="' + esc(l.chave) + '" aria-pressed="' + on
+      + '" aria-label="' + esc(lbl + ': ' + l.nome) + '" title="' + lbl + '">' + (g === 'amei' ? ICO_AMAR : ICO_ODIAR) + '</button>';
+  }
+  function linhaMarca(l, gostos){
+    var am = !!l.amado, od = !l.amado && !!l.odiado;
+    // 1.110.0 (o dono: «não deveria trazer as opções? Mais contexto?»): o tamanho, a loja e, no preço, quanto a mais por litro
+    var sub = [l.quantidade ? medidaTxt(l.quantidade, {unidade:l.unidade}) : '', l.marca && norm(l.nome).indexOf(norm(l.marca)) < 0 ? l.marca : '', l.loja + (l.lojas > 1 ? ' e mais ' + (l.lojas - 1) : '')].filter(Boolean).join(' · ');
+    var unN = l.unidade === 'L' ? 'litro' : l.unidade === 'kg' ? 'quilo' : 'unidade';
+    var contra = l.contra == null ? '' : l.contra === 0 ? 'o menor por ' + unN : '+' + l.contra + '% por ' + unN;
+    var foto = l.foto ? '<img class="marca-foto" src="api/marcas/foto?id=' + esc(l.foto) + '" alt="" loading="lazy">' : '<span class="marca-foto vazia" aria-hidden="true"></span>';
+    var tag = am ? '<span class="marca-tag">' + ICO_AMADO + 'Vocês amam</span>' : od ? '<span class="marca-tag odiada">Vocês não gostam</span>' : '';
+    return '<li class="marca-l' + (am ? ' amada' : od ? ' odiada' : '') + '"><button type="button" class="marca-esc" data-marca-esc="' + esc(l.chave) + '" aria-label="'
+      + esc('Escolher ' + l.nome + ', ' + brl.format(l.preco) + ' no ' + l.loja + (am ? '. Vocês amam' : od ? '. Vocês não gostam' : '')) + '">' + foto
+      + '<span class="marca-txt"><b>' + esc(l.nome) + '</b><small>' + esc(sub) + '</small>' + tag + '</span>'
+      + '<span class="marca-preco num"><b>' + brl.format(l.preco) + '</b>' + (puMarca(l) ? '<small>' + puMarca(l) + '</small>' : '') + (contra ? '<small class="marca-contra">' + contra + '</small>' : '') + '</span></button>'
+      + (gostos ? '<span class="marca-gostos">' + botaoGosto(l, 'amei') + botaoGosto(l, 'odiei') + '</span>' : '') + '</li>';
+  }
+  function htmlMarcas(m){
+    var j = m.dado || {}, nome = m.item, ls = arr(j.linhas), anda = j.estado === 'fila' || j.estado === 'buscando', h = '';
+    if (anda) h += '<p class="hint marca-anda" role="status"><svg class="marca-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>'
+      + (j.estado === 'fila' ? 'Na fila: a busca das marcas de ' + esc(nome) + ' começa quando a de agora terminar.' : 'Buscando ' + esc(nome.toLowerCase()) + ' nas lojas com busca no site. Leva cerca de 1 minuto.') + '</span></p>';
+    else if (j.estado === 'erro') h += '<p class="hint err" role="alert">' + esc(j.msg || 'A busca falhou. Tente de novo.') + '</p>';
+    if (ls.length){
+      h += '<p class="hint">Toque no produto para ele entrar na lista no lugar de «' + esc(nome) + '».</p>';
+      if (j.parecido) h += '<p class="i-parecido">Parecido: as lojas não têm com esse nome. Veja se serve.</p>';
+      h += '<ul class="marca-list">' + ls.map(function(l){ return linhaMarca(l, j.gostos); }).join('') + '</ul>';
+    } else if (j.em && !anda && j.estado !== 'erro'){
+      h += '<p class="hint">Não achei ' + esc(nome) + ' nas lojas com busca no site' + (arr(j.lojas).length ? ' (' + esc(j.lojas.join(', ')) + ')' : '') + '. Tente com outro nome.</p>';
+    }
+    if (j.em && (ls.length || !anda)) h += '<p class="hint">' + (arr(j.lojas).length ? 'Em ' + esc(j.lojas.join(', ')) + ' · ' : '') + 'busca de ' + esc(quandoCurto(j.em)) + '.</p>';
+    return h + '<div class="row-form jn-acoes"><button type="button" class="ghost big" data-marcas="de-novo"' + (anda ? ' disabled' : '') + '>Buscar de novo</button>'
+      + '<button type="button" class="ghost big" data-marcas="preco">Buscar só o preço</button></div>';
+  }
+  function linhaDe(m, chave){ return arr(m.dado.linhas).filter(function(l){ return l.chave === chave; })[0]; }
+  function cliqueMarcas(e){
+    var m = MARCAS_JN, b;
+    if (!m) return;
+    if ((b = e.target.closest('[data-gosto]'))){ marcaGosto(linhaDe(m, b.dataset.chave), b.dataset.gosto, b); return; }
+    if ((b = e.target.closest('[data-marca-esc]'))){ escolheMarca(m, linhaDe(m, b.dataset.marcaEsc), b); return; }
+    if (!(b = e.target.closest('[data-marcas]')) || b.disabled) return;
+    if (b.dataset.marcas === 'preco'){ fechaJanela(); buscaPreco(m.item); return; }
+    b.disabled = true;
+    fetch('api/marcas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:m.item, de_novo:true})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para começar a busca.'); return j; }); })
+      .then(function(j){ if (MARCAS_JN === m){ m.dado = j; pintaMarcas(); segueMarcas(); } })
+      .catch(function(err){ b.disabled = false; toast(erroMsg(err)); });
+  }
+  // escolher: o servidor põe os preços da linha com o nome do produto; aqui, o item da lista troca de nome (como o similar)
+  function escolheMarca(m, l, b){
+    if (!l || b.disabled) return;
+    if (itemDaLista(m.item) < 0){ toast('"' + m.item + '" não está mais na lista.'); return; }
+    if (norm(l.nome) !== norm(m.item) && itemDaLista(l.nome) >= 0){ toast('"' + l.nome + '" já está na lista'); return; }
+    b.disabled = true;
+    fetch('api/marcas/escolher', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:m.item, chave:l.chave})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para escolher. Tente de novo.'); return j; }); })
+      .then(function(j){
+        var i = itemDaLista(m.item);
+        if (i < 0) return;
+        var it_ = estado.lista[i], velho = it_.produto;
+        SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
+        vaiProHistorico([{produto:velho, compras:arr(it_.compras).slice(), ean:it_.ean}]);
+        estado.historico = estado.historico.filter(function(h){ return norm(h.produto) !== norm(j.produto); });
+        estado.listas.forEach(function(x){ x.comprados = arr(x.comprados).map(function(k){ return k === norm(velho) ? norm(j.produto) : k; }); });
+        it_.produto = j.produto; it_.desde = marcaDesde(); delete it_.escolha; delete it_.similares; delete it_.ean;
+        if (j.ean) it_.ean = j.ean;
+        fechaJanela();
+        salvar(false).then(function(){ recarrega(true); });
+        toastDesfazer('"' + velho + '" trocado por "' + j.produto + '"'); tudo(); pintaHist();
+      })
+      .catch(function(e){ b.disabled = false; toast(erroMsg(e)); });
+  }
+  // o Amar e o Odiar: gravam no InventarIA (pelo servidor); a lista se reordena na hora; o Desfazer manda o de antes
+  function postGosto(corpo){
+    return fetch('api/gostos', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'O InventarIA não respondeu. Tente de novo.'); return j; }); })
+      .then(function(j){ GOSTOS_PG = Object.assign({}, j.gostos, {ligados:true}); GOSTOS_EM = Date.now(); lerMarcas(); recarrega(true); return j; });
+  }
+  function marcaGosto(l, g, b){
+    if (!l || b.disabled) return;
+    var on = b.getAttribute('aria-pressed') === 'true', atual = g === 'amei' ? l.amado : l.odiado;
+    var corpo = on ? {nome:atual.nome, tipo:atual.tipo || 'produto', gosto:''} : {nome:l.nome, tipo:'produto', gosto:g};
+    var onde = g === 'amei' ? 'amados' : 'odiados';
+    b.disabled = true;
+    postGosto(corpo).then(function(j){
+      var antes = Object.assign({nome:corpo.nome, tipo:corpo.tipo}, j.antes || {gosto:''});
+      toastGosto('"' + corpo.nome + '" ' + (on ? 'saiu dos ' : 'entrou nos ') + onde, function(){ postGosto(antes).then(function(){ toast('Desfeito'); }).catch(function(e){ toast(erroMsg(e)); }); });
+    }).catch(function(e){ b.disabled = false; toast(erroMsg(e)); });
+  }
+  function toastGosto(msg, desfazer){
+    var t = $('toast');
+    t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="gostoDesfazer">Desfazer</button>';
+    t.hidden = false; t.classList.add('com-acao'); GOSTO_DESFAZ = desfazer;
+    clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; t.classList.remove('com-acao'); }, 7000);
+  }
+  $('toast').addEventListener('click', function(e){
+    if (!e.target.closest('#gostoDesfazer') || !GOSTO_DESFAZ) return;
+    var f = GOSTO_DESFAZ; GOSTO_DESFAZ = null;
+    this.hidden = true; this.classList.remove('com-acao');
+    f();
+  });
+  /* 1.110.0 (o dono: "como conseguir integrar tipo eu escrevo leite, o sistema sugerir que eu tenho um produto "amo" ou que eu
+     selecionei um produto "odiado""): no Novo item, embaixo do campo, o amado que bate com o que se escreve (tocar usa o nome)
+     e o aviso do odiado, em laranja. Os gostos vêm do /api/gostos (lidos de novo depois de 1 minuto, e na hora depois do Amar
+     e do Odiar); nunca impedem de pôr. */
+  var GOSTOS_PG = null, GOSTOS_EM = 0, gostoT = null;
+  function lerGostosPg(){
+    if (MODO !== 'addon' || Date.now() - GOSTOS_EM < 60000) return;
+    GOSTOS_EM = Date.now();
+    fetch('api/gostos', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(g){ GOSTOS_PG = g; dicaGosto(); }).catch(function(){ GOSTOS_EM = 0; });
+  }
+  function palavrasGosto(t){ return norm(t).split(' ').filter(function(w){ return w.length > 1 && !/^\d/.test(w); }).map(function(w){ return w.length > 3 ? w.replace(/s$/, '') : w; }); }
+  function gostoBate(digitado, nome){  // o que se escreve está no nome (a última palavra pode estar pela metade), ou o nome inteiro está no que se escreve
+    var d = palavrasGosto(digitado), n = palavrasGosto(nome);
+    var dentro = function(a, b, meio){ return a.length && a.every(function(w, i){ return b.some(function(x){ return x === w || (meio && i === a.length - 1 && w.length >= 3 && x.indexOf(w) === 0); }); }); };
+    return dentro(d, n, true) || dentro(n, d, false);
+  }
+  function dicaGosto(){
+    var p = $('addGosto'), t = $('novoItem').value.trim(), g = GOSTOS_PG;
+    var am = g && g.ligados && t.length >= 3 ? arr(g.amados).filter(function(a){ return norm(a.nome) !== norm(t) && gostoBate(t, a.nome); }).slice(0, 2) : [];
+    var od = g && g.ligados && t.length >= 3 ? arr(g.odiados).filter(function(o){ return gostoBate(t, o.nome); })[0] : null;
+    var h = '';
+    if (am.length) h += '<span class="gd-amado">' + ICO_AMADO + '<span>Vocês amam: ' + am.map(function(a){ return '<button type="button" class="link" data-usar-gosto="' + esc(a.nome) + '">' + esc(a.nome) + '</button>'; }).join(', ') + '</span></span>';
+    if (od) h += '<span class="gd-odiado" role="status">' + ICO_AVISO + '<span>Vocês marcaram ' + (od.tipo === 'marca' ? 'a marca ' + esc(od.nome) + ' como odiada' : esc(od.nome) + ' como odiado') + (od.porque ? ': ' + esc(od.porque) : '') + '.</span></span>';
+    p.innerHTML = h; p.hidden = !h;
+  }
+  $('novoItem').addEventListener('input', function(){ clearTimeout(gostoT); gostoT = setTimeout(dicaGosto, 250); });
+  $('addForm').addEventListener('submit', function(){ setTimeout(dicaGosto, 0); });
+  $('addGosto').addEventListener('click', function(e){
+    var b = e.target.closest('[data-usar-gosto]');
+    if (!b) return;
+    $('novoItem').value = b.dataset.usarGosto; dicaGosto();
+    try { $('novoItem').focus({preventScroll:true}); } catch(x){ /* sem foco */ }
+  });
+  function buscaPreco(nome){
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão procura o preço só deste item.'); return; }
     if (!estado.cep){ abrirMais('config', 'casa'); toast('Salve o CEP antes de buscar.'); return; }
     if (itBuscando(nome)){ toast(itBusca(nome) === 'fila' ? nome + ' está na fila: começa quando a busca de agora terminar.' : 'Procurando o preço de ' + nome + '…'); return; }
@@ -9005,6 +9268,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     Object.keys(st.itens || {}).forEach(function(n){
       var e = st.itens[n] || {}, k = norm(n), a = antes[k];
       if (a && (a.estado === 'fila' || a.estado === 'buscando') && (e.estado === 'pronto' || e.estado === 'erro')) terminou = true;
+      if (e.estado === 'buscando' && e.msg === 'online' && !(a && a.msg === 'online')) terminou = true;  // 1.110.0: o dos sites aparece já
       if (e.estado === 'pronto' && !e.msg) return;  // achou: o preço é o aviso
       novo[k] = {nome:n, estado:e.estado, msg:e.msg || ''};
     });
@@ -9026,7 +9290,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function mostraBusca(st, inicial){
     var m = $('buscaMsg');
-    if (st.tipo === 'itens') st = Object.assign({}, st, {erro:null, avisos:[]});  // 1.109.0: o erro e o «não achei» ficam no card do item
+    if (st.tipo === 'itens' || st.tipo === 'marcas') st = Object.assign({}, st, {erro:null, avisos:[]});  // 1.109.0: o erro e o «não achei» ficam no card do item (1.110.0: e na janela Escolher a marca)
     // 1.109.0: o Buscar ofertas gira só com a busca de tudo (rodando ou na fila); a de um item fica no card dele
     var tudo = st.tudo != null ? st.tudo : st.rodando ? 'buscando' : '';
     if (st.rodando){
@@ -9061,7 +9325,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function recarrega(comp){
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
-      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
+      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
       if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); if (!comp) toast('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);
@@ -9245,7 +9509,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     .then(function(r){ var ct = r.headers.get('content-type') || ''; if (!r.ok || ct.indexOf('json') < 0) throw new Error('sem add-on'); return r.json(); })
     .then(function(api){
       clearTimeout(limite);
-      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
+      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
       pintaAtalho(api.atalho);
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
       estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar();
