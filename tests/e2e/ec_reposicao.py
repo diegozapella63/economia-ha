@@ -408,7 +408,7 @@ async def outras(p, inv):
             await abrir_mais(pg, "opcoes", pc)
             await espera(pg, "() => document.getElementById('opRepCronSt').textContent !== ''")
             st = [(await pg.locator(i).inner_text()).strip() for i in ("#opRepCronSt", "#opRepInvSt")]
-            check(st == ["O CronologIA não está neste Home Assistant.", "O InventarIA não está neste Home Assistant."], f"{tag}: sem os apps na casa, as chaves dizem ({st})")
+            check(st == ["O CronologIA não está neste Home Assistant.", "O InventarIA não está compartilhando: ligue em InventarIA › Opções."], f"{tag}: sem os apps na casa, as chaves dizem ({st})")
             # o CronologIA de antes da 1.106.0 e o InventarIA que não liga os consumíveis
             casa(app, inv)
             raiz = os.path.dirname(os.path.join(app.pasta, "share"))

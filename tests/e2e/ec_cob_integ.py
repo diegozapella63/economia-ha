@@ -125,13 +125,15 @@ async def main():
               e.categorias = ['mercados']; r.push(pinta(lig));
               e.categorias = c0; r.push(pinta({}));
               e.online.marketplaces = []; r.push(pinta({instagram: {tem_chave: true}}));
+              r.push(pinta(lig));
               T.INTEG = null; T.pintaIntegSt(); e.online.marketplaces = m0; e.categorias = c0; return r; }""")
             check(it[0] == ["Ligado com a conta @loja.exemplo: os encartes postados pelas lojas entram na busca.", "Ligada. Os preços da Shopee vêm direto da Shopee.",
                             "Ligado, mas o AliExpress está desmarcado em Mais › Lojas › Online."], f"todas ligadas ({it[0]})")
             check(it[1][2] == "Ligado. Os preços do AliExpress vêm direto do AliExpress.", f"o AliExpress marcado ({it[1]})")
-            check(it[2][1] == "Ligada." and it[2][2] == "Ligado. Para os preços, marque Online em Configurações › Casa.", f"sem a aba Online ({it[2]})")
+            check(it[2][1] == "Ligada. Para os preços, marque Online em Configurações › Casa." and it[2][2] == "Ligado. Para os preços, marque Online em Configurações › Casa.", f"sem a aba Online ({it[2]})")
             check(it[3] == ["Desligado.", "Desligada: a Shopee entra pela busca com IA.", "Desligado: o AliExpress entra pela busca com IA."], f"desligadas, com a IA ({it[3]})")
             check(it[4] == ["Ligado: os encartes postados pelas lojas entram na busca.", "Desligada.", "Desligado."], f"desmarcadas ({it[4]})")
+            check(it[5][1] == "Ligada, mas a Shopee está desmarcada em Mais › Lojas › Online.", f"a Shopee desmarcada, com as chaves ({it[5]})")
             # o campo da chave guardada: o foco limpa, sair sem escrever volta
             fo = await pg.evaluate("""() => { ECO_T.guardado('gKey', true); const k = document.getElementById('gKey'); k.dispatchEvent(new Event('focus')); const a = k.value;
               k.dispatchEvent(new Event('blur')); return [a, k.value === ECO_T.OCULTO]; }""")

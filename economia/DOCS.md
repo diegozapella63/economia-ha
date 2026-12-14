@@ -396,13 +396,24 @@ A cada busca, o app guarda o menor preço de cada item da lista, um por dia (des
 
 ## CorrerIA (opcional)
 
-A **CorrerIA** é o app da família que põe os apps da casa no WhatsApp e em qualquer IA com MCP (o Claude, o Gemini, o ChatGPT…). Em **Mais › Configurações › Integrações › CorrerIA**, ligue **Ligar a CorrerIA**: o EconomIA aparece sozinho na CorrerIA (o app CorrerIA precisa estar instalado no Home Assistant). Vem desligado e não depende da IA daqui.
+A **CorrerIA** é o app da família que põe os apps da casa no WhatsApp e em qualquer IA com MCP (o Claude, o Gemini, o ChatGPT…). Em **Mais › Configurações › Integrações › CorrerIA**, ligue **Usar com o CorrerIA**: o EconomIA aparece sozinho na CorrerIA (o app CorrerIA precisa estar instalado no Home Assistant). Vem desligado e não depende da IA daqui.
 
 Pela CorrerIA dá para ver a lista com o preço mais barato de cada item, perguntar onde um produto está mais barato, saber se o preço de hoje é bom de verdade (o **histórico de preços**: o app guarda o menor preço de cada item da lista a cada busca, desde a versão 1.58.0), ver as ofertas (por tipo de loja, loja ou produto) e os cupons, ver os **itens da lista em oferta** agora (com a loja, o preço, o de antes e até quando), pôr e tirar itens da lista, anotar compras, mudar a quantidade e onde comprar (mercado, farmácia ou pet shop) de um item, criar uma lista pronta, guardar um cupom que você recebeu, ver as lojas e deixar de acompanhar uma (ou voltar) e começar a busca de preços sem abrir o app. As mudanças seguem as mesmas regras da tela: o item tirado fica no histórico e volta com as compras. Os preços são os da última busca do app. A tela avisa "Sua lista foi atualizada pela CorrerIA", e o quadro mostra o último uso. Desligar fecha o acesso na hora.
 
 O **Adicionar** do CorrerIA (o botão ao lado do Tela cheia) mostra o que dá para criar aqui: um **item** da lista de compras e uma **reposição**. O toque abre a janela de cadastro do próprio EconomIA por cima do CorrerIA, a mesma do app, com os atalhos do Agora (o Histórico, o Código de barras e as fotos). O item entra na lista aberta. Salvou, a janela fecha; o **Adicionar e abrir outro** adiciona e deixa a janela aberta para o próximo, e o CorrerIA mostra o que entrou. O X, o Cancelar, o Esc e o Voltar fecham sem salvar (com a pergunta, se você mudou algo). Com as listas prontas ligadas e nenhuma lista criada, o item não aparece. O CorrerIA só abre a janela depois de você abrir o EconomIA uma vez; antes disso, ele leva você ao app, já no lugar de adicionar.
 
 Também dá para ver e mudar as **opções** (o CEP, o raio, os tipos de loja, a casa, as listas prontas, os encartes, a Reposição pelos outros apps e os sensores), **esconder uma oferta** ou mostrar de novo, pôr ou tirar uma palavra do **Nunca mostrar**, ligar o **preço de clube** de uma loja, pôr ou tirar o **desconto fixo** de uma loja, ligar o **combustível no roteiro** (o consumo, o combustível e o preço do litro), **escolher a loja** de um item (ou voltar ao mais barato), apagar um cupom guardado, tirar um item da Reposição, renomear, recomeçar ou apagar uma **lista pronta** e **fazer um backup**.
+
+**O que está ligado** (1.110.1): o `correria.json` leva `recursos`, o que está ligado aqui, para o CorrerIA, e a lista de ferramentas segue as mesmas chaves:
+
+| Recurso | A chave no EconomIA |
+|---|---|
+| `online` | **Online** em Configurações › Casa (os tipos de loja) |
+| `shopee` | a Shopee marcada em Mais › Lojas › Online, com as chaves em Integrações (e o Online ligado) |
+| `postos` | **Postos de combustível** em Configurações › Casa; desligado, sai o `economia_combustivel` |
+| `repor` | **Remédios do CronologIA** ou **Consumíveis do InventarIA** em Opções › Reposição |
+| `folhetos` | **Folhetos** em Mais › Configurações › Opções |
+| `ia` | **Usar IA**; desligado, sai o `economia_ler_arquivo` (e o sensor da IA) |
 
 **Ler a foto da lista** (1.50.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma lista de compras, de um bilhete ou um print e peça para pôr na lista. A IA do EconomIA lê e o CorrerIA mostra os itens que achou para você escolher. Várias fotos na mesma mensagem (até 6) são lidas juntas, também as partes de uma nota comprida.
 

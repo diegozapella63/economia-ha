@@ -40,7 +40,7 @@ class Casamento(Cenario):
         self.lojas.rotas["/shopee"] = lambda p: {"data": {"productOfferV2": {"nodes": [
             {"productName": "Leite de Colônia Flor 12 unidades", "priceMin": "30.31", "ratingStar": "4.9", "productLink": "https://shopee.com.br/colonia"},
             {"productName": "Leite Integral Vaca Feliz 1L", "priceMin": "5.20", "ratingStar": "4.8", "productLink": "https://shopee.com.br/leite"}]}}}
-        cfg = self.config(categorias=["online"], lista=[{"produto": "Leite"}])
+        cfg = self.config(categorias=["online"], lista=[{"produto": "Leite"}], online={"marketplaces": ["shopee"]})
         S._PROCURA.update({"leite": {"achou": [], "nada": [], "falhou": []}})
         (_, parcial), = S.busca_shopee(cfg, ["Leite"])
         self.assertEqual({k: S.valor_total(v) for k, v in parcial["Leite"]["precos"].items()}, {"onli-shopee": 5.2})
@@ -146,7 +146,7 @@ class Online(Cenario):
 
     def test_a_shopee_nao_tapa_o_online_da_ia(self):
         S, ha = self.S, self.ha
-        self.config(categorias=["mercados", "online"], lista=[{"produto": self.ITEM}])
+        self.config(categorias=["mercados", "online"], lista=[{"produto": self.ITEM}], online={"marketplaces": ["mercadolivre", "amazon", "shopee"]})
         visto = {}
 
         def ia(corpo):  # na hora da IA, o que os sites acharam já está no ofertas.json e o item diz «online»

@@ -232,7 +232,7 @@ class Shopee(Base):
 
     def test_busca(self):
         S = self.S
-        cfg = self.config(categorias=["online"], lista=[{"produto": "Ração Golden 10 kg"}])
+        cfg = self.config(categorias=["online"], lista=[{"produto": "Ração Golden 10 kg"}], online={"marketplaces": ["mercadolivre", "amazon", "shopee"]})
         self.assertEqual(S.busca_shopee(cfg), [], "sem a chave: nada")
         S.grava_segredos({"shopee": {"app_id": "18300000001", "secret": "segredo"}})
         nomes = ["Ração Golden 10 kg", "Item Recusado", "Areia Pipicat 4 kg", "Depois do limite"]
@@ -267,7 +267,7 @@ class Shopee(Base):
         S.grava_segredos({"shopee": {"app_id": " 1 ", "secret": "  "}})
         self.assertFalse(S.shopee_pronta(), "senha em branco")
         S.grava_segredos({"shopee": {"app_id": "18300000001", "secret": "segredo"}})
-        cfg = self.config(categorias=["online"], lista=[{"produto": "Vela aromática"}])
+        cfg = self.config(categorias=["online"], lista=[{"produto": "Vela aromática"}], online={"marketplaces": ["mercadolivre", "amazon", "shopee"]})
         self.assertEqual(S.busca_shopee(cfg), [])
         self.assertTrue(any("shopee: 0 de 1 item(ns) com preço" in str(m) for m in self.log))
 
@@ -546,7 +546,7 @@ class OrdemDosScripts(Base):
         S.grava_segredos({"shopee": {"app_id": "1", "secret": "s"}})
         S.gravar_json(S.LOJAS_SITE, {b + "/farmavida": dict(S.testa_site(b + "/farmavida", "1"), nome="Farmácia Vida", categoria="farmacias", em="2099-01-01T00:00:00+00:00")})
         self.ofertas({"categorias": [categoria("farmacias", [("farm-farmacia-vida", "Farmácia Vida", 1.0)])]})
-        cfg = self.config(categorias=["mercados", "farmacias", "online"], lista=[{"produto": "Leite integral"}, {"produto": "Dipirona 500 mg"}])
+        cfg = self.config(categorias=["mercados", "farmacias", "online"], lista=[{"produto": "Leite integral"}, {"produto": "Dipirona 500 mg"}], online={"marketplaces": ["mercadolivre", "amazon", "shopee"]})
         res, rel, ja = S.busca_scripts(cfg, cfg["categorias"])
         self.assertEqual(rel["diretas"], ["Angeloni", "Farmácia Vida", "Giassi"])
         self.assertEqual(rel["shopee"], 1)
@@ -558,7 +558,7 @@ class OrdemDosScripts(Base):
 
     def test_uma_fonte_que_quebra_nao_para_as_outras(self):
         S = self.S
-        cfg = self.config(categorias=["mercados", "online"], lista=[{"produto": "Leite integral"}])
+        cfg = self.config(categorias=["mercados", "online"], lista=[{"produto": "Leite integral"}], online={"marketplaces": ["mercadolivre", "amazon", "shopee"]})
         S.grava_segredos({"shopee": {"app_id": "1", "secret": "s"}})
         quebra = lambda nome: (lambda *a, **k: (_ for _ in ()).throw(RuntimeError(nome)))  # noqa: E731
         for f in ("busca_direta", "busca_catalogos", "busca_sites", "busca_paginas_ofertas", "busca_shopee", "busca_folhetos", "busca_instagram"):

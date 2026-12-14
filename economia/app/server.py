@@ -1682,7 +1682,7 @@ def entrega_ligada(cfg):
 def mkts_online(cfg):
     """Marketplaces que a IA procura (a Shopee e o AliExpress saem quando vêm pela API)."""
     ids = (cfg.get("online") or {}).get("marketplaces") or ["mercadolivre", "amazon"]
-    if shopee_pronta():
+    if shopee_ligada(cfg):
         ids = [m for m in ids if m != "shopee"]
     if aliexpress_pronta():
         ids = [m for m in ids if m != "aliexpress"]
@@ -4296,6 +4296,12 @@ def shopee_pronta():
     return shopee_chaves() is not None
 
 
+def shopee_ligada(cfg):
+    """1.110.1 (a revisão das configurações; o dono: «Sim, todos»): a Shopee pela API só com ela marcada em Mais › Lojas ›
+    Online, como o AliExpress (aliexpress_ligado); desmarcada, nenhuma consulta sai, mesmo com as chaves."""
+    return shopee_pronta() and "shopee" in (((cfg or {}).get("online") or {}).get("marketplaces") or [])
+
+
 def shopee_consulta(query):
     chaves = shopee_chaves()
     if not chaves:
@@ -4350,7 +4356,7 @@ def testar_shopee():
 def busca_shopee(cfg, itens=None):
     """Preço de cada item da lista na Shopee, pela Open API do Shopee Afiliados. Devolve [(categoria, parcial)]."""
     nomes = itens or nomes_da_lista(cfg)
-    if not nomes or not shopee_pronta():
+    if not nomes or not shopee_ligada(cfg):
         return []
     BUSCA["etapa"] = "preços na Shopee"
     lista_bruta, n = [], 0
@@ -5598,7 +5604,7 @@ def busca_scripts(cfg, cats, itens=None, ler_folhetos=True, relaxar=False):
             rel["diretas"] = sorted(set(rel.get("diretas") or []) | {r["nome"] for c, _ in po for r in c["redes"]})
             for c, _ in po:
                 ja[c["id"]] = sorted(set(ja.get(c["id"]) or []) | {r["nome"] for r in c["redes"]})
-    if "online" in cats and shopee_pronta():
+    if "online" in cats and shopee_ligada(cfg):
         try:
             sh = busca_shopee(cfg, itens)
         except Exception as e:  # noqa: BLE001
@@ -8593,6 +8599,9 @@ def _estado_marcas(nome):
     return ("pronto", "") if k in _marcas_guardadas() else ("", "")
 
 
+INVENTARIO_NAO_COMPARTILHA = "O InventarIA não está compartilhando: ligue em InventarIA › Opções."
+
+
 def gostos_ligados(cfg):
     """O amar e o odiar do Escolher a marca: só com os Consumíveis do InventarIA ligados e o InventarIA na casa."""
     return repor_ligado(cfg, "inventario") and _integracao_de("inventario") is not None
@@ -8614,6 +8623,8 @@ def marcas_do_item(nome, cfg=None, gostos=None):
     g = gostos_casa(cfg) if gostos is None else gostos
     est, msg = _estado_marcas(nome)
     out = {"item": nome, "estado": est, "msg": msg, "gostos": gostos_ligados(cfg)}
+    if repor_ligado(cfg, "inventario") and not out["gostos"]:  # 1.110.1: ligado aqui, sem o InventarIA compartilhando: diz por quê
+        out["aviso_gostos"] = INVENTARIO_NAO_COMPARTILHA
     salvo = _marcas_guardadas().get(norm(nome))
     if not isinstance(salvo, dict):
         return out
@@ -9809,7 +9820,8 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({})},
     {"nome": "mudar_opcoes", "titulo": "Mudar opções", "grava": True, "apaga": False,
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
-                  "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, remedios_do_cronologia e "
+                  "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, folhetos (os encartes postados no "
+                  "Instagram das lojas), remedios_do_cronologia e "
                   "consumiveis_do_inventario (a Reposição) e sensores; combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
                   "buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30, o preço buscado sozinho; encontrar_lojas_a_cada_dias (0, 7, 15 ou 30) e "
@@ -9818,7 +9830,7 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
-                      **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "remedios_do_cronologia",
+                      **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "folhetos", "remedios_do_cronologia",
                                                           "consumiveis_do_inventario", "sensores")},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
                       "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "enum": list(COMB_CADA)},
@@ -10263,13 +10275,42 @@ def correria_novos(cfg):
     return novos + [{"tipo": "reposicao", "nome": "Reposição", "ic": "repeat"}]
 
 
-CORRERIA_VISTO = {"como": None}  # o que o último correria.json gravado disse: (ligado, novos)
+CORRERIA_VISTO = {"como": None}  # o que o último correria.json gravado disse: (ligado, novos, recursos)
+# 1.110.1 (a revisão das configurações; o dono: «Sim, todos»): o que está ligado, com os nomes da família (o CONTRATO.md do
+# CorrerIA): online (a aba Online de Mais › Lojas), shopee (a Shopee marcada no Online, com as chaves), postos (os Postos de
+# combustível), repor (a Reposição de algum app: os remédios do CronologIA ou os consumíveis do InventarIA), folhetos (os
+# Folhetos de Mais › Configurações › Opções) e ia (Usar IA). Vai no correria.json e decide a lista de ferramentas.
+FERR_DA_CHAVE = {"combustivel": "postos", "ler_arquivo": "ia"}
+
+
+def recursos(cfg=None):
+    cfg = ler_config() if cfg is None else cfg
+    online = "online" in (cfg.get("categorias") or list(CATEGORIAS))
+    return {"online": online, "shopee": online and bool(shopee_ligada(cfg)), "postos": bool(postos_on(cfg)),
+            "repor": repor_ligado(cfg, "inventario") or repor_ligado(cfg, "cronologia"), "folhetos": opcao("folhetos", cfg), "ia": ia_ligada(cfg)}
+
+
+def ferramentas_ligadas(cfg=None):
+    """As ferramentas do CorrerIA com a chave delas ligada (a recusa na hora fica, por garantia): sem os Postos, sem o
+    economia_combustivel (e o economia_mudar_opcoes não fala dele); sem Usar IA, sem o economia_ler_arquivo (a foto é
+    lida pela IA)."""
+    r = recursos(cfg)
+    out = [f for f in FERRAMENTAS_CORRERIA if r.get(FERR_DA_CHAVE.get(f["nome"]), True)]
+    if not r["postos"]:
+        out = [dict(f, descricao=f["descricao"].replace("Combustíveis e no economia_combustivel", "Combustíveis")) if f["nome"] == "mudar_opcoes" else f
+               for f in out]
+    return out
+
+
+def instrucoes_correria(cfg=None):
+    """O CORRERIA_INSTRUCOES pelas chaves: sem a aba Online, sem o «e online»."""
+    return CORRERIA_INSTRUCOES if recursos(cfg)["online"] else CORRERIA_INSTRUCOES.replace(" do bairro e online, da ", " do bairro, da ")
 _CORRERIA_TRAVA = threading.Lock()
 
 
 def correria_conferir(cfg):
     """Depois de gravar a configuração: o correria.json de novo só se mudou o ligado ou o que dá para criar."""
-    if (correria_ligada(cfg), correria_novos(cfg)) != CORRERIA_VISTO["como"]:
+    if (correria_ligada(cfg), correria_novos(cfg), recursos(cfg)) != CORRERIA_VISTO["como"]:
         publicar_correria(cfg)
 
 
@@ -10277,7 +10318,7 @@ def publicar_correria(cfg=None):
     """Grava (ligado) ou apaga (desligado) share/economia/correria.json, só com permissão do dono e de uma vez."""
     cfg = ler_config() if cfg is None else cfg
     with _CORRERIA_TRAVA:  # 1.79.0: a tela nova (um pedido da página) e a configuração gravada podem chegar juntas
-        CORRERIA_VISTO["como"] = (correria_ligada(cfg), correria_novos(cfg))
+        CORRERIA_VISTO["como"] = (correria_ligada(cfg), correria_novos(cfg), recursos(cfg))
         try:
             if not correria_ligada(cfg):
                 if os.path.exists(CORRERIA_ARQ):
@@ -10286,7 +10327,7 @@ def publicar_correria(cfg=None):
             url, ip_url = correria_endereco()
             corpo = {"app": "economia", "nome": "EconomIA", "assunto": CORRERIA_ASSUNTO, "versao": VERSAO,
                      "url": url, "ip_url": ip_url, "chave": correria_chave(), "ferramentas": "/api/integracao/ferramentas", "gravado_em": agora(),
-                     "novos": correria_novos(cfg)}
+                     "novos": correria_novos(cfg), "recursos": recursos(cfg)}
             if TELA["caminho"]:  # sem saber ainda, sem a chave
                 corpo["tela"] = TELA["caminho"]
             os.makedirs(SHARE, exist_ok=True)
@@ -11626,6 +11667,7 @@ def _ferr_opcoes(a, cfg, of):
         "casa": {"adultos": p.get("adultos", 0), "criancas": p.get("criancas", 0), "bebes": p.get("bebes", 0), "cachorros": pets.get("cachorro", 0), "gatos": pets.get("gato", 0)},
         "nunca_mostrar": p.get("nunca_produtos") or [], "clubes": [(info.get(c) or {}).get("nome") or c for c in cfg.get("clubes") or []],
         "listas_prontas": op.get("listas") is True, "itens_sem_preco": op.get("itens_sem_preco") is not False, "encartes": op.get("encartes_auto") is not False,
+        "folhetos": opcao("folhetos", cfg),
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
@@ -11669,7 +11711,8 @@ def _ferr_mudar_opcoes(a, cfg, of):
         (p.setdefault("pets", {}) if sub else p)[onde] = v
         mud.append(f"{k} {v}")
     op = cfg.setdefault("opcoes", {})
-    for k, chave in (("listas_prontas", "listas"), ("itens_sem_preco", "itens_sem_preco"), ("encartes", "encartes_auto"), ("lojas_diretas", "lojas_diretas")):
+    for k, chave in (("listas_prontas", "listas"), ("itens_sem_preco", "itens_sem_preco"), ("encartes", "encartes_auto"), ("lojas_diretas", "lojas_diretas"),
+                     ("folhetos", "folhetos")):
         if a.get(k) is not None:
             if not isinstance(a[k], bool):
                 raise ErroFerramenta(f"{k}: true ou false.")
@@ -12245,7 +12288,8 @@ class Painel(BaseHTTPRequestHandler):
         if not correria_ligada() or not correria_autorizado(self.headers):
             return self._json(401, {"erro": "Chave inválida ou CorrerIA desligado no EconomIA."})
         if self.command == "GET":
-            return self._json(200, {"instrucoes": CORRERIA_INSTRUCOES, "ferramentas": FERRAMENTAS_CORRERIA})
+            cfg = ler_config()
+            return self._json(200, {"instrucoes": instrucoes_correria(cfg), "ferramentas": ferramentas_ligadas(cfg)})
         dado = self._corpo(limite=60 * 1024 * 1024)  # 1.50.0: com a foto de ler_arquivo (1.90.0: até 6 fotos de 6 MB, em base64)
         if dado is None:
             return None

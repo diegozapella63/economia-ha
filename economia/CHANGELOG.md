@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.110.1
+
+- A **Shopee** só é consultada quando está marcada em **Mais › Lojas › Online**, como o AliExpress: com as chaves salvas e a Shopee desmarcada, nenhuma busca sai para ela, e **Integrações** diz «Ligada, mas a Shopee está desmarcada em Mais › Lojas › Online». Salvar as chaves marca a Shopee sozinho.
+- No CorrerIA, o que está desligado aqui some: sem os **Postos de combustível**, sai a ferramenta do combustível; sem **Usar IA**, sai a de ler a foto da lista; sem a aba **Online**, as instruções não falam de lojas online. Os **Folhetos** agora dão para ligar e desligar pelo CorrerIA também.
+- O CorrerIA sabe o que está ligado no EconomIA (as lojas online, a Shopee, os postos, a Reposição pelos outros apps, os folhetos e a IA).
+- Com os **Consumíveis do InventarIA** ligados e o InventarIA sem compartilhar, o app diz por quê: «O InventarIA não está compartilhando: ligue em InventarIA › Opções», nas Opções e no **Escolher a marca** (no lugar do amar e do odiar).
+- A chave do CorrerIA se chama **Usar com o CorrerIA**, como nos outros apps.
+
 ## 1.110.0
 
 - **Escolher a marca**: no item sem marca (como «Leite» ou «Sabão em pó»), o **Buscar item** abre a janela **Escolher a marca**: o app procura o produto nas lojas com busca no site (como Giassi e Angeloni) e mostra cada um numa linha, com a foto da loja, o menor preço, onde está e o preço por litro ou quilo, do mais em conta para o mais caro. Toque no que você quer: ele entra na lista no lugar do item, com o **Desfazer**. **Buscar só o preço** faz a busca de antes. O item com marca continua como era.

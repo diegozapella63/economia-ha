@@ -59,6 +59,8 @@ class Casa:
 
     def marcas(self, estado):
         d = {"item": "Leite", "estado": estado, "msg": "", "gostos": True}
+        if getattr(self, "sem_inventario", False):  # 1.110.1: ligado no EconomIA, sem o InventarIA compartilhando
+            d.update(gostos=False, aviso_gostos="O InventarIA não está compartilhando: ligue em InventarIA › Opções.")
         if estado == "pronto":
             d.update(em="2026-12-13T10:00:00-03:00", parecido=self.parecido, lojas=["Mercado Azul", "Mercado Verde"],
                      linhas=[] if self.vazio else self.linhas())
@@ -212,10 +214,13 @@ async def main():
         casa.recusa, casa.vazio, casa.cai = False, True, 1  # a primeira leitura do andamento cai: a janela segue
         await pg.click('#jnCorpo [data-marcas="de-novo"]')
         await espera(pg, "() => /Não achei Leite nas lojas com busca no site \\(Mercado Azul, Mercado Verde\\)/.test(document.getElementById('jnCorpo').textContent)", 12000)
-        casa.vazio, casa.parecido = False, True
+        casa.vazio, casa.parecido, casa.sem_inventario = False, True, True
         await pg.click('#jnCorpo [data-marcas="de-novo"]')
         await espera(pg, "() => /Parecido: as lojas não têm com esse nome/.test(document.getElementById('jnCorpo').textContent)", 6000)
         check(True, "o não achei e o parecido")
+        check("O InventarIA não está compartilhando: ligue em InventarIA › Opções." in await pg.text_content("#jnCorpo")
+              and await pg.locator("#jnCorpo [data-gosto]").count() == 0, "sem o InventarIA: o porquê no lugar do amar e do odiar")
+        casa.sem_inventario = False
         # Buscar só o preço: a busca de sempre
         async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
             await pg.click('#jnCorpo [data-marcas="preco"]')
