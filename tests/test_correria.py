@@ -306,8 +306,8 @@ class Ferramentas(Cenario):
         o = json.loads(self.usa("opcoes"))
         self.assertEqual((o["raio_km"], o["tipos"], o["listas_prontas"], o["nunca_mostrar"]), (2, ["mercados", "online"], False, []))
         t = self.usa("mudar_opcoes", cep="01000000", raio_km=5, adultos=2, gatos=1, listas_prontas=True, sensores=True)
-        # 1.109.0: o CEP novo vem com o endereço pela BrasilAPI (a falsa não conhece este, e diz)
-        self.assertEqual(t, "Opções mudadas: CEP 01000-000 (a BrasilAPI não conhece esse CEP); raio de 5 km; adultos 2; gatos 1; listas prontas ligado; sensores ligados. Para os preços da região nova, economia_buscar_agora.")
+        # 1.109.0: a BrasilAPI confere o CEP novo (a falsa não conhece este, e diz); 1.113.0: nem o número nem o endereço voltam
+        self.assertEqual(t, "Opções mudadas: CEP da casa trocado (a BrasilAPI não conhece esse CEP: confira os números); raio de 5 km; adultos 2; gatos 1; listas prontas ligado; sensores ligados. Para os preços da região nova, economia_buscar_agora.")
         c = S.ler_config()
         self.assertEqual((c["cep"], c["raio_km"], c["perfil"]["adultos"], c["perfil"]["pets"]["gato"], c["opcoes"]["listas"], c["sensores"]), ("01000-000", 5, 2, 1, True, True))
         velho = {"perfil": {}}

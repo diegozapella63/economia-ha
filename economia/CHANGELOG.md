@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.113.0
+
+- Privacidade: o CEP e o endereço da casa não saem mais do app pelo CorrerIA (WhatsApp, Claude, MCP).
+  - O **endereço pelo CEP** do CorrerIA só responde o CEP que você disser; sem CEP, pergunta qual é (antes, mostrava a rua, o bairro e a cidade da casa).
+  - As **opções** pelo CorrerIA dizem só se a casa tem CEP, sem o número; trocar o CEP por lá confirma a troca sem repetir o número nem o endereço.
+  - Na tela do app, nada muda: o endereço continua embaixo do CEP, em **Configurações › Casa**.
+
 ## 1.112.2
 
 - O **Buscar item** deixa de fora mais produtos que levam o nome do item mas são outra coisa:

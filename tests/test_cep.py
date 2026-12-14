@@ -59,20 +59,28 @@ class Cep(Rotas):
     def test_o_correria(self):
         S = self.S
         usa = lambda **a: S.usar_ferramenta("cep", a, "Claude")  # noqa: E731
-        self.assertEqual(usa(), "CEP 01001-000 (o da casa): Rua das Flores, Jardim Exemplo, Exemplópolis - SP.")
+        # 1.113.0 (privacidade): sem cep, pede o CEP, nunca o endereço da casa; o da casa mandado não vem marcado como tal
+        self.assertRaisesRegex(S.ErroFerramenta, r"^Qual CEP\? Mande cep com os 8 números", usa)
+        self.assertRaisesRegex(S.ErroFerramenta, "Qual CEP", usa, cep="  ")
+        self.assertEqual(usa(cep="01001-000"), "CEP 01001-000: Rua das Flores, Jardim Exemplo, Exemplópolis - SP.")
         self.assertEqual(usa(cep="01002000"), "CEP 01002-000: Avenida dos Ipês, Vila Nova, Exemplópolis - SP.")
         self.assertEqual(usa(cep="09999-000"), "O CEP 09999-000 não existe na BrasilAPI. Confira os números.")
         self.assertEqual(usa(cep="05999999"), "A BrasilAPI não respondeu agora (sem internet?). Tente de novo daqui a pouco.")
         self.assertRaisesRegex(S.ErroFerramenta, "cep: os 8 números", usa, cep="123")
         self.config(cep="")
-        self.assertRaisesRegex(S.ErroFerramenta, "A casa ainda não tem CEP", usa)
+        self.assertRaisesRegex(S.ErroFerramenta, "Qual CEP", usa)
         self.config()
         f = next(x for x in S.FERRAMENTAS_CORRERIA if x["nome"] == "cep")
-        self.assertEqual((f["grava"], list(f["entrada"]["properties"])), (False, ["cep"]))
-        # o CEP novo da casa vem com o endereço, para conferir
-        self.assertIn("CEP 01002-000 (Avenida dos Ipês, Vila Nova, Exemplópolis - SP)", S.usar_ferramenta("mudar_opcoes", {"cep": "01002000"}, "Claude"))
-        self.assertIn("CEP 09999-000 (a BrasilAPI não conhece esse CEP)", S.usar_ferramenta("mudar_opcoes", {"cep": "09999-000"}, "Claude"))
-        self.assertIn("Opções mudadas: CEP 05999-999.", S.usar_ferramenta("mudar_opcoes", {"cep": "05999999"}, "Claude"))
+        self.assertEqual((f["grava"], list(f["entrada"]["properties"]), f["entrada"].get("required")), (False, ["cep"], ["cep"]))
+        self.assertNotIn("Sem cep, o da casa", f["descricao"])
+        # o CEP novo da casa: a BrasilAPI confere, mas nem o número nem o endereço voltam (1.113.0)
+        t = S.usar_ferramenta("mudar_opcoes", {"cep": "01002000"}, "Claude")
+        self.assertIn("Opções mudadas: CEP da casa trocado (a BrasilAPI conhece esse CEP).", t)
+        self.assertNotIn("01002", t)
+        self.assertNotIn("Ipês", t)
+        self.assertIn("CEP da casa trocado (a BrasilAPI não conhece esse CEP: confira os números)", S.usar_ferramenta("mudar_opcoes", {"cep": "09999-000"}, "Claude"))
+        self.assertIn("Opções mudadas: CEP da casa trocado.", S.usar_ferramenta("mudar_opcoes", {"cep": "05999999"}, "Claude"))
+        self.assertEqual(S.ler_config()["cep"], "05999-999")
 
     def test_a_busca_com_ia_sabe_o_endereco(self):
         S = self.S
@@ -100,3 +108,30 @@ class RoteiroSemCombustivel(Rotas):
         self.assertFalse({"carro", "consumo_km_l", "combustivel", "preco_litro"} & set(f["entrada"]["properties"]))
         self.assertNotIn("carro", f["descricao"])
         self.assertNotIn("carro", json.loads(S.usar_ferramenta("opcoes", {}, "Claude")))
+
+
+class CasaNaoSai(Rotas):
+    """1.113.0 (privacidade): o CEP e o endereço da casa nunca saem por uma ferramenta do CorrerIA (WhatsApp, Claude, MCP),
+    com ou sem argumentos; a tela do app continua com o endereço (a rota /api/cep, só pelo ingress)."""
+
+    def test_nenhuma_ferramenta_devolve_a_casa(self):
+        S = self.S
+        S.cep_endereco(CEP)  # o endereço da casa guardado, como depois da primeira busca
+        casa = (CEP[:5], "Rua das Flores", "Jardim Exemplo")
+        lidas = [f["nome"] for f in S.FERRAMENTAS_CORRERIA if not f["grava"] and f["nome"] not in ("combustivel", "avaliar_produto", "carrinho")]
+        self.assertIn("cep", lidas)
+        for nome in lidas:
+            for args in ({}, {"cep": ""}, {"produto": "Leite integral"}):
+                try:
+                    t = S.usar_ferramenta(nome, dict(args), "Claude")
+                except S.ErroFerramenta as e:
+                    t = str(e)
+                for x in casa:
+                    self.assertNotIn(x, str(t), f"{nome} {args}")
+        o = json.loads(S.usar_ferramenta("opcoes", {}, "Claude"))
+        self.assertNotIn("cep", o)
+        self.assertIs(o["tem_cep"], True)
+        self.config(cep="")
+        self.assertIs(json.loads(S.usar_ferramenta("opcoes", {}, "Claude"))["tem_cep"], False)
+        # a lista das ferramentas (o que o CorrerIA lê) também não leva
+        self.assertFalse(any(x in json.dumps(S.FERRAMENTAS_CORRERIA, ensure_ascii=False) for x in casa))

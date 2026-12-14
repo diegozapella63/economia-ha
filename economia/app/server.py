@@ -10316,10 +10316,11 @@ FERRAMENTAS_CORRERIA = [
                   "média, o menor e o maior, para saber se a promoção é de verdade. Sem produto, os itens da lista com o preço de "
                   "hoje contra a média deles, o que mais caiu primeiro.",
      "entrada": _obj({"produto": {"type": "string", "description": "O item da lista (o nome ou parte dele). Vazio: todos os da lista."}})},
+    # 1.113.0 (privacidade): o endereço da casa nunca sai por uma ferramenta; sem cep, a ferramenta pede o CEP
     {"nome": "cep", "titulo": "Endereço pelo CEP", "grava": False, "apaga": False,
-     "descricao": "A rua, o bairro, a cidade e o estado de um CEP, pela BrasilAPI. Sem cep, o da casa. Serve para conferir o CEP "
-                  "da casa ou o endereço de uma loja.",
-     "entrada": _obj({"cep": {"type": "string", "description": "Os 8 números, como 01000-000. Vazio: o CEP da casa."}})},
+     "descricao": "A rua, o bairro, a cidade e o estado de um CEP mandado, pela BrasilAPI. Serve para conferir um CEP ou o endereço "
+                  "de uma loja. O CEP e o endereço da casa não saem do app: sem cep, pergunte qual é.",
+     "entrada": _obj({"cep": {"type": "string", "description": "Os 8 números, como 01000-000."}}, ["cep"])},
     {"nome": "combustivel", "titulo": "Preço dos combustíveis", "grava": False, "apaga": False,
      "descricao": "O preço da gasolina, do etanol, do diesel e do GNV nos postos da cidade da casa, pela pesquisa semanal da ANP: "
                   "a média e os postos mais baratos. Com produto, só ele (com mais postos).",
@@ -10435,7 +10436,7 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({"itens": {"type": "array", "items": {"type": "string"}, "maxItems": 8, "description": "Só estes itens da lista (opcional)."}})},
     # 1.64.0 (a auditoria da tela contra as ferramentas; o dono: "Segue"): o que só a tela fazia
     {"nome": "opcoes", "titulo": "Opções do app", "grava": False, "apaga": False,
-     "descricao": "As opções de agora do EconomIA: o CEP, o raio, os tipos de loja (mercados, farmácias, pet shops, online), a casa "
+     "descricao": "As opções de agora do EconomIA: se a casa tem CEP (o número não sai do app), o raio, os tipos de loja (mercados, farmácias, pet shops, online), a casa "
                   "(adultos, crianças, bebês, pets), as palavras que nunca aparecem, os clubes, as listas prontas, a Reposição pelos "
                   "outros apps e os sensores. Mude com economia_mudar_opcoes.",
      "entrada": _obj({})},
@@ -12305,10 +12306,11 @@ def _ferr_carrinho(a, cfg, of):
 
 
 def _ferr_cep(a, cfg, of):
-    """1.109.0: o endereço de um CEP (a BrasilAPI); sem cep, o da casa."""
-    cep = _texto_arg(a, "cep", False, 20) or cfg.get("cep")
+    """1.109.0: o endereço de um CEP (a BrasilAPI). 1.113.0 (privacidade): só o CEP mandado; sem cep, pede o CEP (antes
+    devolvia o endereço da casa), e o da casa não vem marcado como tal."""
+    cep = _texto_arg(a, "cep", False, 20)
     if not cep:
-        raise ErroFerramenta("A casa ainda não tem CEP: mande cep, ou ponha o da casa com economia_mudar_opcoes.")
+        raise ErroFerramenta("Qual CEP? Mande cep com os 8 números, como 01000-000. O CEP e o endereço da casa não saem do app.")
     if not cep_digitos(cep):
         raise ErroFerramenta("cep: os 8 números, como 01000-000.")
     g = cep_endereco(cep)
@@ -12316,7 +12318,7 @@ def _ferr_cep(a, cfg, of):
         return "A BrasilAPI não respondeu agora (sem internet?). Tente de novo daqui a pouco."
     if g.get("nada"):
         return f"O CEP {g['cep']} não existe na BrasilAPI. Confira os números."
-    return f"CEP {g['cep']}" + (" (o da casa)" if cep_digitos(cep) == cep_digitos(cfg.get("cep")) else "") + f": {endereco_txt(g)}."
+    return f"CEP {g['cep']}: {endereco_txt(g)}."
 
 
 def _ferr_avaliar(a, cfg, of):
@@ -12409,7 +12411,7 @@ def _ferr_opcoes(a, cfg, of):
     op = cfg.get("opcoes") if isinstance(cfg.get("opcoes"), dict) else {}
     info, _ = redes_acompanhadas(cfg, of)
     return json.dumps({
-        "cep": cfg.get("cep") or "", "raio_km": cfg.get("raio_km") or 2, "tipos": cfg.get("categorias") or [],
+        "tem_cep": bool(cep_digitos(cfg.get("cep"))), "raio_km": cfg.get("raio_km") or 2, "tipos": cfg.get("categorias") or [],
         "casa": {"adultos": p.get("adultos", 0), "criancas": p.get("criancas", 0), "bebes": p.get("bebes", 0), "cachorros": pets.get("cachorro", 0), "gatos": pets.get("gato", 0)},
         "nunca_mostrar": p.get("nunca_produtos") or [], "clubes": [(info.get(c) or {}).get("nome") or c for c in cfg.get("clubes") or []],
         "listas_prontas": op.get("listas") is True, "itens_sem_preco": op.get("itens_sem_preco") is not False, "encartes": op.get("encartes_auto") is not False,
@@ -12431,8 +12433,8 @@ def _ferr_mudar_opcoes(a, cfg, of):
         if len(d) != 8:
             raise ErroFerramenta("cep: os 8 números, como 01000-000.")
         cfg["cep"] = f"{d[:5]}-{d[5:]}"
-        g = cep_endereco(d)  # 1.109.0: o endereço pela BrasilAPI, para conferir
-        mud.append(f"CEP {cfg['cep']}" + (f" ({endereco_txt(g)})" if g and not g.get("nada") else " (a BrasilAPI não conhece esse CEP)" if g else ""))
+        g = cep_endereco(d)  # 1.109.0: a BrasilAPI confere; 1.113.0: nem o CEP nem o endereço da casa voltam
+        mud.append("CEP da casa trocado" + (" (a BrasilAPI conhece esse CEP)" if g and not g.get("nada") else " (a BrasilAPI não conhece esse CEP: confira os números)" if g else ""))
     if a.get("raio_km") is not None:
         r = a["raio_km"]
         if isinstance(r, bool) or not isinstance(r, (int, float)) or not 1 <= r <= 30:

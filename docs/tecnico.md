@@ -974,8 +974,11 @@ e as Oportunidades lado a lado), `ec_roteiro` (os dois cartões e os vãos) e o 
 - `GET /api/cep?cep=`: o achado com `ok` e `endereco`; `{ok: false}` sem resposta ou CEP incompleto.
 - A busca com IA: «perto do CEP X (rua, bairro, cidade - UF)» só com o guardado (`_cep_casa`, `rede=False`: a busca não
   espera a BrasilAPI) e o `endereco` das lojas de `lojas.adicionar` (`{categoria, nome, site?, cep?, endereco?}`).
-- CorrerIA: `economia_cep` (o endereço de um CEP; sem `cep`, o da casa) e o `cep` do `economia_mudar_opcoes` responde com o
-  endereço. Os argumentos do carro do Roteiro respondem que ele saiu.
+- CorrerIA: `economia_cep` (o endereço do CEP mandado). 1.113.0 (privacidade): o CEP e o endereço da casa nunca saem por
+  uma ferramenta: sem `cep`, o `_ferr_cep` pede o CEP (antes devolvia o da casa) e o da casa mandado não vem marcado; o
+  `economia_opcoes` devolve `tem_cep` (sem o número) e o `cep` do `economia_mudar_opcoes` responde «CEP da casa trocado»,
+  com a BrasilAPI só conferindo. A tela continua com o endereço (`/api/cep` e `/api/versoes`, só pelo ingress). Teste:
+  `test_cep.CasaNaoSai` (todas as ferramentas de leitura, com e sem argumentos). Os argumentos do carro do Roteiro respondem que ele saiu.
 - A página: `enderecoCep(cep, cb)` (o `CEP_END` na memória; no exemplo, um endereço inventado), o `#cepEnd` embaixo do CEP
   de Configurações › Casa (`pintaCepCasa`, também no `input`) e, em Mais › Lojas, o `#novaLojaCep` que preenche o
   `#novaLojaEnd` (`dataset.doCep`: só o vazio ou o que o CEP anterior pôs). Testes: `test_cep`, `ec_cep`.
