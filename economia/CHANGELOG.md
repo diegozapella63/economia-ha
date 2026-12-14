@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.115.0
+
+- O CorrerIA recebe o gasto de cada mês separado em **mercado**, **farmácia** e **pet shop**, para o «Orçamento × realizado» comparar com o orçamento de cada um. O tipo vem da loja no **Onde** (pelo nome, também quando a nota traz o nome comprido) ou, de uma loja que o app não conhece, pelo nome («Drogaria…», «Supermercado…», «Pet…»). A loja online e o posto ficam só no gasto total.
+
 ## 1.114.0
 
 - A IA do CorrerIA (WhatsApp, Claude, MCP) acerta mais nos preços e nas ofertas:

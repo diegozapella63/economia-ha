@@ -101,11 +101,17 @@ def _juntar(nomes):
 
 # ---------------------------------------------------------------- os dados de cada gráfico
 
-def gasto(gastos, hoje):
+TIPOS_GASTO = ("mercado", "farmacia", "petshop")
+
+
+def gasto(gastos, hoje, tipo_da_loja=None):
     """O gasto por mês e por loja, do registro de gastos (`/data/gastos.json`): {dias: {AAAA-MM-DD: [{loja, total, fonte,
-    produto?}]}}. No mesmo dia e loja, a nota lida vale pelo todo e os itens dela não somam de novo (fonte «nota» × «item»)."""
+    produto?}]}}. No mesmo dia e loja, a nota lida vale pelo todo e os itens dela não somam de novo (fonte «nota» × «item»).
+    1.115.0: tipo_da_loja(nome) → «mercado», «farmacia», «petshop» ou None; cada mês ganha `tipos` com o gasto de cada tipo
+    (a loja sem tipo fica só no total)."""
     meses = meses_ate(hoje)
     por_mes = {m: {} for m in meses}
+    por_tipo = {m: {} for m in meses}
     dias = set()
     for d, es in ((gastos or {}).get("dias") or {}).items():
         if not _data_ok(d) or _mes(d) not in por_mes or not isinstance(es, list):
@@ -119,6 +125,9 @@ def gasto(gastos, hoje):
         for k, g in grupos.items():
             v = g["nota"] or g["item"]
             por_mes[_mes(d)][g["nome"] if k else ""] = por_mes[_mes(d)].get(g["nome"] if k else "", 0) + v
+            t = tipo_da_loja(g["nome"]) if tipo_da_loja and k else None
+            if t in TIPOS_GASTO:
+                por_tipo[_mes(d)][t] = por_tipo[_mes(d)].get(t, 0) + v
             dias.add(d)
     soma = {}
     for m in meses:
@@ -130,7 +139,8 @@ def gasto(gastos, hoje):
     for m in meses:
         pl = {x: round(por_mes[m].get(x, 0), 2) for x in lojas}
         outras = round(sum(v for x, v in por_mes[m].items() if x not in lojas), 2)
-        linhas.append({"mes": m, "total": round(sum(por_mes[m].values()), 2), "lojas": pl, "outras": outras})
+        linhas.append({"mes": m, "total": round(sum(por_mes[m].values()), 2), "lojas": pl, "outras": outras,
+                       "tipos": {t: round(v, 2) for t, v in por_tipo[m].items() if v}})
     ref, antes = linhas[-2], [x["total"] for x in linhas[-5:-2] if x["total"] > 0]
     media = round(sum(antes) / len(antes), 2) if antes else None
     pct = round((ref["total"] / media - 1) * 100) if media and ref["total"] > 0 else None
@@ -563,11 +573,11 @@ def blocos(d):
     return out
 
 
-def dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb=None, lista=None, hora_de_repor=0):
+def dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb=None, lista=None, hora_de_repor=0, tipo_da_loja=None):
     """Tudo o que a tela, o relatório, o PDF e o CorrerIA mostram. comb: None com os Postos desligados (o gráfico some);
-    lista: os itens da lista com o mais barato (o Mostrar itens)."""
+    lista: os itens da lista com o mais barato (o Mostrar itens); tipo_da_loja: o tipo de cada loja dos gastos (gasto)."""
     comps = comparacoes(pagos, precos_dia)
-    d = {"em": hoje, "pago": pago_acima(comps, hoje), "economia": economia(comps, hoje), "gasto": gasto(gastos, hoje),
+    d = {"em": hoje, "pago": pago_acima(comps, hoje), "economia": economia(comps, hoje), "gasto": gasto(gastos, hoje, tipo_da_loja),
          "reposicao": reposicao(rep_itens, compras), "combustivel": combustivel(comb, hoje) if comb is not None else None,
          "lista": lista or [], "hora_de_repor": hora_de_repor}
     d["blocos"] = blocos(d)
@@ -618,6 +628,9 @@ def indicadores(d, com_graficos=False):
         x = {"mes": m["mes"]}
         if m["total"]:
             x["gasto_mes"] = m["total"]
+        for t in TIPOS_GASTO:  # 1.115.0: o mercado e a farmácia do Orçamento × realizado do CorrerIA (e o pet shop)
+            if (m.get("tipos") or {}).get(t):
+                x[t] = m["tipos"][t]
         if p["meses"][k]["n"]:
             x["pago_acima"] = p["meses"][k]["acima"]
         if e["meses"][k]["n"]:

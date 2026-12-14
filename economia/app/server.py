@@ -11913,7 +11913,42 @@ def dados_graficos(cfg=None, of=None, hoje=None):
     comb = (ler_json(COMB_MES, {}) or {}) if postos_on(cfg) else None
     return graficos.dados(pagos if isinstance(pagos, dict) else {}, precos if isinstance(precos, dict) else {}, gastos_ler(hoje), itens_reposicao(cfg),
                           {k: sorted(v) for k, v in compras.items()}, hoje, comb=comb if comb is None or isinstance(comb, dict) else {},
-                          lista=lista, hora_de_repor=hora)
+                          lista=lista, hora_de_repor=hora, tipo_da_loja=tipo_da_loja(cfg, of))
+
+
+# 1.115.0 (o dono, na rodada de melhorias: «pode fazer o 1, 2, 3, 4, 5, 6»; o 4, mais dados para o CorrerIA): o gasto de cada
+# mês por tipo de loja (`mercado`, `farmacia`, `petshop` no `mensal` do indicadores), para o Orçamento × realizado do CorrerIA.
+TIPO_DA_CAT = {"mercados": "mercado", "farmacias": "farmacia", "petshops": "petshop"}
+PALAVRAS_DA_LOJA = (("farmacia", ("farmacia", "farmacias", "drogaria", "drogarias", "droga", "drogas", "farma")),
+                    ("petshop", ("pet", "petshop", "agropet", "veterinaria", "racoes")),
+                    ("mercado", ("mercado", "supermercado", "supermercados", "hipermercado", "minimercado", "atacadao", "atacadista",
+                                 "atacarejo", "mercearia", "acougue", "hortifruti", "sacolao", "padaria", "emporio", "quitanda")))
+
+
+def tipo_da_loja(cfg, of=None):
+    """O tipo da loja de um gasto (o nome que a pessoa disse ou o da nota): «mercado», «farmacia», «petshop» ou None (fica
+    só no total). Primeiro a loja que o app conhece (o tipo dela no Onde; o mercado da região que entrega é mercado; a
+    online e o marketplace, nenhum), pelo nome igual ou um dentro do outro («Lume» e «Supermercado Lume Ltda»); depois as
+    palavras do nome (farmácia, drogaria; pet; mercado, supermercado, atacadão…)."""
+    of = (ler_json(OFERTAS, {}) or {}) if of is None else of
+    info, _ = redes_acompanhadas(cfg or {}, of or {})
+    conhecidas = sorted(((norm(i["nome"]), TIPO_DA_CAT.get(i["cat"]) or ("mercado" if i.get("regional") else None))
+                         for i in info.values() if len(norm(i["nome"])) >= 3), key=lambda x: -len(x[0]))
+
+    genericas = {w for _, pals in PALAVRAS_DA_LOJA for w in pals}
+
+    def tipo(nome):
+        n = norm(nome)
+        if not n:
+            return None
+        ws = set(n.split())
+        for k, t in conhecidas:  # o nome só de palavras gerais («Mercado») não é o de uma loja conhecida («Mercado Livre»)
+            if f" {k} " in f" {n} " or (not ws <= genericas and f" {n} " in f" {k} "):
+                return t
+        if mkt_id(nome):
+            return None
+        return next((t for t, pals in PALAVRAS_DA_LOJA if ws & set(pals)), None)
+    return tipo
 
 
 def _ferr_indicadores(a, cfg, of):

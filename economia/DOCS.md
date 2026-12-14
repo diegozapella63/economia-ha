@@ -469,6 +469,11 @@ Também dá para ver e mudar as **opções** (o CEP, que pelo CorrerIA só se tr
 | `repor_antes` | os itens da Reposição que acabam antes do previsto |
 | `hora_de_repor` | os itens da Reposição na hora de repor que não estão na lista |
 | `gasolina` | a média da gasolina no mês, pela ANP (só com os Postos ligados) |
+| `mercado` | só no `mensal` (1.115.0): o gasto do mês em mercados (supermercado, atacarejo, padaria, o mercado da região que entrega) |
+| `farmacia` | só no `mensal` (1.115.0): o gasto do mês em farmácias e drogarias |
+| `petshop` | só no `mensal` (1.115.0): o gasto do mês em pet shops |
+
+O tipo da loja de cada gasto vem da loja no **Onde** (pelo nome, também dentro de um nome maior, como o da nota) ou, de uma loja que o app não conhece, das palavras do nome (farmácia, drogaria; pet; mercado, supermercado, atacadão…). A loja online, o marketplace e a de outro tipo (o posto) ficam só no `gasto_mes`. O mês sem gasto de um tipo não traz o id, como os outros.
 
 **Ler a foto da lista** (1.50.0, com o CorrerIA 1.24.0): mande no CorrerIA a foto de uma lista de compras, de um bilhete ou um print e peça para pôr na lista. A IA do EconomIA lê e o CorrerIA mostra os itens que achou para você escolher. Várias fotos na mesma mensagem (até 6) são lidas juntas, também as partes de uma nota comprida.
 

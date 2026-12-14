@@ -1216,3 +1216,18 @@ arroz», e o número ficava de fora («Arroz 5 kg» no de 1 kg).
   `ECONOMIA_HA_TOKEN`, só no ambiente), roda as de leitura numa casa de teste (`montar_casa`) e dá a nota; à mão, nunca no CI.
 - A simulação: a categoria `oferta` do `tests/simulacao/test_cenarios.py` (`c_oferta`) passa as armadilhas, os cosméticos,
   o de outro tipo e os outros tamanhos de cada item do `itens.json` pelo `ofertas_do_item`.
+
+## 1.115.0, o gasto por tipo de loja no indicadores
+
+O dono, na rodada de melhorias («pode fazer o 1, 2, 3, 4, 5, 6»; o 4, mais dados para o CorrerIA): o `mensal` do
+`indicadores` só tinha o `gasto_mes`, e o «Orçamento × realizado» do CorrerIA lê `mercado` e `farmacia`.
+
+- `graficos.gasto(gastos, hoje, tipo_da_loja=None)`: cada mês ganha `tipos` ({mercado, farmacia, petshop}: o gasto de cada
+  tipo, com a mesma regra do total: a nota vale pelo todo do dia na loja). A loja sem tipo e o gasto sem loja ficam só no
+  total. `graficos.dados(..., tipo_da_loja=None)` passa adiante; `indicadores` põe no `mensal` os `TIPOS_GASTO` com valor.
+- `tipo_da_loja(cfg, of)` (server.py) devolve a função: primeiro as lojas do `redes_acompanhadas` (a categoria pelo
+  `TIPO_DA_CAT`; o mercado da região, `regional`, é mercado; a online e o marketplace, nenhum), pelo nome igual ou um dentro
+  do outro (o nome só de palavras gerais, «Mercado», não vira o «Mercado Livre»); depois o `mkt_id` (nenhum) e as palavras do
+  `PALAVRAS_DA_LOJA`. O `dados_graficos` passa `tipo_da_loja=tipo_da_loja(cfg, of)`.
+- Os testes: `test_graficos.GastoPorTipo` e `test_graficos.Servidor.test_o_tipo_da_loja` /
+  `test_o_gasto_por_tipo_no_indicadores`.

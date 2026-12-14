@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 import zlib
 
-from apoio import APP, Cenario
+from apoio import APP, Cenario, categoria
 
 if APP not in sys.path:
     sys.path.insert(0, APP)
@@ -249,7 +249,52 @@ class Indicadores(Cenario):
         self.assertEqual((vazio["mensal"], vazio["itens"][3]["sinal"]), ([], "neutro"))
 
 
+class GastoPorTipo(Cenario):
+    """1.115.0: o gasto de cada mês por tipo de loja, para o Orçamento × realizado do CorrerIA (o `mensal` do indicadores)."""
+
+    def test_o_gasto_de_cada_tipo(self):
+        tipo = {"Mercado Sol": "mercado", "Mercado Lua": "mercado", "Solaris": "farmacia", "Mercado Estrela": "outro"}.get
+        ms = {x["mes"]: x for x in G.gasto(gastos(), HOJE, tipo)["meses"]}
+        self.assertEqual(ms["2026-10"]["tipos"], {"mercado": 210.5}, "a nota vale pelo todo, como no total")
+        self.assertEqual((ms["2026-09"]["tipos"], ms["2026-11"]["tipos"]), ({"farmacia": 50}, {"mercado": 180}))
+        self.assertEqual((ms["2026-08"]["tipos"], ms["2026-07"]["tipos"]), ({}, {}), "a loja de outro tipo e a sem loja: só no total")
+        self.assertEqual(G.gasto(gastos(), HOJE)["meses"][-3]["tipos"], {}, "sem a função, nenhum tipo")
+        r = G.indicadores(tudo(tipo_da_loja=tipo))
+        m = {x["mes"]: x for x in r["mensal"]}
+        self.assertEqual(m["2026-12"], {"mes": "2026-12", "gasto_mes": 95.2, "mercado": 95.2, "pago_acima": 3.5, "economia": 0.9, "gasolina": 6.29})
+        self.assertEqual(m["2026-09"]["farmacia"], 50)
+        self.assertNotIn("mercado", m["2026-09"], "o tipo sem gasto no mês fica de fora, como os outros ids")
+        self.assertNotIn("mercado", G.indicadores(tudo())["mensal"][-1])
+        self.assertEqual([i["id"] for i in r["itens"]], ["gasto_mes", "pago_acima", "economia", "repor_antes", "hora_de_repor", "gasolina"],
+                         "os itens não mudam: o mercado e a farmácia só no mensal")
+
+
 class Servidor(Cenario):
+    def test_o_tipo_da_loja(self):
+        S = self.S
+        self.config(categorias=["mercados", "farmacias", "petshops", "online"], raio_km=5)
+        self.ofertas({"categorias": [categoria("mercados", [("m-lume", "Lume", 1.0)]), categoria("farmacias", [("f-aurora", "Aurora", 1.2)]),
+                                     categoria("petshops", [("p-bicho", "Bicho Feliz", 2.0)]),
+                                     categoria("online", [("o-regiao", "Empório da Carla", None, {"regional": True}),
+                                                          ("o-ml", "Mercado Livre", None)])]})
+        tipo = S.tipo_da_loja(S.ler_config())
+        casos = {"Lume": "mercado", "Supermercado Lume Ltda": "mercado", "AURORA": "farmacia", "Bicho Feliz": "petshop",
+                 "Empório da Carla": "mercado", "Mercado Livre": None, "Drogaria Beto": "farmacia", "Pet do Davi": "petshop",
+                 "Atacadão Coral": "mercado", "Mercado": "mercado", "Posto Sol": None, "": None, None: None}
+        self.assertEqual({k: tipo(k) for k in casos}, casos)
+        self.assertEqual(S.tipo_da_loja({}, {})("Farmácia Ana"), "farmacia", "sem lojas conhecidas, pelas palavras do nome")
+
+    def test_o_gasto_por_tipo_no_indicadores(self):
+        S = self.S
+        hoje = S.hoje_br()
+        self.config(lista=[{"produto": "Café Serra Azul"}], correria=True)
+        self.ofertas({"categorias": [categoria("mercados", [("m-lume", "Lume", 1.0)]), categoria("farmacias", [("f-aurora", "Aurora", 1.2)])]})
+        for loja, v in (("Lume", 120.4), ("Aurora", 35.5), ("Pet do Davi", 80), ("Posto Sol", 200)):
+            S.gasto_registrar(hoje, loja, v, "nota")
+        r = json.loads(S.usar_ferramenta("indicadores", {}, "CorrerIA"))
+        self.assertEqual({k: v for k, v in r["mensal"][-1].items() if k in ("gasto_mes", "mercado", "farmacia", "petshop")},
+                         {"gasto_mes": 435.9, "mercado": 120.4, "farmacia": 35.5, "petshop": 80})
+
     def test_o_registro_de_gastos(self):
         S = self.S
         hoje = S.hoje_br()
