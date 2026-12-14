@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.120.1
+
+- A **Memória da IA** não perde frase quando vários apps gravam ao mesmo tempo no Windows. A vez de gravar que outro app acabava de soltar dava «Acesso negado», e o app gravava sem esperar a vez; agora ele espera (até 30 segundos, com vários apps na fila) e, se outro app está lendo o arquivo naquele instante, tenta de novo.
+
 ## 1.120.0
 
 - **Comparar pelo sentido** vale agora também para os preços das lojas na busca (a «Batata palha» não vira o preço da «Batata»), para o preço e as ofertas que o CorrerIA e a Conversa mostram e para os preços que o **Esse preço está bom?** já viu. Antes, só as Promoções e o sensor da oferta usavam o sentido.
