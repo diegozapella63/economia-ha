@@ -1282,3 +1282,22 @@ central dessa configuração e que os outros apps possam também ser configurado
 - Conserto do 1.116.0: a escolha do Comparar pelo sentido, gravada pelo `PUT /api/integracoes`, entra no diário
   (`{"tipo": "cfg", "chave", "valor"}`, que o `aplicar_diario` põe de volta) e no `normaliza` da página (`sentido`): sem
   isso, o Salvar seguinte da página a tirava ou dava o conflito de outro aparelho.
+
+## 1.118.0, «Esse preço está bom?» (o Gemini com a busca do Google)
+
+- `busca_web.py` (sem nada do app, como o `sentido.py`, de onde vem o `ErroSentido`): `pelo_gemini(pergunta, instrucoes,
+  chave)` (`generateContent` do `MODELO` gemini-2.5-flash com `tools: [{"google_search": {}}]`; as fontes do
+  `groundingMetadata.groundingChunks`; `BUSCA_GEMINI` troca o endereço nos testes) e `pelo_correria(...)` («Buscar pelo
+  CorrerIA v1»: o `buscar` do `central.json`, POST `{"pergunta", "instrucoes", "formato": "json"}` → `{"texto", "dados"?,
+  "fontes", "modelo"}`; 401 e 403, 429 com `espera`, 503 com `erro`). `dados_do_texto` tira o JSON do texto (com a busca, o
+  Gemini não aceita pedir JSON puro).
+- No servidor: `preco_bom_modo` (o `cfg["preco_bom"]`; sem escolha, o CorrerIA quando o `central.json` tem o `buscar`),
+  `preco_bom_estado`, `_hist_do_produto` (o `precos_dia.json` dos últimos `PRECO_BOM_HIST_DIAS`, pela regra do
+  `ofertas_do_item`, então outro tamanho não entra), `faixa_web` (`/data/preco_bom.json`, 600, `PRECO_BOM_DIAS` = 7, as
+  `PRECO_BOM_MAX` mais novas; o 429 espera; cada pedido no Uso da IA, o tipo `preco_bom`) e `preco_bom` (a referência é a
+  mediana daqui com `PRECO_BOM_HIST_MIN` dias ou mais; senão, o típico da web; `PRECO_BOM_BARATO` 0,92 e `PRECO_BOM_CARO`
+  1,08). A pergunta leva só o produto e o tamanho (`_tam_do_produto`).
+- Rotas: `POST /api/preco-bom` (`{"id"}` de uma oferta, com o tamanho dela, ou `{"produto", "preco", "tamanho"?}`); o
+  `GET` e o `PUT /api/integracoes` com o `preco_bom` (no diário, como o `sentido`). A ferramenta `preco_bom` só aparece com
+  ela ligada (`recursos()["preco_bom"]`, `FERR_DA_CHAVE`). Na página, o cartão `#pbModo` (`pintaPrecoBom`), o botão
+  `data-act="precobom"` na oferta e o `blocoPrecoBom`. Testes: `test_preco_bom.py` e `e2e/ec_preco_bom.py`.

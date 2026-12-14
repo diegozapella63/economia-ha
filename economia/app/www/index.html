@@ -403,6 +403,10 @@ li.deal:first-child{border-top:0}
 /* 1.36.0: sem desconto, o preço fica na direita (antes, um espaço vazio no lugar do desconto o deixava no meio) */
 li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .cmp{grid-column:1 / -1;min-width:0;margin-top:4px}
+.deal > .pb{grid-column:1 / -1;min-width:0;margin-top:6px}  /* 1.118.0: Esse preço está bom? */
+.pb .chip{margin-right:4px}
+.pb-t{font-size:13px;line-height:1.45;color:var(--ink)}  /* a cor só no veredito */
+.pb .hint{margin-top:4px}
 .cmp > ul{margin-top:8px}
 .cmp-t{font-size:13px;font-weight:600;color:var(--muted)}
 .cmp.caro .cmp-t{color:var(--deal)}
@@ -2500,6 +2504,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         </ol>
         <p class="hint">No plano gratuito, o Google pode usar os textos mandados para melhorar os produtos dele; com o faturamento ligado no projeto, não usa. Vão só nomes de produtos e de ofertas: nada da casa.</p>
       </details>
+    </section>
+    <!-- 1.118.0: «Esse preço está bom?», o Gemini com a busca do Google (pelo CorrerIA ou pela chave do cartão de cima) -->
+    <section class="panel settings" aria-labelledby="h-precobom">
+      <div class="set-head"><h2 id="h-precobom"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12.5l-8 8a1.5 1.5 0 0 1-2.1 0l-6.9-6.9V4h9.6l7.4 7.4a.8.8 0 0 1 0 1.1z"/><circle cx="8" cy="8" r="1.5"/></svg></span>Esse preço está bom? (opcional)</h2><p class="sec-meta">Nas ofertas, um botão compara o preço com o que o EconomIA já viu e com o preço no Brasil, pela busca do Google no Gemini. Vão só o nome do produto e o tamanho: nada da casa nem da cidade.</p></div>
+      <div class="seg temas" id="pbModo" role="radiogroup" aria-label="Esse preço está bom?"></div>
+      <p class="ia-st" id="pbSt"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-brave">
       <div class="set-head"><h2 id="h-brave"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Brave Search (opcional)</h2><p class="sec-meta">Acha o site das lojas que o mapa não traz, sem IA. Chave grátis (2.000 buscas por mês) em <a class="site" href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">api-dashboard.search.brave.com</a>.</p></div>
@@ -5149,7 +5159,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }).slice(0, 200),
       repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true},
       // 1.117.0: a escolha do Comparar pelo sentido (gravada pelo servidor, em Integrações) vai junto no Salvar
-      sentido: ['correria', 'chave', 'desligado'].indexOf(c.sentido) >= 0 ? c.sentido : undefined
+      sentido: ['correria', 'chave', 'desligado'].indexOf(c.sentido) >= 0 ? c.sentido : undefined,
+      preco_bom: ['correria', 'chave', 'desligado'].indexOf(c.preco_bom) >= 0 ? c.preco_bom : undefined  // 1.118.0
     };
   }
 
@@ -5366,7 +5377,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.117.0';
+  var VERSAO = '1.118.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5612,6 +5623,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       acao = abreLink(linkOferta(o), 'ghost big ic-btn d-btn d-abrir', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Abrir na loja')
         + '<button type="button" class="ghost big ic-btn d-btn" data-act="comparar" data-id="' + esc(id) + '"' + (COMPARANDO[id] ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (COMPARANDO[id] ? (COMPARANDO[id] === 'fila' ? 'Na fila' : 'Comparando…') : 'Comparar preço') + '</button>'
         + (iaOn() ? '<button type="button" class="ghost big ic-btn d-btn so-ia" data-act="avaliar" data-id="' + esc(id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Vale a pena?</button>' : '')
+        + (PB_ON ? '<button type="button" class="ghost big ic-btn d-btn" data-act="precobom" data-id="' + esc(id) + '"' + (PB_PEDE[id] ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12.5l-8 8a1.5 1.5 0 0 1-2.1 0l-6.9-6.9V4h9.6l7.4 7.4a.8.8 0 0 1 0 1.1z"/><circle cx="8" cy="8" r="1.5"/></svg>Esse preço está bom?</button>' : '')
         + '<button type="button" class="ghost big ic-btn d-btn" data-act="menu" data-id="' + esc(id) + '" aria-expanded="' + (menuAberto === id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3.3 4.4M6.5 6.6A13 13 0 0 0 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 4.5-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Não mostrar</button>';
     }
     var menu = '';
@@ -5633,7 +5645,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + '<p class="d-meta"><span>' + esc(G[o.rede].nome) + '</span>' + selo + cond + rec + (oc ? fonteLink(o.fonte) : '') + '</p></div>'
       + '<div class="price num' + (o.preco_normal ? '' : ' so-preco') + '"><span class="de">' + (o.preco_normal ? ROT_PRECO[tipo] + ' <s>' + brl.format(o.preco_normal) + '</s>' : o.encarte || tipo === 'encarte' ? 'Encarte' : 'Preço atual') + '</span><span class="por">' + brl.format(o.preco_oferta) + un + '</span>' + (o.tamanho && Number(o.tamanho.quantidade) > 0 && !o.unidade ? '<span class="de">' + porUn(o.preco_oferta, Number(o.tamanho.quantidade), o.tamanho) + '</span>' : o.unidades > 1 ? '<span class="de">' + brl.format(o.preco_oferta / o.unidades) + ' cada</span>' : '') + '</div>'
       + (o.preco_normal ? '<span class="off num">−' + pct(o) + '%</span>' : '')
-      + '<div class="d-acts">' + acao + '</div>' + menu + (oc ? '' : blocoComparar(o, id)) + '</li>';
+      + '<div class="d-acts">' + acao + '</div>' + menu + (oc ? '' : blocoComparar(o, id) + blocoPrecoBom(id)) + '</li>';
   }
   // Comparar preço: o mesmo produto nas outras lojas (o servidor procura como no Buscar item, sem pôr na lista).
   // O preço de cada loja vale no tamanho da oferta ("equivale"); outro tamanho aparece com o tamanho dela.
@@ -5690,6 +5702,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (act === 'fechar'){ menuAberto = termoAberto = null; pintaDeals(); return; }
     if (act === 'termo'){ termoAberto = b.dataset.id; pintaDeals(); var ti = $('termoIn'); if (ti){ ti.focus(); ti.select(); } return; }
     if (act === 'perfil'){ abrirMais('config', 'casa'); return; }
+    if (act === 'precobom'){ precoBom(b.dataset.id); return; }
     if (act === 'avaliar'){ var oa = ofertasDaAba().filter(function(o){ return idOf(o) === b.dataset.id; })[0]; if (oa) avaliaOferta(oa); return; }
     if (act === 'esconder'){ estado.ocultas.push(b.dataset.id); menuAberto = null; salvar('Oferta escondida'); }
     if (act === 'nunca'){ if (estado.perfil.nunca.indexOf(b.dataset.tag) < 0) estado.perfil.nunca.push(b.dataset.tag); menuAberto = null; salvar('Você não vai mais ver ' + ROTULO_TAG[b.dataset.tag]); }
@@ -10318,12 +10331,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function carregaShopee(forcar){
     if (MODO === 'addon' && !forcar && Date.now() - INTEG_EM < 3000){ pintaIntegSt(); return; }
     INTEG_EM = Date.now();
-    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({}); sentSt('No Home Assistant, aqui você liga a comparação pelo sentido.'); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
+    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({}); sentSt('No Home Assistant, aqui você liga a comparação pelo sentido.'); pintaPrecoBom({}); pbSt('No Home Assistant, aqui você liga o «Esse preço está bom?».'); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       var sh = j.shopee || {}, g = j.google || {}, ig = j.instagram || {}, br = j.brave || {};
       INTEG = j;
       pintaMl(j.ml);
-      pintaSentido(j);
+      pintaSentido(j); pintaPrecoBom(j);
       guardado('bKey', br.tem_chave);
       $('bApagar').hidden = !br.tem_chave;
       bSt(br.tem_chave ? 'Ligado.' : 'Desligado.', br.tem_chave ? true : null);
@@ -10514,6 +10527,48 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({google:null})})
       .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); carregaRotas(); }).catch(function(){ toast('Sem conexão com o Home Assistant.'); });
   });
+  // ----- 1.118.0: «Esse preço está bom?» (o Gemini com a busca do Google): pelo CorrerIA, chave própria ou desligado -----
+  var PB_ON = false, PB = {}, PB_PEDE = {};
+  function pbSt(msg, ok){ var el = $('pbSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
+  function pintaPrecoBom(j){
+    var IC = {correria:'<circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',
+      chave:'<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>', desligado:'<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>'};
+    var s = (j && j.preco_bom) || {}, cor = s.correria || {};
+    var ch = s.escolha || (cor.ok ? 'correria' : 'desligado');
+    PB_ON = !!s.modo;
+    $('pbModo').innerHTML = [['correria', 'Pelo CorrerIA'], ['chave', 'Chave própria'], ['desligado', 'Desligado']].map(function(t){
+      return '<button type="button" role="radio" data-v="' + t[0] + '" aria-checked="' + (ch === t[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[t[0]] + '</svg><span>' + t[1] + '</span></button>';
+    }).join('');
+    if (ch === 'correria') pbSt(!cor.ok ? cor.msg : s.erro || 'Ligado: o CorrerIA busca o preço na web.', !cor.ok || s.erro ? false : true);
+    else if (ch === 'chave') pbSt(!s.tem_chave ? 'Cole a chave do Gemini em Comparar pelo sentido, acima: a mesma chave serve aqui.' : s.erro || 'Ligado com a chave própria do Gemini.', !s.tem_chave ? null : s.erro ? false : true);
+    else pbSt('Desligado: o botão não aparece nas ofertas.');
+    if (D) pintaDeals();
+  }
+  $('pbModo').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
+    fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({preco_bom:b.dataset.v})})
+      .then(function(r){ return r.json(); }).then(function(j){ estado.preco_bom = b.dataset.v; pintaPrecoBom(j); })
+      .catch(function(){ pbSt('Sem conexão com o Home Assistant.', false); });
+  });
+  function precoBom(id){
+    if (PB_PEDE[id]) return;
+    PB_PEDE[id] = true; delete PB[id]; pintaDeals();
+    fetch('api/preco-bom', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:id})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ PB[id] = j; }, function(){ PB[id] = {ok:false, msg:'Sem conexão com o Home Assistant.'}; })
+      .then(function(){ delete PB_PEDE[id]; pintaDeals(); });
+  }
+  function blocoPrecoBom(id){
+    if (PB_PEDE[id]) return '<p class="hint pb" aria-live="polite">Procurando o preço no Brasil…</p>';
+    var r = PB[id];
+    if (!r) return '';
+    if (!r.ok) return '<p class="hint pb" aria-live="polite">' + esc(r.msg || 'Não deu para saber agora.') + '</p>';
+    var cls = r.veredito === 'bom' ? 'chip selo' : r.veredito === 'caro' ? 'chip warn' : 'chip';
+    var fontes = arr(r.fontes).slice(0, 3).map(function(f){ return abreLink({url:f.url}, 'site', esc(f.titulo)); }).join(' · ');
+    return '<div class="pb" aria-live="polite"><p class="pb-t"><span class="' + cls + '">' + esc({bom:'Bom', normal:'Normal', caro:'Caro'}[r.veredito] || '') + '</span> ' + esc(r.texto) + '</p>'
+      + (fontes ? '<p class="hint">Fontes: ' + fontes + '</p>' : '') + '</div>';
+  }
   // ----- 1.116.0: Comparar pelo sentido (Gemini): pelo CorrerIA, chave própria ou desligado -----
   function sentSt(msg, ok){ var el = $('sentSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
   function pintaSentido(j){
@@ -10540,7 +10595,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function putSentido(corpo, depois){
     return fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
-      .then(function(r){ return r.json(); }).then(function(j){ if (corpo.sentido) estado.sentido = corpo.sentido; pintaSentido(j); if (depois) depois(j); })
+      .then(function(r){ return r.json(); }).then(function(j){ if (corpo.sentido) estado.sentido = corpo.sentido; pintaSentido(j); if (j.preco_bom) pintaPrecoBom(j); if (depois) depois(j); })
       .catch(function(){ sentSt('Sem conexão com o Home Assistant.', false); });
   }
   $('sentModo').addEventListener('click', function(e){
@@ -10942,7 +10997,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   // ----- uso da IA -----
   var USO = null, usoDia = null;
-  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', sentido:'Comparar pelo sentido', clube:'Benefícios do clube', teste:'Testes'};
+  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', sentido:'Comparar pelo sentido', preco_bom:'Esse preço está bom?', clube:'Benefícios do clube', teste:'Testes'};
   var USO_RES = {ok:'', cota:'cota excedida', formato:'fora do formato', erro:'erro'};
   var DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function usoExemplo(){

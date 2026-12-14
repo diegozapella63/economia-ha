@@ -325,6 +325,16 @@ Em **Mais › Configurações › Integrações › Comparar pelo sentido**, o E
 
 Vão só nomes de produtos e de ofertas, nada da casa; cada nome é pedido uma vez e fica guardado. No plano gratuito do Gemini, o Google pode usar os textos para melhorar os produtos dele; com o faturamento ligado no projeto, não usa. Se o Gemini pedir para esperar ou der erro, a comparação pelas letras continua sozinha. As chamadas contam no **Uso da IA**, em «Comparar pelo sentido».
 
+## Esse preço está bom? (opcional)
+
+Em **Mais › Configurações › Integrações › Esse preço está bom?**, ligue para cada oferta ganhar o botão **Esse preço está bom?**. A resposta vem embaixo da oferta: **Bom**, **Normal** ou **Caro**, uma linha com o porquê e os links das fontes.
+
+- Primeiro conta o que o EconomIA já viu: com o preço do produto em 3 dias ou mais nos últimos 6 meses (o menor do dia, do mesmo tamanho), a referência é a mediana desses preços.
+- Depois, a faixa de preço no Brasil, que o Gemini procura com a busca do Google; cada produto e tamanho fica guardado por 7 dias.
+- Até 92% da referência é **bom**; de 108% para cima, **caro**; no meio, **normal**.
+
+As três escolhas são as do Comparar pelo sentido: **Pelo CorrerIA** (a busca do CorrerIA, quando ele oferece), **Chave própria** (a mesma chave do Gemini do cartão de cima) e **Desligado** (o botão não aparece e nada sai daqui). Vão só o nome do produto e o tamanho: nada da casa, do CEP nem da cidade. As buscas contam no **Uso da IA**, em «Esse preço está bom?». O CorrerIA e a Conversa respondem o mesmo pela ferramenta `preco_bom`.
+
 ## Brave Search (opcional)
 
 Acha o site das lojas que o mapa trouxe sem site, sem IA: o EconomIA busca "nome da loja + cidade" e fica com o primeiro resultado que é o site da própria loja (pula redes sociais, guias, marketplaces e sites de encartes). O site achado é testado na hora. Em **Mais › Configurações › Integrações › Brave Search**, cole uma chave grátis (2.000 buscas por mês), criada em api-dashboard.search.brave.com, e toque em **Salvar e testar**. O app faz uma busca por segundo, só para as lojas sem site, e guarda a resposta por 30 dias. Com a IA ligada, ela procura só as lojas que o Brave não achou. A chave fica em `segredos.json`.

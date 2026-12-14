@@ -134,7 +134,7 @@ class Ferramentas(Cenario):
     def test_o_catalogo(self):
         S = self.S
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        self.assertEqual(nomes, ["lista", "indicadores", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
+        self.assertEqual(nomes, ["lista", "indicadores", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "preco_bom", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])

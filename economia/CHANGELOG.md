@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.118.0
+
+- Novo em **Mais › Configurações › Integrações**: **Esse preço está bom?**. Ligado, cada oferta ganha um botão que diz se o preço está **bom**, **normal** ou **caro**, com uma linha do porquê e os links das fontes:
+  - primeiro pelo que o próprio EconomIA já viu desse produto nos últimos 6 meses;
+  - depois pela faixa de preço no Brasil, que o Gemini procura com a busca do Google (guardada por 7 dias).
+- As mesmas três escolhas do Comparar pelo sentido: **Pelo CorrerIA**, **Chave própria** (a mesma chave do Gemini) ou **Desligado**. Desligado, o botão não aparece e nada sai daqui.
+- Vão só o nome do produto e o tamanho: nada da casa, do CEP nem da cidade.
+- O CorrerIA e a Conversa também respondem «esse preço está bom?». As buscas contam no **Uso da IA**.
+
 ## 1.117.0
 
 - Com a chave do **Google Places** e a **Routes API** ligada no mesmo projeto do Google, o EconomIA passa a usar as distâncias de carro:

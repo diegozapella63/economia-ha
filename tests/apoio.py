@@ -170,7 +170,8 @@ class LojasFalsas:
         return dict(self.env(), OFERTAS_OVERPASS=self.base + "/overpass", OFERTAS_GOOGLE_PLACES=self.base + "/google/nearby",
                     OFERTAS_GOOGLE_TEXTO=self.base + "/google/texto", OFERTAS_BRAVE=self.base + "/brave",
                     OFERTAS_GRAPH=self.base + "/graph", OFERTAS_SHOPEE_API=self.base + "/shopee", OFERTAS_ALIEXPRESS_API=self.base + "/aliexpress",
-                    OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-23.5000,-46.6500", SENTIDO_GEMINI=self.base + "/gemini")
+                    OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-23.5000,-46.6500", SENTIDO_GEMINI=self.base + "/gemini",
+                    BUSCA_GEMINI=self.base + "/gemini")
 
     # ----- respostas -----
     def _get(self, h):
@@ -290,7 +291,7 @@ def servidor(env=None):
               "OFERTAS_GOOGLE_PLACES", "OFERTAS_GOOGLE_TEXTO", "OFERTAS_BRAVE", "OFERTAS_GRAPH", "OFERTAS_FOLHETOS_TESTE",
               "OFERTAS_CASA", "OFERTAS_ANP", "OFERTAS_ITENS", "OFERTAS_VOZ_SIMULADA", "OFERTAS_ESPERA_COTA", "OFERTAS_SYNC_SEG", "OFERTAS_AUTO_ENCARTES",
               "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN", "SENTIDO_GEMINI",
-              "OFERTAS_ROTAS_MATRIZ", "OFERTAS_ROTAS_ROTA"):
+              "OFERTAS_ROTAS_MATRIZ", "OFERTAS_ROTAS_ROTA", "BUSCA_GEMINI"):
         os.environ.pop(k, None)
     os.environ.update(env or {})
     if APP not in sys.path:

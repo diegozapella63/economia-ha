@@ -48,13 +48,15 @@ class Opcoes(Cenario):
         S = self.S
         nomes = lambda cfg: [f["nome"] for f in S.ferramentas_ligadas(cfg)]  # noqa: E731
         todas = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        cfg = self.config(postos=True)
+        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
+        cfg = self.config(postos=True, preco_bom="chave")
         self.assertEqual(nomes(cfg), todas)
         sem = nomes(self.config(postos=False, usar_ia=False))
         self.assertNotIn("combustivel", sem)
         self.assertNotIn("ler_arquivo", sem)
         self.assertNotIn("avaliar_produto", sem, "1.111.0: o Avaliar é da IA")
-        self.assertEqual(len(sem), len(todas) - 3)
+        self.assertNotIn("preco_bom", sem, "1.118.0: só com o Esse preço está bom? ligado")
+        self.assertEqual(len(sem), len(todas) - 4)
         desc = next(f for f in S.ferramentas_ligadas(self.config(postos=False)) if f["nome"] == "mudar_opcoes")["descricao"]
         self.assertNotIn("economia_combustivel", desc)
         self.assertIn("economia_combustivel", next(f for f in S.FERRAMENTAS_CORRERIA if f["nome"] == "mudar_opcoes")["descricao"], "a lista fixa fica")
@@ -67,7 +69,7 @@ class Rota(Servidor):
         self.config(correria=True, postos=False, usar_ia=False, categorias=["mercados"])
         with open(os.path.join(self.pasta, "share", "correria.json"), encoding="utf-8") as f:
             arq = json.load(f)
-        self.assertEqual(arq["recursos"], {"online": False, "shopee": False, "postos": False, "repor": False, "folhetos": True, "ia": False})
+        self.assertEqual(arq["recursos"], {"online": False, "shopee": False, "postos": False, "repor": False, "folhetos": True, "ia": False, "preco_bom": False})
         st, d = self.pede("GET", "/api/integracao/ferramentas", cab={"Authorization": "Bearer " + arq["chave"], "X-App": "CorrerIA"})
         self.assertEqual(st, 200)
         nomes = [f["nome"] for f in d["ferramentas"]]
@@ -80,11 +82,11 @@ class Rota(Servidor):
         cfg = self.config(correria=True, postos=False, categorias=["mercados"], repor={"inventario": True})
         S.publicar_correria(cfg)
         d = ler(S.CORRERIA_ARQ)
-        self.assertEqual(d["recursos"], {"online": False, "shopee": False, "postos": False, "repor": True, "folhetos": True, "ia": True})
+        self.assertEqual(d["recursos"], {"online": False, "shopee": False, "postos": False, "repor": True, "folhetos": True, "ia": True, "preco_bom": False})
         cfg = self.config(correria=True, postos=True, categorias=["mercados", "online"], opcoes={"folhetos": False}, usar_ia=False)
         S.correria_conferir(cfg)
         d = ler(S.CORRERIA_ARQ)
-        self.assertEqual(d["recursos"], {"online": True, "shopee": False, "postos": True, "repor": False, "folhetos": False, "ia": False})
+        self.assertEqual(d["recursos"], {"online": True, "shopee": False, "postos": True, "repor": False, "folhetos": False, "ia": False, "preco_bom": False})
         os.remove(S.CORRERIA_ARQ)
         S.correria_conferir(cfg)
         self.assertFalse(os.path.exists(S.CORRERIA_ARQ), "nada mudou: não grava de novo")

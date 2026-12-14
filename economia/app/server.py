@@ -30,6 +30,7 @@ Rotas:
 - GET  /api/versoes   cópias anteriores do config.json (as 3 automáticas e as 3 de antes mais recentes)
 - GET  /api/lojas-diretas   lojas com busca direta no site (Giassi, Angeloni) e se atendem o CEP
 - GET  /api/rotas         1.117.0: de carro, pelo Routes do Google: {ligado, lojas: {rede: {km, min}}, erro} (a ida de cada loja)
+- POST /api/preco-bom     1.118.0: {"id"} de uma oferta ou {"produto", "preco", "tamanho"?}: {ok, veredito, texto, fontes} ou {ok: false, msg}
 - POST /api/rotas/roteiro {"ids"}: a melhor ordem das lojas, ida e volta: {ordem, km, min} ou {erro}
 - GET  /api/integracoes   Shopee Afiliados: App ID e se a senha está guardada (a senha nunca sai daqui)
 - PUT  /api/integracoes   {"shopee": {"app_id", "secret"}}, {"aliexpress": {"app_key", "secret"}}, {"google": {"key"}}, {"instagram": {"token"}} guardam em segredos.json; null apaga
@@ -93,6 +94,7 @@ import avisos
 import graficos
 import memoria_ia
 import seguranca
+import busca_web
 import sentido
 import voz
 
@@ -1264,6 +1266,8 @@ def tipo_uso(nome):
         return "avaliar"
     if n == "sentido":  # 1.116.0: Comparar pelo sentido (os vetores do Gemini)
         return "sentido"
+    if n == "preço bom":  # 1.118.0: Esse preço está bom? (o Gemini com a busca do Google)
+        return "preco_bom"
     return "busca"
 
 
@@ -10500,6 +10504,14 @@ FERRAMENTAS_CORRERIA = [
                   "hoje contra a média deles, o que mais caiu primeiro.",
      "entrada": _obj({"produto": {"type": "string", "description": "O item da lista (o nome ou parte dele). Vazio: todos os da lista."}})},
     # 1.113.0 (privacidade): o endereço da casa nunca sai por uma ferramenta; sem cep, a ferramenta pede o CEP
+    {"nome": "preco_bom", "titulo": "Esse preço está bom?", "grava": False, "apaga": False,
+     "descricao": "Se um preço está bom, normal ou caro: primeiro pelo que o EconomIA já viu desse produto (a mediana dos últimos "
+                  "6 meses), depois pela faixa de preço no Brasil, pela busca do Google (guardada 7 dias). Responde o veredito, uma "
+                  "linha com o porquê e os links das fontes. Vão só o produto, o tamanho e o preço. Para \"esse preço está bom?\", "
+                  "\"tá caro?\".",
+     "entrada": _obj({"produto": {"type": "string", "description": "O produto com a marca e o tamanho, como \"Café Vale 500 g\"."},
+                      "preco": {"type": "number", "description": "O preço em reais."},
+                      "tamanho": {"type": "string", "description": "O tamanho, se não estiver no nome, como \"500 g\"."}}, ["produto", "preco"])},
     {"nome": "cep", "titulo": "Endereço pelo CEP", "grava": False, "apaga": False,
      "descricao": "A rua, o bairro, a cidade e o estado de um CEP mandado, pela BrasilAPI. Serve para conferir um CEP ou o endereço "
                   "de uma loja. O CEP e o endereço da casa não saem do app: sem cep, pergunte qual é.",
@@ -10886,6 +10898,166 @@ def testar_sentido(modo):
     return {"ok": True, "msg": f"Pronto: {len(v)} números por nome" + (" pela chave própria." if modo == "chave" else " pelo CorrerIA.")}
 
 
+# ---------- 1.118.0: «Esse preço está bom?» (o Gemini com a busca do Google, pelo CorrerIA ou pela chave própria) ----------
+# O dono, na rodada de melhorias: o preço de uma oferta ou de um item comparado com o que o EconomIA já viu e com a faixa
+# de preço no Brasil, pela web. Vão só o nome do produto e o tamanho (nada da casa, do CEP nem da cidade); a faixa de cada
+# produto e tamanho fica guardada por 7 dias. O transporte fica no busca_web.py; aqui, a escolha, o cache e a conta.
+PRECO_BOM_ARQ = os.path.join(DATA, "preco_bom.json")  # {chave: {em, min, max, tipico, resumo, fontes, modelo}} (600)
+PRECO_BOM_DIAS = 7
+PRECO_BOM_MAX = 300  # as faixas mais novas que ficam guardadas
+PRECO_BOM_HIST_DIAS = 180  # os preços daqui que contam
+PRECO_BOM_HIST_MIN = 3  # dias com preço para o histórico daqui decidir (antes da web)
+PRECO_BOM_BARATO = 0.92  # até 92% da referência: bom
+PRECO_BOM_CARO = 1.08  # de 108% para cima: caro; no meio, normal
+PRECO_BOM_DESLIGADO = "«Esse preço está bom?» está desligado no EconomIA (Mais › Configurações › Integrações)."
+PRECO_BOM_NOMES = {"bom": "Bom", "normal": "Normal", "caro": "Caro"}
+_PRECO_BOM = {"espera_ate": 0.0, "erro": None}
+
+
+def central_buscar():
+    """O share/correria/central.json com o buscar (None sem o arquivo ou sem ele)."""
+    j = ler_json(CENTRAL_ARQ)
+    b = j.get("buscar") if isinstance(j, dict) else None
+    return j if isinstance(b, dict) and str(b.get("rota") or "").startswith("/") else None
+
+
+def preco_bom_modo(cfg):
+    """«correria», «chave» ou None (desligado). Sem escolha, o CorrerIA quando ele busca na web e a integração está ligada."""
+    escolha = (cfg or {}).get("preco_bom")
+    if escolha == "desligado":
+        return None
+    if escolha == "chave":
+        return "chave" if gemini_chave() else None
+    return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_buscar() else None
+
+
+def preco_bom_estado(cfg):
+    """Para a tela: a escolha, o que vale agora, se a chave própria está guardada e por que o Pelo CorrerIA não dá."""
+    cor = correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ)
+    msg = ("" if cor and central_buscar() else "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações." if not cor
+           else "Pelo CorrerIA: o CorrerIA ainda não busca na web.")
+    return {"escolha": cfg.get("preco_bom") if cfg.get("preco_bom") in ("correria", "chave", "desligado") else "",
+            "modo": preco_bom_modo(cfg) or "", "correria": {"ok": not msg, "msg": msg}, "tem_chave": bool(gemini_chave()),
+            "erro": _PRECO_BOM["erro"]}
+
+
+def _tam_do_produto(produto, tam=None):
+    t = " ".join(str(tam or "").split())[:30]
+    if t:
+        return t
+    tn = tamanho_nome(produto)
+    return tam_txt(tn) if tn else ""
+
+
+def _hist_do_produto(produto):
+    """Os preços que o EconomIA viu deste produto (o menor do dia de cada item da lista que é ele, pela regra das ofertas),
+    dos últimos PRECO_BOM_HIST_DIAS dias."""
+    hist = ler_json(PRECOS_DIA, {}) or {}
+    if not isinstance(hist, dict):
+        return []
+    desde = (datetime.strptime(hoje_br(), "%Y-%m-%d") - timedelta(days=PRECO_BOM_HIST_DIAS)).date().isoformat()
+    o, out = {"produto": produto}, []
+    for k, h in hist.items():
+        if not isinstance(h, dict) or not isinstance(h.get("dias"), dict) or not ofertas_do_item(str(h.get("nome") or k), [o])[0]:
+            continue
+        out += [float(v[0]) for d, v in h["dias"].items() if str(d) >= desde and isinstance(v, list) and v and numero(v[0])]
+    return out
+
+
+def _mediana(xs):
+    s = sorted(xs)
+    n = len(s)
+    return round(s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2, 2)
+
+
+def faixa_web(cfg, produto, tam):
+    """{em, min, max, tipico, resumo, fontes, modelo}: o preço do produto e do tamanho no Brasil, pela busca do Google;
+    guardada por PRECO_BOM_DIAS. None com tudo desligado, esperando depois de um 429 ou sem resposta que sirva."""
+    k = norm(produto) + "|" + norm(tam)
+    d = ler_json(PRECO_BOM_ARQ, {}) or {}
+    d = d if isinstance(d, dict) else {}
+    x = d.get(k)
+    if isinstance(x, dict) and data_ok(str(x.get("em") or "")) and \
+            (datetime.strptime(hoje_br(), "%Y-%m-%d") - datetime.strptime(x["em"], "%Y-%m-%d")).days < PRECO_BOM_DIAS:
+        return x
+    modo = preco_bom_modo(cfg)
+    if not modo or time.time() < _PRECO_BOM["espera_ate"]:
+        return None
+    pergunta = (f"Qual é o preço de «{produto}»" + (f", na embalagem de {tam}," if tam else "") + " no Brasil hoje, nas lojas, mercados e "
+                'farmácias online? Responda só com um JSON: {"min": número, "max": número, "tipico": número, "resumo": "uma frase curta"}, '
+                "em reais, para essa embalagem.")
+    instrucoes = ("Use a busca do Google. Só preços do Brasil, em reais, deste produto e deste tamanho: deixe de fora kits, outros "
+                  "tamanhos, usados e o frete. A faixa é a do país, sem cidade. Responda só com o JSON.")
+    ia = "Gemini (chave própria)" if modo == "chave" else "Gemini pelo CorrerIA"
+    t0 = time.time()
+    try:
+        r = (busca_web.pelo_gemini(pergunta, instrucoes, gemini_chave()) if modo == "chave"
+             else busca_web.pelo_correria(pergunta, instrucoes, central_buscar(), correria_chave(), "economia"))
+    except sentido.ErroSentido as e:
+        registra_uso("EconomIA: preço bom", ia, len(pergunta) + len(instrucoes), 0, 0, time.time() - t0, "cota" if e.codigo == 429 else "erro")
+        _PRECO_BOM["erro"] = str(e)
+        if e.espera:
+            _PRECO_BOM["espera_ate"] = time.time() + e.espera
+        log(f"esse preço está bom: {e}")
+        return None
+    registra_uso("EconomIA: preço bom", ia, len(pergunta) + len(instrucoes), len(r["texto"]), 0, time.time() - t0, "ok")
+    dd = r.get("dados") or {}
+    mn, mx, tp = numero(dd.get("min")), numero(dd.get("max")), numero(dd.get("tipico"))
+    if mn and mx and mn > mx:
+        mn, mx = mx, mn
+    tp = tp or (round((mn + mx) / 2, 2) if mn and mx else None)
+    if not tp:
+        _PRECO_BOM["erro"] = "A busca não achou o preço desse produto."
+        return None
+    x = {"em": hoje_br(), "min": mn, "max": mx, "tipico": tp, "resumo": texto(dd.get("resumo"), 200), "fontes": r["fontes"], "modelo": r["modelo"]}
+    d.pop(k, None)
+    d[k] = x
+    for velho in list(d)[:-PRECO_BOM_MAX]:
+        del d[velho]
+    gravar_json(PRECO_BOM_ARQ, d, modo=0o600)
+    _PRECO_BOM["erro"] = None
+    return x
+
+
+def preco_bom(cfg, produto, preco, tam=None):
+    """O preço está bom? Primeiro o que o EconomIA já viu (com PRECO_BOM_HIST_MIN dias ou mais), depois a faixa da web.
+    → {"ok": True, "veredito": bom|normal|caro, "texto": uma linha, "fontes", "web", "hist"} ou {"ok": False, "msg"}."""
+    produto, preco = " ".join(str(produto or "").split())[:120], numero(preco)
+    if not produto or not preco:
+        return {"ok": False, "msg": "Falta o produto ou o preço."}
+    if not preco_bom_modo(cfg):
+        return {"ok": False, "msg": PRECO_BOM_DESLIGADO}
+    tam = _tam_do_produto(produto, tam)
+    hs = _hist_do_produto(produto)
+    hist = {"media": _mediana(hs), "dias": len(hs), "menor": min(hs)} if len(hs) >= PRECO_BOM_HIST_MIN else None
+    web = faixa_web(cfg, produto, tam)
+    ref = (hist or {}).get("media") or (web or {}).get("tipico")
+    if not ref:
+        return {"ok": False, "msg": _PRECO_BOM["erro"] or "Não deu para saber agora: o EconomIA ainda não viu esse produto e a busca não respondeu."}
+    r = preco / ref
+    v = "bom" if r <= PRECO_BOM_BARATO else "caro" if r >= PRECO_BOM_CARO else "normal"
+    onde = {"bom": "abaixo", "normal": "perto", "caro": "acima"}[v]
+    faixa = ""
+    if web:
+        faixa = (f"de {br_preco(web['min'])} a {br_preco(web['max'])}, em geral {br_preco(web['tipico'])}" if web.get("min") and web.get("max")
+                 else f"em geral {br_preco(web['tipico'])}")
+    if hist:
+        t = f"{br_preco(preco)}: {onde} do que o EconomIA viu ({br_preco(hist['media'])}, a mediana de {hist['dias']} dias)" + (f"; na web, {faixa}" if web else "") + "."
+    else:
+        t = f"{br_preco(preco)}: {onde} do comum na web ({faixa})."
+    return {"ok": True, "veredito": v, "texto": t, "fontes": (web or {}).get("fontes") or [], "web": web, "hist": hist,
+            "produto": produto, "tamanho": tam}
+
+
+def _ferr_preco_bom(a, cfg, of):
+    """1.118.0: «Esse preço está bom?» pela Conversa e pelo CorrerIA."""
+    r = preco_bom(cfg, a.get("produto"), a.get("preco"), a.get("tamanho"))
+    if not r["ok"]:
+        return r["msg"]
+    fontes = "; ".join(f'{f["titulo"]} ({f["url"]})' for f in r["fontes"][:4])
+    return f'{PRECO_BOM_NOMES[r["veredito"]]}. {r["texto"]}' + (f"\nFontes: {fontes}." if fontes else "")
+
+
 def remedios_cronologia():
     """Os remédios cadastrados no CronologIA (1.106.0 grava `remedios` no integracao.json dele): o nome e a dose."""
     j = _integracao_de("cronologia") or {}
@@ -11235,14 +11407,15 @@ CORRERIA_VISTO = {"como": None}  # o que o último correria.json gravado disse: 
 # CorrerIA): online (a aba Online de Mais › Lojas), shopee (a Shopee marcada no Online, com as chaves), postos (os Postos de
 # combustível), repor (a Reposição de algum app: os remédios do CronologIA ou os consumíveis do InventarIA), folhetos (os
 # Folhetos de Mais › Configurações › Opções) e ia (Usar IA). Vai no correria.json e decide a lista de ferramentas.
-FERR_DA_CHAVE = {"combustivel": "postos", "ler_arquivo": "ia", "avaliar_produto": "ia"}
+FERR_DA_CHAVE = {"combustivel": "postos", "ler_arquivo": "ia", "avaliar_produto": "ia", "preco_bom": "preco_bom"}
 
 
 def recursos(cfg=None):
     cfg = ler_config() if cfg is None else cfg
     online = "online" in (cfg.get("categorias") or list(CATEGORIAS))
     return {"online": online, "shopee": online and bool(shopee_ligada(cfg)), "postos": bool(postos_on(cfg)),
-            "repor": repor_ligado(cfg, "inventario") or repor_ligado(cfg, "cronologia"), "folhetos": opcao("folhetos", cfg), "ia": ia_ligada(cfg)}
+            "repor": repor_ligado(cfg, "inventario") or repor_ligado(cfg, "cronologia"), "folhetos": opcao("folhetos", cfg), "ia": ia_ligada(cfg),
+            "preco_bom": bool(preco_bom_modo(cfg))}
 
 
 def ferramentas_ligadas(cfg=None):
@@ -12971,7 +13144,7 @@ def _ferr_combustivel(a, cfg, of):
 
 FERR_IMPL = {"cep": _ferr_cep, "carrinho": _ferr_carrinho, "roteiro": _ferr_roteiro, "lista": _ferr_lista, "agora": lambda a, cfg, of: _ferr_agora(a, cfg, of), "preco": _ferr_preco,
              "indicadores": lambda a, cfg, of: _ferr_indicadores(a, cfg, of),
-             "escolher_marca": lambda a, cfg, of: _ferr_marcas(a, cfg, of), "avaliar_produto": lambda a, cfg, of: _ferr_avaliar(a, cfg, of), "historico_precos": _ferr_historico_precos, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
+             "escolher_marca": lambda a, cfg, of: _ferr_marcas(a, cfg, of), "avaliar_produto": lambda a, cfg, of: _ferr_avaliar(a, cfg, of), "historico_precos": _ferr_historico_precos, "preco_bom": _ferr_preco_bom, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
              "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "repor_dias": _ferr_repor_dias, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
@@ -13788,7 +13961,7 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, {"shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))}, "google": {"tem_chave": bool(google_chave())},
                              "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario")}, "brave": {"tem_chave": bool(brave_chave())},
-                             "gemini": _gemini_tela(), "sentido": sentido_estado(ler_config()),
+                             "gemini": _gemini_tela(), "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config()),
                              "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")), "url_retorno": str(ml.get("url_retorno") or ""),
                                     "conectado": ml_ligado(), "autorizar": ml_autorizar_url(ml), "erro": _ml["erro"]}})
         elif rota == "/api/gostos":  # 1.105.0: os amados e os odiados, lidos do InventarIA agora
@@ -14000,6 +14173,11 @@ class Painel(BaseHTTPRequestHandler):
                     c = ler_config()
                     c["sentido"] = dado["sentido"]
                     _no_diario([{"tipo": "cfg", "chave": "sentido", "valor": dado["sentido"]}], gravar_config(c)["rev"])
+            if dado.get("preco_bom") in ("correria", "chave", "desligado"):  # 1.118.0
+                with _cfg_trava:
+                    c = ler_config()
+                    c["preco_bom"] = dado["preco_bom"]
+                    _no_diario([{"tipo": "cfg", "chave": "preco_bom", "valor": dado["preco_bom"]}], gravar_config(c)["rev"])
             if "instagram" in dado:
                 novo = dado.get("instagram")
                 chave = re.sub(r"\s", "", str((novo or {}).get("token") or ""))[:600]
@@ -14012,7 +14190,7 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))},
                              "google": {"tem_chave": bool((seg.get("google") or {}).get("key"))}, "gemini": _gemini_tela(seg),
-                             "sentido": sentido_estado(ler_config())})
+                             "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config())})
         elif rota == "/api/ofertas":
             dado = self._corpo()
             if dado is None:
@@ -14096,6 +14274,16 @@ class Painel(BaseHTTPRequestHandler):
             SONDA["rodando"] = True
             threading.Thread(target=sonda_loja, args=(ler_config(), cat_id, rid), daemon=True).start()
             return self._json(200, {"ok": True})
+        if urllib.parse.urlsplit(self.path).path == "/api/preco-bom":  # 1.118.0: «Esse preço está bom?» de uma oferta (id) ou de um preço
+            d = self._corpo_pequeno(10000)
+            cfg_pb = ler_config()
+            if d.get("id"):
+                _, o, _ = acha_oferta(str(d["id"])[:200])
+                if not o:
+                    return self._json(200, {"ok": False, "msg": OFERTA_SUMIU})
+                t = tamanho_da_oferta(o)
+                return self._json(200, preco_bom(cfg_pb, termo_da_oferta(o.get("produto")), o.get("preco_oferta"), tam_txt(t) if t else None))
+            return self._json(200, preco_bom(cfg_pb, d.get("produto"), d.get("preco"), d.get("tamanho")))
         if urllib.parse.urlsplit(self.path).path == "/api/rotas/roteiro":  # 1.117.0: a melhor ordem das lojas do Roteiro
             ids = self._corpo_pequeno(10000).get("ids")
             ro = rota_roteiro(ler_config(), ler_json(OFERTAS, {}) or {}, [str(x) for x in ids][:25] if isinstance(ids, list) else [])
