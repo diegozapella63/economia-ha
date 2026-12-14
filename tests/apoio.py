@@ -12,6 +12,7 @@
 
 Só biblioteca padrão do Python, como o próprio app.
 """
+import atexit
 import importlib
 import json
 import os
@@ -28,6 +29,14 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ha_falso import cala_desistencia
+
+# Nada de lixo na Temp: tudo o que os testes criam pelo tempfile (o servidor() de cada um, as pastas e os arquivos soltos) e
+# o que os processos que eles sobem criam pelo TMP (o perfil do Chromium) fica numa pasta da rodada, apagada no fim, mesmo
+# com falha.
+RODADA = tempfile.mkdtemp(prefix="economia-testes-")
+tempfile.tempdir = RODADA
+os.environ.update({"TMP": RODADA, "TEMP": RODADA, "TMPDIR": RODADA})
+atexit.register(shutil.rmtree, RODADA, True)
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(RAIZ, "economia", "app")

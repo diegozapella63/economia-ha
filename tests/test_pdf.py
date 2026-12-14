@@ -1,6 +1,7 @@
 """O PDF feito à mão (pdf.py), o mesmo dos apps da família (1.112.0: o Relatório do EconomIA): a estrutura (objetos, xref, páginas) que os leitores
 de PDF exigem, os acentos em WinAnsi, os caracteres que precisam de escape, as medidas do texto (largura, cortar com
 "…", quebrar linhas), as formas e as páginas. Textos inventados."""
+import atexit
 import os
 import re
 import shutil
@@ -18,8 +19,10 @@ import pdf  # noqa: E402
 
 
 def pasta_temp():
-    """Uma pasta temporária."""
-    return tempfile.mkdtemp(prefix="economia-teste-")
+    """Uma pasta temporária, apagada no fim (mesmo com falha)."""
+    p = tempfile.mkdtemp(prefix="economia-teste-")
+    atexit.register(shutil.rmtree, p, True)
+    return p
 
 
 def ler_pdf(dados):

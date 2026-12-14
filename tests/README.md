@@ -10,7 +10,11 @@ Três camadas, rodando a cada push no GitHub (aba Actions):
 
 Só Python 3 para as duas primeiras (uns 60 segundos), e nada de internet: os pedidos para fora vão para um proxy que
 não existe, e tudo o que o app consulta é falso e local. As visuais precisam de `pip install playwright` e
-`python3 -m playwright install chromium`; as capturas ficam em `$E2E_TMP/shots`. Um script visual que falha por tempo esgotado
+`python3 -m playwright install chromium`; as capturas ficam em `$E2E_TMP/shots`. Nada fica na pasta temporária do
+sistema: os unitários guardam tudo numa pasta da rodada (`RODADA`, no `tests/apoio.py`: o `tempfile` e o `TMP` dos processos
+que eles sobem), apagada no fim mesmo com falha; o `tests/e2e/run.sh` dá a cada script uma Temp própria (o perfil do
+Chromium, os dados do servidor), apagada em seguida, e apaga a pasta do `mktemp` quando tudo passa (com falha, ela fica e o
+caminho aparece no fim; um `E2E_TMP` que vem de fora nunca é apagado). Um script visual que falha por tempo esgotado
 (`TimeoutError` do Playwright; o GitHub às vezes fica lento) roda mais uma vez: a linha `~~` e o `logs/<script>.1.txt`
 guardam a 1ª falha. Uma conferência que falha não repete.
 
