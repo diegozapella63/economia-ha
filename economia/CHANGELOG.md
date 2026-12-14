@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.112.2
+
+- O **Buscar item** deixa de fora mais produtos que levam o nome do item mas são outra coisa:
+  - o item depois de outra palavra («Bolo de cenoura» no **Cenoura**, «Forma para bolo», «Leite com chocolate», «Cerveja sem álcool»), mesmo quando é o único da loja; o corte e a embalagem («Peito de frango», «Lata de atum») ainda contam;
+  - a palavra derivada e o nome com hífen («Cafeteira» no **Café**, «Pimenta» no **Pimentão**, «Alho-poró» no **Alho**);
+  - o produto para outro uso («Shampoo para cães», «Perfume para carro»), a não ser que seja o jeito comum de vender o item («Coleira para cães»);
+  - no item de uma palavra, o «de» ou «em» menos comum («Sal de banho»; «Abacaxi em calda» quando outra loja tem o abacaxi);
+  - no **Parecido**, o outro do mesmo tipo («Escova dental» na **Escova de cabelo**, «Caldo de carne» no **Caldo de galinha**);
+  - o «Macarrão Instantâneo Espaguete» no **Macarrão espaguete**.
+
 ## 1.112.1
 
 - A estrela do **Avaliar** no **Comparar tamanhos** tem a classe dela: não passa mais pelo botão de escolher a linha.

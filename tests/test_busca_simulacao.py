@@ -177,3 +177,101 @@ class Economia(Cenario):
         po = {"Leite sem lactose": {"precos": {"farm-b": 29.49}, "base": {"quantidade": 0.26, "unidade": "kg"}, "tamanhos": []}}
         ent = S.juntar_categorias([litro, po])["Leite sem lactose"]
         self.assertEqual(sorted(ent["precos"]), ["merc-a"], "o leite em pó, em quilo, não entra no item de litro")
+
+
+def semear_formas(S):
+    """1.112.2: o vocabulário com as formas de vender cada tipo: o tipo sozinho, "para <uso>" e "de|em <x>"."""
+    semear(S)
+    nomes = []
+    for frase, vezes in (("Shampoo", 10), ("Shampoo para Cães", 4), ("Coleira", 3), ("Coleira para Cães", 10), ("Sal", 10),
+                         ("Sal de Banho", 4), ("Farinha", 3), ("Farinha de Trigo", 10), ("Abacaxi Pérola", 6), ("Abacaxi em Calda", 6),
+                         ("Escova de Cabelo", 4), ("Escova Dental", 4), ("Caldo de Galinha", 4), ("Caldo de Carne", 4), ("Tábua de Corte", 4),
+                         ("Leite UHT Integral", 6), ("Leite Integral", 6)):
+        nomes += [f"{frase} {JEITOS[i % len(JEITOS)]} {MARCAS[i % len(MARCAS)]}" for i in range(vezes)]
+    S.aprende_nomes(nomes, MARCAS)
+    S.grava_vocab()
+
+
+class Armadilhas(Cenario):
+    """1.112.2: as armadilhas que a simulação ainda achava (o dono, pelo coordenador: os 5 maiores padrões)."""
+
+    def test_o_item_depois_de_outra_palavra(self):
+        S = self.S
+        semear_formas(S)
+        self.assertEqual(S.casa_lista("Cenoura", ["Bolo de Cenoura Flor 300 g"]), [False], "sozinho na loja: ainda é outro produto")
+        self.assertEqual(S.casa_lista("Chocolate ao leite", ["Leite com Chocolate Vaca Feliz 1 L"]), [False])
+        self.assertEqual(S.casa_lista("Álcool", ["Cerveja sem Álcool Serra Azul 350 ml"]), [False])
+        self.assertEqual(S.casa_lista("Bolo", ["Forma para Bolo Brilhex", "Bolo Doce Lar 300 g"]), [False, True])
+        self.assertEqual(S.casa_lista("Frango", ["Filé de Peito de Frango Campo Verde 1 kg"]), [True], "o corte ainda é o frango")
+        self.assertEqual(S.casa_lista("Atum", ["Lata de Atum Sol Nascente 170 g"]), [True], "a embalagem também")
+        pp = S.norm("Detergente em Pó para Lava-Louças Brilhex 1 kg").split()
+        self.assertEqual(S._composto(" lava loucas em po ", "lava", pp), ("", ""), "«em pó para lava-louças»: a forma antes do item")
+        self.assertEqual(S._composto(" bolo ", "bolo", S.norm("Forma para Bolo Brilhex").split()), ("", "forma de bolo"))
+
+    def test_a_palavra_derivada_e_o_hifen(self):
+        S = self.S
+        semear_formas(S)
+        self.assertEqual(S.casa_lista("Café", ["Cafeteira Elétrica Brilhex", "Café Tradicional Flor 500 g"]), [False, True])
+        self.assertEqual(S.casa_lista("Iogurte", ["Iogurteira Brilhex"]), [False])
+        self.assertEqual(S.casa_lista("Pimentão", ["Pimenta Calabresa Flor 50 g"]), [False])
+        self.assertEqual(S.casa_lista("Biscoito", ["Biscoitos Sortidos Doce Lar 400 g"]), [True], "o plural é o item")
+        self.assertEqual(S.casa_lista("Alho", ["Alho-Poró Doce Lar 200 g", "Alho Roxo Flor 200 g"]), [False, True])
+        self.assertEqual(S.casa_lista("Guardanapo", ["Porta-Guardanapo Brilhex"]), [False])
+        self.assertEqual(S.casa_lista("Lava louças", ["Lava-Louças Brilhex 500 ml"]), [True], "o hífen que o item também tem")
+        self.assertEqual(S.casa_solto("Pó lava louças", ["Detergente em Pó Lava-Louças Brilhex 1 kg"]), [True], "o tipo é a forma: o resto vem depois")
+        self.assertEqual(S.casa_lista("Gel", ["Álcool em Gel Brilhex 500 g"]), [False], "a forma sozinha no item")
+        S.aprende_nomes([f"Refrigerante {j} Flor 2 L" for j in JEITOS], MARCAS + ["Sol-Lua"])
+        self.assertEqual(S.casa_lista("Sol", ["Sol-Lua Refrigerante 2 L"]), [True], "a marca com hífen")
+
+    def test_para_outro_uso(self):
+        S = self.S
+        semear_formas(S)
+        self.assertEqual(S.casa_lista("Shampoo", ["Shampoo para Cães Flor 500 ml"]), [False])
+        self.assertEqual(S.casa_lista("Coleira", ["Coleira para Cães Brilhex"]), [True], "o jeito comum de vender a coleira")
+        self.assertEqual(S.casa_lista("Shampoo para cães", ["Shampoo para Cães Flor 500 ml"]), [True], "o item diz o uso")
+        self.assertEqual(S.casa_lista("Sabão em pó", ["Sabão em Pó para Roupas Brilhex 1 kg"]), [True], "roupas não é outro uso")
+
+    def test_de_x_no_item_de_uma_palavra(self):
+        S = self.S
+        semear_formas(S)
+        self.assertEqual(S.casa_lista("Sal", ["Sal de Banho Flor 500 g"]), [False], "a forma que os nomes vistos conhecem, em minoria")
+        self.assertEqual(S.casa_lista("Farinha", ["Farinha de Trigo Doce Lar 1 kg"]), [True], "o jeito comum de vender a farinha")
+        self.assertEqual(S.casa_lista("Vinagre", ["Vinagre de Maçã Flor 500 ml"]), [True], "a forma que os nomes vistos não conhecem")
+        self.assertEqual(S.casa_lista("Café", ["Café em Pó Flor 500 g"]), [True], "a forma do produto")
+        self.assertEqual(S.casa_lista("Abacaxi", ["Abacaxi em Calda Flor 400 g"]), [True], "o empate: só a busca direta decide")
+        self.assertTrue(S.qualificado_demais("Abacaxi", {"nome": "Abacaxi em Calda Flor 400 g"}))
+        self.assertFalse(S.qualificado_demais("Abacaxi", {"nome": "Abacaxi Pérola Doce Lar 1 un"}))
+
+    def test_o_empate_sai_quando_outra_loja_tem_o_tipo_sozinho(self):
+        S = self.S
+        semear_formas(S)
+        self.lojas.catalogo["giassi"] = [prod("Abacaxi Pérola Doce Lar 1 un", 7.9, "Hortifruti/Frutas")]
+        self.lojas.catalogo["angeloni"] = [prod("Abacaxi em Calda Flor 400 g", 6.5, "Mercearia/Conservas")]
+        cfg = self.config(lista=[{"produto": "Abacaxi"}])
+        achou = {nome: sorted(ent["precos"]) for _, parcial in S.busca_direta(cfg, ["Abacaxi"]) for nome, ent in parcial.items()}
+        self.assertEqual(achou["Abacaxi"], ["merc-giassi"])
+        self.assertEqual(S.SIMPLES_ACHADOS.get("abacaxi"), True, "a Shopee, logo depois, sabe")
+        S.grava_segredos({"shopee": {"app_id": "1", "secret": "s"}})
+        self.lojas.rotas["/shopee"] = lambda p: {"data": {"productOfferV2": {"nodes": [
+            {"productName": "Abacaxi em Calda Flor 400 g", "priceMin": "6.10", "ratingStar": "4.9", "productLink": "https://shopee.com.br/calda"}]}}}
+        cfg = self.config(categorias=["online"], lista=[{"produto": "Abacaxi"}], online={"marketplaces": ["shopee"]})
+        self.assertEqual(S.busca_shopee(cfg, ["Abacaxi"]), [], "a Shopee não põe a calda no lugar do abacaxi")
+        S.SIMPLES_ACHADOS.clear()
+        ((_, parcial),) = S.busca_shopee(cfg, ["Abacaxi"])
+        self.assertIn("Abacaxi", parcial, "sem a busca direta, fica")
+
+    def test_outro_especifico_na_busca_solta(self):
+        S = self.S
+        semear_formas(S)
+        self.assertEqual(S.casa_solto("Escova", ["Escova Dental Flor"], item="Escova de cabelo"), [False])
+        self.assertEqual(S.casa_solto("Escova", ["Escova Dental Flor"], item="Escova de dentes"), [True], "a mesma raiz")
+        self.assertEqual(S.casa_solto("Caldo", ["Caldo de Carne Doce Lar 57 g"], item="Caldo de galinha"), [False])
+        self.assertEqual(S.casa_solto("Tábua", ["Tábua de Corte Brilhex"], item="Tábua de carne"), [True],
+                         "a forma do item que os nomes vistos não conhecem: a loja escreve de outro jeito")
+
+    def test_outra_variedade_mesmo_com_a_do_item(self):
+        S = self.S
+        semear_formas(S)
+        ts = ["Macarrão Instantâneo Espaguete Flor 500 g", "Macarrão de Sêmola Espaguete Doce Lar 500 g"]
+        self.assertEqual(S.casa_lista("Macarrão espaguete", ts), [False, True], "o instantâneo é outro produto")
+        self.assertEqual(S.casa_lista("Leite integral", ["Leite UHT Integral Vaca Feliz 1 L"]), [True], "o UHT anda com o integral")

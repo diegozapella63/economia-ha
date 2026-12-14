@@ -3302,9 +3302,14 @@ def casa_lista(item, textos, traduzir=True, nomes=None, segunda=False):
     marcas = vocab()["marcas"]
     traduz = {w for w in pi[1:] if w not in marcas and not any(c and palavra_bate(w, pp) for c, pp in zip(cab, toks))} if traduzir else set()
     it_neg = _negadas(norm(item).split())
+    it_ws = norm(item).split()
+    sub = (len(it_ws) >= 2 and it_ws[1] not in DE_LIGA and it_ws[1] not in VAZIAS_BUSCA and not any(ch.isdigit() for ch in it_ws[1])
+           and antes_de(it_ws[1]).get(it_ws[0], 0) >= 5)
     out = []
     for c, pp in zip(cab, toks):
-        if not c or _so_negada(pi, pp, it_neg):
+        # 1.112.2 (ao vivo: o «Macarrão Instantâneo Espaguete» no «Macarrão espaguete»): a outra variedade logo depois do tipo,
+        # que quase nunca vem com a do item (_variedade_outra), é outro produto mesmo com a palavra do item depois
+        if not c or _so_negada(pi, pp, it_neg) or (sub and len(it_ws[1]) >= 4 and _outro_subtipo(it_ws, pp) and _variedade_outra(it_ws, pp)):
             out.append(False)
             continue
         u, ok, faltam = set(pp) - set(pi), 1, []  # a palavra associada tem de ser outra, não uma do próprio item
@@ -3319,7 +3324,7 @@ def casa_lista(item, textos, traduzir=True, nomes=None, segunda=False):
         # não é restrição ("sem lactose", "zero açúcar"). Vale só se nenhum produto casar inteiro.
         parecido = (not cheio and len(pi) >= 3 and len(faltam) == 1 and faltam[0] in traduz and faltam[0] not in RESTRICOES)
         out.append(True if cheio else "parecido" if parecido else False)
-    out = _sem_outros(item, pi, toks, out, nomes)
+    out = _sem_outros(item, pi, toks, out, nomes if nomes is not None else textos)
     if any(o is True for o in out):
         out = [o is True for o in out]
     return out
@@ -3377,6 +3382,24 @@ PESSOAL = COSMETICOS | {"sabonete", "sabonetes", "creme", "cremes", "pasta", "es
                         "lenco", "lencos", "protetor", "repelente", "talco", "locao", "oleo", "gel",
                         "batom", "batons", "rimel", "delineador", "blush", "corretivo", "demaquilante", "gloss", "tintura", "coloracao"}
 DE_LIGA = {"de", "do", "da", "dos", "das"}
+LIGA_ANTES = DE_LIGA | {"para", "com", "sem", "sabor", "em"}
+# 1.112.2: o corte, a porção e a embalagem antes de "de <item>": ainda é o item («Filé de peito de frango», «Pacote de arroz»)
+PORCAO = {"file", "files", "peito", "peitos", "coxa", "coxas", "sobrecoxa", "sobrecoxas", "asa", "asas", "lombo", "posta", "postas", "pedaco",
+          "pedacos", "fatia", "fatias", "cubos", "tiras", "bife", "bifes", "lata", "latas", "pacote", "pacotes", "caixa", "caixas", "garrafa",
+          "garrafas", "sache", "saches", "kit", "kits", "combo", "pote", "potes", "refil", "bandeja", "saco", "sacos", "fardo", "pack", "duzia",
+          "bisnaga", "rolo", "rolos", "frasco", "frascos", "galao", "cartela", "embalagem", "unidade", "unidades", "tablete", "barra", "barras"}
+# 1.112.2: o "para <uso>" que faz do tipo outro produto («Shampoo para cães», «Perfume para carro», «Talco para pés»), quando
+# não é o jeito comum de vender o tipo («Coleira para cães», «Ração para gatos»: _formas_do_tipo)
+PARA_OUTRO = {"cao", "caes", "cachorro", "cachorros", "gato", "gatos", "pet", "pets", "passaro", "passaros", "peixe", "peixes", "aves",
+              "filhote", "filhotes", "carro", "carros", "moto", "motos", "veiculo", "veiculos", "pe", "pes", "calcado", "calcados", "tenis",
+              "cilios", "seios", "planta", "plantas", "jardim", "piscina", "piscinas", "ralo", "ralos", "estofado", "estofados", "madeira",
+              "moveis", "sala", "tosse", "narguile", "croche", "lava", "beber", "adulto", "adultos", "limpeza", "barba"}
+# 1.112.2: a forma logo depois do tipo, que não muda o produto («Café em pó», «Café em grãos», «Sabão líquido»)
+FORMA_PALAVRAS = {"po", "graos", "gel", "capsula", "capsulas", "barra", "barras", "tablete", "tabletes", "pastilha", "pastilhas", "creme",
+                  "spray", "liquido", "liquida", "liquidos", "liquidas", "cremoso", "cremosa"}
+# 1.112.2: a palavra que qualquer produto leva depois do tipo e não diz que é outro («Molho Tradicional», «Café Extra»)
+GENERICAS = {"tradicional", "classico", "classica", "original", "premium", "especial", "extra", "natural", "caseiro", "caseira", "novo",
+             "nova", "leve", "pague", "economica", "economico", "promocao", "oferta", "gratis"}
 
 
 def _composto(itn, cab, pp):
@@ -3391,13 +3414,117 @@ def _composto(itn, cab, pp):
             return f, ""
     nada = lambda w: w in VAZIAS_BUSCA or any(ch.isdigit() for ch in w)  # noqa: E731
     # 1.110.2 (a simulação: «Macarrão de Sêmola», «Vinagre de Álcool»): "<item> de <x>" ainda é o item; só "<x> de <item>"
-    # ("doce de leite", "sabonete de arroz") é outro tipo de produto
-    if i >= 2 and pp[i - 1] in DE_LIGA and not nada(pp[i - 2]):
+    # ("doce de leite", "sabonete de arroz") é outro tipo de produto. 1.112.2: e "<x> para|com|sem|sabor|em <item>" («Forma
+    # para bolo», «Leite com chocolate», «Cerveja sem álcool», «Álcool em gel»); o corte e a embalagem («Peito de frango»,
+    # «Lata de atum») ainda são o item
+    if (i >= 2 and pp[i - 1] in LIGA_ANTES and not nada(pp[i - 2]) and pp[i - 2] not in PORCAO and pp[i - 2] not in FORMA_PALAVRAS
+            and pp[i - 2] not in vocab()["marcas"]):
         f = pp[i - 2] + " de " + pp[i]
     else:
         return "", ""
-    escrito = all(palavra_bate(w, itn.split()) for w in f.split() if w != "de")
-    return "", "" if escrito else f
+    its = itn.split()  # escrito: a pessoa pôs o x antes do tipo, como no produto
+    k = next((k for k, w in enumerate(its) if palavra_bate(pp[i], [w])), 0)
+    escrito = any(palavra_bate(pp[i - 2], [w]) for w in its[:k])
+    # o tipo é a forma («pó lava louças» no «Detergente em Pó Lava-Louças»): o resto do item, depois dela no produto
+    resto = [w for w in its[k + 1:] if w not in VAZIAS_BUSCA]
+    forma = pp[i] in FORMA_PALAVRAS and resto and all(palavra_bate(w, pp[i + 1:]) for w in resto)
+    return "", "" if escrito or forma else f
+
+
+def _outra_coisa(itn, pi, pp, bruto=""):
+    """1.112.2 (a simulação: as armadilhas que sobraram): o produto leva a palavra do item, mas é outra coisa: a palavra
+    derivada («Cafeteira» no «Café», «Pimenta» no «Pimentão»), o composto com hífen que o item não cita («Alho-poró» no
+    «Alho»), "<tipo> para <uso>" («Shampoo para cães») e, no item de uma palavra, "<tipo> de|em <x>" («Abacaxi em calda», «Sal
+    de banho»), quando os nomes vistos mostram que esse é o jeito menos comum de vender o tipo (_formas_do_tipo)."""
+    its, cab = itn.split(), pi[0]
+    i = next((k for k, w in enumerate(pp) if palavra_bate(cab, [w])), None)
+    if i is None:
+        return False
+    w = pp[i]
+    if w != cab and cab not in EQUIVALENTES:
+        if w.startswith(cab) and len(w) - len(cab) > 1 and w[len(cab):] not in ("es", "as", "os", "is", "dor", "dora", "dores", "doras"):
+            return True
+        if cab.endswith("ao") and w == cab[:-1]:
+            return True
+    marcas = vocab()["marcas"]
+    for comp in re.findall(r"\w+(?:-\w+)+", str(bruto or "")):
+        partes = norm(comp.replace("-", " ")).split()
+        if " ".join(partes) in marcas or any(p in marcas for p in partes):  # a marca com hífen («Coca-Cola» no «Coca»)
+            continue
+        if any(palavra_bate(cab, [p]) for p in partes) and not all(p in DE_LIGA or palavra_bate(p, its) for p in partes):
+            return True
+    return _qualificado(its, pi, pp, i) == "sai"
+
+
+def _qualificado(its, pi, pp, i):
+    """1.112.2: o produto é o tipo com um uso ou um "de|em <x>" que o item não diz: "sai" quando os nomes vistos mostram que
+    é o jeito menos comum de vender o tipo; "empate" quando não é nem o dobro do tipo sozinho (a busca direta tira quando
+    outra loja tem o tipo sem isso); "" quando não é, ou é o jeito comum («Farinha de trigo»)."""
+    marcas = vocab()["marcas"]
+    conta = lambda x: len(x) >= 3 and not any(ch.isdigit() for ch in x) and x not in VAZIAS_BUSCA and x not in marcas  # noqa: E731
+    n, plano, formas = _formas_do_tipo(pp[i])
+    if n < 10:
+        return ""
+    for k in range(i + 1, len(pp) - 1):
+        if pp[k] == "para":
+            x = next((y for y in pp[k + 1:k + 3] if y not in VAZIAS_BUSCA), "")
+            c = formas.get(("para", x), 0)
+            if x in PARA_OUTRO and not palavra_bate(x, its) and c >= 3:  # a forma que os nomes vistos conhecem
+                return "sai" if c <= plano and c < 0.5 * n else "empate" if c < 2 * plano else ""
+    if len(pi) == 1:
+        k = i + 1
+        if k + 1 < len(pp) and pp[k] == "em" and pp[k + 1] in FORMA_PALAVRAS:
+            k += 2
+        elif k < len(pp) and pp[k] in FORMA_PALAVRAS:
+            k += 1
+        if k + 1 < len(pp) and pp[k] in DE_LIGA | {"em"}:
+            x = pp[k + 1]
+            c = formas.get(("de", x), 0)
+            if conta(x) and x not in FORMA_PALAVRAS and not palavra_bate(x, its) and c >= 3:
+                return "sai" if c < plano and c < 0.4 * n else "empate" if c < 2 * plano else ""
+    return ""
+
+
+SIMPLES_ACHADOS = {}  # 1.112.2: norm(item) -> a busca direta achou o tipo sem "de|em <x>" nem uso (a Shopee, logo depois, confere)
+
+
+def qualificado_demais(item, c):
+    """1.112.2: o produto da busca direta é o tipo do item com um "de|em <x>" ou um uso que os nomes vistos não decidem
+    («Abacaxi em calda» com tantos nomes quanto o «Abacaxi Pérola»)."""
+    pi = palavras_busca(item)
+    pp = norm(DOSE.sub(r"\1\2", str(c.get("nome") or ""))).split()
+    i = next((k for k, w in enumerate(pp) if pi and palavra_bate(pi[0], [w])), None)
+    return i is not None and _qualificado(norm(item).split(), pi, pp, i) == "empate"
+
+
+def _formas_do_tipo(w):
+    """1.112.2: (quantos nomes vistos começam por w, quantos desses têm w sem "de|em <x>" logo depois, {("para"|"de", x): quantos})."""
+    v = vocab()
+    st = stats_vocab()
+    if v.get("formas_de") is not st:
+        idx = {}
+        for nome in v["nomes"]:
+            ws = nome.split()
+            if not ws:
+                continue
+            d = idx.setdefault(ws[0], [0, 0, {}])
+            d[0] += 1
+            k = 1
+            if k + 1 < len(ws) and ws[k] == "em" and ws[k + 1] in FORMA_PALAVRAS:
+                k += 2
+            elif k < len(ws) and ws[k] in FORMA_PALAVRAS:
+                k += 1
+            de = k + 1 < len(ws) and ws[k] in DE_LIGA | {"em"}
+            if de:
+                d[2][("de", ws[k + 1])] = d[2].get(("de", ws[k + 1]), 0) + 1
+            paras = {ws[m + 1] for m in range(1, len(ws) - 1) if ws[m] == "para"}
+            for x in paras:
+                d[2][("para", x)] = d[2].get(("para", x), 0) + 1
+            if not de and not paras:
+                d[1] += 1
+        v.update(formas_idx=idx, formas_de=st)
+    n, plano, formas = v["formas_idx"].get(w) or (0, 0, {})
+    return n, plano, formas
 
 
 def _sem_outros(item, pi, toks, out, nomes=None):
@@ -3408,7 +3535,7 @@ def _sem_outros(item, pi, toks, out, nomes=None):
     # 1.110.2 (a simulação): o cosmético pelo nome do produto, não pela seção: a seção «Higiene e Beleza» tem "beleza" e tirava
     # o enxaguante, o batom e as hastes do item deles
     ntoks = [norm(DOSE.sub(r"\1\2", str(n))).split() for n in nomes] if nomes is not None and len(nomes) == len(toks) else toks
-    gerais, simples = [], 0
+    brutos = list(nomes) if nomes is not None and len(nomes) == len(toks) else [""] * len(toks)
     for j, (o, pp) in enumerate(zip(out, toks)):
         if not o:
             continue
@@ -3416,14 +3543,9 @@ def _sem_outros(item, pi, toks, out, nomes=None):
             out[j] = False
             continue
         da_lista, geral = _composto(itn, pi[0], pp)
-        if da_lista:
-            out[j] = False
-        elif geral:
-            gerais.append(j)
-        else:
-            simples += 1
-    if gerais and simples >= 2 and simples >= len(gerais):
-        for j in gerais:
+        # 1.112.2 (a simulação: «Bolo de cenoura» sozinho numa loja ficava no «Cenoura»): o "<x> de <item>" sai sempre, não
+        # só quando a maioria dos achados é o item sozinho
+        if da_lista or geral or _outra_coisa(itn, pi, ntoks[j], brutos[j]):
             out[j] = False
     return out
 
@@ -4071,6 +4193,44 @@ def _outro_de(pp, ql):
                for i in range(len(pp) - 2))
 
 
+def _outro_especifico(it_ws, pp):
+    """1.112.2 (a simulação: «Escova dental» no «Escova de cabelo», «Fralda de pano» na «Fralda descartável»): na busca solta,
+    o item diz qual é e o produto, sem nenhuma dessas palavras, diz outra logo depois do tipo: depois de "de" ("Fralda de
+    pano"), ou outra palavra ("Escova dental", "Água mineral"). É outro produto, nem parecido. Só quando os nomes vistos conhecem
+    as duas formas (3 vezes ou mais): a do item e a do produto; a loja que escreve o item de outro jeito («Tábua de corte» na
+    «Tábua de carne», «Esponja dupla face» na «Esponja de louça») ainda acha."""
+    esp = [w for w in it_ws[1:] if w not in VAZIAS_BUSCA and not any(ch.isdigit() for ch in w)]
+    if not it_ws or not esp or any(_bate_perto(w, pp) for w in esp):
+        return False
+    i = next((k for k, w in enumerate(pp) if palavra_bate(it_ws[0], [w])), None)
+    if i is None:
+        return False
+    k, liga = i + 1, False
+    while k < len(pp) and pp[k] in VAZIAS_BUSCA:
+        k, liga = k + 1, True
+    if k >= len(pp):
+        return False
+    y = pp[k]
+    if ((len(y) < 3 and y != "po") or any(ch.isdigit() for ch in y) or y in vocab()["marcas"] or y in GENERICAS or palavra_bate(y, it_ws)
+            or any(y[:4] == w[:4] for w in esp)):  # a mesma raiz: «Escova dental» é a «Escova de dentes»
+        return False
+    meu = " ".join(it_ws[:3] if len(it_ws) >= 3 and it_ws[1] in DE_LIGA else it_ws[:2])
+    return _visto(meu) >= 3 and _visto(" ".join(pp[i:k + 1])) >= 3
+
+
+def _visto(frase):
+    """1.112.2: em quantos nomes vistos a frase aparece (palavras inteiras; guardado até o vocabulário mudar)."""
+    v = vocab()
+    st = stats_vocab()
+    if v.get("vistos_de") is not st:
+        v.update(vistos_idx={}, vistos_de=st)
+    c = v["vistos_idx"]
+    if frase not in c:
+        f = " " + frase + " "
+        c[frase] = sum(1 for n in v["nomes"] if f in " " + n + " ")
+    return c[frase]
+
+
 def _outro_subtipo(it_ws, pp):
     """1.110.2 (a simulação): na busca solta do item "<tipo> <variedade>" ("Macarrão espaguete"), o produto "<tipo> <outra
     variedade>" que os nomes vistos conhecem bem ("Macarrão instantâneo", 5 vezes ou mais) é outro produto. Só quando a variedade
@@ -4082,6 +4242,18 @@ def _outro_subtipo(it_ws, pp):
             return (len(x) >= 3 and not any(ch.isdigit() for ch in x) and x not in VAZIAS_BUSCA and x not in DE_LIGA and x not in marcas
                     and not palavra_bate(x, it_ws) and antes_de(x).get(w, 0) >= 5)
     return False
+
+
+def _variedade_outra(it_ws, pp):
+    """1.112.2: a variedade do produto logo depois do tipo ("instantâneo") quase nunca vem com a do item ("espaguete") nos nomes
+    vistos (menos de 1 em 5): "Leite UHT Integral" ainda é o «Leite integral»; "Macarrão Instantâneo Espaguete" não é o
+    «Macarrão espaguete»."""
+    i = next((k for k, w in enumerate(pp) if palavra_bate(it_ws[0], [w])), None)
+    if i is None or i + 1 >= len(pp):
+        return False
+    par, v = pp[i] + " " + pp[i + 1], it_ws[1]
+    com = [n for n in vocab()["nomes"] if " " + par + " " in " " + n + " "]
+    return bool(com) and sum(1 for n in com if palavra_bate(v, n.split())) < 0.2 * len(com)
 
 
 def casa_solto(termo, textos, marcas=(), item="", nomes=None):
@@ -4097,7 +4269,8 @@ def casa_solto(termo, textos, marcas=(), item="", nomes=None):
     for t in textos:
         pp = norm(DOSE.sub(r"\1\2", str(t))).split()
         toks.append(pp)
-        if not pi or not all(_bate_perto(w, pp) for w in list(marcas) + obrig) or (ql and _outro_de(pp, ql)) or (sub and _outro_subtipo(it_ws, pp)):
+        if (not pi or not all(_bate_perto(w, pp) for w in list(marcas) + obrig) or (ql and _outro_de(pp, ql)) or (sub and _outro_subtipo(it_ws, pp))
+                or _outro_especifico(it_ws, pp)):
             out.append(False)
             continue
         out.append(all(_bate_perto(w, pp) for w in (pi[1:] if len(pi) >= 3 else pi)))
@@ -4214,6 +4387,12 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
     frente = {nome for por_item in achados.values() for nome, por_loja in por_item.items()
               if any(tipo_na_frente(nome, c) for cs in por_loja.values() for c in cs)}
     poda(lambda nome, cat_id, cs: [c for c in cs if nome not in frente or c.get("ean") in eans_de[nome] or tipo_na_frente(nome, c)], False)
+    # 1.112.2 (a simulação: o «Abacaxi em calda» sozinho numa loja): o tipo com um "de|em <x>" ou um uso que os nomes vistos não
+    # decidem sai quando outra loja tem o tipo sem isso (o «Abacaxi Pérola»)
+    simples = {nome for por_item in achados.values() for nome, por_loja in por_item.items()
+               if any(not qualificado_demais(nome, c) for cs in por_loja.values() for c in cs)}
+    SIMPLES_ACHADOS.update({norm(nome): nome in simples for nome in nomes})  # a Shopee, logo depois, faz o mesmo
+    poda(lambda nome, cat_id, cs: [c for c in cs if nome not in simples or c.get("ean") in eans_de[nome] or not qualificado_demais(nome, c)], False)
     achou_cat, secs = {}, {}
     for cat_id, por_item in achados.items():
         for nome, por_loja in por_item.items():
@@ -4637,7 +4816,7 @@ def busca_shopee(cfg, itens=None):
         for x, ok in zip(nodes, bate):
             pn = str(x.get("productName") or "").strip()
             preco, nota = numero(x.get("priceMin")), numero(x.get("ratingStar")) or 0
-            if not pn or not preco or (nota and nota < 4.5) or not ok:
+            if not pn or not preco or (nota and nota < 4.5) or not ok or (SIMPLES_ACHADOS.get(norm(nome)) and qualificado_demais(nome, {"nome": pn})):
                 continue
             cands.append({"nome": pn[:80], "preco": preco, "de": None, "tam": tamanho_nome(pn),
                           "link": fonte_ok(x.get("productLink")) or fonte_ok(x.get("offerLink"))})

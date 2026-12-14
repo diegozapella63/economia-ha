@@ -1144,6 +1144,24 @@ sem link próprio, o da primeira fonte). Sem fonte, pró, contra nem alerta: `na
 (`AVALIACOES`, 30 dias, as 300 mais novas). A ferramenta `avaliar_produto` do CorrerIA espera a IA (sem a thread) e
 some sem a IA (`FERR_DA_CHAVE`).
 
+### As armadilhas da simulação (1.112.2)
+
+Os 5 maiores padrões das falhas conhecidas «armadilha» e o «macarrão de sêmola» da rodada ao vivo. `_composto` tira o
+"<x> de|para|com|sem|sabor|em <tipo>" sempre (`LIGA_ANTES`), menos o corte e a embalagem (`PORCAO`) e a forma (`FORMA_PALAVRAS`:
+"Detergente em Pó para Lava-Louças"; o tipo que é a forma com o resto do item depois: "pó lava louças"); a ordem conta (o "escrito" só quando a pessoa pôs o x antes do tipo). `_sem_outros`
+chama `_outra_coisa`: a palavra derivada (o tipo com mais de uma letra a mais que não é plural nem "-dor": "cafeteira"; o
+"-ão" sem o o: "pimenta"), o hífen nos nomes brutos (`casa_lista` manda os textos quando não tem `nomes`: a Shopee) que o item
+não cita, menos a marca, e `_qualificado`. Esta usa `_formas_do_tipo(w)`: dos nomes vistos que começam por w, quantos são o
+tipo sem "de|em <x>" logo depois nem "para" (`plano`) e quantos têm cada forma. "<tipo> para <x>" com x de `PARA_OUTRO` sai
+com a forma conhecida (3 ou mais), em minoria (até o `plano` e menos da metade); no item de uma palavra, "<tipo> [forma]
+de|em <x>" sai com a forma conhecida abaixo do `plano` e de 40%. Abaixo do dobro do `plano` é "empate": a `busca_direta` tira
+(`qualificado_demais`, numa `poda`) quando outra loja tem o item sem isso e guarda `SIMPLES_ACHADOS`, que a `busca_shopee`,
+logo depois, confere. Na busca solta, `_outro_especifico` recusa o produto sem nenhuma palavra do item depois do tipo que
+traz outra ("de <y>" ou "<tipo> <y>"), quando os nomes vistos conhecem as duas formas (`_visto`, 3 ou mais) e y não tem a raiz
+de uma palavra do item ("dental" e "dentes"). No `casa_lista`, o `_outro_subtipo` também vale, com a variedade do item de 4
+letras ou mais e `_variedade_outra` (a variedade do produto quase nunca vem com a do item nos nomes vistos: "instantâneo" e
+"espaguete", não "UHT" e "integral").
+
 ### Os Gráficos e o Relatório (1.112.0)
 
 `graficos.py` é puro (sem o servidor): `dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb, lista,
