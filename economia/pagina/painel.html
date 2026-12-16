@@ -4137,15 +4137,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
      e a Lista do Novo item são botões com a borda, do mesmo tamanho, numa grade até a borda do campo (no computador, numa linha
      quando cabem, pelo semcorte.js); o escolhido fica cheio na cor do app. O valor fica num campo escondido (#novoSetor,
      #novoLista), como o da caixa de antes. O Onde comprar tem no máximo 4 (Qualquer e os 3 setores); a Lista, uma por lista. */
+  // 1.123.2 (o dono: «nao temos algum padrão que todos os botões tem que ter icones?»; «revisar todos os apps»): o ícone (o[2])
   function escolhasHtml(ops, v){
-    return ops.map(function(o){ return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (o[0] === v) + '"><span>' + esc(o[1]) + '</span></button>'; }).join('');
+    return ops.map(function(o){ return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (o[0] === v) + '">' + icPick(o[2]) + '<span>' + esc(o[1]) + '</span></button>'; }).join('');
   }
   function pintaSetorAdd(){  // antes do Adicionar: Qualquer, Mercado, Farmácia ou Pet shop (cada item pode ser de um lugar)
     var v = SETORES[$('novoSetor').value] ? $('novoSetor').value : '', cs = setoresLigados();
     $('addOnde').hidden = cs.length < 2;  // 1.108.0: o campo Onde comprar da janela Novo item
     if (v && cs.indexOf(v) < 0) cs.push(v);
     $('novoSetor').value = v;
-    $('novoSetorEsc').innerHTML = escolhasHtml([['', 'Qualquer']].concat(cs.map(function(c){ return [c, SETORES[c]]; })), v);
+    $('novoSetorEsc').innerHTML = escolhasHtml([['', 'Qualquer', T_IC.pin]].concat(cs.map(function(c){ return [c, SETORES[c], IC_PICK[c]]; })), v);
     pintaCamposAdd();
   }
   function poeSetorAdd(v){ $('novoSetor').value = v; pintaSetorAdd(); }
@@ -4500,7 +4501,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         // 1.109.0 (o dono: "padronizar tamanho dos botões ali do mover para e o TODOS"): as escolhas da família (.seg.escolhas),
         // 50 px, do mesmo tamanho, a escolhida cheia na cor do app (sem o ✓, como a Lista do Novo item)
         + campoLista('para', IC_L.para, 'Mover para', ed.alvo != null ? rotuloLista(ed.alvo) : 'Nenhuma', '<div class="seg escolhas lm-alvos" role="group" aria-label="Mover para">' + alvos.map(function(id){
-            return '<button type="button" data-lmalvo="' + esc(id) + '" aria-pressed="' + (ed.alvo === id) + '"><span>' + esc(rotuloLista(id)) + '</span></button>';
+            return '<button type="button" data-lmalvo="' + esc(id) + '" aria-pressed="' + (ed.alvo === id) + '">' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(id)) + '</span></button>';
           }).join('') + '</div>')
         + campoLista('itens', IC_L.lista, 'Itens', k + ' de ' + its.length, '<div class="seg escolhas lm-todos"><button type="button" data-lmtodos="1" aria-pressed="' + (k === its.length && k > 0) + '">' + IC_L.todos + 'Todos</button></div>'
           + '<ul class="foto-itens lm-itens">' + its.map(function(it){
@@ -4833,11 +4834,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var alt = SELL.alt, outras = estado.listas.filter(function(l){ return l.id !== listaAtual(); });
     $('selAlt').hidden = !alt;
     if (alt){
-      var chip = function(campo, v, rot){ return '<button type="button" data-selcampo="' + campo + '" data-v="' + esc(v) + '" aria-pressed="' + (alt[campo] === v) + '">' + esc(rot) + '</button>'; };
-      $('selAlt').innerHTML = '<div><span class="lbl">Onde comprar</span><div class="chips">' + chip('setor', '', 'Manter') + chip('setor', 'auto', 'Automático')
-          + Object.keys(SETORES).map(function(s){ return chip('setor', s, SETORES[s]); }).join('') + '</div></div>'
-        + (listasOn() && outras.length ? '<div><span class="lbl">' + (listaAtual() ? 'Mover para a lista' : 'Pôr na lista') + '</span><div class="chips">' + chip('lista', '', 'Manter')
-          + outras.map(function(l){ return chip('lista', l.id, l.nome); }).join('') + '</div></div>' : '');
+      var chip = function(campo, v, rot, ic){ return '<button type="button" data-selcampo="' + campo + '" data-v="' + esc(v) + '" aria-pressed="' + (alt[campo] === v) + '">' + '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>' + esc(rot) + '</button>'; };
+      $('selAlt').innerHTML = '<div><span class="lbl">Onde comprar</span><div class="chips">' + chip('setor', '', 'Manter', T_IC.check) + chip('setor', 'auto', 'Automático', T_IC.zap)
+          + Object.keys(SETORES).map(function(s){ return chip('setor', s, SETORES[s], IC_PICK[s]); }).join('') + '</div></div>'
+        + (listasOn() && outras.length ? '<div><span class="lbl">' + (listaAtual() ? 'Mover para a lista' : 'Pôr na lista') + '</span><div class="chips">' + chip('lista', '', 'Manter', T_IC.check)
+          + outras.map(function(l){ return chip('lista', l.id, l.nome, IC_PICK.lista); }).join('') + '</div></div>' : '');
     }
     $('selAcoes').innerHTML = alt
       ? '<button type="button" class="ghost big perigo" id="selRemover"' + (n ? '' : ' disabled') + '>' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover') + '</button><button type="button" class="btn" id="selSalvar"' + (n ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button>'
@@ -7078,7 +7079,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var chaveP = r.pl.ids.toSorted().join('|') + '#' + r.pl.online.length;
       if (vistos[chaveP]) return; vistos[chaveP] = 1;
       var m = r.pl.ids.length, falta = c.comPreco.length - r.pl.cobre;
-      ops.push('<li><button type="button" class="rot-op" data-rotk="' + r.k + '" aria-pressed="' + (r === ver) + '"><span>' + (m ? paradasTxt(m) : 'Só online') + (r === c.rec ? ' · recomendado' : '') + '</span><span class="num">' + brl.format(r.pl.custo) + (falta ? ' · sem ' + falta + (falta > 1 ? ' itens' : ' item') : economiaPlano(r.pl) > 0 ? ' · economia de ' + brl.format(economiaPlano(r.pl)) : '') + '</span></button></li>');
+      ops.push('<li><button type="button" class="rot-op" data-rotk="' + r.k + '" aria-pressed="' + (r === ver) + '"><span>' + '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + (m ? T_IC.pin : IC_PICK.online) + '</svg>' + (m ? paradasTxt(m) : 'Só online') + (r === c.rec ? ' · recomendado' : '') + '</span><span class="num">' + brl.format(r.pl.custo) + (falta ? ' · sem ' + falta + (falta > 1 ? ' itens' : ' item') : economiaPlano(r.pl) > 0 ? ' · economia de ' + brl.format(economiaPlano(r.pl)) : '') + '</span></button></li>');
     });
     if (ops.length > 1) h += '<div class="group"><h3>Compare</h3><ul class="rot-ops">' + ops.join('') + '</ul></div>';
     if (c.ideal.n > n && c.ideal.total < pl.total - 0.004) h += '<p class="hint">Sem limite de paradas: ' + c.ideal.n + ' lojas, ' + brl.format(c.ideal.total) + '.</p>';
@@ -7450,7 +7451,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('repComprouTxt').innerHTML = 'Você comprou <b>' + esc(c.produto) + '</b>. Volta para a Hora de repor depois desse tempo'
       + (c.con ? ', e o InventarIA mostra até quando dura' : '') + '.';
     $('repComprouOp').innerHTML = REP_DUR.map(function(d){
-      return '<button type="button" class="pick" data-rep-dur="' + d[0] + '" aria-pressed="' + (c.dias === d[0]) + '"><span>' + d[1] + '</span></button>'; }).join('');
+      return '<button type="button" class="pick" data-rep-dur="' + d[0] + '" aria-pressed="' + (c.dias === d[0]) + '">' + icPick(IC_PICK.cal) + '<span>' + d[1] + '</span></button>'; }).join('');
     $('repComprou').scrollIntoView({block:'nearest'});
   }
   function repEscolheDur(dias){
@@ -8026,8 +8027,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // Nova reposição), as escolhas esticando até a borda do campo
     var html = '<div class="jn-form"><p class="hint">' + esc(nome) + ': o desconto que vale sempre, como o do cartão da loja ou um cashback.</p>'
       + '<div class="jn-campo"><span class="jn-tit">' + SVG_PCT + 'Desconto</span>'
-      + '<div class="seg" id="descPcts" role="group" aria-label="Desconto">' + DESC_PCTS.map(function(n){ return '<button type="button" data-pct="' + n + '" aria-pressed="' + (d.pct === n) + '">' + n + '%</button>'; }).join('')
-      + '<button type="button" data-pct="outro" aria-pressed="' + outro + '">Outro</button></div>'
+      + '<div class="seg" id="descPcts" role="group" aria-label="Desconto">' + DESC_PCTS.map(function(n){ return '<button type="button" data-pct="' + n + '" aria-pressed="' + (d.pct === n) + '">' + icPick(T_IC.tag) + n + '%</button>'; }).join('')
+      + '<button type="button" data-pct="outro" aria-pressed="' + outro + '">' + icPick(T_IC.edit) + 'Outro</button></div>'
       + '<input type="hidden" id="descPct" value="' + (d.pct && !outro ? d.pct : '') + '">'
       + '<input class="field num" id="descOutro" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="Ex.: 7,5" aria-label="Outro desconto, em %" value="' + (outro ? pctTxt(d.pct) : '') + '"' + (outro ? '' : ' hidden') + '></div>'
       + '<div class="jn-campo"><label class="jn-tit" for="descComo">' + SVG_CARTAO + 'Como</label><input class="field" id="descComo" maxlength="40" autocomplete="off" placeholder="Ex.: cartão da loja, cashback do app" value="' + esc(d.como || '') + '" enterkeyhint="done"></div>'
@@ -9006,7 +9007,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ls = listasOn() ? estado.listas : [];
     $('addLista').hidden = ls.length < 2;
     $('novoLista').value = ls.some(function(l){ return l.id === ADD_LISTA; }) ? ADD_LISTA : '';
-    $('novoListaEsc').innerHTML = escolhasHtml(ls.map(function(l){ return [l.id, rotuloLista(l.id)]; }), ADD_LISTA);
+    $('novoListaEsc').innerHTML = escolhasHtml(ls.map(function(l){ return [l.id, rotuloLista(l.id), IC_PICK.lista]; }), ADD_LISTA);
     pintaCamposAdd();
   }
   $('novoListaEsc').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b){ ADD_LISTA = b.dataset.v; pintaListaAdd(); } });
@@ -10182,7 +10183,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     [/^Preencher/, 'edit'], [/^Completa|^Resumida/, 'list'], [/^Já /, 'check'],
     // 1.105.0 (o dono: "Cadê os ícones no botão adicionar? Todo. Botões devem ter ícone"): os que faltavam
     [/^Esconder|^Só esta|^Nunca|^Nada de/, 'x'], [/^Mover/, 'columns'], [/^Editar|^Ajustar/, 'edit'], [/^Começar de novo/, 'refresh'],
-    [/^Mostrar/, 'search'], [/^Digitalizar/, 'spark']];
+    [/^Mostrar/, 'search'], [/^Digitalizar/, 'spark'],
+    // 1.123.2 (o dono: «revisar todos os apps»): o Pronto da câmera do código de barras e o Avaliar de novo
+    [/^Pronto$/, 'check'], [/^Avaliar de novo/, 'refresh']];
   function bIc(k){ return '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + T_IC[k] + '</svg>'; }
   function iconesBotoes(raiz){
     Array.prototype.forEach.call((raiz || document).querySelectorAll('button'), function(b){

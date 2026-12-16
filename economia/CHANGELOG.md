@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.123.2
+
+- **Toda escolha em botões tem o ícone**, como os outros botões: o **Onde comprar** e a **Lista** do **Novo item**, a lista do **Mover itens**, o **Alterar** de vários itens, os caminhos do **Roteiro**, o tempo da **Reposição**, o **Desconto fixo**, o **Pronto** da câmera do código de barras e o **Avaliar de novo**.
+
 ## 1.123.1
 
 - Em **Configurações › Integrações**, o cartão **Comparar pelo sentido** agora se chama **Achar as ofertas certas**, com a frase «O item da lista não pega oferta de outra coisa: «ovo» não traz «Ovomaltine».» O **Uso da IA** usa o mesmo nome.

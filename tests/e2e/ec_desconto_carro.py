@@ -37,6 +37,9 @@ async def main():
             await espera(pg, "() => !document.getElementById('janela').hidden")
             check((await pg.text_content("#jnTitTxt")) == "Desconto fixo", "a janela Desconto fixo")
             check(await pg.locator("#descTirar").count() == 0, "sem desconto ainda, sem o Tirar")
+            # 1.123.2 (o dono: «nao temos algum padrão que todos os botões tem que ter icones?»): cada desconto com o ícone, sem cortar
+            check(await pg.evaluate("[...document.querySelectorAll('#descPcts button')].every(b => b.querySelector('svg') && b.scrollWidth <= b.clientWidth + 1)"),
+                  "cada desconto com o ícone, sem cortar o texto")
             await pg.click('#descPcts [data-pct="10"]')
             await pg.click("#jnX")
             check(not await pg.is_hidden("#sairJn"), "mudou e tocou no X: pergunta se salva")
