@@ -175,10 +175,11 @@ class LojasFalsas:
                 "OFERTAS_ROTAS_MATRIZ": self.base + "/rotas/matriz", "OFERTAS_ROTAS_ROTA": self.base + "/rotas/rota"}
 
     def env_servicos(self):
-        """env() mais o mapa (Overpass, Google), Brave, Instagram, Shopee, sites de encartes e a casa, todos aqui."""
+        """env() mais o mapa (Overpass, Google), Brave, Instagram, Shopee, SerpApi, sites de encartes e a casa, todos aqui."""
         return dict(self.env(), OFERTAS_OVERPASS=self.base + "/overpass", OFERTAS_GOOGLE_PLACES=self.base + "/google/nearby",
                     OFERTAS_GOOGLE_TEXTO=self.base + "/google/texto", OFERTAS_BRAVE=self.base + "/brave",
                     OFERTAS_GRAPH=self.base + "/graph", OFERTAS_SHOPEE_API=self.base + "/shopee", OFERTAS_ALIEXPRESS_API=self.base + "/aliexpress",
+                    OFERTAS_SERPAPI=self.base + "/serpapi", OFERTAS_SERPAPI_CONTA=self.base + "/serpapi/account",
                     OFERTAS_FOLHETOS_TESTE=self.base, OFERTAS_CASA="-23.5000,-46.6500", SENTIDO_GEMINI=self.base + "/gemini")
 
     # ----- respostas -----
@@ -295,7 +296,8 @@ def servidor(env=None):
     os.environ.update({"OFERTAS_DATA": pasta, "OFERTAS_MEDIA": os.path.join(pasta, "media"), "OFERTAS_SHARE": os.path.join(pasta, "share"), "OFERTAS_ALLOW_ALL": "1",
                        "OFERTAS_REDE_LOCAL": "1", "OFERTAS_HA_API": "http://127.0.0.1:9/api", "OFERTAS_HA_WS": "ws://127.0.0.1:9/websocket"})
     os.environ.update(SEM_INTERNET)
-    for k in ("OFERTAS_VTEX_TESTE", "OFERTAS_ML_API", "OFERTAS_ML_AUTH", "OFERTAS_OFF", "OFERTAS_SHOPEE_API", "OFERTAS_OVERPASS",
+    for k in ("OFERTAS_VTEX_TESTE", "OFERTAS_ML_API", "OFERTAS_ML_AUTH", "OFERTAS_OFF", "OFERTAS_SHOPEE_API", "OFERTAS_ALIEXPRESS_API",
+              "OFERTAS_SERPAPI", "OFERTAS_SERPAPI_CONTA", "OFERTAS_OVERPASS",
               "OFERTAS_GOOGLE_PLACES", "OFERTAS_GOOGLE_TEXTO", "OFERTAS_BRAVE", "OFERTAS_GRAPH", "OFERTAS_FOLHETOS_TESTE",
               "OFERTAS_CASA", "OFERTAS_ANP", "OFERTAS_ITENS", "OFERTAS_VOZ_SIMULADA", "OFERTAS_ESPERA_COTA", "OFERTAS_SYNC_SEG", "OFERTAS_AUTO_ENCARTES",
               "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN", "SENTIDO_GEMINI",

@@ -372,6 +372,14 @@ Em **Mais › Configurações › Integrações › AliExpress Afiliados**, info
 
 Ligada, a busca pega os preços do AliExpress direto de lá, sem IA, em reais e com o envio para o Brasil, com o link do produto. Entram só os produtos com avaliação positiva de 90% ou mais e com as palavras do item no nome. O AliExpress marcado na aba Online de **Mais › Lojas** é o que liga a busca: salvar as chaves já marca, e desmarcar para de procurar. O frete só aparece no carrinho, então o preço vem com "+ frete". As chaves ficam só no Home Assistant, em `segredos.json`, e o App Secret não aparece de novo no painel.
 
+## Amazon e Google Shopping (SerpApi)
+
+Em **Mais › Configurações › Integrações › Amazon e Google Shopping (SerpApi)**, cole a chave do [SerpApi](https://serpapi.com/users/sign_up?plan=free) (o plano grátis dá 250 buscas por mês) e toque em **Salvar e testar**. O cartão mostra quantas buscas do mês já foram usadas e quantas restam.
+
+- **Buscar na Amazon**: pega os preços da Amazon Brasil para o CEP da casa, sem IA, com o link direto do produto. Se você marcou **Amazon Prime** em *Sou do clube*, os itens elegíveis ao Prime entram com frete grátis; os outros ficam com "+ frete". A Amazon marcada na aba Online de **Mais › Lojas** liga a busca; desmarcar lá para de procurar.
+- **Buscar no Google Shopping**: busca no Google Shopping Brasil os preços dos marketplaces ativos e das lojas físicas acompanhadas que não responderam direto pelo site, sem IA.
+- Para economizar buscas do mês, cada item pesquisado fica guardado por 12 horas no Home Assistant. A chave fica só em `segredos.json` e nunca volta para a página.
+
 ## Compras online
 
 A aba **Online** compara iFood, Rappi, Mercado Livre, Amazon e os outros marcados na aba **Online** de **Mais › Lojas**: desmarcar um leva para **Inativas**, no fim, e marcar de novo traz de volta. As assinaturas que dão frete grátis (Amazon Prime, Meli+, Clube iFood) ficam no **Sou do clube** de cada uma, na mesma lista; valem só para os produtos elegíveis, e o frete de cada item já conta isso. A aba aparece com **Online** marcado em Mais › Configurações › Casa.

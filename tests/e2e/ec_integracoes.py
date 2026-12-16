@@ -24,10 +24,10 @@ async def main():
             check(await pg.locator("#iaGemini").count() == 0, "1.125.0: a nota fixa do Gemini saiu")
             # 1.125.0 (o dono: "esse ligado perdido lá embaixo… devem ficar no padrão acima da chave, igual no correria"): o estado
             # de cada chave logo embaixo do alto do cartão, antes do primeiro campo
-            ordem = await pg.evaluate("""() => ['shSt', 'alSt', 'gSt', 'bSt', 'mlSt', 'iSt'].map(id => {
+            ordem = await pg.evaluate("""() => ['shSt', 'alSt', 'spSt', 'gSt', 'bSt', 'mlSt', 'iSt'].map(id => {
                 const st = document.getElementById(id), sec = st.closest('section'), campo = sec.querySelector('input');
                 return [id, st.previousElementSibling.classList.contains('set-head'), !!(st.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING)]; })""")
-            check(all(a and b for _, a, b in ordem), f"o estado acima da chave, nos seis cartões ({ordem})")
+            check(all(a and b for _, a, b in ordem), f"o estado acima da chave, nos sete cartões ({ordem})")
             card = pg.locator('section[aria-labelledby="h-ml"]')
             check(await card.is_visible(), "card do Mercado Livre em Integrações")
             check("Desligado" in await pg.text_content("#mlSt"), "começa desligado")
@@ -40,7 +40,9 @@ async def main():
             sites = await pg.evaluate("() => [...document.querySelectorAll('#mp-integracoes a.site')].map((x) => [x.closest('section').getAttribute('aria-labelledby'), x.textContent, x.getAttribute('href'), x.target, x.rel])")
             check([x[:3] for x in sites] == [["h-falar", "Home Assistant Cloud", "https://www.nabucasa.com/"],
                                              ["h-shopee", "affiliate.shopee.com.br", "https://affiliate.shopee.com.br/"], ["h-ali", "openservice.aliexpress.com", "https://openservice.aliexpress.com/"],
-                                             ["h-ali", "portals.aliexpress.com", "https://portals.aliexpress.com/"], ["h-google", "OpenStreetMap", "https://www.openstreetmap.org/"],
+                                             ["h-ali", "portals.aliexpress.com", "https://portals.aliexpress.com/"],
+                                             ["h-serp", "serpapi.com", "https://serpapi.com/users/sign_up?plan=free"],
+                                             ["h-google", "OpenStreetMap", "https://www.openstreetmap.org/"],
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],  # 1.117.0: os passos
                                              ["h-brave", "api-dashboard.search.brave.com", "https://api-dashboard.search.brave.com/"], ["h-ml", "DevCenter do Mercado Livre", "https://developers.mercadolivre.com.br/devcenter"],

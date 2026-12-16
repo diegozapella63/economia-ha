@@ -136,7 +136,7 @@ class Ferramentas(Cenario):
     def test_o_catalogo(self):
         S = self.S
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        self.assertEqual(nomes, ["lista", "indicadores", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "preco_bom", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
+        self.assertEqual(nomes, ["lista", "indicadores", "cotas", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "preco_bom", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
@@ -934,7 +934,7 @@ class FerramentasPelaAPI(Servidor):
         self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Exemplópolis", [], False))
         # 1.125.0: 40, com o economia_preco_bom (o Esse preço está bom? vai pela IA de pesquisar: com o Usar IA, sem depender do
         # Gemini do CorrerIA)
-        self.assertEqual(len(d["ferramentas"]), 40)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep; 1.110.0: com a escolher_marca; 1.111.0: com a avaliar_produto; 1.112.0: com a indicadores
+        self.assertEqual(len(d["ferramentas"]), 41)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep; 1.110.0: com a escolher_marca; 1.111.0: com a avaliar_produto; 1.112.0: com a indicadores; com a cotas
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})
         self.assertEqual((st, d), (200, {"texto": "Pus Pão de forma na lista. O preço vem na próxima busca do app."}))

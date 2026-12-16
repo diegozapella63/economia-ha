@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.127.0
+
+- **Amazon e Google Shopping (SerpApi)**: busca preços na Amazon Brasil (com o CEP da casa, frete Prime e link direto do produto) e no Google Shopping Brasil (lojas físicas acompanhadas e marketplaces) usando o plano gratuito do SerpApi (250 buscas/mês).
+- **Cotas das integrações**: quadro no alto de **Mais › Configurações › Integrações** e consumo em cada cartão para **SerpApi** (saldo real da conta), **Brave Search** e **Google (Places/Routes)**.
+- **CorrerIA**: nova ferramenta `cotas` para consultar pelo chat quanto da cota gratuita das integrações já foi usado.
+
 ## 1.126.2
 
 - **Lojas perto de casa**: **Encontrar lojas** e **Benefícios de todas** ficam no fim do cartão, depois da lista e do **Adicionar**.

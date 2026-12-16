@@ -49,6 +49,8 @@ def prepara(lojas):
                                                             "location": {"latitude": -23.5045, "longitude": -46.65}}]}
                                                if p.cabecalhos.get("X-Goog-Api-Key") == "chave-google" else (403, {"error": {"message": "API key not valid"}}))
     lojas.rotas["/brave"] = lambda p: {"web": {"results": [{"url": "https://www.giassi.com.br", "title": "Giassi"}]}}
+    lojas.rotas["/serpapi/account"] = lambda p: ({"searches_per_month": 250, "this_month_usage": 10, "total_searches_left": 240, "plan_renewal_date": "2027-01-16"}
+                                                 if (p.query.get("api_key") or [""])[0] == "chave-serpapi" else (401, {"error": "Invalid API key"}))
     lojas.rotas["/graph/me/accounts"] = lambda p: {"data": [{"instagram_business_account": {"id": "99", "username": "casa"}}]}
     lojas.rotas["/graph/99"] = lambda p: {"business_discovery": {"username": "instagram"}}
     lojas.rotas["/graph/debug_token"] = lambda p: {"data": {"expires_at": 0}}
@@ -109,10 +111,28 @@ async def main():
             await pg.click("#gSalvar")
             t = await st(pg, "gSt", "Pronta")
             check(t == "Pronta: 1 farmácias a até 1 km, a mais perto é Farmácia Bem Estar (0,5 km).", f"Google pronto ({t})")
-            # ----- Brave e Instagram -----
+            # ----- Brave, SerpApi e Instagram -----
             await pg.fill("#bKey", "chave-brave")
             await pg.click("#bSalvar")
             check(await st(pg, "bSt", "Pronta") == "Pronta: o app procura o site das lojas que o mapa não traz.", "Brave pronto")
+            check("1 de 2000 buscas" in await pg.text_content("#bCota"), "Brave mostra cota usada")
+            check("Pedidos feitos pelo app neste mês:" in await pg.text_content("#gCota"), "Google mostra pedidos do mês")
+            await pg.click("#spSalvar")
+            check(await pg.text_content("#spSt") == "Cole a chave do SerpApi.", "SerpApi sem chave: pede a chave")
+            await pg.fill("#spKey", "chave-errada")
+            await pg.click("#spSalvar")
+            t = await st(pg, "spSt", "recusou")
+            check("recusou a chave" in t and "erro" in await pg.get_attribute("#spSt", "class"), f"SerpApi chave errada ({t})")
+            await pg.fill("#spKey", "chave-serpapi")
+            await pg.click("#spSalvar")
+            t = await st(pg, "spSt", "Pronta")
+            check(t == "Pronta: 10 de 250 buscas usadas neste mês (restam 240).", f"SerpApi pronto com cota ({t})")
+            check(await pg.input_value("#spKey") == "••••••••••••••••" and await pg.locator("#spKeyOk").is_visible() and await pg.locator("#spOpts").is_visible(),
+                  "SerpApi: chave só como •••• e opções visíveis")
+            await pg.click("#spShopping")
+            await st(pg, "spSt", "Amazon")
+            await pg.click("#spShopping")
+            await st(pg, "spSt", "Amazon e Google Shopping")
             await pg.fill("#iKey", "EAAG-chave-instagram")
             await pg.click("#iSalvar")
             t = await st(pg, "iSt", "Pronta")
@@ -126,8 +146,12 @@ async def main():
             check(await pg.text_content("#shSt") == "Ligada. Os preços da Shopee vêm direto da Shopee.", "Shopee ligada")
             check(await pg.text_content("#gSt") == "Ligada: as lojas vêm do OpenStreetMap e do Google Maps.", "Google ligado")
             check(await pg.text_content("#iSt") == "Ligado com a conta @casa: os encartes postados pelas lojas entram na busca.", "Instagram ligado, com a conta")
+            check("Usado neste mês: 10 de 250 buscas (restam 240)." in await pg.text_content("#spSt"), "SerpApi ligado com cota após recarregar")
             html = await pg.content()
-            check(all(x not in html for x in ("segredo-shopee", "chave-google", "chave-brave", "EAAG-chave")), "nenhuma chave está na página")
+            check(all(x not in html for x in ("segredo-shopee", "chave-google", "chave-brave", "chave-serpapi", "EAAG-chave")), "nenhuma chave está na página")
+            await pg.click("#spApagar")
+            await st(pg, "spSt", "Desligado")
+            check("serpapi" not in (app.S.ler_json(app.pasta + "/segredos.json") or {}), "Apagar tira a chave do SerpApi")
             await pg.click("#gApagar")
             await st(pg, "gSt", "Desligada")
             check("google" not in (app.S.ler_json(app.pasta + "/segredos.json") or {}), "Apagar tira a chave do Google")
