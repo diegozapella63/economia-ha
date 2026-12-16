@@ -26,7 +26,7 @@ async def main():
             await espera(pg, "() => document.querySelectorAll('#memLista li').length === 1")
             check(await card.is_visible(), "o quadro Memória da IA aparece")
             check(" ".join((await card.locator("h2").text_content()).split()) == "Memória da IA", "com o título Memória da IA")
-            check("Uma memória só, da casa, compartilhada por todos os apps" in await card.locator(".sec-meta").text_content(), "diz que é compartilhada")
+            check((await card.locator(".sec-meta").text_content()).strip() == "O que você escreve aqui a IA lembra em toda conversa, em todos os apps.", "diz que é compartilhada")
             ordem = await pg.evaluate("[...document.querySelectorAll('section.panel.settings')].filter(s => s.offsetParent).map(s => s.getAttribute('aria-labelledby'))")
             check("h-memoria" in ordem and ordem.index("h-falar") == ordem.index("h-memoria") + 1, f"logo antes do Falar, depois do IA ({ordem})")
             linha = await pg.locator("#memLista li").first.text_content()

@@ -1,86 +1,84 @@
-# EconomIA 1.116.0: Mais › Configurações › Integrações › Comparar pelo sentido: as três escolhas (Pelo CorrerIA, Chave
-# própria, Desligado), o Pelo CorrerIA sem a central, a chave própria (Salvar e testar, só ••••1234, Apagar), os passos
-# com o link do Google AI Studio (abertos sem a chave, fechados com ela) e o aviso do plano gratuito.
+# EconomIA 1.116.0: Mais › Configurações › Integrações › Comparar pelo sentido. 1.121.0 (o dono: "pode tirar fora, ou usa
+# do correria ou não usa"): sem a chave própria, a chave da família «Usar o Gemini pelo CorrerIA». Sem o CorrerIA, a chave
+# fica desligada, sem toque, e a frase diz o que fazer; com a central sem os vetores, o caminho no CorrerIA; com ela,
+# ligada sozinha. Desligar grava «desligado»; ligar grava «correria» e testa um pedido. Nada do campo, do ••••1234 nem dos
+# passos do Google AI Studio.
 import asyncio
 import json
+import os
 
 from playwright.async_api import async_playwright
 
 from base_e2e import CEP, SHOTS, App, abrir_mais, check, espera, pagina, resumo
 
-CHAVE = "AIza-chave-de-teste-1234"
+AQUI = "Ligue o Usar com o CorrerIA, aqui em Integrações."
+LA = "No CorrerIA, ligue Dividir com os outros apps em Configurações › Integrações › Chaves para os apps."
+FRASE = "Os nomes dos produtos e das ofertas vão para o Google."
+PEDIDOS = []
 
 
 def prepara(lojas):
     def emb(p):
-        if p.cabecalhos.get("X-Goog-Api-Key") != CHAVE:
-            return 403, {"error": {"message": "API key not valid"}}
-        return {"embeddings": [{"values": [0.1] * 768} for _ in json.loads(p.corpo)["requests"]]}
-    lojas.rotas["/gemini/models/gemini-embedding-001:batchEmbedContents"] = emb
+        PEDIDOS.append(p.cabecalhos.get("X-App"))
+        return {"modelo": "gemini-embedding-001", "dim": 768, "vetores": [[0.1] * 768 for _ in json.loads(p.corpo)["textos"]]}
+    lojas.rotas["/api/central/embeddings"] = emb
 
 
-async def st(pg, txt, ms=20000):
-    try:
-        await espera(pg, f"() => document.getElementById('sentSt').textContent.indexOf({json.dumps(txt)}) >= 0", ms)
-    except Exception as e:  # noqa: BLE001
-        raise AssertionError(f"#sentSt não mostrou {txt!r} (está: {await pg.text_content('#sentSt')!r})") from e
-    return await pg.text_content("#sentSt")
+def central(app, com=True):
+    arq = os.path.join(app.pasta, "correria", "central.json")
+    os.makedirs(os.path.dirname(arq), exist_ok=True)
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump({"versao": 1, "url": app.lojas.base,
+                   **({"embeddings": {"modelo": "gemini-embedding-001", "dim": 768, "rota": "/api/central/embeddings"}} if com else {})}, f)
 
 
-async def marcada(pg):
-    return await pg.get_attribute('#sentModo [aria-checked="true"]', "data-v")
+async def chave(pg):
+    return await pg.evaluate("""() => { const s = document.getElementById('sentOn'), t = document.getElementById('sentTxt');
+      return [s.checked, s.disabled, t.textContent, t.classList.contains('motivo'), document.getElementById('sentSt').hidden ? '' : document.getElementById('sentSt').textContent]; }""")
+
+
+async def abre(pg, url):
+    await pg.goto(url)
+    await pg.wait_for_timeout(1200)
+    await abrir_mais(pg, "integracoes")
+    await pg.wait_for_timeout(600)
 
 
 async def main():
     with App({"cep": CEP, "categorias": ["mercados"], "lista": []}, buscar=False, preparar=prepara, servicos=True) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p)
-            await pg.goto(app.url)
-            await pg.wait_for_timeout(1200)
-            await abrir_mais(pg, "integracoes")
-            await st(pg, "Compara os nomes pelas letras, como antes.")
-            check(await marcada(pg) == "desligado", "sem o CorrerIA e sem chave: Desligado marcado")
-            nomes = [t.strip() for t in await pg.locator("#sentModo button").all_inner_texts()]
-            check(nomes == ["Pelo CorrerIA", "Chave própria", "Desligado"], f"as três escolhas, nessa ordem ({nomes})")
-            check(await pg.locator("#sentModo button svg").count() == 3, "cada escolha com o ícone")
-            check(await pg.evaluate("document.getElementById('geComo').open"), "sem a chave, os passos abertos")
-            links = await pg.evaluate("[...document.querySelectorAll('#geComo a')].map(a => a.getAttribute('href'))")
-            check(links == ["https://aistudio.google.com/apikey"], f"o link do Google AI Studio ({links})")
-            aviso = await pg.text_content("#geComo .hint")
-            check("plano gratuito" in aviso and "faturamento" in aviso and "nomes de produtos e de ofertas" in aviso, f"o aviso do plano gratuito ({aviso})")
-            check(await pg.locator("#geKey").is_hidden(), "a chave só aparece com Chave própria")
-            await pg.click('#sentModo [data-v="correria"]')
-            await st(pg, "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações.")
-            check(await marcada(pg) == "correria", "Pelo CorrerIA marcado, com o porquê de não dar")
-            await pg.click('#sentModo [data-v="chave"]')
-            await st(pg, "Cole a chave do Gemini.")
-            check(await pg.locator("#geKey").is_visible(), "Chave própria: o campo aparece")
-            await pg.fill("#geKey", "chave-errada")
-            await pg.click("#geSalvar")
-            await st(pg, "recusou a chave")
-            check("erro" in await pg.get_attribute("#sentSt", "class"), "a chave errada em vermelho")
-            await pg.fill("#geKey", CHAVE)
-            await pg.click("#geSalvar")
-            t = await st(pg, "Pronto")
-            check(t == "Pronto: 768 números por nome pela chave própria.", f"Salvar e testar: um pedido ({t})")
-            check(await pg.text_content("#geKeyOk") == "••••1234" and await pg.locator("#geKeyOk").is_visible(), "a chave aparece só como ••••1234")
-            check(CHAVE not in await pg.content(), "a chave não está na página")
-            check((app.S.ler_json(app.pasta + "/segredos.json") or {}).get("gemini") == {"key": CHAVE}, "a chave fica no Home Assistant")
-            await pg.locator('#v-mais section[aria-labelledby="h-sentido"]').screenshot(path=SHOTS + "/ecs-sentido.png")
-            await pg.reload()
-            await pg.wait_for_timeout(1000)
-            await abrir_mais(pg, "integracoes")
-            await st(pg, "Ligado com a chave própria.")
-            check(await marcada(pg) == "chave" and not await pg.evaluate("document.getElementById('geComo').open"), "com a chave, os passos fechados")
-            await pg.click("#geApagar")
-            await st(pg, "Cole a chave do Gemini.")
-            check("gemini" not in (app.S.ler_json(app.pasta + "/segredos.json") or {}), "Apagar tira a chave")
-            await pg.click('#sentModo [data-v="desligado"]')
-            await st(pg, "Compara os nomes pelas letras")
-            check(app.S.ler_json(app.pasta + "/config.json").get("sentido") == "desligado", "a escolha fica guardada")
+            await abre(pg, app.url)
+            card = pg.locator('#v-mais section[aria-labelledby="h-sentido"]')
+            check(await card.locator("#sentModo, #geKey, #geComo, #geSalvar, #geApagar").count() == 0, "sem as três escolhas, o campo da chave e os passos")
+            nome = await pg.text_content('label[for="sentOn"]')
+            check(nome == "Usar o Gemini pelo CorrerIA", f"o nome da chave ({nome})")
+            c = await chave(pg)
+            check(c == [False, True, AQUI, True, ""], f"sem o CorrerIA: desligada, sem toque, e o que fazer ({c})")
+            # ligar o CorrerIA aqui: sem a central, o caminho no CorrerIA (sem recarregar)
+            await pg.click("#correria")
+            await espera(pg, f"() => document.getElementById('sentTxt').textContent === {json.dumps(LA)}")
+            c = await chave(pg)
+            check(c == [False, True, LA, True, ""], f"o CorrerIA sem a central: o caminho de lá ({c})")
+            central(app, com=False)
+            await abre(pg, app.url)
+            check((await chave(pg))[2] == LA, "a central sem os vetores: o mesmo caminho")
+            central(app)
+            await abre(pg, app.url)
+            c = await chave(pg)
+            check(c == [True, False, FRASE, False, ""], f"com a central: ligada sozinha, com o que vai para o Google ({c})")
+            await card.screenshot(path=SHOTS + "/ecs-sentido.png")
+            await pg.click("#sentOn")
+            await espera(pg, "() => document.getElementById('toast').textContent === 'Gemini pelo CorrerIA desligado'")
+            check(app.config_salva().get("sentido") == "desligado" and not await pg.is_checked("#sentOn"), "desligar grava «desligado»")
+            await pg.click("#sentOn")
+            await espera(pg, "() => document.getElementById('sentSt').textContent === 'Pronto para comparar.'", 20000)
+            check(app.config_salva().get("sentido") == "correria" and await pg.is_checked("#sentOn"), "ligar grava «correria»")
+            check("ok" in await pg.get_attribute("#sentSt", "class") and PEDIDOS and PEDIDOS[-1] == "economia", f"ligar testa um pedido pela central ({PEDIDOS})")
+            check(await pg.text_content("#toast") == "Gemini pelo CorrerIA ligado", "o aviso de ligado")
             await pg.set_viewport_size({"width": 320, "height": 700})
-            larg = await pg.evaluate("document.querySelector('#sentModo').scrollWidth <= document.querySelector('#sentModo').clientWidth + 1")
-            check(larg, "em 320 px as três escolhas cabem")
+            larg = await pg.evaluate("(() => { const s = document.querySelector('#v-mais section[aria-labelledby=\"h-sentido\"]'); return s.scrollWidth <= s.clientWidth + 1; })()")
+            check(larg, "em 320 px o cartão cabe")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

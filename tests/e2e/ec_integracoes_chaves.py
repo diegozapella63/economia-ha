@@ -4,6 +4,7 @@
 import asyncio
 import hashlib
 import json
+import os
 from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
@@ -11,6 +12,27 @@ from playwright.async_api import async_playwright
 from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, resumo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
+# 1.121.0: os Últimos pedidos: o de antes (a nota), o de depois (nenhum), o resumo (como o .uso-ult do CorrerIA), a seta e
+# o relógio, e o título
+ULT = """(() => { const d = document.querySelector('section[aria-labelledby="h-uso"] details.uso-ult'), s = d.querySelector('summary'), c = getComputedStyle(s), i = s.querySelectorAll('svg');
+  return [d.previousElementSibling.id, d.nextElementSibling, c.display, c.listStyleType, c.fontWeight, i.length, i[0].innerHTML.includes('m9 18 6-6-6-6') && i[1].innerHTML.includes('M12 7v5l3 2'),
+          s.textContent.trim()]; })()"""
+# 1.121.0 (o dono: "organizar isso aqui, olha a zona"; "gostei, pode seguir assim no uso da ia para todos os apps"): as
+# partes do Uso da IA na ordem do CorrerIA e as distâncias entre elas (16 acima e 8 abaixo do título, 10 antes das notas e
+# dos Últimos pedidos, 4 entre duas notas); o custo em quadros e a lista do mês em linhas
+PARTES = """(() => { const c = document.getElementById('usoCorpo'), r = (e) => e.getBoundingClientRect(), $ = (s) => c.querySelector(s);
+  const ordem = [...c.children].filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.id || e.className);
+  const notas = [...c.querySelectorAll('#usoProv .uso-nota')], sec = $('#usoCusto .uso-sec'), ult = $('details.uso-ult');
+  const gap = (a, b) => Math.round(r(b).top - r(a).bottom);
+  const tiles = [...c.querySelectorAll('#usoCusto .uso-tile')].map((t) => [...t.children].map((x) => x.textContent));
+  const v = $('#usoCusto .uso-tile .v'), cv = getComputedStyle(v);
+  const linhas = [...c.querySelectorAll('#usoCusto .uso-custo li')].map((li) => { const cs = getComputedStyle(li), b = li.querySelector('b'), val = li.querySelector('.v'), t = li.querySelector('.t');
+    return [b.textContent, val.textContent, t.textContent, cs.display, cs.borderTopWidth, cs.fontSize, getComputedStyle(val).whiteSpace,
+            Math.abs(r(val).right - r(li).right) <= 1 && r(b).left - r(li).left <= 1, Math.abs(r(t).width - li.clientWidth) <= 1, r(t).top >= r(val).bottom - 1]; });
+  return {ordem, tit: [gap($('#usoCap'), $('#usoTiposT')), gap($('#usoTiposT'), $('#usoTipos')), getComputedStyle($('#usoTiposT')).fontWeight, $('#usoTiposT svg') ? 1 : 0],
+          custo: [sec && sec.textContent, sec ? gap($('#usoTipos'), sec) : null, sec && !!sec.querySelector('svg'), tiles, cv.fontSize, cv.whiteSpace, linhas],
+          notas: [notas.map((n) => n.textContent), notas.length ? gap($('#usoCusto'), notas[0]) : null, notas.length > 1 ? gap(notas[0], notas[1]) : null, gap($('#usoProv'), ult)],
+          chips: getComputedStyle($('#usoTipos')).display + ' ' + getComputedStyle($('#usoTipos')).flexWrap}; })()"""
 
 
 def shopee(p):
@@ -34,8 +56,10 @@ def prepara(lojas):
 
 def antes(S):
     ontem = (HOJE - timedelta(days=1)).isoformat()
+    # 1.121.0: o custo dos pedidos pelo CorrerIA (o de hoje, abaixo de 1 centavo) e por tipo, para os quadros e a lista do mês
     S.gravar_json(S.USO_FILE, {"dias": {ontem: {"chamadas": 2, "erros": 0, "cota": 1, "tokens": 3000, "imagens": 0, "segundos": 40, "tipos": {"busca": 2},
-                                                "ias": {"ai_task.claude": 2}}},
+                                                "ias": {"ai_task.claude": 2}, "custo_usd": 0.0523, "custo_tipos": {"busca": {"usd": 0.0523, "tokens": 3000}}},
+                                        HOJE.isoformat(): {"chamadas": 0, "custo_usd": 0.004, "custo_tipos": {"conversa": {"usd": 0.004, "tokens": 800}}}},
                                "ultimas": [{"quando": f"{ontem}T15:00:00+00:00", "tipo": "busca", "ia": "ai_task.claude", "resultado": "cota", "segundos": 2.0,
                                             "tokens": 1500, "imagens": 0}]})
 
@@ -143,18 +167,51 @@ async def main():
             except Exception:  # noqa: BLE001  (o check abaixo mostra o que ficou)
                 pass
             tiles = [t.replace("\n", " ") for t in await pg.locator("#usoTiles .uso-tile").all_inner_texts()]
-            check(tiles[0].upper().startswith("HOJE 1") and tiles[1].upper().startswith("7 DIAS 3") and "1 vez sem cota" in tiles[1], f"quadros de uso ({tiles})")
-            check((await pg.text_content("#usoCap")).startswith("Hoje: 1 chamada"), "hoje no gráfico")
+            check(tiles[0].upper().startswith("HOJE 1") and tiles[1].upper().startswith("7 DIAS 3") and "1 recusado pelo limite" in tiles[1], f"quadros de uso ({tiles})")
+            check((await pg.text_content("#usoCap")).startswith("Hoje: 1 pedido"), "hoje no gráfico")
             await pg.locator("#usoChart .uso-bar").nth(5).click()
             cap = await pg.text_content("#usoCap")
-            check(cap.endswith(f"{(HOJE - timedelta(days=1)):%d/%m}: 2 chamadas, 1 sem cota."), f"tocar na barra de ontem ({cap})")
+            check(cap.endswith(f"{(HOJE - timedelta(days=1)):%d/%m}: 2 pedidos, 1 recusado pelo limite."), f"tocar na barra de ontem ({cap})")
             tipos = await pg.text_content("#usoTipos")
             check("Busca de ofertas 2" in tipos and "Testes 1" in tipos, f"por tipo ({tipos})")
             ult = await pg.text_content("#usoUlt")
-            check("Testes" in ult and "cota excedida" in ult and "Claude" in ult, "últimas chamadas, com o resultado e o nome da IA")
+            check("Testes" in ult and "recusado pelo limite" in ult and "Claude" in ult, "últimos pedidos, com o resultado e o nome da IA")
+            # 1.121.0 (o dono: "esse ultimas chamadas está fora do padrão do correria, alem disso deixa ele lá no final, abaixo do
+            # ultimo texto informativo"): o último do cartão, depois da nota, com a seta e o relógio do CorrerIA
+            ult_det = await pg.evaluate(ULT)
+            check(ult_det[:7] == ["usoProv", None, "inline-flex", "none", "600", 2, True] and ult_det[7].startswith("Últimos pedidos ("), f"Últimos pedidos: o último do cartão, no padrão do CorrerIA ({ult_det})")
+            check(await pg.evaluate("document.getElementById('usoChart').getAttribute('aria-label')") == "Pedidos à IA nos últimos 7 dias", "o gráfico: pedidos")
+            check((await pg.text_content('section[aria-labelledby="h-uso"] .set-head .sec-meta')).strip() == "Quantas vezes o app usou a IA, dia a dia.", "o texto de cima do Uso da IA")
             prov = await pg.text_content("#usoProv")
-            check("OpenAI: consumo e custo em platform.openai.com/usage." in prov and "Claude: consumo e custo no Claude Console; o saldo dos créditos, em Billing." in prov,
+            check("OpenAI: veja o consumo e o custo em platform.openai.com/usage." in prov and "Claude: veja o consumo e o custo no Claude Console. O saldo fica em Billing." in prov,
                   f"1.45.0: o painel do provedor de cada IA em uso (fotos: OpenAI; as chamadas: Claude) ({prov[:160]})")
+            u = await pg.evaluate(PARTES)
+            check(u["ordem"] == ["usoTiles", "usoChart", "uso-dias", "usoCap", "usoTiposT", "usoTipos", "usoCusto", "usoProv", "uso-ult"],
+                  f"a ordem do CorrerIA: números, barras, dias, linha do dia, Em 7 dias, custo, notas, Últimos pedidos ({u['ordem']})")
+            check(u["tit"] == [16, 8, "600", 1] and u["chips"] == "flex wrap", f"Em 7 dias: 16 acima, 8 abaixo, com o ícone; os tipos em etiquetas ({u['tit']} {u['chips']})")
+            c = u["custo"]
+            mes = [x[:3] for x in c[6]]
+            check(c[0] == "Custo pelo CorrerIA" and c[1] == 16 and c[2] and c[4] == "20px" and c[5] == "nowrap",
+                  f"o custo: o título com o ícone, 16 acima; os valores de 20 px numa linha ({c[:3]} {c[4:6]})")
+            check(c[3][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and c[3][1] == ["7 dias", "US$ 0,06"] and c[3][2][0] == "Este mês",
+                  f"os quadros: abaixo de 1 centavo, «US$ 0» e «menos de 1 centavo» ({c[3]})")
+            check(["Conversa", "menos de US$ 0,01", "800 tokens"] in mes and (mes[0] == ["Busca de ofertas", "US$ 0,05", "3 mil tokens"] or HOJE.day == 1)
+                  and all(x[3:] == ["grid", "1px", "14px", "nowrap", True, True, True] for x in c[6]),
+                  f"a lista do mês: o nome à esquerda, o valor à direita, os tokens embaixo, uma linha por tipo ({c[6]})")
+            n = u["notas"]
+            check(n[0][0] == "A lista é deste mês. O CorrerIA estima o custo." and n[1] == 10 and n[2] == 4 and n[3] == 10,
+                  f"as notas: a do custo primeiro, 10 acima, 4 entre duas; os Últimos pedidos 10 abaixo ({n})")
+            prints = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "_revisao", "prints")
+            if os.path.isdir(prints):  # o print do cartão a 390 px (a largura da página aqui), para o dono conferir
+                check(await pg.evaluate("innerWidth") == 390, "o print a 390 px")
+                # o cartão inteiro, sem o aviso, a barra de baixo e as abas fixas por cima (só no print)
+                await pg.set_viewport_size({"width": 390, "height": 2400})
+                await pg.evaluate("""() => { document.getElementById('toast').hidden = true; const s = document.createElement('style'); s.id = 'soPrint';
+                  s.textContent = '.tabbar,#toast,.cfg-abas,.mais-abas,[role=tablist]{visibility:hidden!important}'; document.head.appendChild(s); }""")
+                await pg.wait_for_timeout(300)
+                await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=os.path.join(prints, "economia-uso-390.png"))
+                await pg.evaluate("document.getElementById('soPrint').remove()")
+                await pg.set_viewport_size({"width": 390, "height": 844})
             links = await pg.evaluate("[...document.querySelectorAll('#usoProv a')].map(a => a.getAttribute('href'))")
             check("https://platform.claude.com/usage" in links and "https://platform.claude.com/settings/billing" in links and "https://platform.openai.com/usage" in links
                   and not any("console.cloud.google.com" in h for h in links), f"com o link de cada um, sem o Cloud Console ({links})")

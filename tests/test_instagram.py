@@ -238,5 +238,5 @@ class Bordas(Base):
         cfg = self.config(lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]})
         self.assertEqual(S.busca_instagram(cfg, ["mercados"], {}), [])
         self.assertEqual(len(ha.chamadas_ia), 1, "a IA falhou: não tenta o outro post da mesma loja")
-        self.assertTrue(any("Instagram de Solaris: A IA do Home Assistant recusou o pedido (500)" in str(m) for m in self.log))
+        self.assertTrue(any("Instagram de Solaris: A IA do Home Assistant recusou o pedido." in str(m) for m in self.log))
         self.assertEqual(S.ler_json(S.INSTAGRAM).get("lidos"), {}, "nada fica como lido")

@@ -105,6 +105,11 @@ async def main():
                 cores = await pg.evaluate("[getComputedStyle(document.querySelector('#maisMenu .h-ic')).color, getComputedStyle(document.querySelector('#hello .brand > span')).color]")
                 check(cores[0] == cores[1], f"{tag}: o ícone na cor do app ({cores})")
                 check(" ".join((await pg.locator("#maisPe").inner_text()).split()) == f"EconomIA v{VERSAO} · Lista de compras com o melhor preço perto de casa.", f"{tag}: o rodapé com a versão e o que o app é")
+                # 1.121.0 (o dono: "O nome resolvia lá embaixo deve ficar com ia colorido igual o correria, vale para todos os
+                # apps"): o «IA» do rodapé na cor do «IA» da marca; o «Econom», na cor do texto
+                pe = await pg.evaluate("""() => { const b = document.querySelector('#maisPe b'), ia = b.querySelector('.ia');
+                  return [ia && ia.textContent, ia && getComputedStyle(ia).color, getComputedStyle(document.querySelector('#hello .brand > span')).color, getComputedStyle(b).color]; }""")
+                check(pe[0] == "IA" and pe[1] == pe[2] and pe[1] != pe[3], f"{tag}: o IA do rodapé colorido como o da marca ({pe})")
                 await pg.screenshot(path=f"{SHOTS}/ecmais-menu-{'escuro' if escuro else 'claro'}-{w}.png")
                 # ----- cada tela e um jeito de voltar -----
                 await abre(pg, "combustivel")

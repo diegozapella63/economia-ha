@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, resumo
 
 USO = {"entrada": 1200, "saida": 300, "custo_usd": 0.0042}
-SAIU = "O Claude pelo CorrerIA não está mais disponível: confira a opção CorrerIA em Integrações e Chaves para os apps no CorrerIA."
+SAIU = "O Claude pelo CorrerIA não está mais disponível. Ligue em Mais › Configurações › Integrações › CorrerIA e confira as Chaves para os apps no CorrerIA."
 PEDIDOS = []
 
 
@@ -103,9 +103,17 @@ async def main():
             await espera(pg, "() => /Claude pelo CorrerIA/.test(document.getElementById('usoUlt').textContent)")
             linha = await pg.text_content("#usoUlt li")
             check("Claude pelo CorrerIA" in linha and "US$ 0,0042" in linha and "≈ 2 mil tokens" in linha, f"a chamada: o nome, os tokens e o custo ({linha})")
-            nota = await pg.text_content("#usoProv")
-            check(nota.startswith("Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps."),
-                  f"a nota de onde ver o consumo ({nota})")
+            notas = [t.strip() for t in await pg.locator("#usoProv .uso-nota").all_inner_texts()]
+            check(notas == ["A lista é deste mês. O CorrerIA estima o custo.",
+                            "Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps."],
+                  f"1.121.0: a nota do custo e a de onde ver o consumo, cada uma no seu parágrafo ({notas})")
+            nota = " ".join(notas)
+            # 1.121.0 (o dono: "organizar isso aqui, olha a zona"): o custo pelo CorrerIA em quadros e a lista do mês por tipo
+            custo = await pg.evaluate("""() => [document.querySelector('#usoCusto .uso-sec').textContent,
+              [...document.querySelectorAll('#usoCusto .uso-tile')].map((t) => [...t.children].map((x) => x.textContent)),
+              [...document.querySelectorAll('#usoCusto .uso-custo li')].map((li) => [...li.children].map((x) => x.textContent))]""")
+            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and custo[2] == [["Conversa", "menos de US$ 0,01", "2 mil tokens"]],
+                  f"o custo: os quadros e a lista do mês ({custo})")
             check("Claude Console" not in nota, "sem a nota do Claude Console: a chave é a do CorrerIA")
             await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=SHOTS + "/ecce-uso.png")
             # o arquivo some: Verificar de novo, a caixa só com o nome e o porquê no alto do cartão

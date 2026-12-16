@@ -81,17 +81,18 @@ class ChamarIA(Cenario):
     def test_erros_do_home_assistant(self):
         S, ha = self.S, self.ha
         self.config(ia={"busca": "ai_task.sumiu"})
-        with self.assertRaisesRegex(S.ErroBusca, "Falta uma IA"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O Home Assistant não tem nenhuma IA. Adicione uma IA"):
             S.chamar_ai_task("EconomIA: a", "i")
         self.config()
         casos = [(Erro(401, "Unauthorized"), "não tem permissão"),
-                 (Erro(500, "Internal error: boom"), r"recusou o pedido \(500\): Internal error: boom"),
+                 (Erro(500, "Internal error: boom"), r"^A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.$"),
                  (Erro(400, "This entity does not support attachments"), "não lê imagens")]
         for i, (erro, msg) in enumerate(casos):
             ha.responde_ia(f"caso{i}", erro)
             anexos = [{"media_content_id": "m", "media_content_type": "image/png"}] if i == 2 else None
             with self.assertRaisesRegex(S.ErroBusca, msg):
                 S.chamar_ai_task(f"EconomIA: caso{i}", "i", anexos, uso="fotos" if anexos else "busca")
+        self.assertTrue(any("(500): Internal error: boom" in str(m) for m in self.log), "1.121.0: o detalhe fica no registro")
 
     def test_cota(self):
         S, ha = self.S, self.ha

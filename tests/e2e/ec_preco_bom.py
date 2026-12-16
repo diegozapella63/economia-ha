@@ -1,9 +1,10 @@
-# EconomIA 1.118.0: «Esse preço está bom?». Em Integrações, o cartão com as três escolhas (Pelo CorrerIA, Chave própria,
-# Desligado) e o porquê de cada uma; desligado, nenhum botão nas ofertas; com a chave própria do Gemini (a do Comparar
-# pelo sentido), o botão na oferta e a resposta embaixo: o veredito, a linha com o porquê e os links das fontes. Só vão o
-# produto e o tamanho: nada do CEP nem da cidade.
+# EconomIA 1.118.0: «Esse preço está bom?». 1.121.0 (o dono: "pode tirar fora, ou usa do correria ou não usa"): em
+# Integrações, a chave da família «Usar o Gemini pelo CorrerIA», sem a chave própria; sem o CorrerIA, desligada e a frase
+# diz o que fazer, e nenhum botão nas ofertas; com a central, o botão na oferta e a resposta embaixo: o veredito, a linha
+# com o porquê e os links das fontes. Só vão o produto e o tamanho: nada do CEP nem da cidade. Desligar tira o botão.
 import asyncio
 import json
+import os
 
 from playwright.async_api import async_playwright
 
@@ -17,49 +18,58 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": 
 
 
 def prepara(lojas):
-    def ger(p):
+    def bus(p):
         PEDIDOS.append(p.corpo)
-        return {"candidates": [{"content": {"parts": [{"text": '{"min": 20, "max": 30, "tipico": 25, "resumo": "Entre R$ 20 e R$ 30."}'}]},
-                                "groundingMetadata": {"groundingChunks": [{"web": {"uri": "https://loja-um.example/cafe", "title": "Loja Um"}},
-                                                                          {"web": {"uri": "https://loja-dois.example/cafe", "title": "Loja Dois"}}]}}]}
-    lojas.rotas["/gemini/models/gemini-2.5-flash:generateContent"] = ger
+        return {"texto": "", "dados": {"min": 20, "max": 30, "tipico": 25, "resumo": "Entre R$ 20 e R$ 30."}, "modelo": "gemini-2.5-flash",
+                "fontes": [{"titulo": "Loja Um", "url": "https://loja-um.example/cafe"}, {"titulo": "Loja Dois", "url": "https://loja-dois.example/cafe"}]}
+    lojas.rotas["/api/central/buscar"] = bus
 
 
 def antes(S):
     S.gravar_json(S.OFERTAS, OFERTAS)
 
 
-async def st(pg, txt, ms=15000):
-    try:
-        await espera(pg, f"() => document.getElementById('pbSt').textContent.indexOf({json.dumps(txt)}) >= 0", ms)
-    except Exception as e:  # noqa: BLE001
-        raise AssertionError(f"#pbSt não mostrou {txt!r} (está: {await pg.text_content('#pbSt')!r})") from e
-    return await pg.text_content("#pbSt")
+def central(app):
+    arq = os.path.join(app.pasta, "correria", "central.json")
+    os.makedirs(os.path.dirname(arq), exist_ok=True)
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump({"versao": 1, "url": app.lojas.base, "buscar": {"modelo": "gemini-2.5-flash", "rota": "/api/central/buscar"}}, f)
+
+
+async def chave(pg):
+    return await pg.evaluate("""() => { const s = document.getElementById('pbOn'), t = document.getElementById('pbTxt');
+      return [s.checked, s.disabled, t.textContent]; }""")
+
+
+async def abre(pg, url):
+    await pg.goto(url)
+    await pg.wait_for_timeout(1200)
+    await abrir_mais(pg, "integracoes")
+    await pg.wait_for_timeout(600)
 
 
 async def main():
     with App({"cep": CEP, "categorias": ["mercados"], "lista": []}, buscar=False, preparar=prepara, antes=antes, servicos=True) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p)
-            await pg.goto(app.url)
-            await pg.wait_for_timeout(1200)
+            await abre(pg, app.url)
+            card = pg.locator('section[aria-labelledby="h-precobom"]')
+            check(await card.locator("#pbModo").count() == 0 and await pg.text_content('label[for="pbOn"]') == "Usar o Gemini pelo CorrerIA", "a chave no lugar das três escolhas")
+            c = await chave(pg)
+            check(c == [False, True, "Ligue o Usar com o CorrerIA, aqui em Integrações."], f"sem o CorrerIA: desligada e o que fazer ({c})")
+            meta = await card.locator(".set-head .sec-meta").text_content()
+            check(meta == "Nas ofertas, um botão diz se o preço está bom, comparado com o que o EconomIA já viu e com o resto do Brasil.", f"o texto de cima ({meta})")
+            await pg.click('.tabbar [data-view="ofertas"]')
+            await pg.wait_for_timeout(400)
+            check(await pg.locator('[data-act="precobom"]').count() == 0, "sem o CorrerIA: nenhum botão nas ofertas")
             await abrir_mais(pg, "integracoes")
-            await st(pg, "Desligado: o botão não aparece nas ofertas.")
-            nomes = [t.strip() for t in await pg.locator("#pbModo button").all_inner_texts()]
-            check(nomes == ["Pelo CorrerIA", "Chave própria", "Desligado"], f"as três escolhas, nessa ordem ({nomes})")
-            check(await pg.get_attribute('#pbModo [aria-checked="true"]', "data-v") == "desligado", "sem o CorrerIA e sem chave: Desligado")
-            meta = await pg.text_content('section[aria-labelledby="h-precobom"] .sec-meta')
-            check("nada da casa nem da cidade" in meta, f"diz o que vai ({meta})")
-            await pg.click('#pbModo [data-v="correria"]')
-            await st(pg, "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações.")
-            await pg.click('#pbModo [data-v="chave"]')
-            await st(pg, "Cole a chave do Gemini em Comparar pelo sentido, acima")
-            await pg.click('#sentModo [data-v="chave"]')
-            await pg.fill("#geKey", "AIza-chave-de-teste-1234")
-            app.lojas.rotas["/gemini/models/gemini-embedding-001:batchEmbedContents"] = lambda q: {"embeddings": [{"values": [0.1] * 768} for _ in json.loads(q.corpo)["requests"]]}
-            await pg.click("#geSalvar")
-            await st(pg, "Ligado com a chave própria do Gemini.")
-            await pg.locator('section[aria-labelledby="h-precobom"]').screenshot(path=SHOTS + "/ecs-preco-bom-cartao.png")
+            await pg.click("#correria")
+            await espera(pg, "() => document.getElementById('correria').checked")
+            central(app)
+            await abre(pg, app.url)
+            c = await chave(pg)
+            check(c == [True, False, "O nome do produto e o tamanho vão para o Google."], f"com a central: ligada sozinha e o que vai ({c})")
+            await card.screenshot(path=SHOTS + "/ecs-preco-bom-cartao.png")
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.wait_for_timeout(600)
             bt = pg.locator('[data-oferta="of1"] [data-act="precobom"]')
@@ -74,8 +84,8 @@ async def main():
             check(len(PEDIDOS) == 1 and "Café Vale" in corpo and CEP[:5] not in corpo, "um pedido, só com o produto e o tamanho")
             await pg.locator('[data-oferta="of1"]').screenshot(path=SHOTS + "/ecs-preco-bom-oferta.png")
             await abrir_mais(pg, "integracoes")
-            await pg.click('#pbModo [data-v="desligado"]')
-            await st(pg, "Desligado")
+            await pg.click("#pbOn")
+            await espera(pg, "() => document.getElementById('toast').textContent === 'Gemini pelo CorrerIA desligado'")
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.wait_for_timeout(400)
             check(await pg.locator('[data-act="precobom"]').count() == 0, "desligado: o botão some")

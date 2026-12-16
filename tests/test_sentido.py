@@ -1,4 +1,4 @@
-"""1.116.0: Comparar pelo sentido (os vetores do Gemini, pelo CorrerIA ou pela chave própria): o transporte (sentido.py),
+"""1.116.0: Comparar pelo sentido (os vetores do Gemini pelo CorrerIA; 1.121.0: sem a chave própria): o transporte (sentido.py),
 o cache, a escolha, o Uso da IA, a regra do ofertas_do_item e as rotas. Vetores falsos e servidores falsos: nenhum
 pedido sai para a rede."""
 import json
@@ -36,6 +36,23 @@ def gemini_falso(lojas, pedidos, codigo=200):
             return codigo, {"error": {"message": "falso"}}
         return {"embeddings": [{"values": vetor(r["content"]["parts"][0]["text"])} for r in corpo["requests"]]}
     lojas.rotas[EMB] = f
+
+
+def correria_falso(lojas, pedidos, codigo=200):
+    """1.121.0: os vetores pela central do CorrerIA (a chave própria saiu)."""
+    def f(p):
+        pedidos.append(p.cabecalhos)
+        if codigo != 200:
+            return codigo, {}
+        return {"modelo": "gemini-embedding-001", "dim": 768, "vetores": [vetor(t) for t in json.loads(p.corpo)["textos"]]}
+    lojas.rotas["/api/central/embeddings"] = f
+
+
+def central(S, base, com=True):
+    os.makedirs(os.path.dirname(S.CENTRAL_ARQ), exist_ok=True)
+    with open(S.CENTRAL_ARQ, "w", encoding="utf-8") as f:
+        json.dump({"versao": 1, "url": base, "ip_url": None,
+                   **({"embeddings": {"modelo": "gemini-embedding-001", "dim": 768, "rota": "/api/central/embeddings"}} if com else {})}, f)
 
 
 class Transporte(Cenario):
@@ -178,19 +195,17 @@ class Regra(Cenario):
 
 class Escolha(Cenario):
     def central(self, url=None, com=True):
-        os.makedirs(os.path.dirname(self.S.CENTRAL_ARQ), exist_ok=True)
-        with open(self.S.CENTRAL_ARQ, "w", encoding="utf-8") as f:
-            json.dump({"versao": 1, "url": url or self.lojas.base, "ip_url": None,
-                       **({"embeddings": {"modelo": "gemini-embedding-001", "dim": 768, "rota": "/api/central/embeddings"}} if com else {})}, f)
+        central(self.S, url or self.lojas.base, com)
 
     def test_o_modo(self):
         S = self.S
         self.config()
         self.assertIsNone(S.sentido_modo(S.ler_config()), "sem nada: as letras")
         self.assertIsNone(S._sentido_de(S.ler_config()))
-        self.assertEqual(S.sentido_estado(S.ler_config())["correria"]["msg"], "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações.")
+        self.assertEqual(S.sentido_estado(S.ler_config())["correria"], {"ok": False, "msg": "Ligue o Usar com o CorrerIA, aqui em Integrações."})
         self.config(correria=True)
-        self.assertEqual(S.sentido_estado(S.ler_config())["correria"]["msg"], "Pelo CorrerIA: o CorrerIA ainda não tem a chave do Gemini.")
+        self.assertEqual(S.sentido_estado(S.ler_config())["correria"]["msg"],
+                         "No CorrerIA, ligue Dividir com os outros apps em Configurações › Integrações › Chaves para os apps.")
         self.central(com=False)
         self.assertIsNone(S.sentido_modo(S.ler_config()), "o central.json sem os embeddings")
         self.central()
@@ -198,46 +213,34 @@ class Escolha(Cenario):
         self.assertEqual(S.sentido_estado(S.ler_config())["correria"], {"ok": True, "msg": ""})
         self.config(correria=True, sentido="desligado")
         self.assertIsNone(S.sentido_modo(S.ler_config()))
+        self.assertEqual(S.sentido_estado(S.ler_config())["escolha"], "desligado")
+        # 1.121.0 (o dono: "pode tirar fora, ou usa do correria ou não usa"): a chave própria não vale mais
         self.config(correria=True, sentido="chave")
-        self.assertIsNone(S.sentido_modo(S.ler_config()), "chave própria sem a chave")
-        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
-        self.assertEqual(S.sentido_modo(S.ler_config()), "chave")
-        self.assertEqual(S._gemini_tela(), {"tem_chave": True, "final": "1234"})
+        self.assertEqual((S.sentido_modo(S.ler_config()), S.sentido_estado(S.ler_config())["escolha"]), ("correria", ""), "a chave de antes: o CorrerIA")
+        self.assertFalse(hasattr(S, "_gemini_tela") or hasattr(S, "gemini_chave"), "sem a leitura da chave")
 
-    def test_pela_chave_propria_conta_no_uso_e_cai_nas_letras(self):
-        S, pedidos = self.S, []
-        gemini_falso(self.lojas, pedidos)
-        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
-        self.config(correria=True, sentido="chave", lista=[{"produto": "Batata"}])
-        vs = S.sentido_vetores(S.ler_config(), ["Batata", "Batata palha"])
-        self.assertEqual(len(vs), 2)
-        self.assertEqual(S.uso_resumo()["hoje"]["tipos"].get("sentido"), 1, "o pedido conta no Uso da IA")
-        self.assertIn("Gemini (chave própria)", S.uso_resumo()["hoje"]["ias"])
-        S.sentido_vetores(S.ler_config(), ["Batata", "Batata palha"])
-        self.assertEqual(len(pedidos), 1, "do cache")
-        self.assertTrue(os.path.exists(S.SENTIDO_ARQ))
-        # 429: espera, sem pedir de novo, e as letras no lugar
-        self.lojas.rotas[EMB] = lambda p: (429, {"error": {}})
-        self.assertIsNone(S.sentido_vetores(S.ler_config(), ["Arroz"]))
-        self.assertGreater(S._SENTIDO["espera_ate"], 0)
-        self.assertIn("esperar", S.sentido_estado(S.ler_config())["erro"])
-        self.assertEqual(S.uso_resumo()["hoje"]["cota"], 1)
-        n = len(self.lojas.pedidos)
-        self.assertIsNone(S.sentido_vetores(S.ler_config(), ["Feijão"]))
-        self.assertEqual(len(self.lojas.pedidos), n, "esperando: nenhum pedido")
-        S._SENTIDO["espera_ate"] = 0
-        self.lojas.rotas[EMB] = lambda p: (500, {})
-        self.assertIsNone(S.sentido_vetores(S.ler_config(), ["Feijão"]))
-        self.assertIn("comparar pelo sentido: O Gemini respondeu com erro 500.", self.log)
-        # a ferramenta não quebra: as letras
-        self.ofertas({"gerado_em": "2026-12-01T10:00:00", "categorias": [{"id": "mercados", "nome": "Mercados", "singular": "Mercado",
-                      "redes": [{"id": "m-sol", "nome": "Mercado Solaris"}], "lojas": [{"rede": "m-sol", "distancia_km": 1}],
-                      "ofertas": [{"rede": "m-sol", "produto": "Batata inglesa Corvelo 1 kg", "preco_oferta": 5.9, "preco_normal": 7.9}], "cupons": []}]})
-        self.assertIn("Batata inglesa Corvelo", S.usar_ferramenta("ofertas", {"busca": "batata"}, "CorrerIA"))
-        S._SENTIDO["espera_ate"] = 0
-        gemini_falso(self.lojas, pedidos)
-        self.assertIn("Batata inglesa Corvelo", S.usar_ferramenta("preco", {"produto": "batata"}, "CorrerIA"))
-        self.assertEqual(len(S.ofertas_da_lista(S.ler_config(), S.ler_json(S.OFERTAS))[0]), 1)
+    def test_a_migracao_da_chave_propria(self):
+        """1.121.0: ao iniciar, a chave própria do Gemini sai. Quem a escolheu passa ao CorrerIA, quando a central dele
+        oferece o uso; senão, Desligado. A chave guardada é apagada; as outras ficam."""
+        S = self.S
+        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}, "brave": {"key": "b"}})
+        self.config(correria=True, sentido="chave", preco_bom="chave")
+        self.central()  # com os embeddings, sem o buscar
+        rev = S.ler_config()["rev"]
+        S.gemini_migrar()
+        c = S.ler_config()
+        self.assertEqual((c["sentido"], c["preco_bom"]), ("correria", "desligado"), "o sentido tem a central; o preço bom, não")
+        self.assertEqual(S.segredos(), {"brave": {"key": "b"}}, "só a chave do Gemini sai")
+        self.assertIn("Gemini: a chave própria foi apagada (1.121.0)", self.log)
+        self.assertGreater(c["rev"], rev)
+        self.assertEqual([(m["chave"], m["valor"], m["rev"]) for m in S.DIARIO[-2:]], [("sentido", "correria", c["rev"]), ("preco_bom", "desligado", c["rev"])],
+                         "no diário: a página com a revisão de antes não perde a troca")
+        rev, n = c["rev"], len(self.log)
+        S.gemini_migrar()
+        self.assertEqual((S.ler_config()["rev"], len(self.log)), (rev, n), "de novo: nada muda")
+        self.config(sentido="chave")  # sem o CorrerIA: desligado
+        S.gemini_migrar()
+        self.assertEqual(S.ler_config()["sentido"], "desligado")
 
     def test_pelo_correria(self):
         S, pedidos = self.S, []
@@ -256,13 +259,14 @@ class Escolha(Cenario):
         self.lojas.rotas["/api/central/embeddings"] = lambda p: (403, {})
         S._SENTIDO_CACHE.d = {}
         self.assertIsNone(S.sentido_vetores(S.ler_config(), ["Arroz"]))
-        self.assertIn("a central está desligada no CorrerIA", S.sentido_estado(S.ler_config())["erro"])
+        self.assertEqual(S.sentido_estado(S.ler_config())["erro"], S.LIGAR_NO_CORRERIA, "1.121.0: na tela, o que fazer")
+        self.assertIn("comparar pelo sentido: O CorrerIA recusou o pedido: a chave não confere ou a central está desligada no CorrerIA.", self.log)
 
     def test_o_item_da_lista_pelo_sentido(self):
         S = self.S
-        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
-        gemini_falso(self.lojas, [])
-        self.config(correria=True, sentido="chave", lista=[{"produto": "Leite integral"}, {"produto": "Leite desnatado"}])
+        correria_falso(self.lojas, [])
+        self.config(correria=True, lista=[{"produto": "Leite integral"}, {"produto": "Leite desnatado"}])
+        self.central()
         cfg = S.ler_config()
         with self.assertRaises(S.ErroAmbiguo):
             S._indice_na_lista(cfg, "leite")
@@ -306,27 +310,22 @@ class Rotas(Cenario):
         self.assertTrue(j.get("ok"), j)
         self.assertEqual((S.ler_config()["sentido"], S.ler_config()["lista"]), ("desligado", [{"produto": "Café Vale 500 g"}]))
 
-    def test_a_chave_propria_pela_tela(self):
+    def test_a_chave_pela_tela(self):
+        """1.121.0 (o dono: "pode tirar fora, ou usa do correria ou não usa"): só Pelo CorrerIA ou Desligado; sem as rotas
+        da chave própria."""
         S = self.S
-        gemini_falso(self.lojas, [])
         j = self.pede("GET", "/api/integracoes")
-        self.assertEqual(j["gemini"], {"tem_chave": False, "final": ""})
-        self.assertEqual((j["sentido"]["escolha"], j["sentido"]["modo"]), ("", ""))
-        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "gemini"}), {"ok": False, "msg": "Cole a chave do Gemini."})
-        j = self.pede("PUT", "/api/integracoes", {"gemini": {"key": " AIza teste 9876 "}, "sentido": "chave"})
-        self.assertEqual((j["gemini"], j["sentido"]["modo"]), ({"tem_chave": True, "final": "9876"}, "chave"))
-        self.assertEqual(S.segredos()["gemini"], {"key": "AIzateste9876"})
-        self.assertNotIn("AIzateste9876", json.dumps(self.pede("GET", "/api/integracoes")), "a chave nunca volta para a tela")
-        if os.name != "nt":
-            self.assertEqual(os.stat(S.SEGREDOS).st_mode & 0o777, 0o600)
-        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "gemini"}), {"ok": True, "msg": "Pronto: 12 números por nome pela chave própria."})
-        gemini_falso(self.lojas, [], 403)
-        j = self.pede("POST", "/api/integracoes/testar", {"servico": "gemini"})
-        self.assertEqual((j["ok"], j["msg"]), (False, "O Gemini recusou a chave (403). Confira a chave no Google AI Studio."))
-        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"})["msg"], "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações.")
-        j = self.pede("PUT", "/api/integracoes", {"gemini": None, "sentido": "desligado"})
-        self.assertEqual((j["gemini"]["tem_chave"], S.ler_config()["sentido"]), (False, "desligado"))
+        self.assertNotIn("gemini", j, "sem a chave própria na tela")
+        self.assertEqual((j["sentido"]["escolha"], j["sentido"]["modo"], j["sentido"]["correria"]["ok"]), ("", "", False))
+        j = self.pede("PUT", "/api/integracoes", {"gemini": {"key": "AIza teste 9876"}, "sentido": "chave"})
+        self.assertNotIn("gemini", S.segredos(), "a chave não é mais guardada")
+        self.assertNotIn("gemini", j)
+        self.assertNotEqual(S.ler_config().get("sentido"), "chave", "a chave própria não é uma escolha")
+        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"})["msg"], "Ligue o Usar com o CorrerIA, aqui em Integrações.")
+        j = self.pede("PUT", "/api/integracoes", {"sentido": "desligado"})
+        self.assertEqual((j["sentido"]["escolha"], S.ler_config()["sentido"]), ("desligado", "desligado"))
         self.assertEqual(self.pede("PUT", "/api/integracoes", {"sentido": "outra"})["sentido"]["escolha"], "desligado", "valor fora da lista: nada muda")
+        self.assertEqual(self.pede("PUT", "/api/integracoes", {"sentido": "correria"})["sentido"]["escolha"], "correria")
 
     def test_o_teste_pelo_correria(self):
         S = self.S
@@ -335,9 +334,16 @@ class Rotas(Cenario):
         os.makedirs(os.path.dirname(S.CENTRAL_ARQ), exist_ok=True)
         with open(S.CENTRAL_ARQ, "w", encoding="utf-8") as f:
             json.dump({"versao": 1, "url": self.lojas.base, "embeddings": {"modelo": "gemini-embedding-001", "dim": 768, "rota": "/api/central/embeddings"}}, f)
-        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"}), {"ok": True, "msg": "Pronto: 3 números por nome pelo CorrerIA."})
-        self.lojas.rotas["/api/central/embeddings"] = lambda p: (503, {"erro": "O CorrerIA ainda não tem a chave do Gemini."})
-        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"}), {"ok": False, "msg": "O CorrerIA ainda não tem a chave do Gemini."})
+        self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"}), {"ok": True, "msg": "Pronto para comparar."})
+        for codigo, corpo, msg in ((503, {"erro": "O CorrerIA ainda não tem a chave do Gemini."}, S.LIGAR_NO_CORRERIA), (403, {}, S.LIGAR_NO_CORRERIA),
+                                   (401, {}, "O CorrerIA não reconheceu o EconomIA. Desligue e ligue de novo o Usar com o CorrerIA, aqui em Integrações."),
+                                   (429, {"espera": 45}, "O limite do dia no CorrerIA acabou. Tente de novo em 45 s."),
+                                   (429, {}, "O limite do dia no CorrerIA acabou. Tente de novo em 30 s."),
+                                   (500, {}, "O Gemini pelo CorrerIA não respondeu. Tente de novo.")):
+            self.lojas.rotas["/api/central/embeddings"] = lambda p, c=codigo, b=corpo: (c, b)
+            self.assertEqual(self.pede("POST", "/api/integracoes/testar", {"servico": "sentido"}), {"ok": False, "msg": msg}, codigo)
+        j = self.pede("POST", "/api/integracoes/testar", {"servico": "gemini"})
+        self.assertNotEqual(j.get("msg"), "Pronto para comparar.", "1.121.0: o teste da chave própria saiu")
 
 
 class Caminhos(Cenario):
@@ -377,8 +383,7 @@ class Caminhos(Cenario):
 
     def test_as_ferramentas_e_o_historico(self):
         S, pedidos = self.S, []
-        gemini_falso(self.lojas, pedidos)
-        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
+        correria_falso(self.lojas, pedidos)
         self.ofertas_e_historico()
         self.config(sentido="desligado", lista=[{"produto": "Batata"}])
         self.assertIsNone(S._sentido_de(S.ler_config()))
@@ -386,7 +391,8 @@ class Caminhos(Cenario):
         self.assertIn("Batata palha", S.usar_ferramenta("preco", {"produto": "batata"}, "CorrerIA"))
         self.assertEqual(S._hist_do_produto("Batata palha Bemtal 1 kg"), [6.5], "pelas letras, a batata da lista é a palha")
         self.assertEqual(pedidos, [], "desligado: nenhum pedido")
-        self.config(sentido="chave", lista=[{"produto": "Batata"}])
+        self.config(correria=True, lista=[{"produto": "Batata"}])
+        central(S, self.lojas.base)
         r = S.usar_ferramenta("ofertas", {"busca": "batata"}, "CorrerIA")
         self.assertIn("Batata inglesa", r)
         self.assertNotIn("Batata palha", r, "o sentido tira a armadilha")

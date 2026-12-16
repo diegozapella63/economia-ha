@@ -122,7 +122,7 @@ async def vazia(p):
             if largura == 1280:
                 await pg.locator("#mp-reposicao").screenshot(path=os.path.join(SHOTS, "ecc-rep-vazia-pc.png"))
             bt = '.top-acts [data-acao="adicionar"]' if pc else "#tabAdd"
-            check((await pg.inner_text(bt)).strip() == "Nova reposição" if pc else await pg.get_attribute(bt, "aria-label") == "Nova reposição",
+            check(((await pg.inner_text(bt)).strip() == "Adicionar" if pc else True) and await pg.get_attribute(bt, "aria-label") == "Adicionar: nova reposição",
                   f"{tag} o {'do alto' if pc else '+ da barra'} é a Nova reposição")
             await pg.click(bt)
             await espera(pg, "() => !document.getElementById('janela').hidden")

@@ -6,11 +6,16 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import abrir_mais, check, espera, fecha_janela, resumo
+from base_e2e import abrir_mais, check, espera, fecha_janela, novo_item, resumo
 from ec_exemplo import abrir
 
 FOCO = "() => { const a = document.activeElement; return a ? (a.id || (a.textContent || '').trim()) : null; }"
 TOAST = "() => { const t = document.getElementById('toast'); return t.hidden ? '' : t.textContent; }"
+# a janela aberta, depois da animação: a largura, o meio (a diferença do meio da tela), se cabe e se é a do Falar
+MEDE = """() => { const j = document.querySelector('#janela .janela'), r = j.getBoundingClientRect(), W = document.documentElement.clientWidth;
+  return { w: Math.round(r.width), meio: Math.round((r.left + r.right) / 2 - W / 2), falar: j.classList.contains('falar'),
+           dentro: r.left >= -0.5 && r.right <= W + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }"""
+PARADA = "() => { const j = document.querySelector('#janela .janela'); return !document.getElementById('janela').hidden && !j.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity); }"
 
 
 async def main():
@@ -179,6 +184,40 @@ async def main():
         await pg.evaluate("() => { const i = document.createElement('input'); i.type = 'search'; i.id = 'tSemLista'; document.body.appendChild(i); i.focus(); }")
         await pg.keyboard.press("ArrowDown")
         check(await foco() == "tSemLista", "numa busca sem a lista embaixo, a seta para baixo fica no campo")
+        await pg.evaluate("() => { for (const id of ['tQ2', 'tRes', 'tDepois', 'tSemLista']) document.getElementById(id)?.remove(); }")
+
+        # ----- 1.121.0 (o dono: "se eu aperto f3 ele abre o conversa, mas quando aperto f3 de novo ele não fecha a conversa,
+        # ajustar, para todos os apps"): o F3 abre a Conversa e, com ela aberta, fecha pelo mesmo caminho do X -----
+        await pg.evaluate("() => document.activeElement && document.activeElement.blur()")
+        n = await pg.evaluate("history.length")
+        await pg.keyboard.press("F3")
+        await espera(pg, "() => !document.getElementById('chat').hidden")
+        await pg.keyboard.press("F3")  # com o foco na caixa de escrever da Conversa
+        await espera(pg, "() => document.getElementById('chat').hidden")
+        check(await pg.evaluate("document.getElementById('chatFundo').hidden && !document.documentElement.classList.contains('chat-aberto')"), "o F3 de novo fecha a Conversa, como o X")
+        await pg.keyboard.press("F3")
+        await espera(pg, "() => !document.getElementById('chat').hidden")
+        check(await pg.evaluate("history.length") == n, "abre de novo sem entrada nova no histórico")
+        await pg.click("#chatFechar")
+        await espera(pg, "() => document.getElementById('chat').hidden")
+
+        # ----- 1.121.0 (o dono: "a tela do falar pode ficar bem menor, para todos os apps"): no computador, o Falar tem até
+        # 440 px, no meio; o Novo item, que volta depois dele, a largura de sempre. Na Reposição, o Adicionar do alto é a
+        # Nova reposição: volta à lista antes -----
+        await pg.click('#lado .side-link[data-lado="lista"]')
+        await novo_item(pg)
+        await pg.click("#falarBtn")
+        await espera(pg, "() => document.getElementById('vozMic').getAttribute('aria-label') === 'Pronto: enviar o que falei'")
+        await espera(pg, PARADA)
+        m = await pg.evaluate(MEDE)
+        check([m["w"], abs(m["meio"]) <= 2, m["dentro"], m["falar"]] == [440, True, True, True], f"o Falar com 440 px, no meio, tudo dentro ({m})")
+        # o X do Falar volta ao Novo item, de onde ele abriu
+        await pg.click("#jnX")
+        await espera(pg, "() => document.getElementById('jnTitTxt').textContent === 'Novo item' && !!document.querySelector('#jnCorpo #novoItem')")
+        await espera(pg, PARADA)
+        m = await pg.evaluate(MEDE)
+        check(m["w"] == 960 and not m["falar"], f"o Novo item depois dele: a largura de sempre, a da janela larga ({m})")
+        await fecha_janela(pg)
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
     resumo()

@@ -297,7 +297,7 @@ class Celular(Base):
         S.gravar_json(S.CLUBES_FILE, {"a": {"clube": "Clube Azul", "loja": "Mercado Azul Exemplo", "em": "2026-12-01"}, "b": {"clube": None}})
         S.testar_aviso("u-ana", "beneficios")
         self.assertEqual((self.enviados[-1][1]["message"], self.enviados[-1][1]["data"]["tag"]), ("Exemplo:\n• Mercado Azul Exemplo: Clube Azul", "economia-beneficios-teste"))
-        for uid, erro in (("u-beto", "Sem celular ligado a você"), ("u-outro", "não é uma pessoa da casa"), (None, "não é uma pessoa da casa")):
+        for uid, erro in (("u-beto", "Nenhum celular ligado a você"), ("u-outro", "não está ligada a uma pessoa"), (None, "não está ligada a uma pessoa")):
             with self.assertRaisesRegex(S.ErroBusca, erro):
                 S.testar_aviso(uid)
         S.AVISOS = self.A.Avisos(ha_falso([], falha=("mobile_app_pixel_8",)), ws_falso, self.log.append)
@@ -324,7 +324,7 @@ class RotasDoAviso(Rotas):
         self.assertEqual((st, [(p["nome"], p["eu"]) for p in d["pessoas"]]), (200, [("Ana", False), ("Beto", True)]))
         self.assertEqual(self.pede("POST", "/api/avisos/testar", {"tipo": "beneficios"}, cab={"X-Remote-User-Id": "u-ana"}), (200, {"enviados": 1}))
         self.assertEqual(enviados[-1][1]["data"]["group"], "economia-beneficios")
-        self.assertEqual(self.pede("POST", "/api/avisos/testar", {}, cab={"X-Remote-User-Id": "u-beto"}), (400, {"erro": "Sem celular ligado a você no Home Assistant."}))
+        self.assertEqual(self.pede("POST", "/api/avisos/testar", {}, cab={"X-Remote-User-Id": "u-beto"}), (400, {"erro": "Nenhum celular ligado a você no Home Assistant (Configurações › Pessoas)."}))
         S.token_ha = lambda: ""
         self.assertEqual(self.pede("GET", "/api/avisos/pessoas")[1], {"pessoas": None, "erro": "Fora do Home Assistant não dá para avisar no celular."})
 

@@ -75,7 +75,7 @@ async def main():
               const f = document.getElementById('filters'); T.pintaOfertasTela(); f.value = ''; f.dispatchEvent(new Event('change')); r.push(T.filtro);
               return r; }""")
             check(r[0] == "Nenhuma oferta com “nada disso”." and r[1] == "O Mercado Cinza não tem ofertas de exemplo.", f"a busca sem nada; a loja sem ofertas ({r[:2]})")
-            check(r[2] == "Todas as ofertas daqui foram escondidas pelo seu perfil." and r[3].startswith("Nenhuma oferta encontrada ainda"), f"escondidas; nenhuma ({r[2:4]})")
+            check(r[2] == "Todas as ofertas daqui foram escondidas pelo seu perfil." and r[3] == "Nenhuma oferta nas lojas que você acompanha. Toque em Buscar ofertas.", f"escondidas; nenhuma ({r[2:4]})")
             check(r[4] == "todas", "o filtro vazio é Todas as lojas")
 
             # -- o menu de uma oferta

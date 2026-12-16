@@ -3,7 +3,9 @@
 Dois caminhos, o mesmo resultado ({"modelo", "dim", "vetores"}):
 - pelo CorrerIA (a central da casa, «Embeddings pelo CorrerIA v1»): share/correria/central.json diz o endereço
   (`url`, de reserva `ip_url`) e a rota; o app manda a chave que já grava no share/<app>/correria.json;
-- pela chave própria do Gemini (Google AI Studio): batchEmbedContents, com o x-goog-api-key.
+- pela chave do Gemini (Google AI Studio): batchEmbedContents, com o x-goog-api-key. 1.121.0 (o dono: "pode tirar fora,
+  ou usa do correria ou não usa"): o app usa só o CorrerIA; este caminho fica só para a calibragem à mão
+  (tests/ia/embeddings.py, com a chave numa variável).
 
 Só a biblioteca padrão e nada do app: pode ser copiado igual para os outros apps da família (tools/iguais.py). Quem
 chama guarda os vetores (Cache) e decide o que fazer quando dá erro (a comparação pelas letras, sem quebrar).
@@ -67,7 +69,8 @@ def _espera(e, padrao=30):
 
 
 def pelo_gemini(textos, chave, modelo=MODELO, dim=DIM, timeout=20):
-    """A chave própria: um batchEmbedContents (até LOTE textos). → (modelo, [vetores])."""
+    """A chave do Gemini (só a calibragem à mão, tests/ia/embeddings.py): um batchEmbedContents (até LOTE textos).
+    → (modelo, [vetores])."""
     corpo = {"requests": [{"model": f"models/{modelo}", "content": {"parts": [{"text": texto_limpo(t)}]}, "taskType": TIPO,
                            "outputDimensionality": dim} for t in textos[:LOTE]]}
     base = os.environ.get("SENTIDO_GEMINI") or GEMINI

@@ -28,7 +28,7 @@ async def main():
             ids = await pg.evaluate("() => [...document.querySelectorAll('#mp-integracoes > section > .set-head h2')].map((h) => h.id)")
             check(ids[:5] == ["h-correria", "h-ia", "h-memoria", "h-falar", "h-uso"] and (await pg.locator("#h-falar").inner_text()).strip() == "Falar" and await pg.locator("#h-falar .h-ic svg").count() == 1,
                   f"1.46.0: o cartão Falar depois do IA, com o ícone ({ids[:4]})")
-            check((await sec.locator(".set-head .sec-meta").inner_text()).strip() == "Quem transforma a fala em texto. Não muda o assistente de voz do Home Assistant.", "o texto de cima, o dos outros apps")
+            check((await sec.locator(".set-head .sec-meta").inner_text()).strip() == "Quem transforma a sua fala em texto, na Conversa.", "o texto de cima, o dos outros apps")
             check(await pg.locator('section[aria-labelledby="h-ia"] #iaVoz').count() == 0 and "Para falar" not in await pg.locator('section[aria-labelledby="h-ia"]').inner_text(), "o Para falar saiu do cartão IA")
             ops = await pg.eval_on_selector_all("#iaVoz option", "os => os.map(o => [o.value, o.textContent])")
             check(ops == [["", "Automático"], ["stt.home_assistant_cloud", "Home Assistant Cloud"], ["stt.faster_whisper", "Faster Whisper"]],
@@ -62,7 +62,7 @@ async def main():
             await espera(pg, "() => /Sem fala para texto/.test(document.getElementById('vozSt').textContent)")
             como = " ".join((await pg.locator("#vozComo").inner_text()).split())
             check(await pg.locator("#vozLinha").is_hidden() and await pg.get_attribute("#vozSt", "class") == "ia-st erro" and como.startswith("Como configurar")
-                  and "Com o Home Assistant Cloud, a fala para texto já vem pronta." in como and "Whisper (local, de graça) com a integração Wyoming" in como
+                  and "Com o Home Assistant Cloud, a fala para texto já vem pronta." in como and "Sem ele, instale o app Whisper e aceite a integração que o Home Assistant oferecer. Ele é de graça e roda em casa." in como
                   and "toque em Verificar de novo e escolha o motor na lista." in como, f"sem fala para texto: o Como configurar, com os três passos ({como[:80]})")
             await sec.screenshot(path=SHOTS + "/ecf-falar-sem.png")
             check(not pg.erros, f"sem erros na página {pg.erros}")

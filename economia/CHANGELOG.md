@@ -1,5 +1,20 @@
 # Mudanças
 
+## 1.121.0
+
+- **Uso da IA**: os **Últimos pedidos** ficam no fim do cartão, depois das notas, iguais aos do CorrerIA (a seta e o relógio; o número só aparece quando há pedidos).
+- **Uso da IA**: com a IA pelo CorrerIA, só a nota do CorrerIA. A nota do Gemini, do Claude ou da OpenAI aparece só para a IA que o app usa pelo Home Assistant.
+- **Uso da IA** com as palavras novas: «chamada» virou «pedido» e «cota» virou «limite» («1 recusado pelo limite»). O sensor da IA nas **Sensores no Home Assistant** também.
+- **Falar**: no computador, a janela é pequena (até 440 px), no meio. No celular, nada muda.
+- **F3**: com a Conversa aberta, o F3 fecha a Conversa.
+- **Integrações**: o **Como conseguir a chave** do Google e o **Como configurar** do Mercado Livre com o mesmo jeito dos **Últimos pedidos** (a seta e a chave), a um vão só do que vem em cima.
+- Textos mais curtos em Configurações: Uso da IA, Memória da IA, Falar, CorrerIA, Sensores no Home Assistant, Versões anteriores e Começar do zero. A nota «O consumo exato fica no painel do provedor da IA» saiu.
+- **Uso da IA** na ordem do CorrerIA: os números, as barras com os dias, **Em 7 dias** com os tipos em etiquetas, o **Custo pelo CorrerIA** (hoje, 7 dias, este mês e a lista do mês por tipo), as notas e, por último, os **Últimos pedidos**. Abaixo de 1 centavo, o quadro diz «US$ 0» e «menos de 1 centavo».
+- **Comparar pelo sentido** e **Esse preço está bom?** usam o Gemini só pelo CorrerIA, com a chave **Usar o Gemini pelo CorrerIA**. A chave própria do Gemini não é mais usada: quem a usava passa ao CorrerIA (ou fica desligado, sem ele), e a chave guardada é apagada. Sem o CorrerIA, a frase da chave diz o que fazer.
+- O botão laranja do alto e o **+** da barra dizem sempre **Adicionar**, em todas as telas. Em Mais › Reposição, ele abre a Nova reposição.
+- No rodapé do Mais, o «IA» de EconomIA fica colorido, como no nome no alto.
+- Textos revisados em toda a tela: o cartão **CorrerIA** diz o que dá para fazer e, ligado sem uso, como começar; os avisos do microfone, da câmera, das pastas do Home Assistant, do **Importar**, do **Testar no meu celular** e da IA pelo CorrerIA dizem o que fazer; as listas vazias dizem o próximo passo, sem «ainda»; o **Sobre** diz «na Conversa ou no WhatsApp».
+
 ## 1.120.1
 
 - A **Memória da IA** não perde frase quando vários apps gravam ao mesmo tempo no Windows. A vez de gravar que outro app acabava de soltar dava «Acesso negado», e o app gravava sem esperar a vez; agora ele espera (até 30 segundos, com vários apps na fila) e, se outro app está lendo o arquivo naquele instante, tenta de novo.

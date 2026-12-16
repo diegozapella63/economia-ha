@@ -90,8 +90,9 @@ class Falar(Cenario):
         ha.pipelines = {"pipelines": [], "preferred_pipeline": None}
         st = S.voz_status()
         self.assertFalse(st["pronta"])
-        self.assertIn("precisa de um assistente de voz com fala para texto", st["motivo"])
-        with self.assertRaisesRegex(S.ErroBusca, "precisa de um assistente de voz"):
+        self.assertEqual(st["motivo"], "Para falar em vez de digitar, o Home Assistant precisa de um assistente de voz com fala para "
+                         "texto. Crie um no Home Assistant, em Configurações › Assistentes de voz. Com o Home Assistant Cloud, ele já vem pronto.")
+        with self.assertRaisesRegex(S.ErroBusca, "^Para falar em vez de digitar, o Home Assistant precisa de um assistente de voz"):
             S.voz_texto(UM_SEGUNDO)
 
     def test_websocket_recusado_ainda_usa_as_entidades(self):

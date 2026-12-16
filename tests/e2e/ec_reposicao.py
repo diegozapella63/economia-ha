@@ -136,7 +136,7 @@ async def tudo(p, inv):
                     [...document.querySelectorAll('#repAgrupar [data-rep-agrupar]')].map((b) => [b.dataset.repAgrupar, b.getAttribute('aria-pressed')]),
                     [...document.querySelectorAll('#repLista .rep-grp')].map((g) => Number(g.querySelector('.sec-n').textContent)).reduce((a, b) => a + b, 0),
                     document.querySelectorAll('#repLista #repNova').length, document.getElementById('tabAdd').getAttribute('aria-label')]; }""")
-        check(alto2 == [True, "Procurar", "Fechar tudo", True, [["categoria", "true"], ["quando", "false"], ["origem", "false"], ["nenhum", "false"]], 3, 0, "Nova reposição"],
+        check(alto2 == [True, "Procurar", "Fechar tudo", True, [["categoria", "true"], ["quando", "false"], ["origem", "false"], ["nenhum", "false"]], 3, 0, "Adicionar: nova reposição"],
               f"o Procurar e o Fechar tudo na mesma linha, o Agrupar por na Categoria, os 3 itens nos grupos; sem a Nova reposição no fim, o + do meio é ela ({alto2})")
         # 1.107.0 (o dono: "Esse agrupar por com fonte menor está horrível, nem que separe em duas linhas"): no celular, as
         # quatro escolhas em duas linhas, com a letra de sempre (a do título do campo), o ícone e nada cortado
@@ -387,11 +387,13 @@ async def outras(p, inv):
             # botão novo lá embaixo e também lá em cima igual o resto dos apps"): sem o botão do fim; o Adicionar do alto (no
             # computador) e o + do meio da barra (no celular) são a Nova reposição
             if pc:
-                txt = (await pg.inner_text('.top-acts [data-acao="adicionar"]')).strip()
-                check(nv == 0 and txt == "Nova reposição", f"{tag}: sem o botão do fim; o Adicionar do alto diz Nova reposição ({nv} {txt})")
+                alto = pg.locator('.top-acts [data-acao="adicionar"]')
+                txt, lbl, tit = (await alto.inner_text()).strip(), await alto.get_attribute("aria-label"), await alto.get_attribute("title")
+                check(nv == 0 and txt == "Adicionar" and lbl == "Adicionar: nova reposição" and tit == "Nova reposição",
+                      f"{tag}: sem o botão do fim; o Adicionar do alto é a Nova reposição ({nv} {txt} {lbl} {tit})")
             else:
                 lbl = await pg.get_attribute("#tabAdd", "aria-label")
-                check(nv == 0 and lbl == "Nova reposição" and await pg.locator("#tabAdd").is_visible(), f"{tag}: sem o botão do fim; o + do meio é a Nova reposição ({nv} {lbl})")
+                check(nv == 0 and lbl == "Adicionar: nova reposição" and await pg.locator("#tabAdd").is_visible(), f"{tag}: sem o botão do fim; o + do meio é a Nova reposição ({nv} {lbl})")
             await pg.locator("#mp-reposicao").screenshot(path=f"{SHOTS}/ec-reposicao-{largura}.png")
             await nova(pg)
             check(await pg.locator("#repFonte").is_hidden() and await pg.evaluate(FORA) <= 0, f"{tag}: sem os outros apps na casa, sem a escolha; a janela sem passar da largura")

@@ -25,7 +25,7 @@ import central_ia as C  # noqa: E402
 JPG = b"\xff\xd8\xff\xe0" + b"\1" * 300 + b"\xff\xd9"
 B64 = "data:image/jpeg;base64," + base64.b64encode(JPG).decode()
 USO = {"entrada": 1200, "saida": 300, "custo_usd": 0.0042}
-SAIU = "O Claude pelo CorrerIA não está mais disponível: confira a opção CorrerIA em Integrações e Chaves para os apps no CorrerIA."
+SAIU = "O Claude pelo CorrerIA não está mais disponível. Ligue em Mais › Configurações › Integrações › CorrerIA e confira as Chaves para os apps no CorrerIA."
 
 
 class CorreriaFalso:
@@ -190,7 +190,7 @@ class Modulo(unittest.TestCase):
         central(self.arq, lento.url, self.cr.url)
         with self.assertRaises(C.Erro) as e:
             self.gerar(timeout=0.4)
-        self.assertEqual((e.exception.codigo, str(e.exception)), ("central_fora", "A IA pelo CorrerIA não respondeu."))
+        self.assertEqual((e.exception.codigo, str(e.exception)), ("central_fora", "A IA pelo CorrerIA não respondeu. Tente de novo."))
         self.assertEqual((len(lento.pedidos), len(self.cr.pedidos)), (1, 0), "o CorrerIA pode já estar gerando: não pede de novo")
         self.assertIn("a central não respondeu", self.logs[-1])
 
@@ -203,18 +203,18 @@ class Modulo(unittest.TestCase):
     def test_cada_erro(self):
         central(self.arq, self.cr.url)
         casos = [
-            ((429, {"erro": "Limite do dia.", "espera": 12000}, {}), ("cota", "Limite do dia no CorrerIA, tente em 3 h 20 min.")),
-            ((429, {"erro": "Limite do dia."}, {"Retry-After": "45"}), ("cota", "Limite do dia no CorrerIA, tente em 45 s.")),
-            ((429, b"", {}), ("cota", "Limite do dia no CorrerIA, tente mais tarde.")),
+            ((429, {"erro": "Limite do dia.", "espera": 12000}, {}), ("cota", "O limite do dia no CorrerIA acabou. Tente de novo em 3 h 20 min.")),
+            ((429, {"erro": "Limite do dia."}, {"Retry-After": "45"}), ("cota", "O limite do dia no CorrerIA acabou. Tente de novo em 45 s.")),
+            ((429, b"", {}), ("cota", "O limite do dia no CorrerIA acabou. Tente de novo mais tarde.")),
             ((401, {"erro": "A chave não confere."}, {}), ("central_negou", "O CorrerIA não deixou: confira Chaves para os apps no CorrerIA.")),
             ((403, {"erro": "Os apps não podem usar as chaves."}, {}), ("central_negou", "O CorrerIA não deixou: confira Chaves para os apps no CorrerIA.")),
             ((400, {"erro": "Anexo  grande demais."}, {}), ("central_recusou", "O CorrerIA recusou o pedido: Anexo grande demais.")),
             ((400, {}, {}), ("central_recusou", "O CorrerIA recusou o pedido.")),
-            ((502, {"erro": "O provedor recusou."}, {}), ("central_fora", "A IA pelo CorrerIA não respondeu.")),
-            ((503, {"erro": "Sem a chave do provedor."}, {}), ("central_fora", "A IA pelo CorrerIA não respondeu.")),
-            ((500, b"<html>", {}), ("central_fora", "A IA pelo CorrerIA não respondeu.")),
-            ((200, {"texto": "sem data"}, {}), ("formato", "A IA pelo CorrerIA não respondeu no formato esperado.")),
-            ((200, b"nada de JSON", {}), ("formato", "A IA pelo CorrerIA não respondeu no formato esperado.")),
+            ((502, {"erro": "O provedor recusou."}, {}), ("central_fora", "A IA pelo CorrerIA não respondeu. Tente de novo.")),
+            ((503, {"erro": "Sem a chave do provedor."}, {}), ("central_fora", "A IA pelo CorrerIA não respondeu. Tente de novo.")),
+            ((500, b"<html>", {}), ("central_fora", "A IA pelo CorrerIA não respondeu. Tente de novo.")),
+            ((200, {"texto": "sem data"}, {}), ("formato", "A IA pelo CorrerIA não respondeu no formato esperado. Tente de novo.")),
+            ((200, b"nada de JSON", {}), ("formato", "A IA pelo CorrerIA não respondeu no formato esperado. Tente de novo.")),
         ]
         for resp, esperado in casos:
             self.assertEqual(self.erro(lambda c, r=resp: r), esperado, resp)
@@ -365,7 +365,7 @@ class PeloCorreria(ComCorreria):
         self.cr.responder = lambda c: (429, {"erro": "Limite.", "espera": 700}, {})
         with self.assertRaises(S.ErroCota) as e:
             S.chamar_ai_task("EconomIA: conversa", "oi", uso="conversa")
-        self.assertEqual(str(e.exception), "Limite do dia no CorrerIA, tente em 12 min.", "o limite do dia é uma cota (a busca para)")
+        self.assertEqual(str(e.exception), "O limite do dia no CorrerIA acabou. Tente de novo em 12 min.", "o limite do dia é uma cota (a busca para)")
         u = S.uso_resumo()["hoje"]
         self.assertEqual((u["chamadas"], u["erros"], u["cota"]), (2, 1, 1), "o limite conta como sem cota")
         self.cr.responder = lambda c: (200, {"data": "sem JSON nenhum"}, {})
@@ -402,6 +402,33 @@ class PeloCorreria(ComCorreria):
         S.chamar_ai_task("EconomIA: conversa", "oi", uso="conversa")
         self.assertNotIn("custo_usd", S.uso_resumo()["ultimas"][0])
         self.assertEqual(S.uso_resumo()["hoje"]["custo_usd"], 0.0084)
+        self.assertEqual(S.uso_resumo()["mes"]["custo_tipos"], {"conversa": {"usd": 0.0084, "tokens": 3000}}, "o pedido sem custo fica fora da lista")
+
+    def test_o_custo_por_tipo(self):
+        """1.121.0 (o dono: "organizar isso aqui, olha a zona"): o custo e os tokens de cada tipo, por dia (custo_tipos), e a
+        soma no hoje, na semana e no mês, para a lista do Custo pelo CorrerIA; o dia do mês anterior fica fora do mês."""
+        S = self.S
+        S.hoje_br = lambda: "2026-12-02"
+        u = S.uso_resumo()
+        self.assertEqual((u["hoje"]["custo_tipos"], u["semana"]["custo_tipos"], u["mes"]["custo_tipos"]), ({}, {}, {}), "vazio")
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 1000, "saida": 200, "custo_usd": 0.004})
+        self.assertEqual(S.uso_resumo()["mes"]["custo_tipos"], {"conversa": {"usd": 0.004, "tokens": 1200}}, "um")
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 500, "saida": 100, "custo_usd": 0.002})
+        S.registra_uso("EconomIA: ler lista", "correria.gemini", 0, 0, 1, 1, "ok", {"entrada": 3000, "saida": 0, "custo_usd": 0.01})
+        S.registra_uso("EconomIA: conversa", "ai_task.da_casa", 400, 0, 0, 1, "ok")  # pelo Home Assistant: sem custo
+        dia = S.ler_json(S.USO_FILE)["dias"]["2026-12-02"]["custo_tipos"]
+        self.assertEqual(dia, {"conversa": {"usd": 0.006, "tokens": 1800}, "fotos": {"usd": 0.01, "tokens": 3000}}, "vários, no dia")
+        S.hoje_br = lambda: "2026-11-30"  # o mês anterior, dentro dos 7 dias
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 100, "saida": 0, "custo_usd": 0.5})
+        S.hoje_br = lambda: "2026-12-02"
+        u = S.uso_resumo()
+        self.assertEqual(u["mes"]["custo_tipos"], {"conversa": {"usd": 0.006, "tokens": 1800}, "fotos": {"usd": 0.01, "tokens": 3000}}, "o mês anterior fora")
+        self.assertEqual(u["semana"]["custo_tipos"]["conversa"], {"usd": 0.506, "tokens": 1900}, "na semana, junto")
+        self.assertEqual(u["hoje"]["custo_tipos"], u["mes"]["custo_tipos"])
+        u2 = S.ler_json(S.USO_FILE)
+        u2["dias"]["2026-12-01"] = {"chamadas": 1, "custo_tipos": {"conversa": "x", "fotos": {"usd": None, "tokens": None}}}
+        S.gravar_json(S.USO_FILE, u2)
+        self.assertEqual(S.uso_resumo()["mes"]["custo_tipos"]["fotos"], {"usd": 0.01, "tokens": 3000}, "o que não é número não quebra")
 
     def test_sem_o_home_assistant_o_correria_continua(self):
         S = self.S

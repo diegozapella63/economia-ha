@@ -108,7 +108,7 @@ async def main():
               document.getElementById('codFoto').click(); const r = [msgCod(), document.getElementById('codGal').hidden];
               Object.defineProperty(navigator, 'mediaDevices', d); DET = []; document.getElementById('codFoto').click();
               r.push(document.getElementById('codGal').hidden); T.fechaCam(); return r; }""")
-            check(r[0].startswith("A câmera só abre com o Home Assistant num endereço com https") and r[1] is False and r[2] is True, f"sem https ({r})")
+            check(r[0] == "A câmera só abre aqui com o Home Assistant num endereço seguro (https), como o do Home Assistant Cloud. Dá para tirar a foto pelo celular e escolher." and r[1] is False and r[2] is True, f"sem https ({r})")
 
             # -- a foto do código: o leitor do navegador, o leitor próprio e a imagem que não abre
             r = await pg.evaluate("""async () => { const T = ECO_T, cv = ean13('4006381333931'), bl = await blob(cv), r = [];

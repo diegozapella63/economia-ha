@@ -41,7 +41,7 @@ async def main():
                     await pg.set_viewport_size({"width": 1280, "height": 900})
                     await pg.wait_for_timeout(300)
                     t = " ".join((await pg.inner_text("#comecar")).split())
-                    check("toque em Adicionar item e ponha" in t, f"no computador, o Adicionar item do alto ({t})")
+                    check("toque em Adicionar e ponha" in t, f"no computador, o Adicionar do alto ({t})")
                 await b.close()
 
         # o Buscar ofertas e o Ofertas para você, numa casa com a lista e as ofertas do exemplo

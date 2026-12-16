@@ -43,7 +43,7 @@ async def main():
                 await pg.evaluate("document.getElementById('toast').hidden = true")
                 await pg.evaluate(f"document.getElementById('{apagar}').click()")
                 await pg.wait_for_function("!document.getElementById('toast').hidden", timeout=8000)
-                check(await pg.text_content("#toast") == SEM, f"{apagar} sem rede: o aviso")
+                check(await pg.text_content("#toast") == SEM + " Tente de novo.", f"{apagar} sem rede: o aviso")
             # o Conectar do Mercado Livre
             await pg.evaluate("document.getElementById('mlCodigo').value = 'TG-exemplo'; document.getElementById('mlSt').textContent = ''; document.getElementById('mlConectar').click()")
             await pg.wait_for_function("document.getElementById('mlSt').textContent.includes('Sem conexão')", timeout=8000)

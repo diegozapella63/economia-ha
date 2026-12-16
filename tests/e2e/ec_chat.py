@@ -298,7 +298,7 @@ async def main():
             await pg.fill("#chatTxt", "quebra tudo")
             await pg.click("#chatEnv")
             await espera(pg, "() => document.querySelector('.cm.erro')")
-            check(await pg.locator(".cm.erro").text_content() == "A IA do Home Assistant recusou o pedido (500): Internal Server Error Tentar de novo", "o erro da IA aparece")
+            check(await pg.locator(".cm.erro").text_content() == "A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app. Tentar de novo", "o erro da IA aparece")
             await pg.locator("#chat").screenshot(path=SHOTS + "/ecchat-erro.png")
             ha.regras_ia.insert(0, {"quando": lambda corpo: "quebra" in ultima_pergunta(corpo), "resp": {"resposta": "Agora foi.", "acoes": []}, "vezes": 1})
             await pg.click(".cm.erro .link")

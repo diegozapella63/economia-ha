@@ -144,7 +144,7 @@ async def main():
             # ----- Sensores no Home Assistant -----
             await pg.click("#sensores")
             await espera(pg, "() => !document.getElementById('sensLista').hidden")
-            check(await pg.text_content("#sensoresTxt") == "A lista, a melhor loja e as ofertas viram sensores no Home Assistant." and await pg.locator("#sensLista .sensor-row code").all_inner_texts() == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"], "sensores ligados, a lista embaixo")
+            check(await pg.text_content("#sensoresTxt") == "O que o EconomIA acompanha aparece no Home Assistant, para usar em painéis e automações." and await pg.locator('section[aria-labelledby="h-sens"] .set-head .sec-meta').count() == 0 and (await pg.locator("#sensLista .sensor-row span").first.text_content()) == "pedidos à IA hoje, com erros, limite e tokens estimados" and await pg.locator("#sensLista .sensor-row code").all_inner_texts() == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"], "sensores ligados, a lista embaixo")
             for _ in range(100):
                 if "sensor.economia_ia_hoje" in ha.estados:
                     break

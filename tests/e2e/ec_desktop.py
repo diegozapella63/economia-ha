@@ -1,5 +1,5 @@
 # EconomIA 0.19.0: no computador (1280 px): a barra lateral (telas, itens acabando, Buscar ofertas com o andamento, as
-# ofertas por tipo de loja), sem a barra de abas de baixo, as ações no alto (Ler com IA, Adicionar item) e as colunas
+# ofertas por tipo de loja), sem a barra de abas de baixo, as ações no alto (Ler com IA, Adicionar) e as colunas
 # lado a lado (Ofertas e cupons, Configurações › Casa).
 import asyncio
 import threading
@@ -101,8 +101,25 @@ async def main():
                 await pg.screenshot(path=SHOTS + f"/ecd-config-{aba}.png", full_page=True)
             # ações do alto
             await pg.click('.top-acts [data-acao="adicionar"]')
-            check(await pg.text_content("#jnTitTxt") == "Novo item" and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar item abre a janela Novo item, no campo do item (1.108.0)")
+            check(await pg.text_content("#jnTitTxt") == "Novo item" and await pg.evaluate("document.activeElement.id") == "novoItem", "Adicionar abre a janela Novo item, no campo do item (1.108.0)")
             await fecha_janela(pg)
+            # 1.121.0 (o dono: "na verdade em todos os apps o botão de adicionar lá do topo não pode ficar sendo renomeado, deve
+            # sempre se chamar Adicionar"): em cada tela com o botão do alto, o texto visível é só Adicionar; o aria-label diz a coisa
+            TOPO = """() => { const b = document.getElementById('adicionarTop'); return [!!b.getClientRects().length, b.innerText.trim(), b.getAttribute('aria-label'), b.title]; }"""
+            vistos = {}
+            for tela in ("lista", "ofertas", "roteiro"):
+                await pg.click(f'#lado [data-lado="{tela}"]')
+                await pg.wait_for_timeout(300)
+                vistos[tela] = await pg.evaluate(TOPO)
+            await abrir_mais(pg, "reposicao", computador=True)
+            await pg.wait_for_timeout(300)
+            vistos["reposicao"] = await pg.evaluate(TOPO)
+            com = {k: v for k, v in vistos.items() if v[0]}
+            check(len(com) >= 2 and all(v[1] == "Adicionar" for v in com.values()), f"o botão do alto diz só Adicionar em todas as telas ({vistos})")
+            check(vistos["lista"][2:] == ["Adicionar: novo item", "Novo item"] and vistos["reposicao"][1:] == ["Adicionar", "Adicionar: nova reposição", "Nova reposição"],
+                  f"o aria-label e o title dizem a coisa ({vistos['lista']} {vistos['reposicao']})")
+            await pg.click('#lado [data-lado="lista"]')
+            await pg.wait_for_timeout(300)
             # 1.109.0 (o dono: "pode tirar o LER COM IA, já que no adicionar já tem a opção"): o alto sem o Ler com IA
             check(await pg.locator('.top-acts [data-acao="ler"]').count() == 0, "sem o Ler com IA no alto")
             # 1.98.0 (o dono: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas no alto

@@ -204,14 +204,14 @@ async def main():
             await fecha_janela(pg)
             carne = await item(pg, "Carne moída")
             t = await carne.inner_text()
-            check("SEM PREÇO AINDA" in t.upper() and "Acém Moído Bovino Kg" not in t and "R$" not in t
+            check("SEM PREÇO" in t.upper() and "Acém Moído Bovino Kg" not in t and "R$" not in t
                   and len(app.lojas.pedidos_de("intelligent-search")) == pedidos, f"voltou sem os preços de antes ({t[:120]})")
             check(next(i for i in app.config_salva()["lista"] if i["produto"].startswith("Carne moída")).get("similares") is True, "com os similares ligados, como saiu")
 
             # ----- Quis dizer… no item sem preço -----
             det = await item(pg, "Detergemte Ypê")
             txt = await det.inner_text()
-            check("SEM PREÇO AINDA" in txt.upper() and "Quis dizer" in txt, "item sem preço com a sugestão")
+            check("SEM PREÇO" in txt.upper() and "Quis dizer" in txt, "item sem preço com a sugestão")
             await det.locator(".corr-btn").click()
             await pg.wait_for_timeout(1000)
             nomes = [i["produto"] for i in app.config_salva()["lista"]]

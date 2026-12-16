@@ -54,7 +54,7 @@ async def main():
             await pg.click('#visLista [data-vis="resumida"]')
             await pg.wait_for_timeout(300)
             ls = await linhas(pg)
-            check(ls == [["mini", "Arroz 5 kg", "R$ 22,90", "Fort"], ["mini", "Café torrado em grãos", "R$ 95,80", "Fort"], ["mini", "Bolacha recheada", "Sem preço ainda", ""]],
+            check(ls == [["mini", "Arroz 5 kg", "R$ 22,90", "Fort"], ["mini", "Café torrado em grãos", "R$ 95,80", "Fort"], ["mini", "Bolacha recheada", "Sem preço", ""]],
                   f"resumida: o item, o preço (a sua escolha, no café) e onde comprar ({ls})")
             alt = await pg.evaluate("[...document.querySelectorAll('#wish li.mini')].map(li => li.getBoundingClientRect().height)")
             check(all(h <= 62 for h in alt), f"cada linha baixa ({alt})")

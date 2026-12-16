@@ -403,8 +403,8 @@ class Ferramentas(Cenario):
         # backup
         with unittest.mock.patch.object(S, "criar_backup"), unittest.mock.patch.object(S, "listar_backups", return_value=[{"nome": "economia-20261102-090000.zip"}]):
             self.assertEqual(self.usa("fazer_backup"), "Backup salvo em share/economia/economia-20261102-090000.zip.")
-        with unittest.mock.patch.object(S, "criar_backup", side_effect=S.ErroBusca("A pasta share não está disponível para o app.")):
-            with self.assertRaisesRegex(S.ErroFerramenta, "pasta share"):
+        with unittest.mock.patch.object(S, "criar_backup", side_effect=S.ErroBusca(S.SEM_SHARE)):
+            with self.assertRaisesRegex(S.ErroFerramenta, "pasta do Home Assistant onde ficam os backups"):
                 self.usa("fazer_backup")
         # um diário de ferramenta que não vale mais na página (o item saiu) não atrapalha
         S.aplicar_diario({"lista": []}, {"tipo": "refaz", "nome": "escolher_loja", "args": {"produto": "Nada", "_rede": "giassi"}})

@@ -50,10 +50,10 @@ async def main():
             # -- o que cada erro do microfone diz
             em = await pg.evaluate("""() => ['NotAllowedError', 'SecurityError', 'NotFoundError', 'OverconstrainedError', 'NotReadableError', 'NoApi', 'Outro'].map((n) =>
               ECO_T.erroMicrofone({name: n, message: n === 'Outro' ? 'quebrou' : ''})).concat([ECO_T.erroMicrofone(null), ECO_T.erroMicrofone({name: 'X'})])""")
-            check(em[0].startswith("O microfone está bloqueado") and em[1] == em[0] and em[2] == em[3] == "Não achei um microfone neste aparelho.", f"os erros ({em[:4]})")
-            check(em[4].startswith("O microfone está sendo usado") and em[5].startswith("Este navegador não deixa") and em[6] == "Não consegui abrir o microfone (quebrou).",
+            check(em[0] == "O microfone está bloqueado para o Home Assistant. Libere no cadeado ao lado do endereço ou, no celular, nas permissões do app." and em[1] == em[0] and em[2] == em[3] == "Não achei um microfone neste aparelho.", f"os erros ({em[:4]})")
+            check(em[4].startswith("O microfone está sendo usado") and em[5] == "O microfone só funciona com o Home Assistant num endereço seguro (https), como o do Home Assistant Cloud." and em[6] == "Não consegui abrir o microfone. Tente de novo.",
                   f"os erros ({em[4:7]})")
-            check(em[7] == "Não consegui abrir o microfone (erro)." and em[8] == "Não consegui abrir o microfone (X).", f"sem o erro ({em[7:]})")
+            check(em[7] == em[8] == "Não consegui abrir o microfone. Tente de novo.", f"sem o erro ({em[7:]})")
             sa = await pg.evaluate("""async () => { const d = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
               Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: undefined});
               let r; try { await new ECO_T.Gravador().start(); r = 'abriu'; } catch (e) { r = e.name; }

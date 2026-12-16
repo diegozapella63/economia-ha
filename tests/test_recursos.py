@@ -48,8 +48,9 @@ class Opcoes(Cenario):
         S = self.S
         nomes = lambda cfg: [f["nome"] for f in S.ferramentas_ligadas(cfg)]  # noqa: E731
         todas = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        S.grava_segredos({"gemini": {"key": "AIza-teste-1234"}})
-        cfg = self.config(postos=True, preco_bom="chave")
+        os.makedirs(os.path.dirname(S.CENTRAL_ARQ), exist_ok=True)  # 1.121.0: o Esse preço está bom? só pelo CorrerIA
+        S.gravar_json(S.CENTRAL_ARQ, {"versao": 1, "url": "http://127.0.0.1:9", "buscar": {"modelo": "gemini-2.5-flash", "rota": "/api/central/buscar"}})
+        cfg = self.config(postos=True, correria=True)
         self.assertEqual(nomes(cfg), todas)
         sem = nomes(self.config(postos=False, usar_ia=False))
         self.assertNotIn("combustivel", sem)

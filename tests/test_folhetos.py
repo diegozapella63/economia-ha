@@ -390,7 +390,7 @@ class Bordas(Base):
         self.assertEqual(S.escolhe_folhetos({"nome": "Rede"}, a, cands, cache, cfg), [], "ninguém sabe se vale: nenhum")
         self.assertEqual(len(ha.chamadas_ia), 1)
         self.assertEqual(len(ha.chamadas_ia[0]["attachments"]), 1, "só a capa que baixou")
-        self.assertTrue(any("capas de Rede: A IA do Home Assistant recusou o pedido (500)" in str(m) for m in self.log))
+        self.assertTrue(any("capas de Rede: A IA do Home Assistant recusou o pedido." in str(m) for m in self.log))
 
     def test_paginas_que_nao_baixam(self):
         S = self.S

@@ -109,7 +109,7 @@ async def main():
                             ("iApagar", "Chave do Instagram apagada"), ("gApagar", "Chave do Google apagada")):
                 t1 = await pg.evaluate("(b) => toque(b, {'GET api/integracoes': {ok: true, j: {}}})", bt)
                 t2 = await pg.evaluate("(b) => toque(b, {'PUT api/integracoes': 'cai'})", bt)
-                check(t1 == msg and t2 == "Sem conexão com o Home Assistant.", f"o {bt} ({t1}, {t2})")
+                check(t1 == msg and t2 == "Sem conexão com o Home Assistant. Tente de novo.", f"o {bt} ({t1}, {t2})")
 
             # -- a leitura: sem conexão; de novo em menos de 3 s, sem ler
             r = await pg.evaluate("""async () => { window.RESP = {'GET api/integracoes': 'cai'}; ECO_T.carregaShopee(true); await dorme(100); const a = st('shSt');

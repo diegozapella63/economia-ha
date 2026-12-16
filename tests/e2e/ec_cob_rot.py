@@ -68,7 +68,7 @@ async def main():
               r.push(await vai([{nome: 'Mercado Azul', atende: true, loja: 'Centro'}, {nome: 'Mercado Verde', paginas: true}]), ul());
               r.push(await vai([{nome: 'Mercado Azul', atende: true}, {nome: 'Mercado Verde', atende: false}, {nome: 'Mercado Exemplo'}]), ul());
               r.push(await vai('cai')); delete R['api/lojas-diretas']; return r; }""")
-            check(r[0] == "Salve o CEP em Configurações › Casa para ver as lojas." and r[1] == "Nenhuma loja com busca direta ainda." and r[2] is True, f"sem CEP; nenhuma ({r[:3]})")
+            check(r[0] == "Salve o CEP em Configurações › Casa para ver as lojas." and r[1] == "Nenhuma loja com busca direta." and r[2] is True, f"sem CEP; nenhuma ({r[:3]})")
             check(r[3] == "1 loja com preço direto." and r[4] == "Todas as 2 lojas com preço direto.", f"uma; todas ({r[3:5]})")
             check("Mercado Azul: loja Centro" in r[5] and "Mercado Verde: pelas páginas de produto" in r[5], f"a loja e as páginas ({r[5]})")
             check(r[6] == "1 de 3 lojas com preço direto." and "não atende o seu CEP" in r[7] and "sem resposta agora" in r[7] and "atende o seu CEP" in r[7], f"parte ({r[6:8]})")

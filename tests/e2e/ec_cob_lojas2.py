@@ -75,7 +75,7 @@ async def main():
               const m0 = T.MODO; T.MODO = 'exemplo'; xl('lista.xlsx'); r.push(msg()); T.MODO = m0; return r; }""")
             check(r[0] == "0 itens novos entraram na lista, e 1 data de compra foi juntada.", f"só uma data juntada ({r[0]})")
             check(r[1] == "2 itens novos entraram na lista, e 2 datas de compra foram juntadas.", f"vários ({r[1]})")
-            check(r[2] == "Não consegui ler a planilha." and r[3] == "1 item novo entrou na lista.", f"a planilha ({r[2:4]})")
+            check(r[2] == "Não consegui ler a planilha. Tente de novo." and r[3] == "1 item novo entrou na lista.", f"a planilha ({r[2:4]})")
             check(r[4] == "No Home Assistant, a planilha do Exportar volta para a lista.", f"a planilha fora do add-on ({r[4]})")
 
             # -- o Onde: o CEP incompleto e sem tipo de loja

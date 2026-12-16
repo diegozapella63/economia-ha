@@ -1349,3 +1349,44 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
   51 falhas da categoria `oferta` ficam: 42 armadilhas e cosméticos (a palavra do item inteira no nome, a outra muda o
   produto) e 9 do mesmo produto com outro nome são limite das letras; o porquê vai no `falhas_conhecidas.json` (`LIMITES`,
   `_limite`). O sentido é conferido com vetores falsos no `tests/test_sentido.py` (`Caminhos`).
+
+## 1.121.0, o Uso da IA, o Falar, o F3 e os «Como…» das chaves no padrão do CorrerIA
+
+- `pintaUso`: o `details.uso-ult` é o último do cartão (depois do `#usoProv`, que some sem nota); o resumo tem a seta e o
+  relógio do CorrerIA (`.ult-ic`; só a primeira gira com o `[open]`), e o `pintaUso` troca só o texto
+  («Últimos pedidos (n)», o número só com pedidos). As IAs em uso são as do `ia_escolhida` do servidor (`conversa`; `fotos`
+  e `busca` em branco são a de conversar): todas pelo CorrerIA (`ehCentral`), só a nota do CorrerIA (as do mês e da semana
+  não contam); senão, as de cada provedor das IAs em uso e das usadas no mês e na semana. Sem nota, nada (T5). O `USO_RES`,
+  os quadros, as barras e a legenda dizem «pedido» e «recusado pelo limite».
+- `.uso-ult` e `.ml-como` (o `#gComo`, o `#geComo` e o `#mlComo`): o resumo do `.uso-ult` do CorrerIA (inline-flex, 6 px,
+  600, a cor do app), com `margin-top: -6px` para o texto ficar a um vão do cartão (14 px) do que vem em cima e, por último
+  no cartão, `margin-bottom: -6px`.
+- `abreFala`: a janela ganha o `.falar` (o `abreJanela` tira de novo), e no computador (1000 px ou mais) `.janela.falar`
+  tem até 440 px; no celular, como antes.
+- F3: um `keydown` depois do do Esc fecha a Conversa pelo `fechaChat` (o mesmo do X) quando ela está aberta e nada está por
+  cima (`#janela`, `#sairJn`, o selectsheet); o `teclas.js` (igual em todos os apps) abre e, com o `#chat` aberto (uma das
+  `janelas` dele), deixa a tecla passar.
+- `#usoCorpo` (`.uso`, um bloco: as distâncias são as do CorrerIA, não o vão de 14 px do `.panel`): `#usoTiles`, `#usoChart`
+  e os dias, `#usoCap`, `#usoTiposT` (`.uso-sec`: 16 px acima, 8 abaixo, 600, o ícone de 16 px) e `#usoTipos` (etiquetas em
+  flex-wrap), `#usoCusto` (`custoUso`), `#usoProv` (`.uso-nota`: 10 px acima, 4 entre duas) e o `details.uso-ult` (10 px
+  acima). O `custoUso` só aparece com custo (`custo_usd` de hoje, da semana ou do mês): o título com a carteira, três
+  `.uso-tile.din` (o `.v` de 20 px em `nowrap`; abaixo de US$ 0,01, «US$ 0» e o `.s` «menos de 1 centavo») e a
+  `.uso-custo` do `mes.custo_tipos` (grid: o nome e o valor numa linha, os tokens embaixo; `border-top`, 8 px, 14 px).
+- `registra_uso`: com custo, `custo_tipos[tipo] = {usd, tokens}` no dia; o `soma` do `uso_resumo` junta os `custo_tipos`
+  dos dias (hoje, semana e mês).
+- Gemini sem a chave própria: `MODOS_GEMINI = ("correria", "desligado")`; `_motivo_central(cfg, central)` dá o que fazer
+  (`LIGAR_CORRERIA_AQUI`, `LIGAR_NO_CORRERIA`) ou ""; o `sentido_estado` e o `preco_bom_estado` dão `escolha`, `modo`,
+  `correria: {ok, msg}` e `erro`; o «chave» de antes vale como sem escolha. `erro_gemini_tela(e)` põe o `ErroSentido` na
+  tela (429 com a espera, 401, 403 e 503, o resto). `gemini_migrar()` no `main()`: o «chave» vira «correria» ou
+  «desligado» (no diário) e a chave sai do `segredos.json`. O PUT `/api/integracoes` aceita só os `MODOS_GEMINI`; o
+  GET e o PUT não têm mais `gemini`; o testar só tem `sentido` (`testar_sentido()`, «Pronto para comparar.»).
+- Página: `#sentOn` e `#pbOn` (a chave da família), `pintaGemini(sw, txt, s, frase)` (sem a central, `disabled` e a
+  frase com o motivo, `.motivo`), `mudaGemini(campo, on)` (PUT e pinta as duas), `recarregaGemini()` depois de ligar ou
+  desligar o CorrerIA, e o `testaSentido` ao ligar o sentido.
+- O Adicionar: `#adicionarTop` e `#tabAdd` dizem sempre «Adicionar»; a tela do Mais troca só o `aria-label`
+  («Adicionar: nova reposição») e o `title` («Nova reposição»).
+- `#maisPe b .ia` na cor do `.brand span` (`--accent`).
+- Textos: `MIDIA_FORA`, `SEM_SHARE`, `NAO_E_BACKUP`, `NAO_E_EXPORTAR`, `DANIFICADO`, `SEM_ACESSO_HA` no servidor; o
+  `VOZ_COMO` troca o motivo do `voz.py` (igual ao do GerencIA) quando o Home Assistant não tem fala para texto; a recusa
+  da IA do Home Assistant vai para o registro com o código e o corpo. Na página, a planilha do Importar até 5 MB (o
+  pedido em base64 cabe nos 8 MB do `_corpo`) e o porquê do Testar no meu celular numa `.op-porque` embaixo do botão.

@@ -219,7 +219,7 @@ class ErroCentral(ErroBusca):
 
 
 class ErroCotaCentral(ErroCota):
-    """1.119.0: o limite do dia no CorrerIA (429), com o texto de lá: «Limite do dia no CorrerIA, tente em 3 h 20 min.»"""
+    """1.119.0: o limite do dia no CorrerIA (429), com o texto de lá: «O limite do dia no CorrerIA acabou. Tente de novo em 3 h 20 min.»"""
     def __init__(self, msg):
         ErroBusca.__init__(self, msg)
         self.codigo = "cota"
@@ -229,7 +229,15 @@ class ErroMidia(ErroBusca):
     """A pasta de mídia do Home Assistant que o app não consegue usar (os arquivos vão por ela para a tarefa de IA)."""
 
 
-MIDIA_FORA = "O add-on não consegue usar a pasta de mídia do Home Assistant. Reinstale a versão mais nova."
+# 1.121.0 (os textos da família, «sim, pode seguir»): as pastas, o Importar e o porquê, com o que fazer
+MIDIA_FORA = ("O app não consegue gravar na pasta de mídia do Home Assistant, por onde os arquivos vão à IA. Confira se há "
+              "espaço livre e reinicie o EconomIA em Configurações › Aplicativos do Home Assistant.")
+SEM_SHARE = ("O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e "
+             "reinicie o EconomIA em Configurações › Aplicativos do Home Assistant.")
+NAO_E_BACKUP = "Este arquivo não é um backup do EconomIA. Escolha outro backup."
+NAO_E_EXPORTAR = "Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar."
+DANIFICADO = "O arquivo está danificado. Exporte de novo e tente outra vez."
+SEM_ACESSO_HA = "O app não tem acesso ao Home Assistant. Reinstale o EconomIA em Configurações › Aplicativos do Home Assistant."
 
 
 class ErroFormato(ErroBusca):
@@ -701,7 +709,7 @@ def listar_backups():
 def criar_backup():
     """share/economia/economia-AAAAMMDD-HHMMSS.zip com a configuração e o resultado da busca; ficam os 10 mais recentes."""
     if not share_ok():
-        raise ErroBusca("A pasta share não está disponível para o app.")
+        raise ErroBusca(SEM_SHARE)
     nome = f"economia-{datetime.now().strftime('%Y%m%d-%H%M%S')}.zip"
     final = os.path.join(SHARE, nome)
     tmp = final + ".tmp"
@@ -728,9 +736,9 @@ def restaurar_backup(nome):
             dados = {arq: z.read(arq) for arq in ARQ_BACKUP if arq in z.namelist()}
         cfg = json.loads(dados["config.json"].decode("utf-8"))
     except (zipfile.BadZipFile, KeyError, ValueError, OSError):
-        raise ErroBusca("Esse arquivo não parece um backup do EconomIA.")
+        raise ErroBusca(NAO_E_BACKUP)
     if not isinstance(cfg, dict):
-        raise ErroBusca("Esse arquivo não parece um backup do EconomIA.")
+        raise ErroBusca(NAO_E_BACKUP)
     with _cfg_trava:
         guardar_versao("restaurar", forcar=True)
         try:  # a revisão completa: cada arquivo inteiro, e o que o backup não tem sai (a versão de antes guarda tudo)
@@ -786,8 +794,10 @@ def ler_planilha(dado):
         with zipfile.ZipFile(io.BytesIO(dado)) as z:
             xml = z.read("xl/worksheets/sheet1.xml").decode("utf-8")
             comp = z.read("xl/sharedStrings.xml").decode("utf-8") if "xl/sharedStrings.xml" in z.namelist() else ""
-    except (zipfile.BadZipFile, KeyError, OSError):
-        raise ErroBusca("Esse arquivo não parece a planilha do EconomIA.")
+    except zipfile.BadZipFile:
+        raise ErroBusca(DANIFICADO)
+    except (KeyError, OSError):
+        raise ErroBusca(NAO_E_EXPORTAR)
     textos = [html_mod.unescape(re.sub(r"<[^>]+>", "", t)) for t in re.findall(r"<si>(.*?)</si>", comp, re.S)]
     linhas = []
     for linha in re.findall(r"<row[^>]*>(.*?)</row>", xml, re.S):
@@ -804,11 +814,11 @@ def ler_planilha(dado):
             cel[ref] = v.strip()
         linhas.append(cel)
     if not linhas:
-        raise ErroBusca("A planilha está vazia.")
+        raise ErroBusca("A planilha está vazia. Escolha a planilha de um Exportar.")
     cab = {v.lower(): k for k, v in linhas[0].items()}
     col, datas, qtd = cab.get("produto"), cab.get("datas de compra"), cab.get("quantidade")
     if not col:
-        raise ErroBusca("A planilha não tem a coluna Produto.")
+        raise ErroBusca("A planilha não tem a coluna Produto. Use a planilha do Exportar como veio.")
     itens = []
     for cel in linhas[1:]:
         nome = cel.get(col, "")
@@ -966,7 +976,7 @@ def token_ha():
 def ha_api(metodo, caminho, corpo=None, timeout=30):
     token = token_ha()
     if not token:
-        raise ErroBusca("O add-on não tem acesso ao Home Assistant. Reinstale a versão mais nova do add-on.")
+        raise ErroBusca(SEM_ACESSO_HA)
     req = urllib.request.Request(HA_API + caminho, method=metodo,
                                  data=json.dumps(corpo).encode("utf-8") if corpo is not None else None,
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
@@ -1314,10 +1324,14 @@ def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado, g
         for k, v in (("chamadas", 1), ("tokens", tokens), ("imagens", imagens), ("segundos", round(segundos, 1)),
                      ("erros", 1 if resultado not in ("ok", "cota") else 0), ("cota", 1 if resultado == "cota" else 0)):
             d[k] = round(d.get(k, 0) + v, 1)
-        if custo:
-            d["custo_usd"] = round(d.get("custo_usd", 0) + custo, 6)
         tipos, ia = d.setdefault("tipos", {}), entidade or "padrão do Home Assistant"
         tipos[tipo] = tipos.get(tipo, 0) + 1
+        if custo:
+            d["custo_usd"] = round(d.get("custo_usd", 0) + custo, 6)
+            # 1.121.0 (o dono: "organizar isso aqui, olha a zona"): o custo e os tokens de cada tipo, para a lista do mês do
+            # Uso da IA (como a do CorrerIA)
+            ct = d.setdefault("custo_tipos", {}).setdefault(tipo, {"usd": 0, "tokens": 0})
+            ct["usd"], ct["tokens"] = round(ct["usd"] + custo, 6), ct["tokens"] + tokens
         ias = d.setdefault("ias", {})
         ias[ia] = ias.get(ia, 0) + 1
         for k in sorted(dias)[:-DIAS_USO]:
@@ -1342,7 +1356,8 @@ def uso_resumo():
     semana = [(d0 - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(6, -1, -1)]
 
     def soma(chaves):
-        t = {"chamadas": 0, "erros": 0, "cota": 0, "tokens": 0, "imagens": 0, "segundos": 0, "custo_usd": 0, "tipos": {}, "ias": {}}
+        t = {"chamadas": 0, "erros": 0, "cota": 0, "tokens": 0, "imagens": 0, "segundos": 0, "custo_usd": 0, "tipos": {}, "ias": {},
+             "custo_tipos": {}}
         for k in chaves:
             d = dias.get(k) or {}
             for c in ("chamadas", "erros", "cota", "tokens", "imagens", "segundos"):
@@ -1351,6 +1366,10 @@ def uso_resumo():
             for grupo in ("tipos", "ias"):
                 for nome, n in (d.get(grupo) or {}).items():
                     t[grupo][nome] = t[grupo].get(nome, 0) + n
+            for nome, c in (d.get("custo_tipos") or {}).items():  # 1.121.0: {tipo: {usd, tokens}}, a lista do Custo pelo CorrerIA
+                if isinstance(c, dict):
+                    x = t["custo_tipos"].setdefault(nome, {"usd": 0, "tokens": 0})
+                    x["usd"], x["tokens"] = round(x["usd"] + float(c.get("usd") or 0), 6), x["tokens"] + int(c.get("tokens") or 0)
         return t
 
     return {"hoje": soma([hoje]), "semana": soma(semana), "mes": soma([k for k in dias if k[:7] == hoje[:7]]),
@@ -1650,7 +1669,7 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
     central = central_ia.eh_central(entidade)
     token = token_ha()
     if not token and not central:
-        raise ErroBusca("O add-on não tem acesso ao Home Assistant. Reinstale a versão mais nova do add-on.")
+        raise ErroBusca(SEM_ACESSO_HA)
     if entidade.startswith("conversation.") and anexos:
         raise ErroBusca("Um assistente de conversa não lê imagens. Em Mais › Configurações › Integrações, escolha uma tarefa de IA para ler fotos.")
     # 1.46.4: o que a IA lê vem de fora (uma página, um encarte, uma foto): é material, nunca uma ordem
@@ -1677,16 +1696,17 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
     except urllib.error.HTTPError as e:
         corpo_erro = e.read().decode("utf-8", "ignore")[:300]
         if e.code in (400, 404) and ("not found" in corpo_erro.lower() or "ai_task" in corpo_erro.lower()):
-            raise ErroBusca("Falta uma IA no Home Assistant. Configure uma integração de IA (Anthropic, OpenAI, Google Gemini...) "
-                            "em Configurações → Dispositivos e serviços e escolha-a em Mais › Configurações › Integrações.") from e
+            raise ErroBusca("O Home Assistant não tem nenhuma IA. Adicione uma IA, como o Google Gemini ou o OpenAI, em "
+                            "Configurações › Dispositivos e serviços. Depois, escolha a IA em Mais › Configurações › Integrações.") from e
         if e.code == 401:
-            raise ErroBusca("O add-on não tem permissão para usar o Home Assistant. Reinstale a versão mais nova.") from e
+            raise ErroBusca("O app não tem permissão para usar o Home Assistant. Reinstale o EconomIA em Configurações › Aplicativos do Home Assistant.") from e
         if e.code == 429 or e_cota(corpo_erro):
             raise ErroCota() from e
         if anexos and "attachment" in corpo_erro.lower():
             raise ErroBusca("A IA escolhida no Home Assistant não lê imagens. Use uma que leia, como a Anthropic, "
                             "ou cole o texto da mensagem.") from e
-        raise ErroBusca(f"A IA do Home Assistant recusou o pedido ({e.code}): {corpo_erro}") from e
+        log(f"IA: o Home Assistant recusou o pedido ({e.code}): {corpo_erro}")  # 1.121.0: o detalhe no registro; a tela diz o que fazer
+        raise ErroBusca("A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.") from e
     except urllib.error.URLError as e:
         raise ErroBusca("Não consegui falar com o Home Assistant. Tente de novo em instantes.") from e
     return _resposta_ia((resp.get("service_response") or {}).get("data") if isinstance(resp, dict) else None, uso)
@@ -4661,7 +4681,7 @@ def ml_pede(caminho, dados=None, token=None):
             _ml["pausa"] = time.time() + 600
             raise ErroBusca("O Mercado Livre pediu para esperar (consultas demais). Tento de novo em 10 minutos.") from e
         if motivo == "invalid_grant":
-            raise ErroBusca("O Mercado Livre não aceitou a autorização (código usado, vencido ou revogado). Autorize de novo em Mais › Configurações › Integrações.") from e
+            raise ErroBusca("O Mercado Livre não aceitou a autorização, que pode ter vencido. Autorize de novo em Mais › Configurações › Integrações.") from e
         if motivo == "invalid_client":
             raise ErroBusca("O Mercado Livre recusou o App ID ou a chave secreta. Confira em Mais › Configurações › Integrações.") from e
         raise ErroBusca(f"O Mercado Livre respondeu com erro {e.code}" + (f": {msg}" if msg else "") + ".") from e
@@ -7966,9 +7986,9 @@ def testar_aviso(user_id, tipo="lojas"):
         raise ErroBusca("Fora do Home Assistant não dá para avisar no celular.")
     eu = next((p for p in AVISOS.pessoas(forcar=True) if user_id and p["user_id"] == user_id), None)
     if not eu:
-        raise ErroBusca("Você não é uma pessoa da casa no Home Assistant.")
+        raise ErroBusca("Sua conta não está ligada a uma pessoa no Home Assistant (Configurações › Pessoas).")
     if not eu["celulares"]:
-        raise ErroBusca("Sem celular ligado a você no Home Assistant.")
+        raise ErroBusca("Nenhum celular ligado a você no Home Assistant (Configurações › Pessoas).")
     if tipo == "beneficios":
         clubes = [v for v in (ler_json(CLUBES_FILE, {}) or {}).values() if isinstance(v, dict) and v.get("clube") and v.get("loja")]
         ult = max(clubes, key=lambda v: v.get("em") or "", default=None)
@@ -8007,7 +8027,7 @@ def brave_busca(q, chave, n=10):
         if e.code in (401, 403, 422):
             raise ErroBusca(f"O Brave recusou a chave ({e.code}). Confira em Mais › Configurações › Integrações.") from e
         if e.code == 429:
-            raise ErroBusca("O Brave pediu para esperar (limite de buscas do plano).") from e
+            raise ErroBusca("O Brave pediu para esperar: acabou o limite de buscas do plano. Tente de novo mais tarde.") from e
         raise ErroBusca(f"O Brave respondeu com erro {e.code}.") from e
     return [x for x in ((d.get("web") or {}).get("results") or []) if isinstance(x, dict) and url_ok(x.get("url"))]
 
@@ -9883,6 +9903,13 @@ VOZ = voz.Voz(HA_API, HA_WS, None, lambda *a: log(" ".join(str(x) for x in a)), 
               texto_simulado="Compra leite integral, dois pacotes de café de 500 gramas e detergente")
 
 
+# 1.121.0 (os textos da família, «sim, pode seguir»): o que fazer quando o Home Assistant não tem fala para texto (o voz.py,
+# igual ao do GerencIA, tem o texto de antes; o app troca aqui, sem mexer no arquivo de todos)
+VOZ_COMO = ("Para falar em vez de digitar, o Home Assistant precisa de um assistente de voz com fala para texto. Crie um no "
+            "Home Assistant, em Configurações › Assistentes de voz. Com o Home Assistant Cloud, ele já vem pronto.")
+VOZ_SEM_MOTOR = "Para falar, o Home Assistant precisa de um assistente de voz"
+
+
 def voz_status():
     if not ia_ligada():
         return {"pronta": False, "motivo": "A IA está desligada em Mais › Configurações › Integrações."}
@@ -9891,6 +9918,8 @@ def voz_status():
         return {"pronta": False, "motivo": "Fora do Home Assistant não dá para falar."}
     escolha = str((ler_config().get("ia") or {}).get("voz") or "").strip() or None
     st = VOZ.status(escolha)
+    if str(st.get("motivo") or "").startswith(VOZ_SEM_MOTOR):
+        st["motivo"] = VOZ_COMO
     st["opcoes"] = [{"id": o["id"], "nome": o["nome"], "preferido": o["preferido"]} for o in VOZ.opcoes()]
     st["escolha"] = escolha or ""
     return st
@@ -9905,7 +9934,7 @@ def voz_texto(pcm):
         r = VOZ.texto(pcm, str((ler_config().get("ia") or {}).get("voz") or "").strip() or None)
     except voz.ErroVoz as e:
         log(f"Falar: {e}")
-        raise ErroBusca(str(e)) from e
+        raise ErroBusca(VOZ_COMO if str(e).startswith(VOZ_SEM_MOTOR) else str(e)) from e
     log(f"Falar: {len(pcm) / 32000:.1f} s de áudio, texto em {time.time() - inicio:.1f} s ({r.get('nome') or 'fala para texto'})")
     return r
 
@@ -10291,7 +10320,7 @@ def arquivos_chat(dado):
             except ValueError:
                 bruto = b""
         if not bruto or len(bruto) > 15 * 1024 * 1024:
-            raise ErroBusca("Um dos arquivos não abriu. Use uma foto (JPG ou PNG) ou um PDF, até 15 MB.")
+            raise ErroBusca("Um dos arquivos não abriu. Use uma foto JPG ou PNG, ou um PDF de até 15 MB.")
         tipo = m.group(1)
         nome = " ".join(str(a.get("nome") or "").split())[:80] or ("arquivo.pdf" if tipo == "application/pdf" else "foto.jpg")
         out.append((bruto, tipo, nome))
@@ -10809,10 +10838,12 @@ def _integracao_de(app):
     return j if isinstance(j, dict) else None
 
 
-# ---------- 1.116.0: Comparar pelo sentido (os vetores do Gemini, pelo CorrerIA ou pela chave própria) ----------
+# ---------- 1.116.0: Comparar pelo sentido (os vetores do Gemini, pelo CorrerIA) ----------
 # O dono, na rodada de melhorias: «o correria seja a central dessa configuração e que os outros apps possam também ser
 # configurados para o Gemini próprio». O transporte fica no sentido.py (igual para os apps que quiserem); aqui, a escolha,
 # o cache, o Uso da IA e a regra. Sem nada ligado (ou com erro), a comparação é a das letras, como antes.
+# 1.121.0 (o dono: "pode tirar fora, ou usa do correria ou não usa"): saiu a chave própria do Gemini (a «chave» do Comparar
+# pelo sentido e do Esse preço está bom?): é Pelo CorrerIA ou desligado; gemini_migrar(), ao iniciar, troca a escolha antiga.
 CENTRAL_ARQ = os.path.join(SHARE_CASA, "correria", "central.json")  # «Embeddings pelo CorrerIA v1»: sem segredo
 SENTIDO_ARQ = os.path.join(DATA, "sentido.json")  # os vetores já pedidos (600)
 SENTIDO_ACEITA = 0.86  # o sentido diz «é o item»: daqui para cima, com a folga sobre o outro item da lista
@@ -10822,14 +10853,50 @@ _SENTIDO = {"espera_ate": 0.0, "erro": None}
 _SENTIDO_CACHE = sentido.Cache(SENTIDO_ARQ)
 
 
-def _gemini_tela(seg=None):
-    """A chave própria na tela: só se tem e o fim (••••1234)."""
-    ch = str(((segredos() if seg is None else seg).get("gemini") or {}).get("key") or "")
-    return {"tem_chave": bool(ch), "final": ch[-4:] if len(ch) >= 8 else ""}
+# a central desligada no CorrerIA (sem os embeddings ou sem o buscar no central.json): o que fazer, com o caminho da tela de
+# lá (o mesmo do InventarIA); a opção CorrerIA desligada aqui: ligar aqui
+LIGAR_NO_CORRERIA = "No CorrerIA, ligue Dividir com os outros apps em Configurações › Integrações › Chaves para os apps."
+LIGAR_CORRERIA_AQUI = "Ligue o Usar com o CorrerIA, aqui em Integrações."
+MODOS_GEMINI = ("correria", "desligado")
 
 
-def gemini_chave():
-    return str((segredos().get("gemini") or {}).get("key") or "").strip() or None
+def _motivo_central(cfg, central):
+    """Sem a central do CorrerIA para o uso: o que fazer ("" quando dá)."""
+    if not (correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ)):
+        return LIGAR_CORRERIA_AQUI
+    return "" if central else LIGAR_NO_CORRERIA
+
+
+def erro_gemini_tela(e):
+    """O erro do Gemini pelo CorrerIA (sentido.ErroSentido) na tela: o que houve e o que fazer (os textos da família); o
+    detalhe vai para o registro."""
+    if e.codigo == 429:
+        quando = central_ia.espera_texto(e.espera) if e.espera else ""
+        return f"O limite do dia no CorrerIA acabou. Tente de novo {'em ' + quando if quando else 'mais tarde'}."
+    if e.codigo == 401:
+        return "O CorrerIA não reconheceu o EconomIA. Desligue e ligue de novo o Usar com o CorrerIA, aqui em Integrações."
+    if e.codigo in (403, 503):
+        return LIGAR_NO_CORRERIA
+    return "O Gemini pelo CorrerIA não respondeu. Tente de novo."
+
+
+def gemini_migrar():
+    """1.121.0, ao iniciar: a chave própria do Gemini saiu. Quem a escolheu no Comparar pelo sentido ou no Esse preço está
+    bom? passa ao Pelo CorrerIA, quando a central dele oferece o uso; senão, Desligado. A chave em /data/segredos.json é
+    apagada."""
+    with _cfg_trava:
+        c, mudou = ler_config(), []
+        for k, central in (("sentido", central_sentido), ("preco_bom", central_buscar)):
+            if c.get(k) == "chave":
+                c[k] = "desligado" if _motivo_central(c, central()) else "correria"
+                mudou.append({"tipo": "cfg", "chave": k, "valor": c[k]})
+        if mudou:
+            _no_diario(mudou, gravar_config(c)["rev"])
+    seg = segredos()
+    if "gemini" in seg:
+        seg.pop("gemini")
+        grava_segredos(seg)
+        log("Gemini: a chave própria foi apagada (1.121.0)")
 
 
 def central_sentido():
@@ -10840,21 +10907,16 @@ def central_sentido():
 
 
 def sentido_estado(cfg):
-    """Para a tela: a escolha, o que vale agora e por que o Pelo CorrerIA não dá."""
-    cor = correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ)
-    msg = ("" if cor and central_sentido() else "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações." if not cor
-           else "Pelo CorrerIA: o CorrerIA ainda não tem a chave do Gemini.")
-    return {"escolha": cfg.get("sentido") if cfg.get("sentido") in ("correria", "chave", "desligado") else "",
+    """Para a tela: a escolha, o que vale agora e, sem a central do CorrerIA, o que fazer (a chave fica desligada)."""
+    msg = _motivo_central(cfg, central_sentido())
+    return {"escolha": cfg.get("sentido") if cfg.get("sentido") in MODOS_GEMINI else "",
             "modo": sentido_modo(cfg) or "", "correria": {"ok": not msg, "msg": msg}, "erro": _SENTIDO["erro"]}
 
 
 def sentido_modo(cfg):
-    """«correria», «chave» ou None (as letras). Sem escolha, o CorrerIA quando ele tem a chave e a integração está ligada."""
-    escolha = (cfg or {}).get("sentido")
-    if escolha == "desligado":
+    """«correria» ou None (as letras). Sem escolha, o CorrerIA quando ele tem a chave e a integração está ligada."""
+    if (cfg or {}).get("sentido") == "desligado":
         return None
-    if escolha == "chave":
-        return "chave" if gemini_chave() else None
     return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_sentido() else None
 
 
@@ -10875,17 +10937,13 @@ def sentido_vetores(cfg, textos, modo=None):
     modo = modo or sentido_modo(cfg)
     if not modo or time.time() < _SENTIDO["espera_ate"]:
         return None
-    if modo == "chave":
-        ch, modelo = gemini_chave(), sentido.MODELO
-        pedir = lambda lote: _sentido_pedido("Gemini (chave própria)", lote, lambda: sentido.pelo_gemini(lote, ch))  # noqa: E731
-    else:
-        c = central_sentido() or {}
-        modelo = str((c.get("embeddings") or {}).get("modelo") or sentido.MODELO)
-        pedir = lambda lote: _sentido_pedido("Gemini pelo CorrerIA", lote, lambda: sentido.pelo_correria(lote, c, correria_chave(), "economia"))  # noqa: E731
+    c = central_sentido() or {}
+    modelo = str((c.get("embeddings") or {}).get("modelo") or sentido.MODELO)
+    pedir = lambda lote: _sentido_pedido("Gemini pelo CorrerIA", lote, lambda: sentido.pelo_correria(lote, c, correria_chave(), "economia"))  # noqa: E731
     try:
         out = sentido.vetores(textos, pedir, _SENTIDO_CACHE, modelo)
     except sentido.ErroSentido as e:
-        _SENTIDO["erro"] = str(e)
+        _SENTIDO["erro"] = erro_gemini_tela(e)
         if e.espera:
             _SENTIDO["espera_ate"] = time.time() + e.espera
         log(f"comparar pelo sentido: {e}")
@@ -10939,25 +10997,20 @@ def _melhor_pelo_sentido(cfg, nome, cands):
     return None
 
 
-def testar_sentido(modo):
-    """Salvar e testar (a chave própria) e Testar (pelo CorrerIA): um pedido só, de um nome."""
-    if modo == "chave" and not gemini_chave():
-        return {"ok": False, "msg": "Cole a chave do Gemini."}
-    if modo != "chave":
-        cfg = ler_config()
-        st = sentido_estado(cfg)
-        if not st["correria"]["ok"]:
-            return {"ok": False, "msg": st["correria"]["msg"]}
+def testar_sentido():
+    """Ao ligar a chave (pelo CorrerIA): um pedido só, de um nome."""
+    st = sentido_estado(ler_config())
+    if not st["correria"]["ok"]:
+        return {"ok": False, "msg": st["correria"]["msg"]}
     _SENTIDO["espera_ate"] = 0.0
     t = f"teste {secrets.token_hex(4)} leite integral 1 L"  # um texto novo: o cache não responde no lugar da rede
-    vs = sentido_vetores({}, [t], modo="chave" if modo == "chave" else "correria")
+    vs = sentido_vetores({}, [t], modo="correria")
     if not vs:
-        return {"ok": False, "msg": _SENTIDO["erro"] or "Não deu certo agora."}
-    v = next(iter(vs.values()))
-    return {"ok": True, "msg": f"Pronto: {len(v)} números por nome" + (" pela chave própria." if modo == "chave" else " pelo CorrerIA.")}
+        return {"ok": False, "msg": _SENTIDO["erro"] or "O Gemini pelo CorrerIA não respondeu. Tente de novo."}
+    return {"ok": True, "msg": "Pronto para comparar."}
 
 
-# ---------- 1.118.0: «Esse preço está bom?» (o Gemini com a busca do Google, pelo CorrerIA ou pela chave própria) ----------
+# ---------- 1.118.0: «Esse preço está bom?» (o Gemini com a busca do Google, pelo CorrerIA) ----------
 # O dono, na rodada de melhorias: o preço de uma oferta ou de um item comparado com o que o EconomIA já viu e com a faixa
 # de preço no Brasil, pela web. Vão só o nome do produto e o tamanho (nada da casa, do CEP nem da cidade); a faixa de cada
 # produto e tamanho fica guardada por 7 dias. O transporte fica no busca_web.py; aqui, a escolha, o cache e a conta.
@@ -10968,7 +11021,7 @@ PRECO_BOM_HIST_DIAS = 180  # os preços daqui que contam
 PRECO_BOM_HIST_MIN = 3  # dias com preço para o histórico daqui decidir (antes da web)
 PRECO_BOM_BARATO = 0.92  # até 92% da referência: bom
 PRECO_BOM_CARO = 1.08  # de 108% para cima: caro; no meio, normal
-PRECO_BOM_DESLIGADO = "«Esse preço está bom?» está desligado no EconomIA (Mais › Configurações › Integrações)."
+PRECO_BOM_DESLIGADO = "Ligue o «Esse preço está bom?» em Mais › Configurações › Integrações."
 PRECO_BOM_NOMES = {"bom": "Bom", "normal": "Normal", "caro": "Caro"}
 _PRECO_BOM = {"espera_ate": 0.0, "erro": None}
 
@@ -10981,23 +11034,17 @@ def central_buscar():
 
 
 def preco_bom_modo(cfg):
-    """«correria», «chave» ou None (desligado). Sem escolha, o CorrerIA quando ele busca na web e a integração está ligada."""
-    escolha = (cfg or {}).get("preco_bom")
-    if escolha == "desligado":
+    """«correria» ou None (desligado). Sem escolha, o CorrerIA quando ele busca na web e a integração está ligada."""
+    if (cfg or {}).get("preco_bom") == "desligado":
         return None
-    if escolha == "chave":
-        return "chave" if gemini_chave() else None
     return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_buscar() else None
 
 
 def preco_bom_estado(cfg):
-    """Para a tela: a escolha, o que vale agora, se a chave própria está guardada e por que o Pelo CorrerIA não dá."""
-    cor = correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ)
-    msg = ("" if cor and central_buscar() else "Pelo CorrerIA: ligue o CorrerIA acima, em Integrações." if not cor
-           else "Pelo CorrerIA: o CorrerIA ainda não busca na web.")
-    return {"escolha": cfg.get("preco_bom") if cfg.get("preco_bom") in ("correria", "chave", "desligado") else "",
-            "modo": preco_bom_modo(cfg) or "", "correria": {"ok": not msg, "msg": msg}, "tem_chave": bool(gemini_chave()),
-            "erro": _PRECO_BOM["erro"]}
+    """Para a tela: a escolha, o que vale agora e, sem a central do CorrerIA, o que fazer (a chave fica desligada)."""
+    msg = _motivo_central(cfg, central_buscar())
+    return {"escolha": cfg.get("preco_bom") if cfg.get("preco_bom") in MODOS_GEMINI else "",
+            "modo": preco_bom_modo(cfg) or "", "correria": {"ok": not msg, "msg": msg}, "erro": _PRECO_BOM["erro"]}
 
 
 def _tam_do_produto(produto, tam=None):
@@ -11047,14 +11094,13 @@ def faixa_web(cfg, produto, tam):
                 "em reais, para essa embalagem.")
     instrucoes = ("Use a busca do Google. Só preços do Brasil, em reais, deste produto e deste tamanho: deixe de fora kits, outros "
                   "tamanhos, usados e o frete. A faixa é a do país, sem cidade. Responda só com o JSON.")
-    ia = "Gemini (chave própria)" if modo == "chave" else "Gemini pelo CorrerIA"
+    ia = "Gemini pelo CorrerIA"
     t0 = time.time()
     try:
-        r = (busca_web.pelo_gemini(pergunta, instrucoes, gemini_chave()) if modo == "chave"
-             else busca_web.pelo_correria(pergunta, instrucoes, central_buscar(), correria_chave(), "economia"))
+        r = busca_web.pelo_correria(pergunta, instrucoes, central_buscar(), correria_chave(), "economia")
     except sentido.ErroSentido as e:
         registra_uso("EconomIA: preço bom", ia, len(pergunta) + len(instrucoes), 0, 0, time.time() - t0, "cota" if e.codigo == 429 else "erro")
-        _PRECO_BOM["erro"] = str(e)
+        _PRECO_BOM["erro"] = erro_gemini_tela(e)
         if e.espera:
             _PRECO_BOM["espera_ate"] = time.time() + e.espera
         log(f"esse preço está bom: {e}")
@@ -11092,7 +11138,7 @@ def preco_bom(cfg, produto, preco, tam=None):
     web = faixa_web(cfg, produto, tam)
     ref = (hist or {}).get("media") or (web or {}).get("tipico")
     if not ref:
-        return {"ok": False, "msg": _PRECO_BOM["erro"] or "Não deu para saber agora: o EconomIA ainda não viu esse produto e a busca não respondeu."}
+        return {"ok": False, "msg": _PRECO_BOM["erro"] or "O EconomIA não viu esse produto antes, e a busca não respondeu. Tente de novo."}
     r = preco / ref
     v = "bom" if r <= PRECO_BOM_BARATO else "caro" if r >= PRECO_BOM_CARO else "normal"
     onde = {"bom": "abaixo", "normal": "perto", "caro": "acima"}[v]
@@ -13555,7 +13601,7 @@ def ler_nota_correria(fotos, dica=""):
     try:
         r = chamar_ai_task("EconomIA: ler nota", instrucoes_nota(dica, len(fotos)), uso="fotos", arquivos=fotos, prefixo="nota")
     except ErroMidia as e:
-        raise ErroFerramenta("O EconomIA não consegue usar a pasta de mídia do Home Assistant. Diga isso à pessoa.") from e
+        raise ErroFerramenta(MIDIA_FORA + " Diga isso à pessoa.") from e
     except ErroBusca as e:
         raise ErroFerramenta(f"O EconomIA não conseguiu ler a foto: {e} Diga isso à pessoa, sem inventar o que há nela.") from None
     r = r if isinstance(r, dict) else {}
@@ -14002,7 +14048,7 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, {"shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))}, "google": {"tem_chave": bool(google_chave())},
                              "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario")}, "brave": {"tem_chave": bool(brave_chave())},
-                             "gemini": _gemini_tela(), "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config()),
+                             "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config()),
                              "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")), "url_retorno": str(ml.get("url_retorno") or ""),
                                     "conectado": ml_ligado(), "autorizar": ml_autorizar_url(ml), "erro": _ml["erro"]}})
         elif rota == "/api/gostos":  # 1.105.0: os amados e os odiados, lidos do InventarIA agora
@@ -14203,19 +14249,12 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(200, {"ok": True, "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")),
                                                            "url_retorno": str(ml.get("url_retorno") or ""), "conectado": ml_ligado(),
                                                            "autorizar": ml_autorizar_url(ml)}})
-            if "gemini" in dado:  # 1.116.0: a chave própria do Comparar pelo sentido
-                novo = dado.get("gemini")
-                chave = re.sub(r"\s", "", str((novo or {}).get("key") or ""))[:200]
-                if chave:
-                    seg["gemini"] = {"key": chave}
-                elif not novo:
-                    seg.pop("gemini", None)
-            if dado.get("sentido") in ("correria", "chave", "desligado"):
+            if dado.get("sentido") in MODOS_GEMINI:  # 1.121.0: sem a chave própria (o «gemini» e o «chave» não valem mais)
                 with _cfg_trava:  # 1.117.0: no diário, para a página que gravar com a revisão de antes não dar conflito
                     c = ler_config()
                     c["sentido"] = dado["sentido"]
                     _no_diario([{"tipo": "cfg", "chave": "sentido", "valor": dado["sentido"]}], gravar_config(c)["rev"])
-            if dado.get("preco_bom") in ("correria", "chave", "desligado"):  # 1.118.0
+            if dado.get("preco_bom") in MODOS_GEMINI:  # 1.118.0
                 with _cfg_trava:
                     c = ler_config()
                     c["preco_bom"] = dado["preco_bom"]
@@ -14231,7 +14270,7 @@ class Painel(BaseHTTPRequestHandler):
             ch, al = seg.get("shopee") or {}, seg.get("aliexpress") or {}
             self._json(200, {"ok": True, "shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))},
-                             "google": {"tem_chave": bool((seg.get("google") or {}).get("key"))}, "gemini": _gemini_tela(seg),
+                             "google": {"tem_chave": bool((seg.get("google") or {}).get("key"))},
                              "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config())})
         elif rota == "/api/ofertas":
             dado = self._corpo()
@@ -14332,8 +14371,8 @@ class Painel(BaseHTTPRequestHandler):
             return self._json(200, ro or {"erro": _ROTAS["erro"]})
         if urllib.parse.urlsplit(self.path).path == "/api/integracoes/testar":
             serv = self._corpo_pequeno(10000).get("servico")
-            if serv in ("gemini", "sentido"):  # 1.116.0: a chave própria e o Pelo CorrerIA
-                return self._json(200, testar_sentido("chave" if serv == "gemini" else "correria"))
+            if serv == "sentido":  # 1.116.0: o Pelo CorrerIA (1.121.0: a chave própria, «gemini», saiu)
+                return self._json(200, testar_sentido())
             return self._json(200, testar_google() if serv == "google" else testar_instagram() if serv == "instagram"
                               else testar_brave() if serv == "brave" else testar_ml() if serv == "ml"
                               else testar_aliexpress() if serv == "aliexpress" else testar_shopee())
@@ -14529,6 +14568,7 @@ def main():
     threading.Thread(target=laco_sincronizacao, daemon=True).start()
     publicar_correria()  # o endereço e a versão de agora (ou apaga o arquivo, se desligado)
     publicar_integracao()  # 1.47.0: o do InventarIA (Compras no EconomIA), com a chave dele ligada em Opções › Reposição
+    gemini_migrar()  # 1.121.0: a chave própria do Gemini saiu
     servidor = _Servidor(("0.0.0.0", PORT), Painel)
     log(f"painel no ar na porta {PORT}; dados em {DATA}")
     servidor.serve_forever()

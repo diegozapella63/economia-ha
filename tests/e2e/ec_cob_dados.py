@@ -55,7 +55,7 @@ async def main():
               const c = cfg(); R['api/versoes/restaurar'] = {ok: true, j: {config: c}}; T.corpoJanela(T.htmlVersoes()); await toca('#jnCorpo [data-ver="0"]');
               r.push(await toca('#jnCorpo [data-ver-sim]'), T.JN); R['api/versoes'] = null; R['api/versoes/restaurar'] = null;
               return r; }""", V)
-            check(r[0] == "Ainda não há versões anteriores." and r[1] == "Não consegui ler as versões.", f"sem nenhuma; sem conexão ({r[:2]})")
+            check(r[0] == "Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa." and r[1] == "Não consegui ler as versões.", f"sem nenhuma; sem conexão ({r[:2]})")
             check("automática · 1 item · CEP 01000-000" in r[2] and "antes de importar · 3 itens" in r[2], f"as versões ({r[2]})")
             check("Voltar para esta versão?" in r[3] and r[4] is True, f"o Voltar para esta versão e o Cancelar ({r[3:5]})")
             check(r[5] == "Versão estragada de exemplo." and r[6] == "Não deu para restaurar." and r[7] == "", f"recusada; a que sumiu ({r[5:8]})")
@@ -76,7 +76,7 @@ async def main():
               R['api/backup'] = 'cai'; await toca('#bkCriar'); r.push(document.getElementById('bkMsg').textContent, document.getElementById('bkCriar').disabled);
               R['api/backup'] = {ok: true, j: BK}; r.push(await toca('#bkCriar'));
               ['api/backups', 'api/backup', 'api/backup/restaurar'].forEach((k) => { R[k] = null; }); return r; }""", BK)
-            check(r[0] == "Ainda não há backups." and r[1] == "A pasta share não está disponível para o app." and r[2] is True, f"a pasta share fora ({r[:3]})")
+            check(r[0] == "Nenhum backup. Toque em Criar backup." and r[1].startswith("O app não consegue gravar na pasta do Home Assistant onde ficam os backups.") and r[2] is True, f"a pasta share fora ({r[:3]})")
             check(r[3] == "Não consegui ler os backups.", f"sem conexão ({r[3]})")
             check("2,0 MB · economia_1.zip" in r[4] and "1 KB · economia_2.zip" in r[4] and r[5] is True, f"os backups ({r[4:6]})")
             check(r[6] == "Não deu para restaurar." and r[7] == "" and r[8].startswith("Backup restaurado."), f"restaurar ({r[6:9]})")
@@ -107,12 +107,26 @@ async def main():
               T.USO = {hoje: {chamadas: 0}, semana: {chamadas: 0}, mes: {chamadas: 0}, dias: [], ultimas: []}; T.usoDia = 'x'; T.pintaUso();
               r.push(tx('usoUlt'), tx('usoCap'), document.getElementById('usoTipos').hidden);
               T.USO = {}; T.pintaUso(); T.USO = u0; T.IAS = ias0; r.push(T.milTokens(null), T.nomeIA(null)); return r; }""")
-            check("2 vezes sem cota" in r[0] and "1 com erro" in r[0] and "2,5 mi tokens" in r[0], f"os quadros ({r[0]})")
-            check("1 chamada" in r[1] and "1 com erro" in r[1] and "1 sem cota" in r[1], f"o dia escolhido ({r[1]})")
+            # 1.121.0 (o dono: "quando coloquei as opções DIRETO na ia ele deixou somente aquele informativo lá embaixo, que é o
+            # certo … ajustar em todos os apps"): as IAs em uso todas pelo CorrerIA: só a nota do CorrerIA, mesmo com pedidos de
+            # antes a uma IA do Home Assistant; a de pesquisar pelo Home Assistant: a nota do provedor dela também; sem nota
+            # nenhuma (T5), o parágrafo some
+            notas = await pg.evaluate("""() => { const T = ECO_T, u0 = T.USO, ia0 = T.estado.ia, hoje = T.hojeSP(), out = [];
+              const ler = () => { const p = document.getElementById('usoProv'); return p.hidden ? null : [...p.querySelectorAll('p.uso-nota')].map((l) => l.textContent); };
+              T.USO = {hoje: {chamadas: 1}, semana: {chamadas: 1, ias: {'ai_task.google_ai': 1}}, mes: {chamadas: 1, ias: {'ai_task.google_ai': 1}}, dias: [{dia: hoje, chamadas: 1}], ultimas: []};
+              T.estado.ia = {conversa: 'correria.claude', fotos: '', busca: ''}; T.pintaUso(); out.push(ler());
+              T.estado.ia = {conversa: 'correria.claude', fotos: '', busca: 'conversation.google_x'}; T.pintaUso(); out.push(ler());
+              T.estado.ia = {conversa: 'ai_task.ia_sem_nome', fotos: '', busca: ''}; T.USO.semana.ias = {}; T.USO.mes.ias = {}; T.pintaUso(); out.push(ler());
+              T.estado.ia = ia0; T.USO = u0; T.pintaUso(); return out; }""")
+            central = "Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps."
+            gemini = "Gemini: veja o consumo e o limite no Google AI Studio, em Dashboard › Usage. O saldo fica em Billing."
+            check(notas == [[central], [central, gemini], None], f"as notas do Uso da IA: só a do CorrerIA; a do Gemini também; nenhuma ({notas})")
+            check("2 recusados pelo limite" in r[0] and "1 com erro" in r[0] and "2,5 mi tokens" in r[0], f"os quadros ({r[0]})")
+            check("1 pedido" in r[1] and "1 com erro" in r[1] and "1 recusado pelo limite" in r[1], f"o dia escolhido ({r[1]})")
             check(r[2].index("5") < r[2].index("2"), f"os tipos, o mais usado primeiro ({r[2]})")
             check("2 imagens" in r[3] and "1 imagem" in r[3] and "outra ia" in r[3], f"as últimas ({r[3]})")
             check("Gemini" in r[4] and "OpenAI" in r[4] and "Claude" in r[4], f"os provedores ({r[4][:120]})")
-            check(r[5] == "Nenhuma chamada ainda." and r[6].startswith("Hoje: 0 chamadas") and r[7] is True, f"sem chamadas ({r[5:8]})")
+            check(r[5] == "Nenhum pedido." and r[6].startswith("Hoje: 0 pedidos") and r[7] is True, f"sem pedidos ({r[5:8]})")
             check(r[8] == "0" and r[9] == "", f"os vazios ({r[8:]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")

@@ -155,7 +155,7 @@ class Comparar(Cenario):
         S.comparar_oferta("o-raro")
         self.assertIsNone(S.BUSCA["erro"], "a comparação fica com o que os sites acharam")
         self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: a IA falhou: "
-                                             "A IA do Home Assistant recusou o pedido (500): boom"], "a falha da IA é um erro: fica")
+                                             "A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."], "a falha da IA é um erro: fica")
 
     def test_erros(self):
         S = self.S

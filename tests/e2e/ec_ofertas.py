@@ -259,7 +259,7 @@ async def main():
             check(await deals(pg) == ["Ração Golden Gatos Castrados 10 kg"], f"pet shop: só a ração de gato ({await deals(pg)})")
             check((await escondidas(pg))[::2] == ("Escondidas (1)", ["Ração Pedigree Cães Adultos 15 kg"]), f"a de cachorro escondida ({await escondidas(pg)})")
             await pg.click('#cats [data-cat="mercados"]')
-            check("Nenhuma oferta encontrada ainda" in await pg.text_content("#deals"), "categoria sem ofertas")
+            check("Nenhuma oferta nas lojas que você acompanha." in await pg.text_content("#deals"), "categoria sem ofertas")
             check(await pg.locator("#resumo").is_hidden(), "sem nada: o resumo some")
             # 1.21.1: o Testar agora achou o preço no site: não é "Sem preços de" (os preços vêm na próxima busca)
             check(await pg.locator("#semPrecos").is_hidden(), "loja testada com fonte de preço: fora do Sem preços de")
@@ -270,7 +270,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.click('#cats [data-cat="online"]')
-            check("Nenhuma oferta encontrada" in await pg.text_content("#deals") and await pg.locator("#filters").is_hidden(),
+            check("Nenhuma oferta nas lojas que você acompanha." in await pg.text_content("#deals") and await pg.locator("#filters").is_hidden(),
                   "Amazon fora da busca e Bistek com os mercados da região desligados: sem ofertas nem filtros")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()

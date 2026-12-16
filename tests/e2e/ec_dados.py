@@ -88,7 +88,7 @@ async def main():
             await abre_dados(pg)
             await pg.set_input_files("#impArq", [{"name": "x.json", "mimeType": "application/json", "buffer": b"{quebrado"}])
             await espera(pg, "() => document.getElementById('impMsg').textContent !== ''")
-            check(await pg.text_content("#impMsg") == "Esse arquivo não é um JSON válido.", "arquivo inválido")
+            check(await pg.text_content("#impMsg") == "Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar.", "arquivo inválido")
             imp = {"lista": [{"produto": "Detergente Ypê", "compras": ["2026-10-20"]}, {"produto": "arroz 5 KG", "compras": ["2026-10-29", "2026-10-15"]}, "ab", {"x": 1}]}
             await pg.set_input_files("#impArq", [{"name": "lista.json", "mimeType": "application/json", "buffer": json.dumps(imp).encode()}])
             await espera(pg, "() => /novo/.test(document.getElementById('impMsg').textContent)")
@@ -114,11 +114,11 @@ async def main():
             lista = {i["produto"]: i for i in app.config_salva()["lista"]}
             check("Arroz 5 kg" in lista and lista["Arroz 5 kg"]["compras"] == ["2026-10-01", "2026-10-15"] and len(lista) == 2, f"a planilha traz os itens e as datas de compra ({list(lista)})")
             await pg.set_input_files("#impArq", [{"name": "outra.xlsx", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "buffer": b"nao e planilha"}])
-            await espera(pg, "() => /planilha/.test(document.getElementById('impMsg').textContent)")
-            check(await pg.text_content("#impMsg") == "Esse arquivo não parece a planilha do EconomIA.", "outro arquivo: explica")
+            await espera(pg, "() => /danificado/.test(document.getElementById('impMsg').textContent)")
+            check(await pg.text_content("#impMsg") == "O arquivo está danificado. Exporte de novo e tente outra vez.", "outro arquivo: explica")
             # ----- 1.9.0: Backup na pasta share -----
             await pg.click("#bkVer")
-            await espera(pg, "() => /Ainda não há backups/.test(document.getElementById('jnCorpo').textContent)")
+            await espera(pg, "() => /Nenhum backup. Toque em Criar backup./.test(document.getElementById('jnCorpo').textContent)")
             await pg.click("#jnX")
             await espera(pg, "() => document.getElementById('janela').hidden")
             # 1.66.0: Criar backup (cheio) e Ver backups (com contorno) lado a lado, do mesmo tamanho

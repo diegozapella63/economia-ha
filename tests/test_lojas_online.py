@@ -410,7 +410,7 @@ class SitesDasLojas(Base):
         S.grava_segredos({"brave": {"key": "errada"}})
         self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave recusou a chave (401). Confira em Mais › Configurações › Integrações."})
         self.lojas.rotas["/brave"] = lambda p: (429, {})
-        self.assertEqual(S.testar_brave()["msg"], "O Brave pediu para esperar (limite de buscas do plano).")
+        self.assertEqual(S.testar_brave()["msg"], "O Brave pediu para esperar: acabou o limite de buscas do plano. Tente de novo mais tarde.")
 
     def test_brave_primeiro_depois_a_ia(self):
         S, ha = self.S, self.ha

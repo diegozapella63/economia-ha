@@ -142,7 +142,7 @@ NOVO_ABERTO = "() => { const i = document.querySelector('#jnCorpo #novoItem'); r
 
 
 async def novo_item(pg):
-    """1.108.0: o Adicionar item é a janela Novo item: o + de baixo (no computador, o Adicionar item do alto). Aberta, fica."""
+    """1.108.0: o Adicionar é a janela Novo item: o + de baixo (no computador, o Adicionar do alto). Aberta, fica."""
     if await pg.evaluate(NOVO_ABERTO):
         return
     await pg.locator('#tabAdd:visible, [data-acao="adicionar"]:visible').first.click()

@@ -67,7 +67,7 @@ async def main():
             await adicionar(pg, "Detergente Ypê neutro")
             await pg.wait_for_timeout(800)
             det = pg.locator("#wish li.item", has_text="Detergente Ypê neutro")
-            check("SEM PREÇO AINDA" in (await det.inner_text()).upper(), "item novo sem preço")
+            check("SEM PREÇO" in (await det.inner_text()).upper(), "item novo sem preço")
             # 1.36.7: Buscar item, da largura e da altura do botão de baixo (o Comprei hoje)
             bx = [await det.locator(".i-busca").bounding_box(), await det.locator("[data-comprei]").bounding_box()]
             check((await det.locator(".i-busca").inner_text()).strip() == "Buscar item" and abs(bx[0]["width"] - bx[1]["width"]) < 1.5 and abs(bx[0]["height"] - bx[1]["height"]) < 1.5,

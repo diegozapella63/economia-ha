@@ -115,13 +115,13 @@ async def main():
             async def memoria():
                 await pg.fill("#memTexto", "Ana prefere café sem açúcar")
                 await pg.click("#memSalvar")
-            await ve("Adicionar na memória", memoria, "#toast", "Não consegui falar com o add-on." if modo == "cai" else aviso)
+            await ve("Adicionar na memória", memoria, "#toast", SEM if modo == "cai" else aviso)
             if modo == "cai":
-                await ve("Verificar de novo a IA", clica("#iaTestar"), "#iaBuscaSt", "Não consegui falar com o add-on.")
-                await ve("Verificar de novo o Falar", clica("#vozTestar"), "#vozSt", "Não consegui falar com o add-on.")
+                await ve("Verificar de novo a IA", clica("#iaTestar"), "#iaBuscaSt", SEM)
+                await ve("Verificar de novo o Falar", clica("#vozTestar"), "#vozSt", SEM)
             await abrir_mais(pg, "dados")
             await ve("Criar backup", clica("#bkCriar"), "#bkMsg", aviso)
-            await ve("Ver versões", clica("#verBtn"), "#jnCorpo", "Não consegui ler as versões." if modo == "cai" else "Ainda não há versões anteriores.")
+            await ve("Ver versões", clica("#verBtn"), "#jnCorpo", "Não consegui ler as versões." if modo == "cai" else "Nenhuma versão anterior.")
             await pg.click("#jnX")
 
             async def zerar():

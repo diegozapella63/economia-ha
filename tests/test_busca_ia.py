@@ -71,7 +71,7 @@ class Busca(Cenario):
         self.assertIn("1) Dipirona 500 mg", self.momentos[2]["prompt"], "só o item que ficou sem preço")
         self.assertNotIn("Coxinha", self.momentos[2]["prompt"])
         self.assertEqual(B["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Farmácias: A IA do Home Assistant recusou "
-                                       "o pedido (500): Internal Server Error"])
+                                       "o pedido. Veja o motivo no Registro do app."])
         of = S.ler_json(S.OFERTAS)
         lista = {i["produto"]: i for i in of["lista"]}
         cox = lista["Coxinha da asa"]
@@ -207,7 +207,7 @@ class Busca(Cenario):
         self.config(categorias=["mercados"], lista=LISTA)
         ha.responde_ia("mercados", Erro(500, "boom"))
         S.buscar()
-        self.assertEqual(S.BUSCA["erro"], "Mercados: A IA do Home Assistant recusou o pedido (500): boom")
+        self.assertEqual(S.BUSCA["erro"], "Mercados: A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.")
         self.assertIsNone(S.ler_json(S.OFERTAS), "nada gravado")
 
 
@@ -398,10 +398,10 @@ class BuscarItens(Cenario):
         S.buscar_itens(["Abacaxi pérola"])
         self.assertIsNone(S.BUSCA["erro"], "os sites responderam: não é erro da busca")
         self.assertEqual(S.BUSCA["avisos"], ["Não achei preço para Abacaxi pérola nos sites das lojas, e a IA falhou: "
-                                             "a IA do Home Assistant recusou o pedido (500): boom"], "o aviso diz que a IA falhou")
+                                             "a IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."], "o aviso diz que a IA falhou")
         S.buscar_itens(["Café Pilão 500 g"])  # só o Giassi tem: 1 preço, e a IA falha
         self.assertEqual(S.BUSCA["avisos"], ["A IA falhou, e Café Pilão 500 g ficou só com os preços dos sites das lojas: "
-                                             "a IA do Home Assistant recusou o pedido (500): boom"])
+                                             "a IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."])
         lista = {i["produto"]: i for i in S.ler_json(S.OFERTAS)["lista"]}
         self.assertEqual({k: S.valor_total(v) for k, v in lista["Café Pilão 500 g"]["precos"].items()}, {"merc-giassi": 19.9}, "o preço do site fica")
         ha.responde_ia("itens", Erro(429, "quota"), vezes=2)
@@ -422,7 +422,7 @@ class BuscarItens(Cenario):
         self.lojas.regioes.clear()  # nenhum site responde (e a região guardada por 6 horas sai)
         S._regioes.clear()
         S.buscar_itens(["Abacaxi pérola"])
-        self.assertIn("recusou o pedido (500)", S.BUSCA["erro"], "a IA falhou e nenhum site respondeu: erro")
+        self.assertIn("recusou o pedido. Veja o motivo", S.BUSCA["erro"], "a IA falhou e nenhum site respondeu: erro")
         self.config(usar_ia=False, categorias=["mercados"], lista=[{"produto": "Abacaxi pérola"}])
         n = len(ha.chamadas_ia)
         S.buscar_itens(["Abacaxi pérola"])
@@ -501,7 +501,7 @@ class BuscaBordas(Cenario):
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
         self.assertIn("Dipirona 500 mg", S.ler_json(S.OFERTAS)["relatorio"]["sem_preco"])
-        self.assertTrue(any(m.startswith("busca dos itens sem preço: A IA do Home Assistant recusou o pedido (500)") for m in self.log))
+        self.assertTrue(any(m.startswith("busca dos itens sem preço: A IA do Home Assistant recusou o pedido.") for m in self.log))
 
     def test_resposta_estranha_da_busca_focada(self):
         S, ha = self.S, self.ha

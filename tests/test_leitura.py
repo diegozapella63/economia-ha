@@ -106,7 +106,7 @@ class LeituraBordas(Cenario):
         open(arq, "w").close()
         S.MEDIA = arq
         r = self.espera_job(S.comeca_leitura({"imagens": [data_url(PNG)]}))
-        self.assertEqual((r["status"], r["erro"]), ("erro", "O add-on não consegue usar a pasta de mídia do Home Assistant. Reinstale a versão mais nova."))
+        self.assertEqual((r["status"], r["erro"]), ("erro", S.MIDIA_FORA))
         self.assertEqual(self.ha.chamadas_ia, [], "nem chega à IA")
 
     def test_erro_inesperado_ao_ler(self):

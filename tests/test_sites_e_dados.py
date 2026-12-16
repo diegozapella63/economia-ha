@@ -242,7 +242,7 @@ class Dados19(Base):
         with self.assertRaisesRegex(S.ErroBusca, "Backup não encontrado."):
             S.restaurar_backup("../config.json")
         open(os.path.join(S.SHARE, "economia-20200101-000000.zip"), "w").write("não é zip")
-        with self.assertRaisesRegex(S.ErroBusca, "não parece um backup"):
+        with self.assertRaisesRegex(S.ErroBusca, "^Este arquivo não é um backup do EconomIA. Escolha outro backup.$"):
             S.restaurar_backup("economia-20200101-000000.zip")
 
     def test_sem_pasta_share(self):
@@ -251,7 +251,7 @@ class Dados19(Base):
         open(S.SHARE, "w").close()  # um arquivo no lugar da pasta: não dá para gravar
         self.assertFalse(S.share_ok())
         self.assertEqual(S.listar_backups(), [])
-        with self.assertRaisesRegex(S.ErroBusca, "share não está disponível"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre"):
             S.criar_backup()
 
     def test_zerar_deixa_so_os_ajustes(self):
@@ -359,13 +359,18 @@ class Dados19(Base):
         self.assertEqual(d["lista"], [{"produto": "Leite integral", "compras": ["2026-10-01", "2026-10-11"], "qtd": 6}, {"produto": "Café & Cia", "compras": []},
                                       {"produto": "Arroz", "compras": []}], "1.14.0: a quantidade vai e volta (fora de 1 a 99, vale 1)")
         self.assertEqual([i["quantidade"] for i in json.loads(S.exportar("json")[0])["lista"]], [6, 1, 1, 1])
-        with self.assertRaisesRegex(S.ErroBusca, "não parece a planilha"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O arquivo está danificado. Exporte de novo e tente outra vez.$"):
             S.ler_planilha(b"isto nao e um zip")
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:  # 1.121.0: um .zip que não é a planilha
+            z.writestr("leia.txt", "oi")
+        with self.assertRaisesRegex(S.ErroBusca, "^Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar.$"):
+            S.ler_planilha(buf.getvalue())
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:  # outra planilha (texto compartilhado), sem a coluna Produto
             z.writestr("xl/worksheets/sheet1.xml", '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>')
             z.writestr("xl/sharedStrings.xml", "<sst><si><t>Nome</t></si></sst>")
-        with self.assertRaisesRegex(S.ErroBusca, "coluna Produto"):
+        with self.assertRaisesRegex(S.ErroBusca, "^A planilha não tem a coluna Produto. Use a planilha do Exportar como veio.$"):
             S.ler_planilha(buf.getvalue())
 
 

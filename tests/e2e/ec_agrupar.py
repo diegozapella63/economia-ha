@@ -61,7 +61,7 @@ async def main():
                 await pg.click('#listaAgrupar [data-agrupar="loja"]')
                 await pg.wait_for_timeout(300)
                 gs = await pg.evaluate(GRUPOS)
-                check([g[0] for g in gs] == ["Fort", "Farmácia Sol", "Giassi", "Sem preço ainda"] and sorted(gs[0][2]) == ["Arroz 5 kg", "Feijão preto 1 kg"] and gs[2][2] == ["Café torrado em grãos"],
+                check([g[0] for g in gs] == ["Fort", "Farmácia Sol", "Giassi", "Sem preço"] and sorted(gs[0][2]) == ["Arroz 5 kg", "Feijão preto 1 kg"] and gs[2][2] == ["Café torrado em grãos"],
                       f"{w}: Loja: a sua escolha vale, o mais cheio primeiro e sem preço no fim ({gs})")
                 check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{w}: nada passa da largura")
                 # 1.88.0: cada grupo é um cartão, com o título dentro
