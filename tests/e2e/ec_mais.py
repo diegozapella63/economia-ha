@@ -206,6 +206,9 @@ async def main():
                 check(t["paineis"] == paineis and guardado.get("menuMais") == 1 and guardado.get("maisAba") == (ui["maisAba"] if ui["maisAba"] in ("dados", "casa") else "integracoes"),
                       f"1.2 → 1.3, {txt}: abre em {titulo} ({t['paineis']}, {guardado})")
                 if paineis:
+                    # 1.126.0: aberto sem um toque, a entrada da tela vai no primeiro toque (o Chrome pula a posta sem toque)
+                    await pg.click("#screenTitle")
+                    t = await tela(pg)
                     check(t["volta"] and t["hist"] == t["tela"], f"1.2 → 1.3, {txt}: com o ‹ Mais e a entrada no histórico")
                     await pg.go_back()
                     await no_menu(pg, f"1.2 → 1.3, {txt}: o Voltar")
