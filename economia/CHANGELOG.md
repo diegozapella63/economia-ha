@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.123.1
+
+- Em **Configurações › Integrações**, o cartão **Comparar pelo sentido** agora se chama **Achar as ofertas certas**, com a frase «O item da lista não pega oferta de outra coisa: «ovo» não traz «Ovomaltine».» O **Uso da IA** usa o mesmo nome.
+
 ## 1.123.0
 
 - **Reposição**: o **Selecionar**, como na lista. Marque vários itens (ou segure o dedo num deles) e toque em **Apagar**. O aviso tem o **Desfazer**.

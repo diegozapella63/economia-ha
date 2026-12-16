@@ -53,6 +53,11 @@ async def main():
             check(await card.locator("#sentModo, #geKey, #geComo, #geSalvar, #geApagar").count() == 0, "sem as três escolhas, o campo da chave e os passos")
             nome = await pg.text_content('label[for="sentOn"]')
             check(nome == "Usar o Gemini pelo CorrerIA", f"o nome da chave ({nome})")
+            # 1.123.1 (o dono: "padronizar conforme skill"): o nome diz o que a pessoa ganha, sem o «pelo sentido»
+            tit = (await card.locator("h2").inner_text()).strip()
+            meta = (await card.locator(".set-head .sec-meta").inner_text()).strip()
+            check(tit == "Achar as ofertas certas (opcional)" and meta.startswith("O item da lista não pega oferta de outra coisa")
+                  and "sentido" not in (await card.inner_text()), f"o cartão Achar as ofertas certas ({tit} · {meta})")
             c = await chave(pg)
             check(c == [False, True, AQUI, True, ""], f"sem o CorrerIA: desligada, sem toque, e o que fazer ({c})")
             # ligar o CorrerIA aqui: sem a central, o caminho no CorrerIA (sem recarregar)

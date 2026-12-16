@@ -317,9 +317,9 @@ O OpenStreetMap é gratuito, mas pode não ter as lojas pequenas do bairro. Em *
 
 **De carro, pelo Routes** (1.117.0): ative também a **Routes API** no mesmo projeto e inclua na restrição da chave (os passos estão no cartão, em **Como conseguir a chave do Google**). Com ela, o Roteiro mostra os km e o tempo de carro de cada parada e a melhor ordem das lojas (o total de ida e volta), a oferta comparada diz quantos km a mais a loja mais barata pede, e o CorrerIA recebe os km e a ordem. Cada loja é pedida uma vez a cada 30 dias; a casa vai só como o ponto de partida das rotas e não fica guardada. Se o Google recusar o Routes, o cartão e o Roteiro avisam, e as distâncias ficam em linha reta. O **Salvar e testar** do cartão testa as duas.
 
-## Comparar pelo sentido (opcional)
+## Achar as ofertas certas (opcional)
 
-Em **Mais › Configurações › Integrações › Comparar pelo sentido**, o EconomIA passa a conferir se uma oferta é mesmo o item da lista pelo sentido do nome (os vetores do Gemini, do Google), além das letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não conta como «batata». Vale para os preços das lojas na busca, o preço e as ofertas que o CorrerIA e a Conversa mostram, as **Promoções**, o sensor **oferta da lista** e os preços que o **Esse preço está bom?** já viu. Desligado, é só pelas letras e nenhum nome sai daqui.
+Em **Mais › Configurações › Integrações › Achar as ofertas certas** (até a 1.123.0, Comparar pelo sentido), o EconomIA passa a conferir se uma oferta é mesmo o item da lista pelo sentido do nome (os vetores do Gemini, do Google), além das letras: «Leite integral 1 L» acha o «Leite UHT Integral … 1 litro», e a «Batata palha» não conta como «batata». Vale para os preços das lojas na busca, o preço e as ofertas que o CorrerIA e a Conversa mostram, as **Promoções**, o sensor **oferta da lista** e os preços que o **Esse preço está bom?** já viu. Desligado, é só pelas letras e nenhum nome sai daqui.
 
 A chave **Usar o Gemini pelo CorrerIA** usa a chave do Gemini que fica no CorrerIA e serve a todos os apps. Ela liga sozinha quando o CorrerIA divide a chave e **Usar com o CorrerIA** está ligado; ao ligar, um pedido de teste diz se deu certo. Sem o CorrerIA, a chave fica desligada e a frase embaixo dela diz o que fazer: ligar **Usar com o CorrerIA**, aqui, ou, no CorrerIA, ligar **Dividir com os outros apps** em **Configurações › Integrações › Chaves para os apps**. Desde a versão 1.121.0, a chave própria do Gemini não é mais usada: quem a usava passou ao CorrerIA (ou ficou desligado, sem ele), e a chave guardada foi apagada.
 
@@ -333,7 +333,7 @@ Em **Mais › Configurações › Integrações › Esse preço está bom?**, li
 - Depois, a faixa de preço no Brasil, que o Gemini procura com a busca do Google; cada produto e tamanho fica guardado por 7 dias.
 - Até 92% da referência é **bom**; de 108% para cima, **caro**; no meio, **normal**.
 
-A chave é a mesma do Comparar pelo sentido: **Usar o Gemini pelo CorrerIA**, a busca do CorrerIA, quando ele oferece. Desligada, o botão não aparece e nada sai daqui. Vão só o nome do produto e o tamanho: nada da casa, do CEP nem da cidade. As buscas contam no **Uso da IA**, em «Esse preço está bom?». O CorrerIA e a Conversa respondem o mesmo pela ferramenta `preco_bom`.
+A chave é a mesma do Achar as ofertas certas: **Usar o Gemini pelo CorrerIA**, a busca do CorrerIA, quando ele oferece. Desligada, o botão não aparece e nada sai daqui. Vão só o nome do produto e o tamanho: nada da casa, do CEP nem da cidade. As buscas contam no **Uso da IA**, em «Esse preço está bom?». O CorrerIA e a Conversa respondem o mesmo pela ferramenta `preco_bom`.
 
 ## Brave Search (opcional)
 

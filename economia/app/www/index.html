@@ -2594,7 +2594,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </details>
     </section>
     <section class="panel settings" aria-labelledby="h-sentido">
-      <div class="set-head"><h2 id="h-sentido"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span>Comparar pelo sentido (opcional)</h2><p class="sec-meta">Acerta mais qual oferta é o item da lista: «ovo» não é «Ovomaltine».</p></div>
+      <div class="set-head"><h2 id="h-sentido"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span>Achar as ofertas certas (opcional)</h2><p class="sec-meta">O item da lista não pega oferta de outra coisa: «ovo» não traz «Ovomaltine».</p></div>
       <!-- 1.121.0 (o dono: "pode tirar fora, ou usa do correria ou não usa"): a chave da família no lugar de Pelo CorrerIA,
            Chave própria e Desligado; sem a central do CorrerIA, a chave fica desligada e a frase diz o que fazer -->
       <div class="set-row">
@@ -5498,7 +5498,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.123.0';
+  var VERSAO = '1.123.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -10651,7 +10651,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function carregaShopee(forcar){
     if (MODO === 'addon' && !forcar && Date.now() - INTEG_EM < 3000){ pintaIntegSt(); return; }
     INTEG_EM = Date.now();
-    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você liga a comparação pelo sentido.'}}}); pintaPrecoBom({preco_bom:{correria:{msg:'No Home Assistant, aqui você liga o «Esse preço está bom?».'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
+    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você liga o Gemini para achar as ofertas certas.'}}}); pintaPrecoBom({preco_bom:{correria:{msg:'No Home Assistant, aqui você liga o «Esse preço está bom?».'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       var sh = j.shopee || {}, g = j.google || {}, ig = j.instagram || {}, br = j.brave || {};
       INTEG = j;
@@ -11310,7 +11310,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   // ----- uso da IA -----
   var USO = null, usoDia = null;
-  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', sentido:'Comparar pelo sentido', preco_bom:'Esse preço está bom?', clube:'Benefícios do clube', teste:'Testes'};
+  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', sentido:'Achar as ofertas certas', preco_bom:'Esse preço está bom?', clube:'Benefícios do clube', teste:'Testes'};
   var USO_RES = {ok:'', cota:'recusado pelo limite', formato:'resposta que não deu para ler', erro:'erro'};  // 1.121.0: o do CorrerIA
   var DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function usoExemplo(){
