@@ -14,13 +14,14 @@ from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina
 USO = {"entrada": 1200, "saida": 300, "custo_usd": 0.0042}
 SAIU = "O Claude pelo CorrerIA não está mais disponível. Ligue em Mais › Configurações › Integrações › CorrerIA e confira as Chaves para os apps no CorrerIA."
 PEDIDOS = []
+EXTRA = {}  # 1.122.0: o que mais vem no uso (o precos_de do CorrerIA 1.141.0)
 
 
 def prepara(lojas):
     def gerar(p):
         corpo = p.json()
         PEDIDOS.append((p.cabecalhos.get("X-App"), corpo))
-        return {"data": json.dumps({"resposta": "Oi, Ana. A lista está em dia.", "acoes": []}), "ia": corpo["ia"], "modelo": "modelo-x", "uso": USO}
+        return {"data": json.dumps({"resposta": "Oi, Ana. A lista está em dia.", "acoes": []}), "ia": corpo["ia"], "modelo": "modelo-x", "uso": dict(USO, **EXTRA)}
     lojas.rotas["/api/central/gerar"] = gerar
 
 
@@ -116,6 +117,16 @@ async def main():
                   f"o custo: os quadros e a lista do mês ({custo})")
             check("Claude Console" not in nota, "sem a nota do Claude Console: a chave é a do CorrerIA")
             await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=SHOTS + "/ecce-uso.png")
+            # 1.122.0 (o dono: «Pode colocar o mês»): com o precos_de do CorrerIA, a nota do custo diz o mês dos preços
+            EXTRA["precos_de"] = "2026-11"
+            chat(app, "oi de novo")
+            await pg.reload()
+            await pg.wait_for_timeout(1000)
+            await abrir_mais(pg, "integracoes")
+            await espera(pg, "() => /novembro/.test(document.getElementById('usoProv').textContent)")
+            notas = [t.strip() for t in await pg.locator("#usoProv .uso-nota").all_inner_texts()]
+            check(notas[0] == "A lista é deste mês. O CorrerIA estima o custo com os preços de novembro de 2026.", f"1.122.0: o mês dos preços na nota ({notas[0]})")
+            EXTRA.clear()
             # o arquivo some: Verificar de novo, a caixa só com o nome e o porquê no alto do cartão
             os.remove(arq)
             await pg.click("#iaTestar")

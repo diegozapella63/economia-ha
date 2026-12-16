@@ -1390,3 +1390,28 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
   `VOZ_COMO` troca o motivo do `voz.py` (igual ao do GerencIA) quando o Home Assistant não tem fala para texto; a recusa
   da IA do Home Assistant vai para o registro com o código e o corpo. Na página, a planilha do Importar até 5 MB (o
   pedido em base64 cabe nos 8 MB do `_corpo`) e o porquê do Testar no meu celular numa `.op-porque` embaixo do botão.
+
+## 1.122.0, a Ordem dos cartões nos Gráficos e o mês dos preços no custo
+
+- `graficos.py`: `GRAF_CARTOES` (`pago_acima`, `economia`, `gasto`, `reposicao`, `combustivel`, a ordem do `blocos`),
+  `cartoes_graficos(lista)` (só os ids que existem, sem repetir), `ordem_graficos(salva)` (a guardada primeiro e os que
+  faltam no fim: um gráfico novo entra no fim, ligado), `graficos_a_mostrar(cfg)` (sem os `graficos_ocultos`) e
+  `ordem_para_guardar(lista)` (a ordem de sempre vira `[]`). Um gráfico novo entra no `GRAF_CARTOES` e no `grafIds` da página.
+- `server.py`: `POST /api/graficos/ordem` `{graficos_ordem?, graficos_ocultos?}` → `{ok, rev, <o que ficou>}`
+  (`gravar_ordem_graficos`): listas de até 50 (senão 400 «Pedido inválido.»), limpas pelo `graficos.py`, só essas duas
+  chaves no `config.json`, no diário (`tipo: cfg`) e com o `_da_pagina`. O `FICA_NO_ZERO` guarda as duas.
+- Página (`painel.html`): `normaliza` com `graficos_ordem` e `graficos_ocultos` (`cartoesGraf`); `pintaGraficos` na
+  ordem e sem os escondidos (`graficosAMostrar`), com o `#grOrdem` (`.ordem-fim`) no fim e o `.ordem-vazio` com todos
+  escondidos; `abreOrdemGraficos` (a janela da família, `JN.ordem`), `ordemCorpo` (as `.ord-linha` com o `.h-ic`, o
+  `.ord-nome`, a `.grip[data-arrasta]` e o `.switch[data-mostrar]`; o `#ordVoltar`), `arrastaLinha` (pelo ponteiro; o
+  `ARRASTANDO` segura o redesenho da janela até o soltar), `soltaGrafico`, `mostraGrafico`, `mudaOrdem` (muda na hora,
+  grava em fila no `ORD_FILA`, com erro volta e avisa) e `pintaOrdemJn` (o foco fica na mesma chave). O Relatório e o
+  PDF continuam com o `GR.blocos` na ordem de sempre.
+- CSS: `#grCorpo` em coluna com o vão de 18 px; `.ordem-fim`, `.ordem-vazio`, `.ord-nota`, `.ord-lista`, `.ord-linha`
+  (`.ord-off`, não o `.off`, que é o selo do desconto; `.arrastando`, `.abrindo`), `.ord-nome`, `.grip`
+  (`touch-action: none`) e `.ghost.big.ord-voltar`.
+- Uso da IA: o `central_ia.py` do OdisseIA 0.60.2 passa o `precos_de` (`20AA-MM`) do `uso` do CorrerIA 1.141.0; o
+  `registra_uso` guarda no dia (`dias[d].precos_de`) e o `uso_resumo` põe em `mes.precos_de` o do último dia deste mês
+  que trouxe um. A nota do custo usa o `mesDosPrecos(p)` («com os preços de novembro de 2026»; sem o mês, nada).
+- Testes: `tests/test_ordem_cartoes.py`, `tests/e2e/ec_ordem_cartoes.py` (com `PRINTS_REVISAO=<pasta>`, copia os prints
+  da janela a 390 e 1280 px), `test_central_ia` e `ec_central`.

@@ -1799,6 +1799,27 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .g-num.s-ruim b{color:var(--deal)}
 .g-num.s-bom b{color:var(--accent)}
 #grCorpo.lendo,#relCorpo.lendo{opacity:.55;transition:opacity .2s ease .15s}
+/* 1.122.0 (o dono: «Tem que ficar na aba no botão lá debaixo»): Mais › Gráficos › Ordem dos cartões. A linha do fim da tela,
+   como a do Agora do ResolvIA (o .now-order); a janela com o ícone, o nome, a alça e a chave de cada cartão (o desligado, com
+   o nome apagado) e, sempre no fim, o Voltar à ordem de sempre, de contorno e na largura toda (apagado na ordem de sempre) */
+#grCorpo{display:flex;flex-direction:column;gap:18px}
+.ordem-fim{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:0;padding:10px 4px 14px;border:0;background:none;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ordem-fim svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ordem-vazio{margin:6px 6px 0;text-align:center;font-size:14px}
+.ord-nota{margin:0 0 6px;font-size:13.5px}
+.ord-lista{list-style:none;margin:0;padding:0}
+.ord-linha{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.ord-linha:first-child{border-top:0}
+.ord-nome{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.ord-linha.ord-off .ord-nome{color:var(--muted)}  /* não o .off: é o selo do desconto */
+.grip{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.grip:active{cursor:grabbing}
+.grip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ord-linha.arrastando{position:relative;z-index:5;background:var(--surface);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.ord-linha.abrindo{transition:transform .16s ease}
+.ghost.big.ord-voltar{width:100%;justify-content:center;min-height:50px;margin-top:14px}
+.ghost.big.ord-voltar:disabled{opacity:.45;cursor:default;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ord-linha.abrindo{transition:none}}
 @media (prefers-reduced-motion:reduce){#grCorpo.lendo,#relCorpo.lendo{transition:none}}
 .rel-topo{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .rel-topo .ghost.big{min-height:44px}
@@ -5200,7 +5221,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       // 1.117.0: a escolha do Comparar pelo sentido (gravada pelo servidor, em Integrações) vai junto no Salvar
       // (1.121.0: só Pelo CorrerIA ou desligado; a chave própria saiu)
       sentido: ['correria', 'desligado'].indexOf(c.sentido) >= 0 ? c.sentido : undefined,
-      preco_bom: ['correria', 'desligado'].indexOf(c.preco_bom) >= 0 ? c.preco_bom : undefined  // 1.118.0
+      preco_bom: ['correria', 'desligado'].indexOf(c.preco_bom) >= 0 ? c.preco_bom : undefined,  // 1.118.0
+      // 1.122.0: Mais › Gráficos › Ordem dos cartões (só os cartões que existem; a ordem vazia é a de sempre)
+      graficos_ordem: cartoesGraf(c.graficos_ordem), graficos_ocultos: cartoesGraf(c.graficos_ocultos)
     };
   }
 
@@ -5420,7 +5443,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.121.0';
+  var VERSAO = '1.122.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -7674,11 +7697,140 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pintaGraficos(){
     pintaLendo();
     if (!GR) return;
+    // 1.122.0: na Ordem dos cartões, sem os escondidos; no fim, o botão dela (o Relatório continua na ordem de sempre, com todos)
+    var vistos = blocosGr(), mostra = graficosAMostrar(estado).filter(function(id){ return vistos[id]; }).map(function(id){ return vistos[id]; })
+      .concat(GR.blocos.filter(function(b){ return grafIds().indexOf(b.id) < 0; }));
     $('grCorpo').innerHTML = (GR.erro ? '<p class="hint">Não consegui abrir os gráficos agora. Tente de novo em instantes.</p>'
       : !GR.blocos.length ? '<p class="hint">Os gráficos aparecem no app instalado, com as suas compras.</p>' : '')
-      + GR.blocos.map(function(b){ return blocoGr(b, 'gr-'); }).join('');
+      + mostra.map(function(b){ return blocoGr(b, 'gr-'); }).join('')
+      + (GR.blocos.length ? (mostra.length ? '' : '<p class="hint ordem-vazio">Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.</p>')
+        + '<button type="button" class="ordem-fim" id="grOrdem"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.sliders + '</svg>Ordem dos cartões</button>' : '');
     pintaRelatorio();
+    if (!ARRASTANDO) pintaOrdemJn();  // no meio de um arrastar, a janela espera o soltar
   }
+  /* 1.122.0 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo num botão
+     ordem dos cards»; «Tem que ficar na aba no botão lá debaixo»; «No resolvia também opção de inativar um card»; «E em todos
+     os apps onde fizemos a ordem dos cards também deve ter o botão voltar ao original, o mesmo do resolvia»): a Ordem dos
+     cartões do ResolvIA 2.165.3 (o _renderOrderSheet), do GerencIA 1.172.0 e do InventarIA 1.187.0. Os cartões na ordem de
+     sempre (o GRAF_CARTOES do graficos.py); a ordem e os escondidos ficam no config.json (graficos_ordem, graficos_ocultos),
+     os mesmos em todo aparelho, gravados pelo api/graficos/ordem. As contas são as do graficos.py (cartoes_graficos,
+     ordem_graficos, graficos_a_mostrar, ordem_para_guardar). */
+  var IC_ORD = {
+    grip:'<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
+    sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+    volta:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'};
+  function grafIds(){ return ['pago_acima', 'economia', 'gasto', 'reposicao', 'combustivel']; }
+  // os ids guardados que existem, sem repetir (um desconhecido sai)
+  function cartoesGraf(lista){ var ids = grafIds(); return arr(lista).filter(function(id, i, a){ return ids.indexOf(id) >= 0 && a.indexOf(id) === i; }); }
+  // a ordem guardada primeiro; um cartão que ela não tem (um novo) vai para o fim
+  function ordemGraficos(salva){ var fica = cartoesGraf(salva); return fica.concat(grafIds().filter(function(id){ return fica.indexOf(id) < 0; })); }
+  // na ordem da casa, sem os escondidos (um novo entra ligado)
+  function graficosAMostrar(c){ var oc = cartoesGraf(c && c.graficos_ocultos); return ordemGraficos(c && c.graficos_ordem).filter(function(id){ return oc.indexOf(id) < 0; }); }
+  // a ordem de sempre fica vazia (um cartão novo vai para o lugar dele, não para o fim)
+  function ordemParaGuardar(lista){ var o = cartoesGraf(lista); return ordemGraficos(o).join() === grafIds().join() ? [] : o; }
+  // o cartão solto no lugar de outro, na ordem inteira (os que a tela não tem agora não saem do lugar)
+  function moverGrafico(ordem, id, para){
+    var ids = ordem.slice(), i = ids.indexOf(id), j = ids.indexOf(para);
+    if (i < 0 || j < 0 || i === j) return ids;
+    ids.splice(i, 1); ids.splice(j, 0, id);
+    return ids;
+  }
+  function blocosGr(){ var o = {}; arr(GR && GR.blocos).forEach(function(b){ o[b.id] = b; }); return o; }
+  // a janela aberta também, com o foco na mesma chave (pelo teclado)
+  var ARRASTANDO = false;
+  function pintaOrdemJn(){
+    if (!JN || !JN.ordem) return;
+    var f = document.activeElement, k = f && f.getAttribute && f.getAttribute('data-mostrar');
+    corpoJanela(ordemCorpo());
+    var n = k && $('jnCorpo').querySelector('[data-mostrar="' + k + '"]');
+    if (n) n.focus({preventScroll:true});
+  }
+  // A janela: a frase do ResolvIA, uma linha por cartão que a tela tem (o ícone, o nome, a alça e a chave Mostrar; o
+  // desligado fica apagado) e, sempre no fim, o Voltar à ordem de sempre (na ordem de sempre, desativado), que volta só a ordem.
+  // Um cartão sem nada para mostrar segue a regra dele (o Combustível sem os Postos não vem do servidor: nem na janela)
+  function ordemCorpo(){
+    var ordem = ordemGraficos(estado.graficos_ordem), oc = cartoesGraf(estado.graficos_ocultos), vistos = blocosGr();
+    var ids = ordem.filter(function(id){ return vistos[id]; });
+    var linhas = ids.map(function(id){
+      var b = vistos[id], off = oc.indexOf(id) >= 0, nome = esc(b.titulo);
+      return '<li class="ord-linha' + (off ? ' ord-off' : '') + '" data-cartao="' + esc(id) + '"><span class="h-ic" aria-hidden="true">' + icGr(b.ic) + '</span><b class="ord-nome">' + nome + '</b>'
+        + (ids.length > 1 ? '<button type="button" class="grip" data-arrasta tabindex="-1" aria-label="Arrastar ' + nome + '" title="Arrastar para mudar a ordem"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.grip + '</svg></button>' : '')
+        + '<input type="checkbox" class="switch" role="switch" data-mostrar="' + esc(id) + '" aria-label="Mostrar ' + nome + '"' + (off ? '' : ' checked') + '></li>';
+    }).join('');
+    return '<p class="hint ord-nota">A ordem dos Gráficos e quais cartões aparecem, para todos da casa.</p><ol class="ord-lista">' + linhas + '</ol>'
+      + '<button type="button" class="ghost big ord-voltar" id="ordVoltar"' + (ordem.join() === grafIds().join() ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.volta + '</svg>Voltar à ordem de sempre</button>';
+  }
+  function abreOrdemGraficos(){
+    abreJanela('Ordem dos cartões', '', ordemCorpo(), function(e){
+      var sw = e.target.closest('[data-mostrar]');
+      if (sw){ mostraGrafico(sw.dataset.mostrar, sw.checked); return; }
+      if (e.target.closest('#ordVoltar')) mudaOrdem({graficos_ordem:[]});  // só a ordem: o escondido continua escondido
+    });
+    JN.ordem = true;
+    $('jnIc').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.grip + '</svg>';
+  }
+  function mostraGrafico(id, on){
+    var oc = cartoesGraf(estado.graficos_ocultos).filter(function(x){ return x !== id; });
+    mudaOrdem({graficos_ocultos:on ? oc : oc.concat(id)});
+  }
+  function soltaGrafico(id, para){ mudaOrdem({graficos_ordem:ordemParaGuardar(moverGrafico(ordemGraficos(estado.graficos_ordem), id, para))}); }
+  // muda na hora (a tela e a janela) e grava em fila; com erro, volta e avisa. Fora do add-on, fica no aparelho
+  var ORD_FILA = Promise.resolve();
+  function mudaOrdem(muda){
+    var antes = {graficos_ordem:estado.graficos_ordem, graficos_ocultos:estado.graficos_ocultos};
+    Object.keys(muda).forEach(function(k){ estado[k] = muda[k]; });
+    pintaGraficos();
+    if (MODO !== 'addon'){ gravarLocal(KEY, estado); return; }
+    ORD_FILA = ORD_FILA.then(function(){
+      return fetch('api/graficos/ordem', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(muda)})
+        .then(function(r){ if (!r.ok) throw new Error('Não deu para salvar. Tente de novo.'); return r.json(); })
+        .then(function(j){ if (j && j.rev && j.rev === estado.rev + 1) estado.rev = j.rev; })
+        .catch(function(e){
+          Object.keys(muda).forEach(function(k){ if (estado[k] === muda[k]) estado[k] = antes[k]; });
+          pintaGraficos(); toast(erroMsg(e));
+        });
+    });
+  }
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('#grOrdem')) abreOrdemGraficos(); });
+  /* O PADROES.md, «Mudar a ordem é arrastar e soltar»: a alça (o .grip com o data-arrasta) leva a linha, as outras abrem
+     espaço e o soltar grava a ordem nova. Pelo ponteiro (o dedo e o mouse), como o _cardDragStart do ResolvIA. */
+  function arrastaLinha(ev, grip){
+    var linha = grip.closest('[data-cartao]');
+    if (!linha || ev.button > 0) return;
+    var linhas = [].filter.call(linha.parentElement.children, function(x){ return x.hasAttribute('data-cartao'); });
+    var de = linhas.indexOf(linha);
+    if (linhas.length < 2) return;
+    ev.preventDefault();
+    var rects = linhas.map(function(r){ return r.getBoundingClientRect(); }), meios = rects.map(function(r){ return r.top + r.height / 2; });
+    var st = {y:ev.clientY, alvo:de, fim:false};
+    try { grip.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura */ }
+    ARRASTANDO = true;
+    linha.classList.add('arrastando');
+    linhas.forEach(function(r, i){ if (i !== de) r.classList.add('abrindo'); });
+    var mover = function(e){
+      var dy = e.clientY - st.y, t = 0;
+      linha.style.transform = 'translateY(' + dy + 'px)';
+      for (var i = 0; i < linhas.length; i++) if (i !== de && meios[i] < meios[de] + dy) t++;
+      st.alvo = t;
+      linhas.forEach(function(r, i){
+        if (i === de) return;
+        var vai = de < t && i > de && i <= t ? -1 : t < de && i >= t && i < de ? 1 : 0;
+        r.style.transform = vai ? 'translateY(' + (rects[i + vai].top - rects[i].top) + 'px)' : '';
+      });
+    };
+    var fim = function(){
+      if (st.fim) return;
+      st.fim = true; ARRASTANDO = false;
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(t){ grip.removeEventListener(t, fim); });
+      grip.removeEventListener('pointermove', mover);
+      linhas.forEach(function(r){ r.style.transform = ''; r.classList.remove('arrastando', 'abrindo'); });
+      if (st.alvo !== de) soltaGrafico(linha.dataset.cartao, linhas[st.alvo].dataset.cartao);
+      else pintaOrdemJn();  // o que chegou no meio do arrastar
+    };
+    grip.addEventListener('pointermove', mover);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(t){ grip.addEventListener(t, fim); });
+  }
+  document.addEventListener('pointerdown', function(ev){ var g = ev.target.closest && ev.target.closest('.grip[data-arrasta]'); if (g) arrastaLinha(ev, g); });
   // o Relatório: o Baixar PDF (feito pelo servidor: o app do Home Assistant não imprime) e o Mostrar itens em cima; embaixo, o
   // cartão do app, os números, os mesmos gráficos e, com o Mostrar itens (desligado de início; o aparelho guarda), a lista
   function pintaRelatorio(){
@@ -11144,7 +11296,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var central = ids.some(ehCentral) ? ['Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps.'] : [];
     // 1.121.0 (T5): sem a nota que não diz onde; sem nota, o lugar some. Cada nota no seu parágrafo, como no CorrerIA (a do
     // custo primeiro, logo depois da lista do mês)
-    var notas = (custo && /uso-custo/.test(custo) ? ['A lista é deste mês. O CorrerIA estima o custo.'] : [])
+    var notas = (custo && /uso-custo/.test(custo) ? ['A lista é deste mês. O CorrerIA estima o custo' + mesDosPrecos(u.mes && u.mes.precos_de) + '.'] : [])
       .concat(central, provedoresIA(ids).map(function(k){ return NOTAS[k]; }));
     $('usoProv').innerHTML = notas.map(function(t){ return '<p class="uso-nota">' + t + '</p>'; }).join('');
     $('usoProv').hidden = !notas.length;
@@ -11153,6 +11305,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // e a lista do mês por tipo, como o custoUso do CorrerIA; sem custo, nada. Abaixo de US$ 0,01, o quadro diz «US$ 0» e
   // «menos de 1 centavo»
   function usdCurto(n){ return n > 0 && n < 0.01 ? 'menos de US$ 0,01' : 'US$ ' + (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); }
+  // 1.122.0 (o dono: «Pode colocar o mês»): «com os preços de novembro de 2026», o mês da tabela de preços do CorrerIA
+  // (o precos_de do mês, que o CorrerIA 1.141.0 manda); sem ele, nada
+  function mesDosPrecos(p){
+    var MES_LONGO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    var m = /^(\d{4})-(\d{2})$/.exec(String(p || '')), nome = m && MES_LONGO[Number(m[2]) - 1];
+    return nome ? ' com os preços de ' + nome + ' de ' + m[1] : '';
+  }
   function custoUso(u){
     var v = [u.hoje, u.semana, u.mes].map(function(t){ return Number((t && t.custo_usd) || 0); });
     if (!v.some(function(n){ return n > 0; })) return '';

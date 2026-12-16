@@ -605,6 +605,41 @@ def para_tela(d):
             "itens": d["lista"]}
 
 
+# ---------------------------------------------------------------- a Ordem dos cartões da tela Gráficos
+
+# 1.122.0 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo num botão ordem
+# dos cards»; «No resolvia também opção de inativar um card»): os cartões da tela Gráficos, na ordem de sempre (a do blocos;
+# o grafIds do painel.html). A Ordem dos cartões guarda no config.json a ordem (graficos_ordem; vazia, a de sempre) e os
+# escondidos (graficos_ocultos), os mesmos no celular e no computador. O Relatório e o PDF continuam na ordem de sempre, com
+# todos. Um cartão novo entra aqui e no painel.html.
+GRAF_CARTOES = ("pago_acima", "economia", "gasto", "reposicao", "combustivel")
+
+
+def cartoes_graficos(lista, todos=GRAF_CARTOES):
+    """Os ids guardados que existem, sem repetir (um desconhecido sai)."""
+    return list(dict.fromkeys(x for x in lista if isinstance(x, str) and x in todos)) if isinstance(lista, list) else []
+
+
+def ordem_graficos(salva, todos=GRAF_CARTOES):
+    """A ordem guardada primeiro; um cartão que ela não tem (um novo) vai para o fim (o ordemGraficos do painel.html)."""
+    fica = cartoes_graficos(salva, todos)
+    return fica + [x for x in todos if x not in fica]
+
+
+def graficos_a_mostrar(cfg, todos=GRAF_CARTOES):
+    """Os cartões da tela Gráficos na ordem da casa, sem os escondidos (um novo entra ligado; o graficosAMostrar do painel)."""
+    c = cfg if isinstance(cfg, dict) else {}
+    ocultos = set(cartoes_graficos(c.get("graficos_ocultos"), todos))
+    return [x for x in ordem_graficos(c.get("graficos_ordem"), todos) if x not in ocultos]
+
+
+def ordem_para_guardar(lista, todos=GRAF_CARTOES):
+    """O que vai para o graficos_ordem: só os que existem; a ordem de sempre fica vazia (assim um cartão novo vai para o lugar
+    dele na ordem de sempre, não para o fim)."""
+    ordem = cartoes_graficos(lista, todos)
+    return [] if ordem_graficos(ordem, todos) == list(todos) else ordem
+
+
 # ---------------------------------------------------------------- o CorrerIA: a ferramenta indicadores
 
 def indicadores(d, com_graficos=False):

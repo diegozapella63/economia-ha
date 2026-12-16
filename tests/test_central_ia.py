@@ -156,6 +156,10 @@ class Modulo(unittest.TestCase):
         self.assertFalse(any("chave-de-teste" in x for x in self.logs), "o log nunca tem a chave")
         self.cr.responder = lambda c: (200, {"data": "texto", "uso": {"entrada": "x", "saida": -3, "custo_usd": "0.5"}}, {})
         self.assertEqual(self.gerar(), {"data": "texto", "ia": "correria.claude", "modelo": "", "uso": {"entrada": 0, "saida": 0, "custo_usd": 0.5}})
+        # 1.122.0: o mês da tabela de preços do CorrerIA 1.141.0 passa quando vale
+        for pd, esperado in (("2026-11", {"precos_de": "2026-11"}), ("2026-13", {}), ("novembro", {}), (202611, {})):
+            self.cr.responder = lambda c, pd=pd: (200, {"data": "texto", "uso": {"custo_usd": 0.5, "precos_de": pd}}, {})
+            self.assertEqual(self.gerar()["uso"], dict({"entrada": 0, "saida": 0, "custo_usd": 0.5}, **esperado), pd)
 
     def test_os_anexos_em_base64(self):
         central(self.arq, self.cr.url)
@@ -429,6 +433,38 @@ class PeloCorreria(ComCorreria):
         u2["dias"]["2026-12-01"] = {"chamadas": 1, "custo_tipos": {"conversa": "x", "fotos": {"usd": None, "tokens": None}}}
         S.gravar_json(S.USO_FILE, u2)
         self.assertEqual(S.uso_resumo()["mes"]["custo_tipos"]["fotos"], {"usd": 0.01, "tokens": 3000}, "o que não é número não quebra")
+
+    def test_o_mes_da_tabela_de_precos(self):
+        """1.122.0 (o dono: «Pode colocar o mês»): o precos_de que o CorrerIA 1.141.0 manda no uso fica no dia, e o resumo põe
+        no mês o do último dia deste mês que trouxe um; o de outro mês fica fora; sem nenhum, o mês fica sem ele."""
+        S = self.S
+        S.hoje_br = lambda: "2026-12-10"
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01})
+        self.assertNotIn("precos_de", S.uso_resumo()["mes"], "sem o mês da tabela, nada")
+        S.hoje_br = lambda: "2026-11-28"  # o mês anterior
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-10"})
+        S.hoje_br = lambda: "2026-12-10"
+        self.assertNotIn("precos_de", S.uso_resumo()["mes"], "o de novembro não vale em dezembro")
+        S.hoje_br = lambda: "2026-12-02"
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-10"})
+        S.hoje_br = lambda: "2026-12-08"
+        S.registra_uso("EconomIA: ler lista", "correria.gemini", 0, 0, 1, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-11"})
+        S.hoje_br = lambda: "2026-12-09"
+        S.registra_uso("EconomIA: conversa", "ai_task.da_casa", 400, 0, 0, 1, "ok")  # pelo Home Assistant: sem o mês
+        S.hoje_br = lambda: "2026-12-10"
+        S.registra_uso("EconomIA: conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01})
+        dias = S.ler_json(S.USO_FILE)["dias"]
+        self.assertEqual({k: v.get("precos_de") for k, v in dias.items()},
+                         {"2026-11-28": "2026-10", "2026-12-02": "2026-10", "2026-12-08": "2026-11", "2026-12-09": None, "2026-12-10": None},
+                         "guardado no dia")
+        u = S.uso_resumo()
+        self.assertEqual(u["mes"]["precos_de"], "2026-11", "o do último dia deste mês que trouxe um")
+        self.assertNotIn("precos_de", u["hoje"])
+        # pela central de verdade: o precos_de da resposta chega ao dia
+        self.ajusta(conversa="correria.claude")
+        self.cr.responder = lambda c: (200, {"data": '{"resposta": "Oi."}', "uso": dict(USO, precos_de="2026-12")}, {})
+        S.chamar_ai_task("EconomIA: conversa", "oi", uso="conversa")
+        self.assertEqual(S.uso_resumo()["mes"]["precos_de"], "2026-12")
 
     def test_sem_o_home_assistant_o_correria_continua(self):
         S = self.S

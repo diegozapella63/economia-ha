@@ -681,7 +681,8 @@ MAX_BACKUPS = 10
 ARQ_BACKUP = ("config.json", "ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json")
 BACKUP_RE = re.compile(r"^economia-(\d{8})-(\d{6})\.zip$")
 # no Começar do zero ficam só os ajustes (IA, integrações, opções, sensores, a cor); a lista, o perfil, as lojas e o resto saem
-FICA_NO_ZERO = ("usar_ia", "ia", "sensores", "correria", "opcoes", "repor", "sync", "cor", "cor_dia")  # repor: as chaves de Opções › Reposição
+FICA_NO_ZERO = ("usar_ia", "ia", "sensores", "correria", "opcoes", "repor", "sync", "cor", "cor_dia",  # repor: as chaves de Opções › Reposição
+                "graficos_ordem", "graficos_ocultos")  # 1.122.0: a Ordem dos cartões dos Gráficos
 
 
 def share_ok():
@@ -767,6 +768,27 @@ def gravar_cor(cor, cor_dia):
         if isinstance(cor_dia, bool):
             cfg["cor_dia"] = cor_dia
         return gravar_config(cfg)["rev"]
+
+
+def gravar_ordem_graficos(dado):
+    """1.122.0 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo num botão
+    ordem dos cards»): Mais › Gráficos › Ordem dos cartões. Só o graficos_ordem e o graficos_ocultos no config.json (listas de
+    até 50; senão, ValueError), limpos pelo graficos.py: só os cartões que existem, e a ordem de sempre fica vazia. Vão também
+    para o diário, para a página que gravar com a revisão de antes não perder. Devolve (a revisão nova, o que ficou)."""
+    novo = {}
+    for k in ("graficos_ordem", "graficos_ocultos"):
+        if k in dado:
+            if not isinstance(dado[k], list) or len(dado[k]) > 50:
+                raise ValueError(k)
+            novo[k] = graficos.ordem_para_guardar(dado[k]) if k == "graficos_ordem" else graficos.cartoes_graficos(dado[k])
+    if not novo:
+        raise ValueError("nada")
+    with _cfg_trava:
+        cfg = ler_config()
+        cfg.update(novo)
+        rev = gravar_config(cfg)["rev"]
+        _no_diario([{"tipo": "cfg", "chave": k, "valor": v} for k, v in novo.items()], rev)
+    return rev, novo
 
 
 def zerar():
@@ -1332,6 +1354,8 @@ def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado, g
             # Uso da IA (como a do CorrerIA)
             ct = d.setdefault("custo_tipos", {}).setdefault(tipo, {"usd": 0, "tokens": 0})
             ct["usd"], ct["tokens"] = round(ct["usd"] + custo, 6), ct["tokens"] + tokens
+        if gasto and isinstance(gasto.get("precos_de"), str):  # 1.122.0 (o dono: «Pode colocar o mês»): o mês da tabela de preços do CorrerIA
+            d["precos_de"] = gasto["precos_de"]
         ias = d.setdefault("ias", {})
         ias[ia] = ias.get(ia, 0) + 1
         for k in sorted(dias)[:-DIAS_USO]:
@@ -1372,7 +1396,12 @@ def uso_resumo():
                     x["usd"], x["tokens"] = round(x["usd"] + float(c.get("usd") or 0), 6), x["tokens"] + int(c.get("tokens") or 0)
         return t
 
-    return {"hoje": soma([hoje]), "semana": soma(semana), "mes": soma([k for k in dias if k[:7] == hoje[:7]]),
+    mes = soma([k for k in dias if k[:7] == hoje[:7]])
+    # 1.122.0: o mês da tabela de preços do último dia deste mês que trouxe um, para a nota do custo
+    pd = [v["precos_de"] for k, v in sorted(dias.items()) if k[:7] == hoje[:7] and isinstance(v, dict) and isinstance(v.get("precos_de"), str)]
+    if pd:
+        mes["precos_de"] = pd[-1]
+    return {"hoje": soma([hoje]), "semana": soma(semana), "mes": mes,
             "dias": [dict(dia=k, **{c: (dias.get(k) or {}).get(c, 0) for c in ("chamadas", "erros", "cota")}) for k in semana],
             "ultimas": (u.get("ultimas") or [])[:12], "desde": min(dias) if dias else None, "sensor": SENSOR_USO}
 
@@ -14429,6 +14458,16 @@ class Painel(BaseHTTPRequestHandler):
             rev = gravar_cor(dado.get("cor"), dado.get("cor_dia"))
             _da_pagina(rev, self._pagina())  # a revisão completa: o Salvar seguinte desta página não dá conflito por causa da cor
             return self._json(200, {"ok": True, "rev": rev})
+        if urllib.parse.urlsplit(self.path).path == "/api/graficos/ordem":  # 1.122.0: Mais › Gráficos › Ordem dos cartões
+            dado = self._corpo()
+            if dado is None:
+                return
+            try:
+                rev, novo = gravar_ordem_graficos(dado)
+            except ValueError:
+                return self._json(400, {"erro": "Pedido inválido."})
+            _da_pagina(rev, self._pagina())
+            return self._json(200, dict(novo, ok=True, rev=rev))
         if urllib.parse.urlsplit(self.path).path == "/api/zerar":
             novo = zerar()
             if sync_ligado(novo):  # 1.66.0: o que o app pôs na lista do Home Assistant sai de lá agora, não na próxima volta
