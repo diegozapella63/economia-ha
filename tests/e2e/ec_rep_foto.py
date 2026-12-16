@@ -4,6 +4,10 @@
 # 320 px, o nome comprido quebra ao lado da foto e do − e + (ou do ⋯). O InventarIA de mentira e a foto gerada aqui; tudo inventado.
 # E (o dono, com o print da lista vazia no computador: "deletar o nova reposição debaixo, já tem o de cima") a lista vazia
 # sem a Nova reposição no fim: o cartão só com a frase; o do alto (no computador) e o + da barra (no celular) criam.
+# 1.125.0 (o dono: "criar botão de deletar aqui da lista e deixar em 2 colunas dentro de cada card"; "na escolha do outro app
+# colocar a imagem do consumivel aqui"; "e também mostrar a imagem do consumivel na tela"): o Apagar em cada linha, com o
+# Desfazer; no computador, as linhas de cada cartão em duas colunas; a foto no Escolher de outro app; o item escolhido guarda o
+# id do consumível (a foto vem por ele).
 import asyncio
 import datetime
 import json
@@ -82,7 +86,7 @@ async def tela(p, inv, largura):
         check([n for n, x in ls.items() if x["foto"]] == [LONGO], f"{tag} sem foto (o da pessoa, o remédio, o sem foto e a que não carregou), nada ({[n for n, x in ls.items() if x['foto']]})")
         check(all(x["esq"] == 0 for n, x in ls.items() if n != LONGO), f"{tag} as linhas sem foto como eram ({[x['esq'] for x in ls.values()]})")
         lg = ls.get(LONGO) or {"linhas": 0, "dir": 0, "esq": 0, "sai": 0, "alto": 0, "bts": 0}
-        check(lg["linhas"] >= 2 and lg["dir"] >= 8 and lg["sai"] <= 0 and lg["bts"] == (2 if largura >= 380 else 1),
+        check(lg["linhas"] >= 2 and lg["dir"] >= 8 and lg["sai"] <= 0 and lg["bts"] == (3 if largura >= 380 else 2),
               f"{tag} o nome comprido quebra entre a foto e os botões ({lg})")
         check(all(x["sai"] <= 0 for x in ls.values()) and await pg.evaluate(FORA) <= 0, f"{tag} nada passa da largura")
         de_fora = [u for u in pedidos if u.startswith(inv.url)]
@@ -102,6 +106,60 @@ async def tela(p, inv, largura):
             await pg.fill("#repBusca", "a")
             await pg.wait_for_timeout(400)
             check(sum("id=c5" in u for u in pedidos) == n and await pg.locator("#repLista img.rep-foto").count() == 1, "a foto que falhou não volta")
+        check(not pg.erros, f"{tag} sem erros na página {pg.erros}")
+        await b.close()
+
+
+async def computador(p, inv):
+    tag = "[1280]"
+    cfg = dict(config(), reposicao=[r for r in config()["reposicao"] if r["id"] in ("rf2", "rf3", "rf4")])
+    with App(cfg, buscar=False) as app:
+        casa(app, inv)
+        b, pg = await pagina(p, largura=1280, altura=900, toque=False)
+        await pg.goto(app.url)
+        await pg.wait_for_timeout(800)
+        await abrir_mais(pg, "reposicao", True)
+        await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 3")
+        await pg.click('#repAgrupar [data-rep-agrupar="nenhum"]')
+        await pg.wait_for_timeout(300)
+        col = await pg.evaluate("""() => { const u = document.querySelector('#repLista .rep-lista'), ls = [...u.children].map((l) => l.getBoundingClientRect());
+          return [getComputedStyle(u).gridTemplateColumns.split(' ').length, Math.round(ls[0].top) === Math.round(ls[1].top), Math.round(ls[1].left - ls[0].right),
+                  getComputedStyle(u.children[1]).borderTopWidth, Math.round(ls[2].left) === Math.round(ls[0].left)]; }""")
+        check(col == [2, True, 28, "0px", True], f"{tag} duas colunas no cartão, 28 px entre elas, a de cima de cada uma sem o traço ({col})")
+        # o Apagar de cada linha: vermelho, com a lixeira; sai na hora, com o Desfazer
+        # (o servidor dá ids novos aos itens: o botão é achado pelo nome)
+        ap = pg.locator('#repLista [data-rep-apaga][aria-label="Apagar: Café Sol 500 g"]')
+        cor = await ap.evaluate("(b) => [b.getAttribute('aria-label'), b.title, !!b.querySelector('svg'), getComputedStyle(b).color === getComputedStyle(document.querySelector('#repApagar')).color]")
+        check(cor == ["Apagar: Café Sol 500 g", "Apagar", True, True], f"{tag} o Apagar da linha, só o ícone, em vermelho como o da janela ({cor})")
+        await ap.click()
+        await espera(pg, "() => /saiu da reposição/.test(document.getElementById('toast').textContent)")
+        await pg.wait_for_timeout(500)
+        check([r["nome"] for r in app.config_salva()["reposicao"]] == ["Ração Rex", "Vitamina D"] and await pg.locator("#repLista .hist-row").count() == 2, f"{tag} saiu da lista e fica salvo")
+        await pg.click("#toast #selDesfazer")
+        await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 3")
+        await pg.wait_for_timeout(500)
+        check(sorted(r["nome"] for r in app.config_salva()["reposicao"]) == ["Café Sol 500 g", "Ração Rex", "Vitamina D"], f"{tag} o Desfazer traz de volta")
+        await pg.locator("#mp-reposicao").screenshot(path=os.path.join(SHOTS, "ecc-rep-duas-colunas.png"))
+        # a foto no Escolher de outro app
+        await pg.click('.top-acts [data-acao="adicionar"]')
+        await espera(pg, "() => !document.getElementById('janela').hidden && !document.getElementById('repFonte').hidden")
+        await pg.click("#repFonte", force=True)
+        await espera(pg, "() => !!document.querySelector('.ss-wrap.in .ss-opt')")
+        await pg.wait_for_timeout(600)
+        ops = await pg.evaluate("""() => [...document.querySelectorAll('.ss-wrap.in .ss-opt')].map((o) => { const im = o.querySelector('img.ss-foto');
+          return [o.innerText.trim(), im ? [im.getAttribute('src'), im.complete && im.naturalWidth > 0, Math.round(im.getBoundingClientRect().width)] : null]; })""")
+        com = [o for o in ops if o[1]]  # a opção diz o nome e, com a categoria, «nome · categoria»
+        check(len(com) == 1 and com[0][0].startswith(LONGO) and com[0][1] == ["api/reposicao/foto?id=c1", True, 40] and any(o[0] == "Pilhas AA" for o in ops),
+              f"{tag} a foto do consumível na opção; a que não carrega sai ({ops})")
+        await pg.locator(".ss-wrap.in .ss-sheet").screenshot(path=os.path.join(SHOTS, "ecc-rep-escolher-foto.png"))
+        await pg.locator(".ss-wrap.in .ss-opt", has_text="Sabão").click()
+        check(await pg.input_value("#repNome") == LONGO, f"{tag} escolher põe o nome")
+        await pg.click("#repSalvar")
+        await espera(pg, "() => document.getElementById('janela').hidden")
+        await pg.wait_for_timeout(500)
+        novo = [r for r in app.config_salva()["reposicao"] if r["nome"] == LONGO]
+        check(novo and novo[0].get("origem") == "inventario" and novo[0].get("foto") == "c1", f"{tag} o item guarda o id do consumível ({novo})")
+        await espera(pg, "() => [...document.querySelectorAll('#repLista img.rep-foto')].some((i) => i.complete && i.naturalWidth > 0)")
         check(not pg.erros, f"{tag} sem erros na página {pg.erros}")
         await b.close()
 
@@ -142,6 +200,7 @@ async def main():
             inv.fotos = {"c1": await foto_gerada(p)}
             for largura in (390, 320):
                 await tela(p, inv, largura)
+            await computador(p, inv)
             await vazia(p)
     finally:
         inv.fecha()

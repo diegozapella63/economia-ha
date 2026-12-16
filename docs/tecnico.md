@@ -1415,3 +1415,34 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
   que trouxe um. A nota do custo usa o `mesDosPrecos(p)` («com os preços de novembro de 2026»; sem o mês, nada).
 - Testes: `tests/test_ordem_cartoes.py`, `tests/e2e/ec_ordem_cartoes.py` (com `PRINTS_REVISAO=<pasta>`, copia os prints
   da janela a 390 e 1280 px), `test_central_ia` e `ec_central`.
+
+## 1.125.0, a IA de pesquisar pelo CorrerIA, o Achar parecidos no cartão da IA e a Reposição
+
+- O `central_ia.py` do GerencIA 1.174.0 (o `pesquisar` do CorrerIA 1.138.0). `central_pesquisa(ent)` diz se a central
+  escolhida pesquisa; o `ia_escolhida("busca")` aceita a central e, em branco, cai na de conversar só quando ela pesquisa;
+  o `ia_da_conversa(web=True)` o mesmo. `_pela_central(..., pesquisar=uso in USOS_WEB)` (`USOS_WEB = ("busca", "avaliar")`).
+  Sem o `pesquisar` no `central.json`, a escolhida é a que saiu (o `gone` do `central_ia.gerar`). O `como_busca` de uma
+  central é «Tente de novo.» (não há o que ligar).
+- Esse preço está bom?: o `busca_web.py`, o `central_buscar` e a escolha `cfg["preco_bom"]` saíram. O `faixa_web` pede pelo
+  `chamar_ai_task("EconomIA: preço bom", ..., uso="busca")` (o JSON `{min, max, tipico, resumo, fontes}` e o
+  `REGRA_SEM_BUSCA`); o `ErroBusca` vira o `_PRECO_BOM["erro"]` (o `ErroCota` espera 600 s); as fontes passam pelo
+  `url_ok`, sem repetir, até 4. `preco_bom_modo(cfg)` é «ia» com o Usar IA; `preco_bom_estado` dá `{modo, erro}`. O PUT
+  `/api/integracoes` não grava mais o `preco_bom`; o `gemini_migrar` só migra o `sentido`.
+- Achar parecidos: `sentido_modo` é None também sem o Usar IA. Na página, o `#iaSentido` (Gemini pelo CorrerIA ou Nenhuma)
+  e o `#sentSt` no `#iaDet`; `pintaSentido(j)` (sem a central, `disabled` e o motivo), `sentSt(msg, ok)` (sem texto, o
+  `SENT_TXT`), o `change` grava `{sentido}` e testa (`testaSentido`); o Verificar de novo também. Saíram o `#iaGemini`, os
+  cartões `h-sentido` e `h-precobom`, o `pintaGemini`, o `mudaGemini`, o `#sentOn` e o `#pbOn`. O `pintaPrecoBom` só liga o
+  `PB_ON`; o Usar IA chama o `recarregaGemini`. O `pintaIA` lista as centrais com `pesquisar` na `#iaBusca`.
+- O Testar no meu celular (`avisos`) é `.row-form.larga`: a regra dos 280 px à direita no computador pula o `.larga`.
+- `.g-nums` em `auto-fit` (os quadrinhos do Agora na largura toda).
+- Reposição: `repBotoes` põe o `.rep-d.rep-dapaga[data-rep-apaga]` (`IC_L.lixo`, vermelho; fica também abaixo de 380 px);
+  `repApaga(x)` (o da janela e o da linha: o `SELL_DESFAZ` e o `toastDesfazer`). No computador, o `.rep-lista` em grid de
+  duas colunas (28 px; a segunda linha sem o traço de cima). O item escolhido do InventarIA guarda `foto` (o id do
+  consumível); `repFotoDe(r, fotos)` usa ele antes do nome. No `#repFonte`, a opção do consumível com foto tem o
+  `data-foto`, e o `selectsheet.js` (igual nos 8) põe a `img.ss-foto` de 40 px na opção (a que não carrega sai).
+- Mercado Livre: os passos do DevCenter (`developers.mercadolivre.com.br/devcenter`): o Refresh Token no lugar do
+  offline_access, Negócios = Mercado Livre e Usuários = Leitura.
+- Testes: `test_preco_bom.py` (o Home Assistant e o CorrerIA falsos), `test_central_ia.py`
+  (`test_a_de_pesquisar_pelo_correria_so_quando_ele_pesquisa`, `test_a_pesquisa_vai_com_o_pesquisar`), `test_sentido.py`,
+  `test_recursos.py`; `e2e/ec_preco_bom.py`, `ec_sentido.py`, `ec_integracoes.py`, `ec_mais.py`, `ec_avisos.py` e
+  `ec_rep_foto.py` (duas colunas, o Apagar e a foto na opção).

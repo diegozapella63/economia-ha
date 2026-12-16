@@ -1,7 +1,7 @@
 """1.119.0: o Claude e o Gemini do CorrerIA nas caixas de seleção das IAs (central_ia.py, igual ao do GerencIA, e o caminho
 único do server.py), contra um CorrerIA de mentira em 127.0.0.1:0 (sem rede): o central.json, as caixas com e sem ele e
 sem a opção CorrerIA, o corpo e os cabeçalhos, o url e depois o ip_url, cada erro, os anexos (a foto da lista, o encarte, a
-nota, a Conversa), a de pesquisar que nunca é pelo CorrerIA, a escolhida que saiu (nunca outra no lugar) e o Uso da IA.
+nota, a Conversa), a de pesquisar pelo CorrerIA só quando ele pesquisa (1.125.0), a escolhida que saiu (nunca outra no lugar) e o Uso da IA.
 Dados inventados."""
 import base64
 import json
@@ -70,10 +70,10 @@ class CorreriaFalso:
         self.srv.server_close()
 
 
-def central(arq, url, ip_url=None, ia=("correria.claude", "correria.gemini"), rota="/api/central/gerar", **extra):
+def central(arq, url, ip_url=None, ia=("correria.claude", "correria.gemini"), rota="/api/central/gerar", pesquisar=False, **extra):
     os.makedirs(os.path.dirname(arq), exist_ok=True)
     nomes = {"correria.claude": "Claude (pelo CorrerIA)", "correria.gemini": "Gemini (pelo CorrerIA)"}
-    c = {"versao": 1, "url": url, "ip_url": ip_url, "gerar": {"rota": rota},
+    c = {"versao": 1, "url": url, "ip_url": ip_url, "gerar": dict({"rota": rota}, **({"pesquisar": True} if pesquisar else {})),
          "ia": [{"id": i, "nome": nomes.get(i, i), "modelo": "modelo-" + i[9:]} for i in ia], **extra}
     with open(arq, "w", encoding="utf-8") as f:
         json.dump(c, f)
@@ -276,18 +276,48 @@ class Caixas(ComCorreria):
         self.assertEqual(self.ids(), [], "sem o correria.json (a chave que a central confere), nenhuma")
         self.assertEqual(self.cr.pedidos, [], "listar não pede nada ao CorrerIA")
 
-    def test_a_de_pesquisar_nunca_e_pelo_correria(self):
+    def test_a_de_pesquisar_pelo_correria_so_quando_ele_pesquisa(self):
+        """1.125.0 (o dono: "nao aparece a opção no pesquisar na internet para o claude direto pelo correria")."""
         S = self.S
         self.ajusta(conversa="correria.claude")
         self.assertEqual((S.ia_conversa(), S.ia_escolhida("fotos"), S.ia_escolhida("conversa-fotos")), ("correria.claude",) * 3,
                          "conversar e ler fotos (vazia: a de conversar)")
         self.assertEqual((S.ia_escolhida("busca"), S.ia_da_conversa(web=True), S.ia_escolhida("avaliar")), ("", "", ""),
-                         "pesquisar na internet e avaliar (com a web): a padrão do Home Assistant, nunca o CorrerIA")
+                         "o CorrerIA que não pesquisa: em branco, a padrão do Home Assistant")
+        self.assertFalse(any(x.get("pesquisar") for x in S.ias_disponiveis()["centrais"]))
+        central(self.arq, self.cr.url, pesquisar=True)
+        self.assertEqual([x.get("pesquisar") for x in S.ias_disponiveis()["centrais"]], [True, True], "a caixa de pesquisar também as mostra")
+        self.assertEqual((S.ia_escolhida("busca"), S.ia_da_conversa(web=True), S.ia_escolhida("avaliar")), ("correria.claude",) * 3,
+                         "o CorrerIA que pesquisa: em branco, a de conversar")
         self.ajusta(conversa="correria.claude", busca="correria.gemini", fotos="correria.gemini")
-        self.assertEqual((S.ia_escolhida("busca"), S.ia_escolhida("fotos"), S.ia_da_conversa(fotos=True)), ("", "correria.gemini", "correria.gemini"),
-                         "na de pesquisar, um id do CorrerIA não vale")
+        self.assertEqual((S.ia_escolhida("busca"), S.ia_escolhida("avaliar"), S.ia_escolhida("fotos")), ("correria.gemini",) * 3)
+        central(self.arq, self.cr.url)
+        self.assertEqual(S.ia_escolhida("busca"), "correria.gemini", "a escolhida vale sempre: o pedido diz que ela saiu")
         self.ajusta(conversa="ai_task.da_casa", fotos="correria.gemini", busca="ai_task.da_casa")
         self.assertEqual((S.ia_escolhida("busca"), S.ia_da_conversa(web=True), S.ia_escolhida("fotos")), ("ai_task.da_casa", "ai_task.da_casa", "correria.gemini"))
+
+    def test_a_pesquisa_vai_com_o_pesquisar(self):
+        S = self.S
+        central(self.arq, self.cr.url, pesquisar=True)
+        self.ajusta(busca="correria.claude")
+        self.cr.responder = lambda c: (200, {"data": '{"busca": true, "exemplo": "Mercado Aurora R$ 19,90", "fonte": "https://aurora.example/cafe"}', "uso": USO}, {})
+        self.assertEqual(S.testar_ia("busca"), {"ok": True, "msg": "Pronta para buscar ofertas. Exemplo: Mercado Aurora R$ 19,90"})
+        _, _, corpo = self.cr.pedidos[-1]
+        self.assertEqual((corpo["ia"], corpo.get("pesquisar"), "anexos" in corpo), ("correria.claude", True, False))
+        self.assertEqual(self.ha.chamadas_ia, [], "o Home Assistant não é chamado")
+        self.cr.responder = lambda c: (200, {"data": '{"erro": "sem_busca"}', "uso": USO}, {})
+        self.assertEqual(S.testar_ia("busca"), {"ok": False, "msg": "A IA escolhida não usou a busca na web. Tente de novo."},
+                         "pelo CorrerIA não há o que ligar")
+        self.ajusta(conversa="correria.claude", fotos="correria.gemini")
+        self.cr.responder = lambda c: (200, {"data": '{"itens": []}', "uso": USO}, {})
+        S.chamar_ai_task("EconomIA: ler lista", "x", uso="fotos", arquivos=[(b"img", "image/jpeg")])
+        self.assertNotIn("pesquisar", self.cr.pedidos[-1][2], "ler fotos não pesquisa (e leva os anexos)")
+        central(self.arq, self.cr.url)
+        self.ajusta(busca="correria.claude")
+        n = len(self.cr.pedidos)
+        r = S.testar_ia("busca")
+        self.assertEqual((r["ok"], len(self.cr.pedidos)), (False, n), "o CorrerIA deixou de pesquisar: a escolhida saiu, sem pedido")
+        self.assertIn("Claude", r["msg"])
 
     def test_verificar_a_de_fotos(self):
         S = self.S

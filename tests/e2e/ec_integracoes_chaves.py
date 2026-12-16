@@ -144,12 +144,11 @@ async def main():
             fotos = [t.strip() for t in await pg.locator("#iaFotos option").all_inner_texts()]
             check(fotos == ["Igual à de conversar", "Claude", "(não lê imagens) OpenAI"], f"IAs para fotos ({fotos})")
             await pg.select_option("#iaConversa", "ai_task.openai")
-            for _ in range(30):
+            for _ in range(80):  # até 8 s: com a máquina carregada, a gravação demora
                 if (app.config_salva().get("ia") or {}).get("conversa") == "ai_task.openai":
                     break
                 await pg.wait_for_timeout(100)
             check(app.config_salva()["ia"]["conversa"] == "ai_task.openai", "a de conversar fica gravada")
-            check(await pg.locator("#iaGemini").is_visible(), "com um Gemini no Home Assistant, a dica do Gemini")
             await pg.select_option("#iaBusca", "ai_task.claude")
             t = await st(pg, "iaBuscaSt", "Pronta")
             check(t == "Pronta para buscar ofertas. Exemplo: Giassi, café por R$ 19,90", f"testa sozinho ao escolher ({t})")
@@ -172,6 +171,15 @@ async def main():
             await pg.locator("#usoChart .uso-bar").nth(5).click()
             cap = await pg.text_content("#usoCap")
             check(cap.endswith(f"{(HOJE - timedelta(days=1)):%d/%m}: 2 pedidos, 1 recusado pelo limite."), f"tocar na barra de ontem ({cap})")
+            # 1.125.0 (o Uso da IA no visual do InventarIA): os quadros com a borda, no tom do cartão; as barras cinza e a do dia
+            # escolhido na cor do app, sem transparência
+            vis = await pg.evaluate("""() => { const t = getComputedStyle(document.querySelector('#usoTiles .uso-tile')), c = getComputedStyle(document.querySelector('#usoTiles').closest('section'));
+                const b = [...document.querySelectorAll('#usoChart .uso-bar i')].map(i => [getComputedStyle(i).backgroundColor, getComputedStyle(i).opacity]);
+                const ac = document.createElement('i'); ac.style.color = 'var(--accent)'; document.body.append(ac); const cor = getComputedStyle(ac).color; ac.remove();
+                return [t.borderTopWidth, t.backgroundColor === c.backgroundColor, b, cor]; }""")
+            outras = {x[0] for i, x in enumerate(vis[2]) if i != 5}
+            check(vis[:2] == ["1px", True] and vis[2][5] == [vis[3], "1"] and len(outras) == 1 and vis[3] not in outras,
+                  f"os quadros com a borda; as barras cinza e a escolhida na cor do app ({vis})")
             tipos = await pg.text_content("#usoTipos")
             check("Busca de ofertas 2" in tipos and "Testes 1" in tipos, f"por tipo ({tipos})")
             ult = await pg.text_content("#usoUlt")

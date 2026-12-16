@@ -95,7 +95,6 @@ import central_ia
 import graficos
 import memoria_ia
 import seguranca
-import busca_web
 import sentido
 import voz
 
@@ -1194,7 +1193,10 @@ REGRA_SEM_BUSCA = ('Se nenhuma busca na web funcionar (a ferramenta não existe)
 
 def como_busca(ent=None):
     """A dica para ligar a busca na web, só a do fornecedor da IA escolhida (pelo nome da entidade); sem saber, as duas."""
-    n = norm(ent if ent is not None else ia_escolhida("busca"))
+    ent = ent if ent is not None else ia_escolhida("busca")
+    if central_ia.eh_central(ent):  # 1.125.0: pelo CorrerIA não há o que ligar
+        return "Tente de novo."
+    n = norm(ent)
     if "claude" in n or "anthropic" in n:
         return COMO_BUSCA_ANTHROPIC
     if "gemini" in n or "google" in n:
@@ -1220,13 +1222,15 @@ def ia_conversa():
 def ia_escolhida(uso):
     """A IA de cada uso (Mais › Configurações › Integrações › IA), como nos outros apps: conversa, fotos (ler fotos e PDFs)
     ou busca (pesquisar na internet); a de fotos ou de pesquisar em branco é a de conversar (e, sem ela, a opção antiga do
-    add-on, que pode ser um assistente de conversa). 1.119.0: pelo CorrerIA a IA não busca na web: na de pesquisar, o Claude
-    e o Gemini de lá nunca entram (vazia com a de conversar pelo CorrerIA: a padrão do Home Assistant, e a caixa diz isso)."""
+    add-on, que pode ser um assistente de conversa). 1.125.0 (o dono: «nao aparece a opção no pesquisar na internet para o
+    claude direto pelo correria»): o Claude e o Gemini do CorrerIA que pesquisa (o CorrerIA 1.138.0) entram na de pesquisar,
+    como no InventarIA 1.188.0; a escolhida vale sempre (se o CorrerIA deixou de pesquisar, o pedido diz que ela saiu); em
+    branco, a de conversar pelo CorrerIA só vale se ele pesquisa (sem isso, a padrão do Home Assistant, e a caixa diz isso)."""
     if uso in ("conversa", "avaliar", "conversa-fotos"):
         return ia_da_conversa(web=uso == "avaliar", fotos=uso == "conversa-fotos")
     ent, conv = str(((ler_config().get("ia") or {}).get(uso)) or "").strip(), ia_conversa()
-    if uso == "busca":
-        ent, conv = ("" if central_ia.eh_central(x) else x for x in (ent, conv))
+    if uso == "busca" and central_ia.eh_central(conv) and not central_pesquisa(conv):
+        conv = ""
     return ent or conv or str(opcoes().get("ai_task_entity") or "").strip()
 
 
@@ -1234,13 +1238,14 @@ def ia_da_conversa(web=False, fotos=False):
     """A conversa usa só uma tarefa de IA (gera texto e não mexe na casa), nunca um assistente de conversa: a Para
     conversar. Para avaliar um produto (web), a de pesquisar vem primeiro, se for uma tarefa de IA: é ela que tem a busca
     na web; com uma foto ou um PDF (fotos), a de ler fotos e PDFs. 1.119.0: com a web, nunca o Claude ou o Gemini do
-    CorrerIA (por lá a IA não busca na web): a de conversar pelo CorrerIA vira a padrão do Home Assistant."""
+    CorrerIA (por lá a IA não buscava na web): a de conversar pelo CorrerIA vira a padrão do Home Assistant. 1.125.0: com o
+    CorrerIA que pesquisa, o Claude e o Gemini de lá também na web."""
     if web or fotos:
         ent = str(((ler_config().get("ia") or {}).get("busca" if web else "fotos")) or "").strip()
-        if ent.startswith("ai_task.") or (fotos and central_ia.eh_central(ent)):
+        if ent.startswith("ai_task.") or (fotos and central_ia.eh_central(ent)) or (web and central_ia.eh_central(ent)):
             return ent
     conv = ia_conversa()
-    return "" if web and central_ia.eh_central(conv) else conv
+    return "" if web and central_ia.eh_central(conv) and not central_pesquisa(conv) else conv
 
 
 def _json_ou_none(t):
@@ -1327,7 +1332,7 @@ def tipo_uso(nome):
         return "avaliar"
     if n == "sentido":  # 1.116.0: Comparar pelo sentido (os vetores do Gemini)
         return "sentido"
-    if n == "preço bom":  # 1.118.0: Esse preço está bom? (o Gemini com a busca do Google)
+    if n == "preço bom":  # 1.118.0: Esse preço está bom? (1.125.0: pela IA de pesquisar na internet)
         return "preco_bom"
     return "busca"
 
@@ -1701,6 +1706,16 @@ def ia_centrais(cfg=None):
     return central_ia.opcoes(CENTRAL_ARQ) if correria_pronta(cfg) else []
 
 
+# 1.125.0: os usos que pesquisam na internet; pela central, vão com o pesquisar (a busca na web do Claude, a Busca do Google
+# do Gemini), sem anexos
+USOS_WEB = ("busca", "avaliar")
+
+
+def central_pesquisa(ent, cfg=None):
+    """1.125.0: o Claude ou o Gemini do CorrerIA, e o CorrerIA pesquisa na internet (o central.json com gerar.pesquisar)."""
+    return central_ia.eh_central(ent) and any(x.get("id") == ent and x.get("pesquisar") for x in ia_centrais(cfg))
+
+
 EXT_ANEXO = {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
 
 
@@ -1764,11 +1779,12 @@ def chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", arquivos=(), pref
                 pass
 
 
-def _pela_central(nome, guardado, entidade, arquivos, gasto):
-    """O pedido do ai_task.generate_data pela central do CorrerIA (a opção CorrerIA desligada: «não está mais disponível»)."""
+def _pela_central(nome, guardado, entidade, arquivos, gasto, pesquisar=False):
+    """O pedido do ai_task.generate_data pela central do CorrerIA (a opção CorrerIA desligada: «não está mais disponível»).
+    pesquisar (1.125.0): a IA de pesquisar na internet, sem os arquivos."""
     try:
         r = central_ia.gerar(CENTRAL_ARQ if correria_pronta() else None, entidade, correria_chave(), "economia",
-                             {"task_name": nome, "instructions": guardado}, arquivos, log=log)
+                             {"task_name": nome, "instructions": guardado}, arquivos, log=log, pesquisar=pesquisar)
     except central_ia.Erro as e:
         if e.codigo == "cota":
             raise ErroCotaCentral(str(e)) from None
@@ -1791,7 +1807,8 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
     if entidade.startswith("conversation."):  # a revisão completa: o assistente (que pode mexer na casa) também, com a guarda
         return chamar_conversa(entidade, guardado)
     if central:
-        return _resposta_ia(_pela_central(nome, guardado, entidade, arquivos, {} if gasto is None else gasto), uso)
+        return _resposta_ia(_pela_central(nome, guardado, entidade, arquivos, {} if gasto is None else gasto,
+                                          pesquisar=uso in USOS_WEB), uso)
     corpo = {"task_name": nome, "instructions": guardado}
     if anexos:
         corpo["attachments"] = anexos
@@ -10999,10 +11016,9 @@ def gemini_migrar():
     apagada."""
     with _cfg_trava:
         c, mudou = ler_config(), []
-        for k, central in (("sentido", central_sentido), ("preco_bom", central_buscar)):
-            if c.get(k) == "chave":
-                c[k] = "desligado" if _motivo_central(c, central()) else "correria"
-                mudou.append({"tipo": "cfg", "chave": k, "valor": c[k]})
+        if c.get("sentido") == "chave":  # 1.125.0: o Esse preço está bom? não tem mais escolha (usa a IA de pesquisar)
+            c["sentido"] = "desligado" if _motivo_central(c, central_sentido()) else "correria"
+            mudou.append({"tipo": "cfg", "chave": "sentido", "valor": c["sentido"]})
         if mudou:
             _no_diario(mudou, gravar_config(c)["rev"])
     seg = segredos()
@@ -11027,8 +11043,9 @@ def sentido_estado(cfg):
 
 
 def sentido_modo(cfg):
-    """«correria» ou None (as letras). Sem escolha, o CorrerIA quando ele tem a chave e a integração está ligada."""
-    if (cfg or {}).get("sentido") == "desligado":
+    """«correria» ou None (as letras). Sem escolha, o CorrerIA quando ele tem a chave e a integração está ligada. 1.125.0 (o
+    dono: "deixa então dentro do card da IA isto"): é o Para achar parecidos do cartão da IA, e vale só com o Usar IA."""
+    if (cfg or {}).get("sentido") == "desligado" or not ia_ligada(cfg):
         return None
     return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_sentido() else None
 
@@ -11123,10 +11140,12 @@ def testar_sentido():
     return {"ok": True, "msg": "Pronto para comparar."}
 
 
-# ---------- 1.118.0: «Esse preço está bom?» (o Gemini com a busca do Google, pelo CorrerIA) ----------
+# ---------- 1.118.0: «Esse preço está bom?» ----------
 # O dono, na rodada de melhorias: o preço de uma oferta ou de um item comparado com o que o EconomIA já viu e com a faixa
 # de preço no Brasil, pela web. Vão só o nome do produto e o tamanho (nada da casa, do CEP nem da cidade); a faixa de cada
-# produto e tamanho fica guardada por 7 dias. O transporte fica no busca_web.py; aqui, a escolha, o cache e a conta.
+# produto e tamanho fica guardada por 7 dias. 1.125.0 (o dono, sobre o cartão separado: "pode ajustar então"): a pergunta vai
+# pela IA de pesquisar na internet (a do Home Assistant ou o Claude e o Gemini pelo CorrerIA), e vale com o Usar IA; o
+# cartão e a chave do Gemini pelo CorrerIA saíram (o busca_web.py, o «buscar» do CorrerIA, também).
 PRECO_BOM_ARQ = os.path.join(DATA, "preco_bom.json")  # {chave: {em, min, max, tipico, resumo, fontes, modelo}} (600)
 PRECO_BOM_DIAS = 7
 PRECO_BOM_MAX = 300  # as faixas mais novas que ficam guardadas
@@ -11134,30 +11153,19 @@ PRECO_BOM_HIST_DIAS = 180  # os preços daqui que contam
 PRECO_BOM_HIST_MIN = 3  # dias com preço para o histórico daqui decidir (antes da web)
 PRECO_BOM_BARATO = 0.92  # até 92% da referência: bom
 PRECO_BOM_CARO = 1.08  # de 108% para cima: caro; no meio, normal
-PRECO_BOM_DESLIGADO = "Ligue o «Esse preço está bom?» em Mais › Configurações › Integrações."
+PRECO_BOM_DESLIGADO = "Ligue o Usar IA em Mais › Configurações › Integrações."
 PRECO_BOM_NOMES = {"bom": "Bom", "normal": "Normal", "caro": "Caro"}
 _PRECO_BOM = {"espera_ate": 0.0, "erro": None}
 
 
-def central_buscar():
-    """O share/correria/central.json com o buscar (None sem o arquivo ou sem ele)."""
-    j = ler_json(CENTRAL_ARQ)
-    b = j.get("buscar") if isinstance(j, dict) else None
-    return j if isinstance(b, dict) and str(b.get("rota") or "").startswith("/") else None
-
-
 def preco_bom_modo(cfg):
-    """«correria» ou None (desligado). Sem escolha, o CorrerIA quando ele busca na web e a integração está ligada."""
-    if (cfg or {}).get("preco_bom") == "desligado":
-        return None
-    return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_buscar() else None
+    """«ia» com o Usar IA ligado (1.125.0: a IA de pesquisar na internet), senão None."""
+    return "ia" if ia_ligada(cfg) else None
 
 
 def preco_bom_estado(cfg):
-    """Para a tela: a escolha, o que vale agora e, sem a central do CorrerIA, o que fazer (a chave fica desligada)."""
-    msg = _motivo_central(cfg, central_buscar())
-    return {"escolha": cfg.get("preco_bom") if cfg.get("preco_bom") in MODOS_GEMINI else "",
-            "modo": preco_bom_modo(cfg) or "", "correria": {"ok": not msg, "msg": msg}, "erro": _PRECO_BOM["erro"]}
+    """Para a tela: se o botão aparece (modo) e o último erro."""
+    return {"modo": preco_bom_modo(cfg) or "", "erro": _PRECO_BOM["erro"]}
 
 
 def _tam_do_produto(produto, tam=None):
@@ -11202,24 +11210,24 @@ def faixa_web(cfg, produto, tam):
     modo = preco_bom_modo(cfg)
     if not modo or time.time() < _PRECO_BOM["espera_ate"]:
         return None
-    pergunta = (f"Qual é o preço de «{produto}»" + (f", na embalagem de {tam}," if tam else "") + " no Brasil hoje, nas lojas, mercados e "
-                'farmácias online? Responda só com um JSON: {"min": número, "max": número, "tipico": número, "resumo": "uma frase curta"}, '
-                "em reais, para essa embalagem.")
-    instrucoes = ("Use a busca do Google. Só preços do Brasil, em reais, deste produto e deste tamanho: deixe de fora kits, outros "
-                  "tamanhos, usados e o frete. A faixa é a do país, sem cidade. Responda só com o JSON.")
-    ia = "Gemini pelo CorrerIA"
-    t0 = time.time()
+    instrucoes = (f"Qual é o preço de «{produto}»" + (f", na embalagem de {tam}," if tam else "") + " no Brasil hoje, nas lojas, "
+                  "mercados e farmácias online? Use a busca na web. Só preços do Brasil, em reais, deste produto e deste tamanho: deixe "
+                  "de fora kits, outros tamanhos, usados e o frete. A faixa é a do país, sem cidade.\n"
+                  'Responda somente com um objeto JSON, sem texto antes ou depois: {"min": número, "max": número, "tipico": número, '
+                  '"resumo": "uma frase curta", "fontes": [{"titulo": "nome do site", "url": "endereço da página"}]}, em reais e para '
+                  "essa embalagem, com até 4 fontes. " + REGRA_SEM_BUSCA)
     try:
-        r = busca_web.pelo_correria(pergunta, instrucoes, central_buscar(), correria_chave(), "economia")
-    except sentido.ErroSentido as e:
-        registra_uso("EconomIA: preço bom", ia, len(pergunta) + len(instrucoes), 0, 0, time.time() - t0, "cota" if e.codigo == 429 else "erro")
-        _PRECO_BOM["erro"] = erro_gemini_tela(e)
-        if e.espera:
-            _PRECO_BOM["espera_ate"] = time.time() + e.espera
+        dd = chamar_ai_task("EconomIA: preço bom", instrucoes, uso="busca")
+    except ErroBusca as e:  # o que houve e o que fazer (a cota, a IA que saiu, o formato); depois de um 429, 10 minutos sem pedir
+        _PRECO_BOM["erro"] = str(e)
+        if isinstance(e, ErroCota):
+            _PRECO_BOM["espera_ate"] = time.time() + 600
         log(f"esse preço está bom: {e}")
         return None
-    registra_uso("EconomIA: preço bom", ia, len(pergunta) + len(instrucoes), len(r["texto"]), 0, time.time() - t0, "ok")
-    dd = r.get("dados") or {}
+    dd = dd if isinstance(dd, dict) else {}
+    if dd.get("erro") == "sem_busca":
+        _PRECO_BOM["erro"] = sem_busca()
+        return None
     mn, mx, tp = numero(dd.get("min")), numero(dd.get("max")), numero(dd.get("tipico"))
     if mn and mx and mn > mx:
         mn, mx = mx, mn
@@ -11227,7 +11235,12 @@ def faixa_web(cfg, produto, tam):
     if not tp:
         _PRECO_BOM["erro"] = "A busca não achou o preço desse produto."
         return None
-    x = {"em": hoje_br(), "min": mn, "max": mx, "tipico": tp, "resumo": texto(dd.get("resumo"), 200), "fontes": r["fontes"], "modelo": r["modelo"]}
+    fontes, vistas = [], set()  # as páginas que serviram, sem repetir, até 4
+    for f in dd.get("fontes") if isinstance(dd.get("fontes"), list) else []:
+        if isinstance(f, dict) and url_ok(f.get("url")) and f["url"] not in vistas and len(fontes) < 4:
+            vistas.add(f["url"])
+            fontes.append({"titulo": texto(f.get("titulo"), 80) or urllib.parse.urlsplit(f["url"]).netloc, "url": f["url"]})
+    x = {"em": hoje_br(), "min": mn, "max": mx, "tipico": tp, "resumo": texto(dd.get("resumo"), 200), "fontes": fontes}
     d.pop(k, None)
     d[k] = x
     for velho in list(d)[:-PRECO_BOM_MAX]:
@@ -14369,11 +14382,6 @@ class Painel(BaseHTTPRequestHandler):
                     c = ler_config()
                     c["sentido"] = dado["sentido"]
                     _no_diario([{"tipo": "cfg", "chave": "sentido", "valor": dado["sentido"]}], gravar_config(c)["rev"])
-            if dado.get("preco_bom") in MODOS_GEMINI:  # 1.118.0
-                with _cfg_trava:
-                    c = ler_config()
-                    c["preco_bom"] = dado["preco_bom"]
-                    _no_diario([{"tipo": "cfg", "chave": "preco_bom", "valor": dado["preco_bom"]}], gravar_config(c)["rev"])
             if "instagram" in dado:
                 novo = dado.get("instagram")
                 chave = re.sub(r"\s", "", str((novo or {}).get("token") or ""))[:600]

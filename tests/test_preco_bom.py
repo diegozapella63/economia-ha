@@ -1,92 +1,39 @@
-"""1.118.0: «Esse preço está bom?». O transporte (busca_web.py: o Gemini com a busca do Google pela central do CorrerIA),
-a escolha (Pelo CorrerIA ou Desligado; 1.121.0: a chave própria saiu), o histórico daqui primeiro e depois a faixa da web (guardada 7
+"""1.118.0: «Esse preço está bom?». 1.125.0: pela IA de pesquisar na internet (a tarefa de IA do Home Assistant ou o Claude
+e o Gemini do CorrerIA que pesquisa), com o Usar IA ligado; o histórico daqui primeiro e depois a faixa da web (guardada 7
 dias), o veredito (bom, normal, caro) com a linha e as fontes, o Uso da IA, os erros, a ferramenta e as rotas. Só vão o
-produto e o tamanho: nada do CEP, da casa ou da cidade. Tudo com o Gemini e a central falsos."""
+produto e o tamanho: nada do CEP, da casa ou da cidade. Tudo com o Home Assistant e o CorrerIA falsos."""
 import json
 import os
 import threading
 import urllib.request
 
 from apoio import CEP, Cenario
+from ha_falso import Erro
+from test_central_ia import USO, CorreriaFalso, central
 
 HOJE = "2026-11-02"
-BUS = "/api/central/buscar"
 FONTES = [{"titulo": "Loja Um", "url": "https://loja-um.example/cafe"}, {"titulo": "Loja Dois", "url": "https://loja-dois.example/c"},
           {"titulo": "Loja Um de novo", "url": "https://loja-um.example/cafe"}, {"url": "x"}]
-
-
-def gemini(lojas, pedidos, codigo=200, texto=None, corpo=None):
-    """O Gemini com a busca do Google pela central do CorrerIA (1.121.0: a chave própria saiu)."""
-    def f(p):
-        pedidos.append((p.cabecalhos, json.loads(p.corpo)))
-        if codigo != 200:
-            return codigo, corpo or {}
-        t = texto if texto is not None else 'Achei:\n```json\n{"min": 20, "max": 30, "tipico": 25, "resumo": "Entre R$ 20 e R$ 30."}\n```'
-        return {"texto": t, "fontes": FONTES, "modelo": "gemini-2.5-flash"}
-    lojas.rotas[BUS] = f
+FAIXA = {"min": 20, "max": 30, "tipico": 25, "resumo": "Entre R$ 20 e R$ 30.", "fontes": FONTES}
 
 
 class Base(Cenario):
     def setUp(self):
         super().setUp()
         self.S.hoje_br = lambda: HOJE
-        self.ped = []
-        gemini(self.lojas, self.ped)
-        self.config(correria=True)
-        self.central()
+        self.ha.tarefa_ia("ai_task.da_casa", "IA da casa")
+        self.responde(FAIXA)
+        self.config()
 
-    def central(self, com=True):
-        os.makedirs(os.path.dirname(self.S.CENTRAL_ARQ), exist_ok=True)
-        with open(self.S.CENTRAL_ARQ, "w", encoding="utf-8") as f:
-            json.dump({"versao": 1, "url": "http://127.0.0.1:9", "ip_url": self.lojas.base,
-                       **({"buscar": {"modelo": "gemini-2.5-flash", "rota": BUS}} if com else {})}, f)
+    def responde(self, resp):
+        self.ha.regras_ia.clear()
+        self.ha.responde_ia("preço bom", resp)
+
+    def pedidos(self):
+        return [c for c in self.ha.chamadas_ia if c.get("task_name") == "EconomIA: preço bom"]
 
     def pb(self, produto="Café Vale 500 g", preco=21.9, tam=None):
         return self.S.preco_bom(self.S.ler_config(), produto, preco, tam)
-
-
-class Transporte(Base):
-    def test_o_texto_vira_dados(self):
-        bw = self.S.busca_web
-        self.assertEqual(bw.dados_do_texto('```json\n{"a": 1}\n```'), {"a": 1})
-        self.assertEqual(bw.dados_do_texto('A faixa: {"min": 2} e pronto.'), {"min": 2})
-        self.assertIsNone(bw.dados_do_texto("sem nada"))
-        self.assertIsNone(bw.dados_do_texto("{quebrado"))
-        self.assertIsNone(bw.dados_do_texto("[1, 2]"))
-
-    def test_pela_central(self):
-        bw, ped = self.S.busca_web, []
-
-        def central(p):
-            ped.append((p.cabecalhos, json.loads(p.corpo)))
-            return {"texto": "ok", "dados": {"min": 1, "max": 2, "tipico": 1.5}, "fontes": [{"titulo": "Fonte", "url": "https://fonte.example"}, {"url": "ftp://x"}],
-                    "modelo": "gemini-x"}
-        self.lojas.rotas[BUS] = central
-        c = {"url": "http://127.0.0.1:9", "ip_url": self.lojas.base, "buscar": {"modelo": "m", "rota": BUS}}
-        r = bw.pelo_correria("P?", "I.", c, "chave-app", "economia")
-        self.assertEqual((r["dados"]["tipico"], r["fontes"], r["modelo"]), (1.5, [{"titulo": "Fonte", "url": "https://fonte.example"}], "gemini-x"))
-        cab, corpo = ped[0]
-        cab = {k.lower(): v for k, v in cab.items()}
-        self.assertEqual((cab["authorization"], cab["x-app"]), ("Bearer chave-app", "economia"))
-        self.assertEqual(corpo, {"pergunta": "P?", "instrucoes": "I.", "formato": "json"})
-        self.lojas.rotas[BUS] = lambda p: {"texto": 'O JSON: {"tipico": 9}', "fontes": []}
-        self.assertEqual(bw.pelo_correria("P", "I", c, "k", "economia")["dados"], {"tipico": 9}, "sem dados: o JSON do texto")
-        for codigo, corpo_r, trecho in ((401, {}, "recusou o pedido"), (503, {"erro": "O CorrerIA ainda não tem a chave do Gemini."}, "ainda não tem"),
-                                        (500, {}, "erro 500")):
-            self.lojas.rotas[BUS] = lambda p, c_=codigo, r_=corpo_r: (c_, r_)
-            with self.assertRaisesRegex(bw.ErroSentido, trecho):
-                bw.pelo_correria("P", "I", c, "k", "economia")
-        self.lojas.rotas[BUS] = lambda p: (429, {"espera": 12})
-        with self.assertRaises(bw.ErroSentido) as e:
-            bw.pelo_correria("P", "I", c, "k", "economia")
-        self.assertEqual(e.exception.espera, 12.0)
-        self.lojas.rotas[BUS] = lambda p: {"texto": ""}
-        with self.assertRaisesRegex(bw.ErroSentido, "sem o texto"):
-            bw.pelo_correria("P", "I", c, "k", "economia")
-        with self.assertRaisesRegex(bw.ErroSentido, "ainda não busca"):
-            bw.pelo_correria("P", "I", {"url": self.lojas.base}, "k", "economia")
-        with self.assertRaisesRegex(bw.ErroSentido, "Sem conexão"):
-            bw.pelo_correria("P", "I", {"url": "http://127.0.0.1:9", "buscar": {"rota": BUS}}, "k", "economia")
 
 
 class Veredito(Base):
@@ -95,19 +42,19 @@ class Veredito(Base):
         r = self.pb()
         self.assertEqual((r["ok"], r["veredito"], r["tamanho"]), (True, "bom", "500 g"))
         self.assertEqual(r["texto"], "R$ 21,90: abaixo do comum na web (de R$ 20,00 a R$ 30,00, em geral R$ 25,00).")
-        self.assertEqual([f["titulo"] for f in r["fontes"]], ["Loja Um", "Loja Dois"])
-        corpo = json.dumps(self.ped[0][1], ensure_ascii=False)
+        self.assertEqual([f["titulo"] for f in r["fontes"]], ["Loja Um", "Loja Dois"], "sem repetir e só endereços")
+        corpo = json.dumps(self.pedidos()[0], ensure_ascii=False)
         self.assertIn("«Café Vale 500 g», na embalagem de 500 g,", corpo)
         self.assertNotIn(CEP[:5], corpo, "nada do CEP")
         self.assertNotIn("cidade:", corpo.lower())
         self.assertEqual(S.uso_resumo()["hoje"]["tipos"].get("preco_bom"), 1, "conta no Uso da IA")
         self.assertEqual((self.pb(preco=25.5)["veredito"], self.pb(preco=27)["veredito"]), ("normal", "caro"))
-        self.assertEqual(len(self.ped), 1, "a faixa guardada: um pedido só")
+        self.assertEqual(len(self.pedidos()), 1, "a faixa guardada: um pedido só")
         if os.name != "nt":
             self.assertEqual(os.stat(S.PRECO_BOM_ARQ).st_mode & 0o777, 0o600)
         S.hoje_br = lambda: "2026-11-09"
         self.pb()
-        self.assertEqual(len(self.ped), 2, "7 dias depois: de novo")
+        self.assertEqual(len(self.pedidos()), 2, "7 dias depois: de novo")
 
     def test_o_historico_daqui_primeiro(self):
         S = self.S
@@ -119,84 +66,90 @@ class Veredito(Base):
         self.assertEqual(r["veredito"], "bom", "pela mediana daqui (30), não pela web (25)")
         self.assertEqual(r["hist"], {"media": 30.0, "dias": 3, "menor": 29.0}, "sem o de mais de 6 meses nem o de outro tamanho")
         self.assertEqual(r["texto"], "R$ 25,00: abaixo do que o EconomIA viu (R$ 30,00, a mediana de 3 dias); na web, de R$ 20,00 a R$ 30,00, em geral R$ 25,00.")
-        gemini(self.lojas, [], 500)
+        self.responde(Erro(500, "falhou"))
         S.hoje_br = lambda: "2026-11-20"
         r = self.pb(preco=33)
         self.assertEqual((r["veredito"], r["fontes"], r["web"]), ("caro", [], None), "a web com erro: só o histórico")
         self.assertEqual(r["texto"], "R$ 33,00: acima do que o EconomIA viu (R$ 30,00, a mediana de 3 dias).")
 
-    def test_sem_resposta(self):
+    def test_respostas_que_nao_servem(self):
         S = self.S
-        gemini(self.lojas, [], 429, corpo={"espera": 60})
-        r = self.pb()
-        self.assertEqual((r["ok"], r["msg"]), (False, "O limite do dia no CorrerIA acabou. Tente de novo em 1 min."))
-        self.assertGreater(S._PRECO_BOM["espera_ate"], 0)
-        self.assertEqual(S.uso_resumo()["hoje"]["cota"], 1)
-        n = len(self.lojas.pedidos)
-        self.pb(produto="Arroz Campo 5 kg")
-        self.assertEqual(len(self.lojas.pedidos), n, "esperando: nenhum pedido")
-        S._PRECO_BOM["espera_ate"] = 0
-        gemini(self.lojas, [], texto='{"resumo": "não achei"}')
+        self.responde({"resumo": "não achei"})
         self.assertEqual(self.pb(produto="Feijão Serra 1 kg")["msg"], "A busca não achou o preço desse produto.")
-        gemini(self.lojas, [], texto='{"min": 30, "max": 20}')
+        self.responde({"min": 30, "max": 20})
         self.assertEqual(self.pb(produto="Óleo Sol 900 ml", preco=25)["texto"], "R$ 25,00: perto do comum na web (de R$ 20,00 a R$ 30,00, em geral R$ 25,00).",
                          "o mínimo e o máximo trocados; sem o típico, o meio")
-        gemini(self.lojas, [], texto='{"tipico": 10}')
-        self.assertEqual(self.pb(produto="Sal Mar 1 kg", preco=10)["texto"], "R$ 10,00: perto do comum na web (em geral R$ 10,00).")
+        self.responde({"tipico": 10, "fontes": "x"})
+        r = self.pb(produto="Sal Mar 1 kg", preco=10)
+        self.assertEqual((r["texto"], r["fontes"]), ("R$ 10,00: perto do comum na web (em geral R$ 10,00).", []))
+        self.responde({"erro": "sem_busca"})
+        self.assertTrue(self.pb(produto="Mel Flor 300 g")["msg"].startswith("A IA escolhida não usou a busca na web."))
+        self.responde("sem JSON")
+        self.assertTrue(self.pb(produto="Chá Erva 10 g")["msg"])
         self.assertEqual(self.pb(produto="", preco=1)["msg"], "Falta o produto ou o preço.")
         self.assertEqual(self.pb(preco="x")["msg"], "Falta o produto ou o preço.")
-        # 1.121.0: os erros da central com o que fazer (os textos da família)
-        for codigo, msg in ((403, S.LIGAR_NO_CORRERIA), (500, "O Gemini pelo CorrerIA não respondeu. Tente de novo.")):
-            gemini(self.lojas, [], codigo)
-            self.assertEqual(self.pb(produto=f"Mel Flor {codigo} g")["msg"], msg)
-        S._PRECO_BOM["espera_ate"] = 0
-        gemini(self.lojas, [], 429)  # sem a espera: 30 s
-        self.assertEqual(self.pb(produto="Chá Erva 10 g")["msg"], "O limite do dia no CorrerIA acabou. Tente de novo em 30 s.")
-        self.assertEqual(S.erro_gemini_tela(S.sentido.ErroSentido("x", 429, None)), "O limite do dia no CorrerIA acabou. Tente de novo mais tarde.")
         S._PRECO_BOM.update(espera_ate=S.time.time() + 60, erro=None)
+        n = len(self.pedidos())
         self.assertEqual(self.pb(produto="Aveia Grão 1 kg")["msg"], "O EconomIA não viu esse produto antes, e a busca não respondeu. Tente de novo.")
+        self.assertEqual(len(self.pedidos()), n, "esperando: nenhum pedido")
 
-    def test_desligado_nada_roda(self):
+    def test_sem_o_usar_ia_nada_roda(self):
+        """1.125.0: o Esse preço está bom? vai com o Usar IA (a escolha própria e o Gemini fixo saíram)."""
         S = self.S
-        self.config(preco_bom="desligado")
+        self.config(usar_ia=False)
         self.assertEqual(self.pb(), {"ok": False, "msg": S.PRECO_BOM_DESLIGADO})
-        self.assertEqual(self.ped, [])
+        self.assertEqual(self.pedidos(), [])
         self.assertNotIn("preco_bom", [f["nome"] for f in S.ferramentas_ligadas(S.ler_config())])
         self.assertFalse(S.recursos(S.ler_config())["preco_bom"])
-        self.config(correria=True, preco_bom="chave")  # 1.121.0: a chave de antes vale como sem escolha
+        self.assertEqual(S.preco_bom_estado(S.ler_config())["modo"], "", "sem o botão")
+        self.config(preco_bom="desligado")  # a escolha de antes não vale mais
         self.assertIn("preco_bom", [f["nome"] for f in S.ferramentas_ligadas(S.ler_config())])
-        self.assertEqual((S.preco_bom_modo(S.ler_config()), S.preco_bom_estado(S.ler_config())["escolha"]), ("correria", ""))
-        self.config(preco_bom="chave")
-        self.assertIsNone(S.preco_bom_modo(S.ler_config()), "sem o CorrerIA: desligado")
-
-    def test_a_escolha_e_o_correria(self):
-        S, ped = self.S, []
-        self.config()
-        self.assertIsNone(S.preco_bom_modo(S.ler_config()), "sem escolha e sem o CorrerIA: desligado")
-        self.assertEqual(S.preco_bom_estado(S.ler_config())["correria"], {"ok": False, "msg": "Ligue o Usar com o CorrerIA, aqui em Integrações."})
-        self.config(correria=True)
-        self.central(com=False)
-        self.assertEqual(S.preco_bom_estado(S.ler_config())["correria"]["msg"], S.LIGAR_NO_CORRERIA)
-        self.central()
-        self.assertEqual(S.preco_bom_modo(S.ler_config()), "correria", "sem escolha, o CorrerIA quando dá")
-
-        def central(p):
-            ped.append((p.cabecalhos, json.loads(p.corpo)))
-            return {"texto": "{}", "dados": {"min": 20, "max": 30, "tipico": 25}, "fontes": [{"titulo": "Fonte", "url": "https://fonte.example"}], "modelo": "gemini-x"}
-        self.lojas.rotas[BUS] = central
-        r = self.pb()
-        self.assertEqual((r["veredito"], r["fontes"]), ("bom", [{"titulo": "Fonte", "url": "https://fonte.example"}]))
-        cab = {k.lower(): v for k, v in ped[0][0].items()}
-        self.assertEqual(cab["authorization"], "Bearer " + S.correria_chave())
-        self.assertNotIn(CEP[:5], json.dumps(ped[0][1]))
-        self.assertIn("Gemini pelo CorrerIA", S.uso_resumo()["hoje"]["ias"])
+        self.assertEqual(S.preco_bom_estado(S.ler_config()), {"modo": "ia", "erro": None})
 
     def test_a_ferramenta(self):
         t = self.S.usar_ferramenta("preco_bom", {"produto": "Café Vale 500 g", "preco": 21.9}, "Claude")
         self.assertEqual(t, "Bom. R$ 21,90: abaixo do comum na web (de R$ 20,00 a R$ 30,00, em geral R$ 25,00).\n"
                             "Fontes: Loja Um (https://loja-um.example/cafe); Loja Dois (https://loja-dois.example/c).")
-        self.config(preco_bom="desligado")
+        self.config(usar_ia=False)
         self.assertEqual(self.S._ferr_preco_bom({"produto": "Café", "preco": 1}, self.S.ler_config(), {}), self.S.PRECO_BOM_DESLIGADO)
+
+
+class PeloCorreria(Base):
+    """1.125.0 (o dono: "nao aparece a opção no pesquisar na internet para o claude direto pelo correria"): com o Claude ou o
+    Gemini do CorrerIA na IA de pesquisar, o pedido vai à central com o pesquisar."""
+
+    def setUp(self):
+        super().setUp()
+        self.cr = CorreriaFalso(lambda c: (200, {"data": json.dumps(FAIXA), "uso": USO}, {}))
+        self.addCleanup(self.cr.fechar)
+        self.arq = central(self.S.CENTRAL_ARQ, self.cr.url, pesquisar=True)
+        self.config(correria=True, ia={"busca": "correria.gemini"})
+
+    def test_vai_a_central_com_o_pesquisar(self):
+        S = self.S
+        r = self.pb()
+        self.assertEqual((r["veredito"], [f["titulo"] for f in r["fontes"]]), ("bom", ["Loja Um", "Loja Dois"]))
+        caminho, cab, corpo = self.cr.pedidos[0]
+        self.assertEqual((corpo["ia"], corpo.get("pesquisar"), corpo["task_name"]), ("correria.gemini", True, "EconomIA: preço bom"))
+        self.assertEqual(cab["Authorization"], "Bearer " + S.correria_chave())
+        self.assertNotIn(CEP[:5], json.dumps(corpo))
+        self.assertEqual(self.pedidos(), [], "o Home Assistant não é chamado")
+        self.assertIn("correria.gemini", S.uso_resumo()["hoje"]["ias"], "no Uso da IA, pelo CorrerIA")
+
+    def test_o_limite_do_dia(self):
+        S = self.S
+        self.cr.responder = lambda c: (429, {"erro": "Limite.", "espera": 60}, {})
+        r = self.pb()
+        self.assertEqual((r["ok"], r["msg"]), (False, "O limite do dia no CorrerIA acabou. Tente de novo em 1 min."))
+        self.assertGreater(S._PRECO_BOM["espera_ate"], 0)
+        self.assertEqual(S.uso_resumo()["hoje"]["cota"], 1)
+        n = len(self.cr.pedidos)
+        self.pb(produto="Arroz Campo 5 kg")
+        self.assertEqual(len(self.cr.pedidos), n, "esperando: nenhum pedido")
+        S._PRECO_BOM["espera_ate"] = 0
+        central(self.arq, self.cr.url)
+        self.assertIn("não está mais disponível", self.pb(produto="Mel Flor 1 kg")["msg"], "o CorrerIA deixou de pesquisar: a escolhida saiu")
+        self.assertEqual(len(self.cr.pedidos), n)
 
 
 class Rotas(Base):
@@ -223,19 +176,14 @@ class Rotas(Base):
 
     def test_as_rotas(self):
         S = self.S
-        j = self.pede("GET", "/api/integracoes")
-        self.assertEqual((j["preco_bom"]["escolha"], j["preco_bom"]["modo"], j["preco_bom"]["correria"]), ("", "correria", {"ok": True, "msg": ""}))
-        self.assertNotIn("tem_chave", j["preco_bom"])
-        self.assertEqual(self.pede("PUT", "/api/integracoes", {"preco_bom": "chave"})["preco_bom"]["escolha"], "", "1.121.0: a chave própria não é uma escolha")
+        self.assertEqual(self.pede("GET", "/api/integracoes")["preco_bom"], {"modo": "ia", "erro": None})
         j = self.pede("POST", "/api/preco-bom", {"id": "of1"})
         self.assertEqual((j["veredito"], j["tamanho"]), ("bom", "500 g"))
-        self.assertIn("«Café Vale», na embalagem de 500 g,", json.dumps(self.ped[0][1], ensure_ascii=False))
+        self.assertIn("«Café Vale», na embalagem de 500 g,", json.dumps(self.pedidos()[0], ensure_ascii=False))
         self.assertEqual(self.pede("POST", "/api/preco-bom", {"id": "sumiu"}), {"ok": False, "msg": S.OFERTA_SUMIU})
         self.assertEqual(self.pede("POST", "/api/preco-bom", {"produto": "Café Vale 500 g", "preco": 27})["veredito"], "caro")
-        rev = S.ler_config()["rev"]
-        j = self.pede("PUT", "/api/integracoes", {"preco_bom": "desligado"})
-        self.assertEqual(j["preco_bom"]["modo"], "")
-        cfg = dict(S.ler_config(), rev=rev)
-        cfg.pop("preco_bom")
-        self.assertTrue(self.pede("PUT", "/api/config", cfg).get("ok"), "a página com a revisão de antes: sem conflito")
-        self.assertEqual(S.ler_config()["preco_bom"], "desligado", "a escolha fica (o diário)")
+        self.pede("PUT", "/api/integracoes", {"preco_bom": "desligado"})
+        self.assertNotIn("preco_bom", S.ler_config(), "1.125.0: a escolha própria saiu")
+        self.config(usar_ia=False)
+        self.assertEqual(self.pede("GET", "/api/integracoes")["preco_bom"]["modo"], "", "sem o botão")
+        self.assertEqual(self.pede("POST", "/api/preco-bom", {"id": "of1"}), {"ok": False, "msg": S.PRECO_BOM_DESLIGADO})

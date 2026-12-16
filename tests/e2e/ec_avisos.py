@@ -76,6 +76,9 @@ async def main():
                     check(True, "o Beto escolhido sem celular: o aviso diz")
                     bt = pg.locator('#opLojasQuem [data-testar="lojas"]')
                     check((await bt.inner_text()).strip() == "Testar no meu celular" and await bt.locator("svg").count() == 1, "o Testar no meu celular com ícone")
+                    # 1.125.0 (o dono: "botão testar no meu celular deixar na largura completa"): também no computador
+                    lg = await bt.evaluate("b => [b.getBoundingClientRect().width, b.parentElement.getBoundingClientRect().width]")
+                    check(abs(lg[0] - lg[1]) < 2, f"{w}: o Testar na largura toda ({lg})")
                     await bt.click()
                     await espera(pg, "() => document.getElementById('toast').textContent === 'Aviso mandado para o seu celular.'")
                     check(testes == [{"tipo": "lojas"}], f"o teste das lojas ({testes})")

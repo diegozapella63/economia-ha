@@ -1,5 +1,18 @@
 # Mudanças
 
+## 1.125.0
+
+- **Para pesquisar na internet**: com o CorrerIA 1.138.0 ou mais novo, a caixa oferece o **Claude pelo CorrerIA** e o **Gemini pelo CorrerIA**. Nada para ligar: o Claude busca na web e o Gemini usa a Busca do Google. A nota fixa do Gemini saiu da tela e ficou na Documentação.
+- **Esse preço está bom?**: usa a IA de pesquisar na internet, a mesma da busca das ofertas, e aparece com o **Usar IA** ligado. O cartão próprio, preso ao Gemini, saiu de Integrações.
+- **Para achar parecidos**: o antigo cartão **Achar as ofertas certas** virou uma caixa no cartão da IA, com **Gemini pelo CorrerIA** ou **Nenhuma**.
+- **Testar no meu celular**: o botão ocupa a largura do cartão também no computador.
+- **Agora**: os quadrinhos do alto (Gasto no mês, Pago a mais, Economia, Hora de repor) ocupam a largura toda, como nos outros apps.
+- **Reposição**: cada item tem o **Apagar**, a lixeira vermelha no fim da linha, com o **Desfazer**. No computador, os itens de cada cartão ficam em duas colunas.
+- **Reposição**: a foto do consumível do InventarIA aparece também em **Escolher de outro app**, ao lado do nome. O item escolhido mantém a foto na lista.
+- **Mercado Livre**: os passos seguem o DevCenter, com o formulário novo: o **Refresh Token**, o **Negócios** e as **Permissões**.
+- **Integrações**: o estado de cada chave (Shopee, AliExpress, Google, Brave Search, Mercado Livre e Instagram) fica no alto do cartão, acima dos campos, como nos outros apps. Antes ficava solto embaixo dos botões.
+- **Uso da IA** no visual do InventarIA: os quadros com a borda, as barras em cinza e a do dia escolhido na cor do app.
+
 ## 1.124.0
 
 - **Sensores no Home Assistant**: dois novos, para painéis e automações. O `sensor.economia_hora_de_repor` conta os itens da **Reposição** na hora de repor que ainda não estão na lista, com os nomes e os que voltam na semana: dá para receber o aviso ao chegar no mercado. O `sensor.economia_gasolina` traz o preço médio da gasolina do mês na sua cidade e diz se vale abastecer com etanol; ele aparece com os **Postos de combustível** ligados.

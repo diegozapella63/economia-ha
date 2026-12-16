@@ -48,15 +48,13 @@ class Opcoes(Cenario):
         S = self.S
         nomes = lambda cfg: [f["nome"] for f in S.ferramentas_ligadas(cfg)]  # noqa: E731
         todas = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        os.makedirs(os.path.dirname(S.CENTRAL_ARQ), exist_ok=True)  # 1.121.0: o Esse preço está bom? só pelo CorrerIA
-        S.gravar_json(S.CENTRAL_ARQ, {"versao": 1, "url": "http://127.0.0.1:9", "buscar": {"modelo": "gemini-2.5-flash", "rota": "/api/central/buscar"}})
-        cfg = self.config(postos=True, correria=True)
+        cfg = self.config(postos=True, correria=True)  # 1.125.0: o Esse preço está bom? vai com o Usar IA
         self.assertEqual(nomes(cfg), todas)
         sem = nomes(self.config(postos=False, usar_ia=False))
         self.assertNotIn("combustivel", sem)
         self.assertNotIn("ler_arquivo", sem)
         self.assertNotIn("avaliar_produto", sem, "1.111.0: o Avaliar é da IA")
-        self.assertNotIn("preco_bom", sem, "1.118.0: só com o Esse preço está bom? ligado")
+        self.assertNotIn("preco_bom", sem, "1.118.0: só com o Esse preço está bom? ligado (1.125.0: o Usar IA)")
         self.assertEqual(len(sem), len(todas) - 4)
         desc = next(f for f in S.ferramentas_ligadas(self.config(postos=False)) if f["nome"] == "mudar_opcoes")["descricao"]
         self.assertNotIn("economia_combustivel", desc)
@@ -83,7 +81,7 @@ class Rota(Servidor):
         cfg = self.config(correria=True, postos=False, categorias=["mercados"], repor={"inventario": True})
         S.publicar_correria(cfg)
         d = ler(S.CORRERIA_ARQ)
-        self.assertEqual(d["recursos"], {"online": False, "shopee": False, "postos": False, "repor": True, "folhetos": True, "ia": True, "preco_bom": False})
+        self.assertEqual(d["recursos"], {"online": False, "shopee": False, "postos": False, "repor": True, "folhetos": True, "ia": True, "preco_bom": True})
         cfg = self.config(correria=True, postos=True, categorias=["mercados", "online"], opcoes={"folhetos": False}, usar_ia=False)
         S.correria_conferir(cfg)
         d = ler(S.CORRERIA_ARQ)

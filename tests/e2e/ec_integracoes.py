@@ -21,13 +21,21 @@ async def main():
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await abre_integracoes(pg)
-            check(await pg.locator("#iaGemini").count() == 1 and await pg.locator("#iaGemini").is_hidden(), "1.36.2: sem Gemini no Home Assistant, sem a dica do Gemini")
+            check(await pg.locator("#iaGemini").count() == 0, "1.125.0: a nota fixa do Gemini saiu")
+            # 1.125.0 (o dono: "esse ligado perdido lá embaixo… devem ficar no padrão acima da chave, igual no correria"): o estado
+            # de cada chave logo embaixo do alto do cartão, antes do primeiro campo
+            ordem = await pg.evaluate("""() => ['shSt', 'alSt', 'gSt', 'bSt', 'mlSt', 'iSt'].map(id => {
+                const st = document.getElementById(id), sec = st.closest('section'), campo = sec.querySelector('input');
+                return [id, st.previousElementSibling.classList.contains('set-head'), !!(st.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING)]; })""")
+            check(all(a and b for _, a, b in ordem), f"o estado acima da chave, nos seis cartões ({ordem})")
             card = pg.locator('section[aria-labelledby="h-ml"]')
             check(await card.is_visible(), "card do Mercado Livre em Integrações")
             check("Desligado" in await pg.text_content("#mlSt"), "começa desligado")
             check(await pg.locator("#mlAutorizar").is_hidden() and await pg.locator("#mlPasso2").is_hidden(), "sem App ID: sem Autorizar")
             await card.locator("details.ml-como summary").click()
-            check("developers.mercadolivre.com.br" in await card.locator("details.ml-como").inner_text(), "Como configurar: os passos")
+            como = await card.locator("details.ml-como").inner_text()
+            check("DevCenter do Mercado Livre" in como and "Refresh Token" in como and "Sem acesso" in como and "offline_access" not in como,
+                  f"1.125.0: Como configurar, os passos do formulário novo ({como[:200]})")
             # 1.46.0: o site citado abre num toque, em outra janela (como nos outros apps)
             sites = await pg.evaluate("() => [...document.querySelectorAll('#mp-integracoes a.site')].map((x) => [x.closest('section').getAttribute('aria-labelledby'), x.textContent, x.getAttribute('href'), x.target, x.rel])")
             check([x[:3] for x in sites] == [["h-falar", "Home Assistant Cloud", "https://www.nabucasa.com/"],
@@ -35,7 +43,7 @@ async def main():
                                              ["h-ali", "portals.aliexpress.com", "https://portals.aliexpress.com/"], ["h-google", "OpenStreetMap", "https://www.openstreetmap.org/"],
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],  # 1.117.0: os passos
-                                             ["h-brave", "api-dashboard.search.brave.com", "https://api-dashboard.search.brave.com/"], ["h-ml", "developers.mercadolivre.com.br", "https://developers.mercadolivre.com.br/"],
+                                             ["h-brave", "api-dashboard.search.brave.com", "https://api-dashboard.search.brave.com/"], ["h-ml", "DevCenter do Mercado Livre", "https://developers.mercadolivre.com.br/devcenter"],
                                              ["h-insta", "developers.facebook.com", "https://developers.facebook.com/tools/explorer"]]
                   and all(x[3] == "_blank" and "noopener" in x[4] for x in sites), f"1.46.0: cada site citado é um link que abre o site ({sites})")
             fechada = await pg.evaluate("() => { const s = document.querySelector('section[aria-labelledby=\"h-ali\"]'), a = s.querySelector('a.site'); a.addEventListener('click', (e) => e.preventDefault(), {once: true}); a.click(); return s.classList.contains('fechada'); }")

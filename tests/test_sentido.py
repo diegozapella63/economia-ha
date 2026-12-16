@@ -213,7 +213,9 @@ class Escolha(Cenario):
         self.assertEqual(S.sentido_estado(S.ler_config())["correria"], {"ok": True, "msg": ""})
         self.config(correria=True, sentido="desligado")
         self.assertIsNone(S.sentido_modo(S.ler_config()))
-        self.assertEqual(S.sentido_estado(S.ler_config())["escolha"], "desligado")
+        self.config(correria=True, usar_ia=False)  # 1.125.0: o Achar parecidos fica no cartão da IA e vai com o Usar IA
+        self.assertIsNone(S.sentido_modo(S.ler_config()), "sem o Usar IA: as letras")
+        self.assertEqual(S.sentido_estado(S.ler_config())["escolha"], "", "nenhuma escolhida (o config() grava tudo de novo)")
         # 1.121.0 (o dono: "pode tirar fora, ou usa do correria ou não usa"): a chave própria não vale mais
         self.config(correria=True, sentido="chave")
         self.assertEqual((S.sentido_modo(S.ler_config()), S.sentido_estado(S.ler_config())["escolha"]), ("correria", ""), "a chave de antes: o CorrerIA")
@@ -229,11 +231,11 @@ class Escolha(Cenario):
         rev = S.ler_config()["rev"]
         S.gemini_migrar()
         c = S.ler_config()
-        self.assertEqual((c["sentido"], c["preco_bom"]), ("correria", "desligado"), "o sentido tem a central; o preço bom, não")
+        self.assertEqual((c["sentido"], c["preco_bom"]), ("correria", "chave"), "o sentido tem a central; 1.125.0: o preço bom não tem mais escolha")
         self.assertEqual(S.segredos(), {"brave": {"key": "b"}}, "só a chave do Gemini sai")
         self.assertIn("Gemini: a chave própria foi apagada (1.121.0)", self.log)
         self.assertGreater(c["rev"], rev)
-        self.assertEqual([(m["chave"], m["valor"], m["rev"]) for m in S.DIARIO[-2:]], [("sentido", "correria", c["rev"]), ("preco_bom", "desligado", c["rev"])],
+        self.assertEqual([(m["chave"], m["valor"], m["rev"]) for m in S.DIARIO[-1:]], [("sentido", "correria", c["rev"])],
                          "no diário: a página com a revisão de antes não perde a troca")
         rev, n = c["rev"], len(self.log)
         S.gemini_migrar()

@@ -932,7 +932,9 @@ class FerramentasPelaAPI(Servidor):
         self.S.combustivel_cidade = lambda cfg=None: ("Exemplópolis", "SC")
         st, c = self.pede("GET", "/api/combustivel")
         self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Exemplópolis", [], False))
-        self.assertEqual(len(d["ferramentas"]), 39)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep; 1.110.0: com a escolher_marca; 1.111.0: com a avaliar_produto; 1.112.0: com a indicadores
+        # 1.125.0: 40, com o economia_preco_bom (o Esse preço está bom? vai pela IA de pesquisar: com o Usar IA, sem depender do
+        # Gemini do CorrerIA)
+        self.assertEqual(len(d["ferramentas"]), 40)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep; 1.110.0: com a escolher_marca; 1.111.0: com a avaliar_produto; 1.112.0: com a indicadores
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})
         self.assertEqual((st, d), (200, {"texto": "Pus Pão de forma na lista. O preço vem na próxima busca do app."}))
