@@ -29,7 +29,10 @@ class Escolhas(unittest.TestCase):
         self.assertIn("gap:8px", seg)
 
     def test_cada_botao_com_borda_e_o_marcado_na_cor_do_app(self):
-        self.assertIn("border:1px solid var(--line)", regra(".seg button"))
+        # 1.123.0: a borda à vista, como nas escolhas do CorrerIA (a linha mais forte, 81%)
+        self.assertIn("border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink))", regra(".seg button"))
+        self.assertIn("border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink))", regra(".pick"))
+        self.assertNotIn('.pick[aria-pressed="true"] span::before', P, "a marcada sem o ✓ escrito")
         for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]',
                     '.filters button[aria-pressed="true"]', '.sel-alt .chips button[aria-pressed="true"]'):
             r = regra(sel)

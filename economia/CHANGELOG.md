@@ -1,5 +1,16 @@
 # Mudanças
 
+## 1.123.0
+
+- **Reposição**: o **Selecionar**, como na lista. Marque vários itens (ou segure o dedo num deles) e toque em **Apagar**. O aviso tem o **Desfazer**.
+- **Gráficos**: cada cartão abre e fecha pela seta. No alto, **Abrir tudo** e **Fechar tudo**.
+- **Relatório**: o **Mostrar itens** e o **Baixar PDF** ficam num cartão, do mesmo tamanho, como nos outros apps. O Baixar PDF é verde.
+- **Relatório**: os cartões ficam separados pelo mesmo vão das outras telas. Antes, os gráficos encostavam um no outro. Os cartões do Relatório não fecham.
+- **Configurações › Opções**: as opções ficam mais perto uma da outra. Antes, sobrava espaço entre elas.
+- **Escolhas em botões** (os Combustíveis, o Buscar o preço a cada, os tipos de loja, as listas e o Roteiro): como nos outros apps, com a borda, sem o fundo preto e com o ícone. A marcada fica na cor do app, sem o «✓».
+- **Avisos**: o aviso que aparece embaixo ficou como o dos outros apps, de cantos redondos e com o **Desfazer** e o ícone à direita.
+- **Configurações › Casa**: o título de cada campo fica mais perto do que vem embaixo, como nas outras telas.
+
 ## 1.122.0
 
 - **Gráficos › Ordem dos cartões**: o botão fica no fim da própria tela, como no ResolvIA. Arraste um gráfico pela alça para mudar a ordem; vale para todos da casa, no celular e no computador.

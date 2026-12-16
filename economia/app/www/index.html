@@ -167,13 +167,15 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 /* 1.80.0 (o PADROES.md, «Escolhas em botões»; o dono: "esse jeito sem borda não fica bom"; "Em todo lugar"): a barra de
    escolhas é feita de botões com a borda, do mesmo tamanho, lado a lado; a marcada cheia na cor do app */
 .seg{display:inline-flex;gap:8px;max-width:100%}
-.seg button{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 16px;font-weight:600;color:var(--ink)}
+.seg button{background:var(--surface);border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;padding:8px 16px;font-weight:600;color:var(--ink)}
 .switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;margin:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
 .switch:checked{background:var(--accent)}
 .switch:checked::after{transform:translateX(18px)}
 .switch:disabled{opacity:.45;cursor:default}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg button > .pick-ic{color:var(--accent-ink,var(--accent))}
+.seg button[aria-pressed="true"] > .pick-ic{color:inherit}
 .banner{background:var(--warn-soft);border-radius:12px;padding:10px 14px;font-size:13.5px}
 .banner strong{color:var(--warn)}
 .view{display:flex;flex-direction:column;gap:18px}
@@ -304,8 +306,8 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5em),1fr));gap:6px 16px;font-size:14px}
 .checks label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
 .checks input,.track input{accent-color:var(--accent);width:17px;height:17px;margin:0;flex:none;cursor:pointer}
-.group{display:flex;flex-direction:column;gap:8px}
-.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:6px}
+.group{display:flex;flex-direction:column;gap:7px}  /* 1.123.0 (o PADROES.md, «Espaçamentos»): o título do campo a 7 px (era 8 na Casa) */
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:8px}
 .picks.dias{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .picks.quem{grid-template-columns:repeat(2,minmax(0,1fr))}
 .picks.quem .pick{flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.2}
@@ -329,7 +331,12 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .aviso-quem > .sec-meta{margin:0}
 .aviso-quem > .picks + .sec-meta{margin-top:7px}
 .aviso-quem .row-form{margin-top:18px}
-.pick{display:flex;align-items:center;justify-content:center;min-height:40px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;min-width:0}
+/* 1.123.0 (o dono, com os prints do CorrerIA, da MemorIA e das Opções daqui: «o economia está com botões feios demais, é
+   nosso padrão?»; o PADROES.md, «Escolhas em botões»): como os do CorrerIA e as escolhas das janelas (o .seg.escolhas): a
+   borda à vista, sem o fundo preto, o ícone na cor do app, a marcada cheia na cor do app e sem o ✓ escrito */
+.pick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;background:none;border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink));color:var(--ink);border-radius:12px;padding:6px 10px;font-size:14.5px;font-weight:600;line-height:1.2;text-align:center;min-width:0}
+.pick > .pick-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-ink,var(--accent))}
+.pick[aria-pressed="true"] > .pick-ic{color:inherit}
 .picks.dias .pick{padding:6px 2px}
 /* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
 .rep-dur{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
@@ -337,7 +344,6 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .rep-agora-nao{width:100%;min-height:50px;justify-content:center}
 @media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao{width:250px}}
 .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.pick[aria-pressed="true"] span::before{content:"✓\00a0"}
 .people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .people label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
 .people .field{width:100%;font-family:var(--font-display);font-stretch:80%;font-weight:750;font-size:1.2rem;padding:6px 10px}
@@ -771,6 +777,14 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .comparando #wish{padding-bottom:150px}
 /* 1.54.0: Selecionar, como nos outros apps da família: marcar vários e mudar de uma vez */
 .selecionando #wish{padding-bottom:190px}
+/* 1.123.0: o Selecionar da Reposição: a marca na ponta esquerda da linha, como na lista; a barra embaixo não cobre a última */
+.selecionando #repLista{padding-bottom:190px}
+.rep-sel .rep-selb{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rep-sel .rep-selb > .hist-add{pointer-events:none}
+.rep-sel .sel-marca{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;color:transparent}
+.rep-sel .sel-marca svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rep-sel.on .sel-marca{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#1a1a1a)}
+.sel-bar .cmp-acoes:has(> :only-child){grid-template-columns:1fr}
 .selecionando #wishComprados,.selecionando #limparConf{display:none}
 .sel-top{display:flex;align-items:center;gap:8px}
 .sel-top .cmp-n{flex:1;min-width:0;margin:0;font-weight:700}
@@ -1032,9 +1046,10 @@ li.escolhida{border-color:var(--accent) !important}
 /* 1.109.0: as escolhas em botões de uma janela (o Onde comprar e a Lista do Novo item, o Mover para e o Todos do Mover itens):
    50 px, do mesmo tamanho, numa grade até a borda do campo; a escolhida cheia na cor do app, sem o ✓ */
 .seg.escolhas,.jn-campo > .seg.escolhas{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr));gap:8px;width:100%}
-.seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 12px;border-radius:10px;font-size:14px;line-height:1.2;text-align:center}
+.seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center}
 .seg.escolhas > button span{min-width:0;overflow-wrap:anywhere}
-.seg.escolhas > button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rotEscopo,#rotListas{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 1.123.0: dois por linha, o nome inteiro */
+.seg.escolhas > button .pick-ic,.seg.escolhas > button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rep-form .field{width:100%;box-sizing:border-box}
 .rep-cada{display:flex;align-items:center;gap:8px}
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
@@ -1187,8 +1202,15 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 .note{font-size:13px;color:var(--muted)}
 
 footer{font-size:12.5px;color:var(--muted)}
-.toast .toast-a{background:none;border:0;padding:0 0 0 8px;color:inherit;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;min-height:0}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:999px;font-size:13.5px;font-weight:600;z-index:20;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+/* 1.123.0 (o dono: «Os balões de notificação do economia são muito feios fazer igual outros apps»): o aviso como o do
+   ResolvIA e da CronologIA: um retângulo de cantos redondos (não a pílula), as cores invertidas, a sombra, o texto em
+   peso normal e, à direita, o Desfazer com o ícone, na cor do app e sem o sublinhado */
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;width:max-content;max-width:min(560px,calc(100% - 28px));box-sizing:border-box;padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--surface);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:ec-toast .28s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes ec-toast{from{opacity:0;transform:translate(-50%,14px)}}
+.toast:has(.toast-a){padding-right:10px}
+.toast .toast-a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:0;margin:-6px 0;padding:6px 8px;border:0;border-radius:8px;background:none;color:color-mix(in srgb,var(--accent) 55%,var(--surface));font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.toast .toast-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
 
 
 /* ===== Tipografia (a mesma do InventarIA): Barlow no texto, Barlow Condensed em títulos, números e valores ===== */
@@ -1685,6 +1707,9 @@ input.field,select.field{min-height:var(--altura)}
 /* 1.37.0, o padrão da família: sem linha entre as opções; o que depende de uma chave num quadro embaixo dela; o ícone
    antes do título de cada opção e campo; a seta nas abas que não cabem; toda seção fecha e abre pelo cabeçalho */
 .panel.settings .set-row{border-top:0}
+/* 1.123.0 (o dono, com o print das Opções: «Esse espaçamento. Está correto? Exagerado não?»): entre uma opção e outra, 20 px,
+   como no GerencIA (o vão do cartão, 14 px, mais 3 px de cada lado; antes, 42 px) */
+.panel.settings > .set-row{padding-top:3px;padding-bottom:3px}
 .panel.settings .opts > li{border-bottom:0}
 .sub-op{padding:0 0 14px 26px}
 .sub-box{padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
@@ -1743,6 +1768,9 @@ html:not([data-foco="teclado"]) :focus-visible,html:not([data-foco="teclado"]) :
    Abrir tudo sozinha, a da contagem com o Selecionar) com 8 px em cima e embaixo. */
 .view > .busca-linha,.view > .busca-rapida,.view > .busca-nada{margin-bottom:0}
 .view > .dobrar-linha{margin:-10px 0}
+/* 1.123.0 (o PADROES.md, «Espaçamentos»: a linha sem cartão tem 40 px e fica a 8 px do que vem em cima e embaixo): o Abrir tudo
+   dos Gráficos e a contagem com o Selecionar da Reposição */
+.mais-painel > .dobrar-linha,.mais-painel > .lista-barra{margin:-10px 0}
 #listaAlto.alto-lista{margin-bottom:0}
 .lista-barra{margin:-6px 0}
 .wish-grid > .wish-grp:not(:first-child){margin-top:6px}
@@ -1781,7 +1809,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .g-frase.s-ruim::before{background:var(--deal)}
 .g-frase.s-bom::before{background:var(--accent)}
 .g-desenho svg.graf{width:100%;max-width:560px;height:auto;display:block;font-family:inherit;overflow:visible}
-.g-vazio{margin:4px 0 8px;color:var(--muted);font-size:14px}
+.g-vazio{margin:0;color:var(--muted);font-size:14px}
 .g-leg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
 .g-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--accent)}
 .g-leg i.c-ruim{background:var(--deal)}
@@ -1791,7 +1819,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .g-leg i.c-l1,.g-leg i.c-etanol{background:#E8892B}
 .g-leg i.c-l2{background:#8E6FD8}
 .g-leg i.c-outras{background:#9AA5B1}
-.g-nota{margin:8px 0 0}
+.g-nota{margin:0}  /* 1.123.0: dentro do cartão, só o vão dele (14 px); antes, 30 px entre a frase e a nota */
 .g-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 14px}
 .g-num{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--surface);min-width:0}
 .g-num span{font-size:12.5px;color:var(--muted)}
@@ -1821,8 +1849,21 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .ghost.big.ord-voltar:disabled{opacity:.45;cursor:default;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ord-linha.abrindo{transition:none}}
 @media (prefers-reduced-motion:reduce){#grCorpo.lendo,#relCorpo.lendo{transition:none}}
-.rel-topo{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.rel-topo .ghost.big{min-height:44px}
+/* 1.123.0 (o dono, com o print do Relatório: «Baixar PDF fora do padrão»; o PADROES.md, «Mostrar itens»): o Mostrar itens e o
+   Baixar PDF num cartão, do mesmo tamanho, lado a lado (até 420 px, um embaixo do outro, como no ResolvIA e na CronologIA);
+   o Mostrar itens com contorno (o ícone e o nome à esquerda, a chave à direita) e o Baixar PDF cheio, no verde */
+.panel.rel-topo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
+.rel-topo > .ghost.big,.rel-topo > .btn{min-height:var(--altura,50px);min-width:0;margin:0}
+.rel-topo > .rel-itens{justify-content:space-between;gap:10px;padding:0 12px 0 14px;cursor:pointer}
+.rel-itens > .rel-itens-l{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.rel-topo > .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}  /* o verde de todos os apps (o PADROES.md, «A cor só no que importa») */
+.rel-topo > .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (max-width:420px){.panel.rel-topo{grid-template-columns:minmax(0,1fr)}}
+/* 1.123.0 (o dono, com o print do Relatório: «Espaçamentos entre os cards tudo errado»): um vão só entre os blocos, 18 px,
+   como nos Gráficos (antes, os cartões dos gráficos ficavam colados) */
+#relCorpo{display:flex;flex-direction:column;gap:18px}
+#relCorpo > .rel-cab,#relCorpo > .g-nums{margin:0}
+#relCorpo > .rel-marca{margin:0 0 6px}
 .rel-itens{gap:12px}
 .rel-cab{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:var(--surface)}
 .rel-ic svg{width:48px;height:48px;color:var(--ink);display:block}
@@ -2232,8 +2273,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <p class="sec-meta">Em quantas lojas você topa parar?</p>
       <div class="rot-ctrl">
         <div class="group"><h3>Paradas, no máximo</h3><div class="seg" id="rotParadas" role="group" aria-label="Paradas, no máximo"></div></div>
-        <div class="group"><h3>O que comprar</h3><div class="seg" id="rotEscopo" role="group" aria-label="O que comprar"></div></div>
-        <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
+        <div class="group"><h3>O que comprar</h3><div class="seg escolhas" id="rotEscopo" role="group" aria-label="O que comprar"></div></div>
+        <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg escolhas" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
         <div class="rot-chaves">
         <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" role="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
         </div>
@@ -2340,6 +2381,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <!-- 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados na reposição") -->
       <div class="busca-linha" id="repLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="repBusca" placeholder="Procurar" aria-label="Procurar na reposição" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="repDobrar" data-cabecas="#repLista .panel > .sec-head" data-escopo="#mp-reposicao" data-min="1" hidden></button></div>
       <div class="alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>
+      <!-- 1.123.0 (o dono: «Ter opção de selecionar vários e apagar, igual os padrões dos outros apps»): a linha da contagem com o Selecionar -->
+      <div class="lista-barra" id="repBarra" hidden><span class="lista-n num" id="repN"></span><button type="button" class="ghost big sel-btn" id="repSel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
       <p class="hint busca-nada" id="repNada" hidden>Nada na reposição com isso.</p>
       <div id="repLista" class="rep-grupos"></div>
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
@@ -2767,9 +2810,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="copiar"><label for="opAtalhoC">Caminho</label><input class="field mono" id="opAtalhoC" type="text" readonly><button type="button" class="ghost big" id="opAtalhoCopiar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copiar</button></div>
     </section>
     </div>
-    <div class="mais-painel" id="mp-graficos" aria-label="Gráficos" hidden><div id="grCorpo"></div></div>
+    <div class="mais-painel" id="mp-graficos" aria-label="Gráficos" hidden><div class="dobrar-linha gr-dobrar"><button type="button" class="dobrar-tudo" data-cabecas="#grCorpo .panel.dobra > .sec-head" data-escopo="#mp-graficos" data-min="1" hidden></button></div><div id="grCorpo"></div></div>
     <div class="mais-painel" id="mp-relatorio" aria-label="Relatório" hidden>
-      <div class="rel-topo"><a class="ghost big" id="relPdf" href="api/relatorio.pdf?itens=0" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar PDF</a><label class="ghost big rel-itens"><span>Mostrar itens</span><input type="checkbox" class="switch" role="switch" id="relItens"></label></div>
+      <div class="panel rel-topo"><label class="ghost big rel-itens"><span class="rel-itens-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Mostrar itens</span></span><input type="checkbox" class="switch" role="switch" id="relItens"></label><a class="btn" id="relPdf" href="api/relatorio.pdf?itens=0" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar PDF</a></div>
       <div id="relCorpo"></div>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
@@ -5143,6 +5186,18 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var SETORES = {mercados:'Mercado', farmacias:'Farmácia', petshops:'Pet shop'};
   var LOJAS_CADA = [0, 7, 15, 30], BEN_CADA = [0, 30, 60, 90];  // 1.101.0: os do servidor (dias; 0: Nunca)
   function pessoasDe(v){ return arr(v).filter(function(x, i, a){ return /^person\.[a-z0-9_]+$/.test(x) && a.indexOf(x) === i; }); }
+  // 1.123.0 (o PADROES.md: «todo botão com texto tem ícone»): o desenho do ícone (o miolo do <svg>) de cada escolha em botões
+  var IC_PICK = {cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', nunca:'<path d="M18 6 6 18M6 6l12 12"/>',
+    comb:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+    lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    restr:'<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
+    gosto:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    oculto:'<path d="M9.9 9.9a3 3 0 1 0 4.2 4.2M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20"/>',
+    mercados:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 7H6"/>',
+    farmacias:'<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/>',
+    petshops:'<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.8 1C6.5 17.5 4.5 16.8 4.5 16.8A3.5 3.5 0 0 1 5.5 10Z"/>',
+    online:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'};
+  function icPick(d){ return d ? '<svg class="pick-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>' : ''; }
   var COMB_CADA = [0, 7, 15, 30];  // 1.100.0: o Buscar o preço a cada, em dias (0: Nunca), o COMB_CADA do servidor
   var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
@@ -5365,7 +5420,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var TELA_DE = null;  // a aba de baixo de onde um atalho abriu a tela (Preencher o perfil, Buscar sem CEP): o Voltar volta para ela
   function irPara(v, tela){
     if (CMP && v !== 'lista'){ CMP = null; pintaCmp(); }  // o Comparar é só da Minha lista
-    if (SELL && v !== 'lista'){ SELL = null; pintaSel(); }  // o Selecionar também (1.54.0)
+    if (SELL && (SELL.rep ? !(v === 'mais' && tela === 'reposicao') : v !== 'lista')){ var rs = SELL.rep; SELL = null; pintaSel(); if (rs) pintaReposicao(); }  // o Selecionar também (1.54.0; 1.123.0: o da Reposição acaba ao sair dela)
     var de = ui.view, antes = ui.view === 'mais' ? ui.maisTela : '';
     ui.view = v; ui.maisTela = v === 'mais' && MAIS_IDS.indexOf(tela) >= 0 ? tela : ''; salvarUI();
     var t = ui.maisTela, menu = v === 'mais' && !t, cls = document.documentElement.classList;
@@ -5443,7 +5498,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.122.0';
+  var VERSAO = '1.123.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6496,8 +6551,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('listasWrap').hidden = !on;
     if (!on){ $('listasBar').replaceChildren(); $('listasExtra').replaceChildren(); return; }
     var n = function(id){ return estado.lista.filter(function(it){ return emLista(it, id); }).length; };
-    $('listasBar').innerHTML = (temNenhuma() ? '<button type="button" class="pick" data-la="" aria-pressed="' + !a + '"><span>Nenhuma</span> <small class="num">' + n('') + '</small></button>' : '')
-      + estado.listas.map(function(l){ return '<button type="button" class="pick" data-la="' + esc(l.id) + '" aria-pressed="' + (a === l.id) + '"><span>' + esc(rotuloLista(l.id)) + '</span> <small class="num">' + n(l.id) + '</small></button>'; }).join('')
+    $('listasBar').innerHTML = (temNenhuma() ? '<button type="button" class="pick" data-la="" aria-pressed="' + !a + '">' + icPick(IC_PICK.lista) + '<span>Nenhuma</span> <small class="num">' + n('') + '</small></button>' : '')
+      + estado.listas.map(function(l){ return '<button type="button" class="pick" data-la="' + esc(l.id) + '" aria-pressed="' + (a === l.id) + '">' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(l.id)) + '</span> <small class="num">' + n(l.id) + '</small></button>'; }).join('')
       + (estado.listas.length < 20 ? '<button type="button" class="pick lista-nova" data-lnova="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova lista</button>' : '');
     var ed = LISTA_ED, h = '';
     // 1.107.0 (o dono, com o print do Mover itens: "Parece que tá tudo fora do padrão"; "Se eu aperto em voltar aqui não deve
@@ -6665,7 +6720,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (CMP && $('cmpBtn').hidden) saiComparar();
     $('selBtn').hidden = !!CMP || !itens.length;  // 1.54.0
     $('listaN').textContent = itens.length ? itens.length + (itens.length > 1 ? ' itens' : ' item') : ''; $('listaN').hidden = !itens.length;  // 1.67.5: a linha da contagem (o PADROES.md)
-    if (SELL && (!itens.length || SELL.lista !== aberta)) saiSel();  // outra lista aberta: acaba a seleção
+    if (SELL && !SELL.rep && (!itens.length || SELL.lista !== aberta)) saiSel();  // outra lista aberta: acaba a seleção
     $('limpar').hidden = !itens.length || !!aberta;  // numa lista pronta, nada de limpar: ela é para usar de novo (em Nenhuma, limpa só os dela)
     if (!itens.length) $('limparConf').hidden = true;
     pintaRoteiro();
@@ -6680,7 +6735,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // o que vale para vários itens é dito uma vez só, aqui em cima, e não em cada cartão
     // 1.107.0 (o dono, com a dica do «Pode escrever só o produto…» e o «Abra uma lista para pôr itens.»: "Tira fora tudo isso"):
     // sem a dica em cima da lista (a aba Documentação explica)
-    if (SELL){
+    if (SELL && !SELL.rep){
       var vis = itens.map(function(x){ return norm(x.it.produto); });
       Object.keys(SELL.sel).forEach(function(k){ if (vis.indexOf(k) < 0) delete SELL.sel[k]; });  // só o que está na lista
       SELL.vis = vis;
@@ -6811,7 +6866,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     });
   }
   function pintaAgrupar(itens){
-    var el = $('listaAgrupar'), ok = itens.length >= 1 && !SELL; // 1.71.0 (o dono: "O agrupar por deve sempre aparecer, mesmo quando só tem 1 item")
+    var el = $('listaAgrupar'), ok = itens.length >= 1 && !(SELL && !SELL.rep); // 1.71.0 (o dono: "O agrupar por deve sempre aparecer, mesmo quando só tem 1 item")
     el.hidden = !ok; $('listaAlto').hidden = !ok;  // 1.74.0: o cartão do alto da lista (.alto-lista) some junto
     if (!ok){ el.replaceChildren(); return; }
     var ops = opcoesAgrupar(), cur = agruparLista(itens) || 'nenhum', shut = !!ui.agruparFechado;
@@ -6866,7 +6921,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + '<span class="i-prod">' + esc(x.it.produto) + (qtdDe(x.it) > 1 ? ' · ' + qtdDe(x.it) : '') + '</span>'
       + (r ? '<span class="i-mini-v num"><b>' + brl.format(r.v) + '</b><small>' + esc(r.onde) + '</small></span>' : '') + '</button></li>';
   }
-  function selMarcados(){ return estado.lista.filter(function(it){ return SELL && SELL.sel[norm(it.produto)]; }); }
+  function selMarcados(){
+    if (SELL && SELL.rep) return estado.reposicao.filter(function(r){ return SELL.sel[r.id]; });  // 1.123.0: a Reposição
+    return estado.lista.filter(function(it){ return SELL && SELL.sel[norm(it.produto)]; });
+  }
+  function pintaSelTela(rep){ if (rep) pintaReposicao(); else pintaLista(); }
   function pintaSel(){
     document.documentElement.classList.toggle('selecionando', !!SELL);
     $('selBar').hidden = !SELL;
@@ -6874,6 +6933,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var n = selMarcados().length, todos = n > 0 && arr(SELL.vis).every(function(k){ return SELL.sel[k]; });
     $('selN').textContent = n ? (n === 1 ? '1 selecionado' : n + ' selecionados') : 'Toque nos itens';
     $('selTodos').innerHTML = IC_SEL.todos + (todos ? 'Nenhum' : 'Todos');
+    if (SELL.rep){  // 1.123.0: na Reposição, só o Apagar
+      $('selAlt').hidden = true;
+      $('selAcoes').innerHTML = '<button type="button" class="ghost big perigo" id="selApagarRep"' + (n ? '' : ' disabled') + '>' + IC_SEL.apagar + 'Apagar</button>';
+      return;
+    }
     var alt = SELL.alt, outras = estado.listas.filter(function(l){ return l.id !== listaAtual(); });
     $('selAlt').hidden = !alt;
     if (alt){
@@ -6887,18 +6951,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       ? '<button type="button" class="ghost big perigo" id="selRemover"' + (n ? '' : ' disabled') + '>' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover') + '</button><button type="button" class="btn" id="selSalvar"' + (n ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button>'
       : '<button type="button" class="ghost big" id="selComprei"' + (n ? '' : ' disabled') + '>' + IC_SEL.comprei + 'Comprei hoje</button><button type="button" class="btn" id="selAlterar"' + (n ? '' : ' disabled') + '>' + IC_SEL.alterar + (n ? 'Alterar ' + (n === 1 ? '1 item' : n + ' itens') : 'Alterar') + '</button>';
   }
-  function entraSel(k){
+  function entraSel(k, rep){
     if (SELL) return;
     if (CMP) saiComparar();
-    SELL = {sel:{}, alt:null, lista:listaAtual()};
+    SELL = {sel:{}, alt:null, lista:listaAtual(), rep:!!rep};
     $('toast').hidden = true;
     if (k) SELL.sel[k] = true;
     if (!histSel()){ try { history.pushState({tela:histTela() || undefined, sell:true}, ''); } catch(e){ /* sem histórico */ } }
-    pintaLista();
+    pintaSelTela(rep);
   }
   function saiSel(){
     if (!SELL) return;
-    SELL = null; pintaSel(); pintaLista();
+    var rep = SELL.rep;
+    SELL = null; pintaSel(); pintaSelTela(rep);
     if (histSel()){ SELL_VOLTA = true; try { history.back(); } catch(e){ SELL_VOLTA = null; } }
   }
   // o que muda vira uma cópia antes (o Desfazer do aviso volta a lista, o histórico e as listas prontas como eram)
@@ -6914,7 +6979,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function toastDesfazer(msg){
     var t = $('toast');
-    t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="selDesfazer">Desfazer</button>';
+    t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="selDesfazer"><svg class="toast-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer</button>';
     t.hidden = false; t.classList.add('com-acao');
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; t.classList.remove('com-acao'); }, 7000);
   }
@@ -6931,12 +6996,20 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!SELL) return;
     var todos = arr(SELL.vis).every(function(k){ return SELL.sel[k]; });
     SELL.sel = {}; if (!todos) SELL.vis.forEach(function(k){ SELL.sel[k] = true; });
-    pintaLista();
+    pintaSelTela(SELL.rep);
   });
   $('selBar').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b || !SELL) return;
     if (b.dataset.selcampo){ SELL.alt[b.dataset.selcampo] = b.dataset.v; pintaSel(); return; }
     if (b.id === 'selAlterar'){ SELL.alt = {setor:'', lista:''}; pintaSel(); return; }
+    if (b.id === 'selApagarRep'){  // 1.123.0: os itens marcados saem da Reposição; o aviso tem o Desfazer
+      var ms = selMarcados();
+      if (!ms.length) return;
+      selFaz(ms.length === 1 ? '"' + ms[0].nome + '" saiu da reposição' : ms.length + ' itens saíram da reposição', function(its){
+        estado.reposicao = estado.reposicao.filter(function(r){ return its.indexOf(r) < 0; });
+      });
+      return;
+    }
     if (b.id === 'selComprei'){
       var hoje = hojeSP(), lo = listaObj(listaAtual()), n = selMarcados().length;
       selFaz((n === 1 ? '1 item comprado' : n + ' itens comprados') + ' hoje', function(its){
@@ -6976,7 +7049,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   });
   window.addEventListener('popstate', function(){
     if (SELL_VOLTA){ SELL_VOLTA = null; return; }  // a entrada desfeita ao sair
-    if (SELL && !histSel()){ SELL = null; pintaSel(); pintaLista(); }  // o Voltar do celular
+    if (SELL && !histSel()){ var rp = SELL.rep; SELL = null; pintaSel(); pintaSelTela(rp); }  // o Voltar do celular
   });
   // segurar o dedo num item (no celular, o contextmenu) começa o Selecionar com ele marcado
   $('wish').addEventListener('contextmenu', function(e){
@@ -7706,6 +7779,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + (GR.blocos.length ? (mostra.length ? '' : '<p class="hint ordem-vazio">Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.</p>')
         + '<button type="button" class="ordem-fim" id="grOrdem"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.sliders + '</svg>Ordem dos cartões</button>' : '');
     pintaRelatorio();
+    aplicaDobras();  // 1.123.0 (o dono: «Opção de abrir e fechar tudo»): os cartões abrem e fecham pela seta, e o Abrir tudo no alto
     if (!ARRASTANDO) pintaOrdemJn();  // no meio de um arrastar, a janela espera o soltar
   }
   /* 1.122.0 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo num botão
@@ -7927,8 +8001,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaOpLojas(){
     if (!$('opLojasCada') || !estado) return;
-    picks('opLojasCada', LOJAS_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.lojas_cada || 0)]);
-    picks('opBenCada', BEN_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.ben_cada || 0)]);
+    picks('opLojasCada', picksCada(LOJAS_CADA), [String(estado.lojas_cada || 0)]);
+    picks('opBenCada', picksCada(BEN_CADA), [String(estado.ben_cada || 0)]);
     [['lojas', 'opLojas', 'lojas'], ['ben', 'opBen', 'beneficios']].forEach(function(x){
       var cada = estado[x[0] + '_cada'] > 0, av = estado[x[0] + '_aviso'] === true, q = $(x[1] + 'Quem');
       $(x[1] + 'AvisoOp').hidden = !cada;
@@ -7967,8 +8041,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       .then(function(){ t.disabled = false; });
   });
   function pintaOpComb(){
-    picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1]}; }), combSel());
-    picks('opCombCada', COMB_CADA.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca'}; }), [String(estado.comb_cada || 0)]);
+    picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1], ic:IC_PICK.comb}; }), combSel());
+    picks('opCombCada', picksCada(COMB_CADA), [String(estado.comb_cada || 0)]);
   }
   // 1.100.0 (o dono: "configurar a busca automatica do preço do combustivel a cada X tempo"): o servidor busca sozinho
   $('opCombCada').addEventListener('click', function(e){
@@ -8625,7 +8699,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (!j || !j.texto || norm(j.texto) === norm(nome) || !estado.lista.some(function(i){ return i.produto === nome; })) return;
       var bt = '<button type="button" class="link corr-btn" data-de="' + esc(nome) + '" data-para="' + esc(j.texto) + '">' + esc(j.texto) + '</button>';
       if (!(JN && JN.add)){  // 1.108.0
-        var tt = $('toast'); tt.innerHTML = '"' + esc(nome) + '" entrou na lista. Quis dizer ' + bt.replace('link corr-btn', 'link toast-a corr-btn') + '?';
+        var tt = $('toast'); tt.innerHTML = '<span>"' + esc(nome) + '" entrou na lista. Quis dizer ' + bt.replace('link corr-btn', 'link toast-a corr-btn') + '?</span>';  // 1.123.0: numa linha só, com o aviso em flex
         tt.hidden = false; tt.classList.add('com-acao'); clearTimeout(toastT); toastT = setTimeout(function(){ tt.hidden = true; tt.classList.remove('com-acao'); }, 9000);
         return;
       }
@@ -9015,13 +9089,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pintaRotCtrl(){
     var ro = estado.roteiro;
     $('rotParadas').innerHTML = [1, 2, 3, 4].map(function(n){ return '<button type="button" data-v="' + n + '" aria-pressed="' + (ro.paradas === n) + '">' + n + '</button>'; }).join('');
-    $('rotEscopo').innerHTML = [['tudo', 'Lista toda'], ['acabando', 'Acabando']].map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ro.escopo === t[0]) + '">' + t[1] + '</button>'; }).join('');
+    $('rotEscopo').innerHTML = [['tudo', 'Lista toda', IC_PICK.lista], ['acabando', 'Acabando', IC_PICK.relogio]].map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ro.escopo === t[0]) + '">' + icPick(t[2]) + '<span>' + t[1] + '</span></button>'; }).join('');
     $('rotOnline').checked = ro.online;
     $('rotOnlineRow').hidden = estado.categorias.indexOf('online') < 0;
     var ls = listasOn() ? estado.listas : [];
     $('rotListasG').hidden = !ls.length;
     var sel = listaRoteiro();  // 1.25.1: uma lista ou Nenhuma, sem Todas
-    $('rotListas').innerHTML = !ls.length ? '' : idsRoteiro().map(function(id){ return '<button type="button" data-rl="' + esc(id) + '" aria-pressed="' + (id === sel) + '">' + esc(rotuloLista(id)) + '</button>'; }).join('');
+    $('rotListas').innerHTML = !ls.length ? '' : idsRoteiro().map(function(id){ return '<button type="button" data-rl="' + esc(id) + '" aria-pressed="' + (id === sel) + '">' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(id)) + '</span></button>'; }).join('');
   }
   // 1.104.0 (o dono: "Só faz o item 3"): o carrinho de verdade no site da loja (Giassi, Angeloni e as do mesmo site), pelo
   // CEP: em cada parada dessas lojas, o Simular carrinho põe os itens da parada no carrinho do site (sem comprar) e mostra o
@@ -9390,8 +9464,20 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pintaRepLista(todos){
     var q = dobraTxt(REP_Q), como = repAgrupar(), ic = ($('menu-reposicao').querySelector('.h-ic') || {}).innerHTML || '';
     var vis = todos.filter(function(r){ return !q || dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')).indexOf(q) >= 0; });
-    var fotos = repFotos();
+    var fotos = repFotos(), sel = !!(SELL && SELL.rep);
+    if (sel){  // 1.123.0: só o que está à vista fica marcado
+      SELL.vis = vis.map(function(r){ return r.id; });
+      Object.keys(SELL.sel).forEach(function(k){ if (SELL.vis.indexOf(k) < 0) delete SELL.sel[k]; });
+    }
+    var linhaSelRep = function(r){
+      var on = !!SELL.sel[r.id], ft = r.origem === 'inventario' && fotos[norm(r.nome)];
+      return '<li class="hist-row rep-sel' + (on ? ' on' : '') + '"><button type="button" class="rep-selb" data-selrep="' + r.id + '" aria-pressed="' + on + '">'
+        + '<span class="sel-marca" aria-hidden="true">' + CHECK + '</span>'
+        + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-foto="' + esc(ft) + '">' : '')
+        + '<span class="hist-add"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b><small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></span></button></li>';
+    };
     var linha = function(r){
+      if (sel) return linhaSelRep(r);
       var ft = r.origem === 'inventario' && fotos[norm(r.nome)];  // 1.109.0: a foto do consumível, quando há
       return '<li class="hist-row">' + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-rep="' + r.id + '" data-foto="' + esc(ft) + '">' : '')
         + '<button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
@@ -9416,6 +9502,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('repLista').innerHTML = h;
     $('repLinha').hidden = !todos.length; $('repAlto').hidden = !todos.length;
     $('repNada').hidden = !todos.length || vis.length > 0;
+    $('repBarra').hidden = !todos.length || sel;
+    $('repN').textContent = (q && vis.length !== todos.length ? vis.length + ' de ' + todos.length : todos.length) + (todos.length === 1 ? ' item' : ' itens');
+    if (sel) pintaSel();
     if (todos.length) pintaRepAgrupar();
     aplicaDobras();
   }
@@ -9606,10 +9695,24 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (im && im.classList && im.classList.contains('rep-foto')){ REP_FOTO_FALHOU[im.dataset.foto] = true; im.remove(); }
   }, true);
   $('repLista').addEventListener('click', function(e){
+    var sr = e.target.closest('[data-selrep]');
+    if (sr && SELL && SELL.rep){  // 1.123.0: no Selecionar, o toque marca ou desmarca
+      if (SELL.sel[sr.dataset.selrep]) delete SELL.sel[sr.dataset.selrep]; else SELL.sel[sr.dataset.selrep] = true;
+      pintaReposicao(); return;
+    }
     var ed = e.target.closest('[data-rep]'), dia = e.target.closest('[data-rep-dias]'), menu = e.target.closest('[data-rep-dmenu]');
     if (dia){ if (!dia.disabled) repPasso(repDe(dia.dataset.id), Number(dia.dataset.repDias)); return; }
     if (menu){ abreRepDias(menu.dataset.repDmenu); return; }
     if (ed && repDe(ed.dataset.rep)) abreRep(repDe(ed.dataset.rep));
+  });
+  // 1.123.0: o Selecionar da Reposição, pelo botão ou segurando o dedo num item (no celular, o contextmenu)
+  $('repSel').addEventListener('click', function(){ entraSel(null, true); });
+  $('repLista').addEventListener('contextmenu', function(e){
+    var b = e.target.closest && e.target.closest('#repLista [data-rep]');
+    if (!b || SELL || CMP || !repDe(b.dataset.rep)) return;
+    e.preventDefault();
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){ /* sem vibração */ }
+    entraSel(b.dataset.rep, true);
   });
   $('repAgoraLista').addEventListener('click', function(e){
     var por = e.target.closest('[data-rep-por]'), tenho = e.target.closest('[data-rep-tenho]');
@@ -10366,8 +10469,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   });
 
   // ===== Perfil =====
+  function picksCada(lista){ return lista.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca', ic:k ? IC_PICK.cal : IC_PICK.nunca}; }); }
   function picks(el, itens, sel){
-    $(el).innerHTML = itens.map(function(x){ return '<button type="button" class="pick" data-v="' + x.id + '" aria-pressed="' + (sel.indexOf(x.id) >= 0) + '"><span>' + esc(x.nome) + '</span></button>'; }).join('');
+    $(el).innerHTML = itens.map(function(x){ return '<button type="button" class="pick" data-v="' + x.id + '" aria-pressed="' + (sel.indexOf(x.id) >= 0) + '">'
+      + icPick(x.ic) + '<span>' + esc(x.nome) + '</span></button>'; }).join('');
   }
   // "Avisar no celular" fica de fora da tela enquanto o aviso não existe (cotidiano.avisar continua guardado na config)
   function pintaPerfil(){
@@ -10379,9 +10484,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('raio').value = String(estado.raio_km);
     // a auditoria UX de 9/12 (o PADROES.md, «Escolhas em botões»): os tipos de loja em botões com a borda, de 50 px, como os
     // outros grupos do Perfil (eram as caixinhas do navegador); a escolha vale no Salvar do Onde
-    picks('catsCfg', D.categorias, estado.categorias);
+    picks('catsCfg', D.categorias.map(function(c){ return {id:c.id, nome:c.nome, ic:IC_PICK[c.id]}; }), estado.categorias);
     // 1.100.0: os Postos de combustível, junto dos tipos de loja (não entram na busca das lojas)
-    $('catsCfg').insertAdjacentHTML('beforeend', '<button type="button" class="pick" data-v="postos" aria-pressed="' + (estado.postos !== false) + '"><span>Postos de combustível</span></button>');
+    $('catsCfg').insertAdjacentHTML('beforeend', '<button type="button" class="pick" data-v="postos" aria-pressed="' + (estado.postos !== false) + '">' + icPick(IC_PICK.comb) + '<span>Postos de combustível</span></button>');
     var semPostos = estado.postos === false;
     $('menu-combustivel').parentNode.hidden = semPostos; $('opCombSec').hidden = semPostos;
     $('pAdultos').value = p.adultos; $('pCriancas').value = p.criancas; $('pBebes').value = p.bebes;
@@ -10389,9 +10494,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var tot = petsTotal(), so = p.pets.cachorro && !p.pets.gato ? ' para cães' : p.pets.gato && !p.pets.cachorro ? ' para gatos' : '';
     $('casaHint').textContent = (p.criancas + p.bebes === 0 ? 'Sem crianças: produtos de bebê ficam escondidos. ' : 'Com crianças: produtos infantis aparecem. ')
       + (tot ? 'Com ' + descrevePets(p.pets) + ': aparecem ração, areia e cuidados' + so + '.' : 'Sem pets: ração e itens de pet ficam escondidos.');
-    picks('pRestr', RESTR, p.restricoes);
-    picks('pInt', INTERESSES.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t])}; }), p.interesses);
-    picks('pNunca', NUNCA.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t])}; }), p.nunca);
+    picks('pRestr', RESTR.map(function(r){ return {id:r.id, nome:r.nome, ic:IC_PICK.restr}; }), p.restricoes);
+    picks('pInt', INTERESSES.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t]), ic:IC_PICK.gosto}; }), p.interesses);
+    picks('pNunca', NUNCA.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t]), ic:IC_PICK.oculto}; }), p.nunca);
     $('pNuncaProd').innerHTML = p.nunca_produtos.map(function(t){ return '<button type="button" class="nunca-t" data-termo="' + esc(t) + '" aria-label="Voltar a mostrar ' + esc(t) + '"><span>' + esc(t) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'; }).join('');
     picks('dMercado', DIAS.map(function(d){ return {id:d.id, nome:d.n}; }), r.mercado);
     picks('dFarmacia', DIAS.map(function(d){ return {id:d.id, nome:d.n}; }), r.farmacia);
@@ -11888,7 +11993,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function toastGosto(msg, desfazer){
     var t = $('toast');
-    t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="gostoDesfazer">Desfazer</button>';
+    t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="gostoDesfazer"><svg class="toast-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer</button>';
     t.hidden = false; t.classList.add('com-acao'); GOSTO_DESFAZ = desfazer;
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; t.classList.remove('com-acao'); }, 7000);
   }
@@ -12204,6 +12309,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
       var cab = p.firstElementChild;
       if (!cab || !(cab.classList.contains('set-head') || cab.classList.contains('sec-head'))) return;
+      if (p.closest('#relCorpo')) return;  // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
       var k = chaveSecao(p); if (!k) return;
       var alvo = cab.classList.contains('set-head') ? cab.querySelector('h2') : cab;
       p.classList.add('dobra'); p.classList.toggle('fechada', f.indexOf(k) >= 0);

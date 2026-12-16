@@ -47,6 +47,7 @@ Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtr
 - **Na hora**, o item aparece no cartão **Hora de repor**, no alto do **Agora**: **Pôr na lista** leva para a lista de compras e **Já tenho** só recomeça a contagem. Os dois contam de novo a partir de hoje.
 - A tela mostra os itens do que volta antes para o que volta depois. Toque num item para mudar o nome ou o **A cada**, na mesma janela (o tempo não recomeça); o **X** apaga.
 - **Um dia a menos, um a mais**: cada linha tem o **−** e o **+**, que mudam o **A cada** de um em um dia (um de semanas ou de meses passa a contar em dias); a linha muda na hora e o app grava sozinho logo depois do último toque, com o **Desfazer**. Nunca fica abaixo de 1 dia. Na tela estreita (menos de 380 pixels), os dois viram o **⋯**, que abre uma janela com o − e o + grandes. Vale também para o item que veio de outro app.
+- **Selecionar** (1.123.0), na linha da contagem, ou segurar o dedo num item: marque vários (ou **Todos**) e toque em **Apagar**. O aviso tem o **Desfazer**. Sair da tela acaba a seleção.
 - **Pelo CorrerIA** (WhatsApp, Claude e Gemini): ver a Reposição e o que está na hora, pôr um item com o intervalo, mudar o intervalo, pôr ou tirar dias e dizer que já foi reposto.
 - **Itens de outros apps**: em **Mais › Configurações › Opções › Reposição**, **Remédios do CronologIA** e **Consumíveis do InventarIA** (desligadas de início) põem em **Escolher de outro app** os remédios cadastrados no CronologIA (1.106.0 ou mais novo) e os consumíveis do InventarIA (1.81.0 ou mais novo, com **Usar consumíveis** ligado lá). O EconomIA guarda só o nome escolhido e de qual app veio; nada muda nos outros apps. Do CronologIA vêm o nome e a dose do remédio, nunca quem toma.
 - **A foto**: o consumível do InventarIA (1.179.2 ou mais novo) que tem foto lá aparece com ela à esquerda da linha. O EconomIA pega a foto e guarda por um dia; os remédios e os itens que você escreveu ficam sem foto.
@@ -443,6 +444,8 @@ Em **Mais › Gráficos** (1.112.0), cada gráfico responde uma pergunta e tem u
 - **Reposição: real × planejada** (os itens duram o que a Reposição diz?): para cada item da Reposição com 2 compras ou mais, de quanto em quanto tempo ele volta de verdade contra o **A cada**. O que acaba antes fica em vermelho: diminua o intervalo; o que dura mais: aumente.
 - **Combustível** (está subindo? etanol ou gasolina?): a média da gasolina e do etanol de cada mês na sua cidade, pela ANP. Só com os **Postos de combustível** ligados; a frase diz se compensa o etanol (até 70% da gasolina).
 
+Cada cartão abre e fecha pela seta, e o aparelho lembra os fechados; no alto, **Abrir tudo** e **Fechar tudo** (1.123.0).
+
 Sem histórico, o gráfico não aparece: diz **Ainda juntando dados** e o que falta (por exemplo, dizer ao CorrerIA quanto pagou ou mandar a nota).
 
 **Ordem dos cartões** (1.122.0), o botão no fim da tela, como no ResolvIA: uma linha por gráfico, com o ícone, o nome, a alça e a chave **Mostrar**. Para mudar a ordem, segure a alça (os seis pontinhos) e arraste. Desligado, o gráfico sai da tela e fica apagado na janela, no lugar dele. **Voltar à ordem de sempre** volta só a ordem (os desligados continuam desligados) e fica apagado quando a ordem já é a de sempre. A ordem e os desligados valem para todos da casa, no celular e no computador, e continuam depois do **Começar do zero**; um gráfico que chegar numa versão nova entra no fim, ligado. O **Combustível**, sem os Postos, não aparece nem na janela. O Relatório e o PDF continuam na ordem de sempre, com todos.
@@ -453,6 +456,7 @@ Sem histórico, o gráfico não aparece: diz **Ainda juntando dados** e o que fa
 
 Em **Mais › Relatório** (1.112.0; o endereço `#/relatorio` abre direto): o cartão do EconomIA, os números do mês (o gasto, o pago a mais e a economia dos últimos 3 meses, a hora de repor e, com os Postos, a gasolina), os mesmos gráficos com a frase de cada um e, no fim, a marca da CorrerIA Code.
 
+- No alto, num cartão, o **Mostrar itens** e o **Baixar PDF**, do mesmo tamanho (no celular estreito, um embaixo do outro). Os cartões do Relatório não fecham.
 - **Baixar PDF**: o servidor faz o PDF, igual à tela, na cor do app (`economia-relatorio-AAAA-MM-DD.pdf`).
 - **Mostrar itens**: desligado de início. Ligado, o relatório e o PDF levam a lista, cada item com a loja e o preço mais barato. O aparelho lembra.
 - Trocar o **Mostrar itens** não pisca: o relatório fica à vista e é trocado quando o novo chega.
