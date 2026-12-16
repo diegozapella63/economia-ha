@@ -1162,7 +1162,7 @@ def laco_sincronizacao():
             except Exception as e:  # noqa: BLE001
                 log(f"{na_hora.__name__}: {e}")
         try:
-            publica_sensores_lista()
+            rodada_sensores()  # 1.124.0: a volta depois de o Home Assistant reiniciar
         except Exception as e:  # noqa: BLE001
             log(f"sensores da lista: {e}")
         try:
@@ -1406,13 +1406,14 @@ def uso_resumo():
             "ultimas": (u.get("ultimas") or [])[:12], "desde": min(dias) if dias else None, "sensor": SENSOR_USO}
 
 
-_sensor_dia = {"dia": None, "ligado": None}
+_sensor_dia = {"dia": None, "ligado": None, "uso": False}  # uso: o sensor da IA foi ao Home Assistant (1.124.0)
 
 
 def remove_sensor_uso():
     """Sensores no Home Assistant desligado: os sensores que o app criou somem do Home Assistant."""
     with _sensores_trava:  # um publica_sensores_lista no meio do caminho não os cria de novo depois
-        _sensores_lista.update(sig=None, em=0.0)
+        _sensores_lista.update(sig=None, em=0.0, pub=set())
+        _sensor_dia["uso"] = False
         for ent in (SENSOR_USO,) + SENSORES_LISTA:
             try:
                 ha_api("DELETE", "/states/" + ent)
@@ -1422,8 +1423,16 @@ def remove_sensor_uso():
 
 # 1.21.0: a loja onde a lista toda sai mais barata e as ofertas dos itens da lista, publicados com os Sensores ligados
 # quando mudam (a lista ou a busca; o laço olha a cada minuto) e a cada 15 minutos (o Home Assistant pode ter reiniciado)
-SENSORES_LISTA = ("sensor.economia_melhor_loja", "binary_sensor.economia_oferta")
-_sensores_lista = {"sig": None, "em": 0.0, "erro": False}
+# 1.124.0 (a revisão _revisao/sensores.md; o dono: «pode seguir em todas sim»): SE-EC1, o sensor.economia_hora_de_repor
+# (a Reposição), e SE-EC2, o sensor.economia_gasolina (só com os Postos de combustível); o nome de cada um é o id do
+# indicadores (graficos.indicadores). pub: os que foram ao Home Assistant na última vez (o que sai da lista é tirado de lá);
+# visto: quando o laço conferiu se ainda estão lá (SE-VA2).
+SENSOR_REPOR = "sensor.economia_hora_de_repor"
+SENSOR_GASOLINA = "sensor.economia_gasolina"
+SENSORES_LISTA = ("sensor.economia_melhor_loja", "binary_sensor.economia_oferta", SENSOR_REPOR, SENSOR_GASOLINA)
+SENSOR_ITENS = 30  # até 30 em cada lista dos sensores novos, o formato da família
+CONFERIR_SENSORES = 300  # 5 minutos
+_sensores_lista = {"sig": None, "em": 0.0, "erro": False, "pub": set(), "visto": 0.0}
 _sensores_trava = threading.Lock()
 
 
@@ -1513,7 +1522,50 @@ def estados_lista(cfg=None, of=None):
     oferta = {"state": "on" if achadas else "off", "attributes": {
         "friendly_name": "EconomIA: oferta da lista", "icon": "mdi:sale" if achadas else "mdi:tag-outline",
         "itens": len(com), "maior_desconto": achadas[0]["desconto"] if achadas else None, "ofertas": achadas[:10]}}
-    return {"sensor.economia_melhor_loja": melhor, "binary_sensor.economia_oferta": oferta}
+    out = {"sensor.economia_melhor_loja": melhor, "binary_sensor.economia_oferta": oferta, SENSOR_REPOR: estado_hora_de_repor(cfg)}
+    if postos_on(cfg):
+        out[SENSOR_GASOLINA] = estado_gasolina()
+    return out
+
+
+def estado_hora_de_repor(cfg, hoje=None):
+    """1.124.0 (SE-EC1): os itens da Reposição na hora de repor que não estão na lista, a mesma conta do Hora de repor da Minha
+    lista, do agora e do hora_de_repor do indicadores: o número no estado; itens (nome e desde quando), o mais antigo primeiro;
+    proximos_7_dias (nome e quando), os que voltam na semana."""
+    hoje = hoje or hoje_br()
+    ate = (datetime.strptime(hoje, "%Y-%m-%d") + timedelta(days=7)).date().isoformat()
+    na_lista = {norm(nome_item(i)) for i in cfg.get("lista") or [] if nome_item(i)}
+    hora, prox = [], []
+    for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
+        quando = repor_proxima(r)
+        if norm(r["nome"]) in na_lista or quando > ate:
+            continue
+        if quando <= hoje:
+            hora.append({"nome": r["nome"], "desde": quando})
+        else:
+            prox.append({"nome": r["nome"], "quando": quando})
+    return {"state": len(hora), "attributes": {
+        "friendly_name": "EconomIA: hora de repor", "icon": "mdi:cart-arrow-down" if hora else "mdi:cart-check",
+        "unit_of_measurement": "itens", "state_class": "measurement", "itens": hora[:SENSOR_ITENS], "proximos_7_dias": prox[:SENSOR_ITENS]}}
+
+
+def estado_gasolina(hoje=None):
+    """1.124.0 (SE-EC2): o preço médio da gasolina do mês na cidade da casa, o mesmo do gráfico Combustível e do gasolina do
+    indicadores (graficos.combustivel, de /data/combustivel_mes.json); sem preço, unknown. R$/L sem device_class (o monetary do
+    Home Assistant não aceita por litro). etanol, abasteca_com (etanol até 70% da gasolina, graficos.ETANOL_VALE) e
+    variacao_mes (em %, contra o mês de antes; vazio sem ele)."""
+    hoje = hoje or hoje_br()
+    serie = ler_json(COMB_MES, {}) or {}
+    c = graficos.combustivel(serie if isinstance(serie, dict) else {}, hoje)
+    com = [x for x in c["meses"] if x["gasolina"]]
+    var = None
+    if len(com) >= 2 and c["meses"].index(com[-2]) == c["meses"].index(com[-1]) - 1:
+        var = round((com[-1]["gasolina"] / com[-2]["gasolina"] - 1) * 100, 1)
+    return {"state": round(c["gasolina"], 2) if c["gasolina"] else "unknown", "attributes": {
+        "friendly_name": "EconomIA: gasolina", "icon": "mdi:gas-station", "unit_of_measurement": "R$/L", "state_class": "measurement",
+        "etanol": round(c["etanol"], 2) if c["etanol"] else None,
+        "abasteca_com": ("etanol" if c["razao"] <= graficos.ETANOL_VALE else "gasolina") if c["razao"] else None,
+        "variacao_mes": var}}
 
 
 def publica_sensores_lista(forcar=False):
@@ -1534,7 +1586,14 @@ def _publica_sensores_lista(forcar):
     try:
         for ent, corpo in corpos.items():
             ha_api("POST", "/states/" + ent, corpo)
-        _sensores_lista.update(sig=sig, em=time.time(), erro=False)
+        # 1.124.0: o que saiu da lista (a gasolina sem os Postos) sai do Home Assistant; forçado, também o que ficou de antes
+        for ent in sorted(set(SENSORES_LISTA) - set(corpos)):
+            if forcar or ent in _sensores_lista["pub"]:
+                try:
+                    ha_api("DELETE", "/states/" + ent)
+                except ErroBusca:
+                    pass  # já não existia
+        _sensores_lista.update(sig=sig, em=time.time(), erro=False, pub=set(corpos))
     except Exception as e:  # noqa: BLE001
         if not _sensores_lista["erro"]:
             log(f"sensores da lista: {e}")
@@ -1554,6 +1613,7 @@ def publica_sensor_uso():
         _sensor_dia["dia"] = hoje_br()
         return
     if not com_ia:
+        _sensor_dia["uso"] = False
         try:
             ha_api("DELETE", "/states/" + SENSOR_USO)
         except Exception:  # noqa: BLE001  (já não existia)
@@ -1570,11 +1630,35 @@ def publica_sensor_uso():
             "erros": int(h["erros"]), "cota_excedida": int(h["cota"]), "tokens_texto_estimados": int(h["tokens"]),
             "imagens": int(h["imagens"]), "por_tipo": h["tipos"], "ultimos_7_dias": int(r["semana"]["chamadas"]),
             "este_mes": int(r["mes"]["chamadas"]), "ultima_chamada": (r["ultimas"][0]["quando"] if r["ultimas"] else None)}})
-        _sensor_dia["dia"] = hoje_br()
+        _sensor_dia.update(dia=hoje_br(), uso=True)
     except Exception as e:  # noqa: BLE001
         if _sensor_dia["dia"] != hoje_br():
             log(f"sensor de uso da IA: {e}")
         _sensor_dia["dia"] = hoje_br()
+    publica_sensores_lista()
+
+
+def sensores_mandados():
+    """Os sensores que o app mandou e que o Home Assistant deve ter agora, em ordem alfabética."""
+    return sorted(set(_sensores_lista["pub"]) | ({SENSOR_USO} if _sensor_dia.get("uso") else set()))
+
+
+def rodada_sensores(agora=None):
+    """Uma volta do laço (a cada minuto): os sensores da lista que mudaram. 1.124.0 (sensores.md, SE-VA2, como o
+    rodada_sensores do CorrerIA 1.138.0): o Home Assistant que reinicia esquece os sensores mandados pela API; a cada 5
+    minutos, o primeiro dos mandados sumido (404) manda todos de novo na hora, sem esperar os 15 minutos."""
+    agora = agora or time.time()
+    if token_ha() and agora - _sensores_lista["visto"] >= CONFERIR_SENSORES:
+        _sensores_lista["visto"] = agora
+        pub = sensores_mandados()
+        if pub:
+            try:
+                ha_api("GET", "/states/" + pub[0])
+            except ErroBusca as e:
+                if isinstance(e.__cause__, urllib.error.HTTPError) and e.__cause__.code == 404:
+                    _sensores_lista["sig"] = None
+                    publica_sensor_uso()  # o da IA (com ela ligada) e os da lista
+                    return
     publica_sensores_lista()
 
 
@@ -14209,6 +14293,8 @@ class Painel(BaseHTTPRequestHandler):
                 publicar_integracao(novo)
             if (sensores_ligados(novo), ia_ligada(novo)) != ligados:
                 threading.Thread(target=publica_sensor_uso, daemon=True).start()
+            elif sensores_ligados(novo) and postos_on(novo) != postos_on(atual):  # 1.124.0: o sensor da gasolina, na hora
+                threading.Thread(target=publica_sensores_lista, kwargs={"forcar": True}, daemon=True).start()
             self._json(200, {"ok": True, "config": novo, "mesclado": mesclado})
         elif rota == "/api/integracoes":
             dado = self._corpo()

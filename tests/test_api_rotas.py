@@ -296,6 +296,14 @@ class Config(Rotas):
         self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": False})
         self.espera(lambda: "sensor.economia_ia_hoje" not in self.ha.estados, msg="o sensor não saiu")
 
+    def test_desligar_os_postos_tira_o_sensor_da_gasolina(self):
+        # 1.124.0 (sensores.md, SE-EC2): o sensor da gasolina só com os Postos de combustível, na hora
+        self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": True})
+        self.espera(lambda: "sensor.economia_gasolina" in self.ha.estados, msg="o sensor da gasolina não apareceu")
+        self.pede("PUT", "/api/config", {"rev": 99, "cep": CEP, "sensores": True, "postos": False})
+        self.espera(lambda: "sensor.economia_gasolina" not in self.ha.estados, msg="sem os Postos, o sensor da gasolina não saiu")
+        self.assertIn("sensor.economia_hora_de_repor", self.ha.estados, "o da hora de repor fica")
+
     def test_corpo_vazio_invalido_ou_grande(self):
         self.assertEqual(self.pede("PUT", "/api/config", bruto=b""), (400, {"erro": "O pedido veio vazio."}))
         self.assertEqual(self.pede("PUT", "/api/config", bruto=b"[1]"), (400, {"erro": "Conteúdo inválido."}))

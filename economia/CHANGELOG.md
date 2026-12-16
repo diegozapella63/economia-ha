@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.124.0
+
+- **Sensores no Home Assistant**: dois novos, para painéis e automações. O `sensor.economia_hora_de_repor` conta os itens da **Reposição** na hora de repor que ainda não estão na lista, com os nomes e os que voltam na semana: dá para receber o aviso ao chegar no mercado. O `sensor.economia_gasolina` traz o preço médio da gasolina do mês na sua cidade e diz se vale abastecer com etanol; ele aparece com os **Postos de combustível** ligados.
+- O cartão **Sensores** aparece também com o **Usar IA** desligado: os sensores da lista não dependem da IA.
+- Depois de o Home Assistant reiniciar, os sensores voltam em até 5 minutos. Antes, demoravam até 15.
+
 ## 1.123.2
 
 - **Toda escolha em botões tem o ícone**, como os outros botões: o **Onde comprar** e a **Lista** do **Novo item**, a lista do **Mover itens**, o **Alterar** de vários itens, os caminhos do **Roteiro**, o tempo da **Reposição**, o **Desconto fixo**, o **Pronto** da câmera do código de barras e o **Avaliar de novo**.

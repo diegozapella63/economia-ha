@@ -2663,7 +2663,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <input type="checkbox" class="switch" role="switch" id="syncAcabando">
       </div>
     </section>
-    <section class="panel settings so-ia" aria-labelledby="h-sens">
+    <section class="panel settings" aria-labelledby="h-sens">
       <div class="set-head"><h2 id="h-sens"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Sensores no Home Assistant</h2></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="sensores">Criar sensores</label></h3><p class="sec-meta" id="sensoresTxt"></p></div>
@@ -2673,6 +2673,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="sensor-row so-ia"><code>sensor.economia_ia_hoje</code><span>pedidos à IA hoje, com erros, limite e tokens estimados</span></div>
         <div class="sensor-row"><code>sensor.economia_melhor_loja</code><span>a loja onde a lista toda sai mais barata</span></div>
         <div class="sensor-row"><code>binary_sensor.economia_oferta</code><span>ligado com uma oferta de um item da lista</span></div>
+        <div class="sensor-row"><code>sensor.economia_hora_de_repor</code><span>itens da Reposição na hora de repor que não estão na lista</span></div>
+        <div class="sensor-row" id="sensGas"><code>sensor.economia_gasolina</code><span>o preço da gasolina e com qual abastecer</span></div>
       </div></div>
     </section>
     </div>
@@ -5498,7 +5500,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.123.2';
+  var VERSAO = '1.124.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -10489,7 +10491,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // 1.100.0: os Postos de combustível, junto dos tipos de loja (não entram na busca das lojas)
     $('catsCfg').insertAdjacentHTML('beforeend', '<button type="button" class="pick" data-v="postos" aria-pressed="' + (estado.postos !== false) + '">' + icPick(IC_PICK.comb) + '<span>Postos de combustível</span></button>');
     var semPostos = estado.postos === false;
-    $('menu-combustivel').parentNode.hidden = semPostos; $('opCombSec').hidden = semPostos;
+    $('menu-combustivel').parentNode.hidden = semPostos; $('opCombSec').hidden = semPostos; $('sensGas').hidden = semPostos;
     $('pAdultos').value = p.adultos; $('pCriancas').value = p.criancas; $('pBebes').value = p.bebes;
     PETS.forEach(function(x){ $(x.campo).value = p.pets[x.id]; });
     var tot = petsTotal(), so = p.pets.cachorro && !p.pets.gato ? ' para cães' : p.pets.gato && !p.pets.cachorro ? ' para gatos' : '';

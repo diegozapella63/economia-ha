@@ -38,7 +38,7 @@ async def main():
                     await pg.click("label[for=sensores]")
                     await pg.wait_for_timeout(500)
                 cods = await pg.locator("#sensLista .sensor-row code").all_inner_texts()
-                check(await pg.locator("#sensLista").is_visible() and cods == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"], f"{tag}: Criar sensores e a lista embaixo ({cods})")
+                check(await pg.locator("#sensLista").is_visible() and cods == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta", "sensor.economia_hora_de_repor", "sensor.economia_gasolina"], f"{tag}: Criar sensores e a lista embaixo ({cods})")
                 await pg.click("label[for=sensores]")
                 await pg.wait_for_timeout(500)
                 check(not await pg.locator("#sensLista").is_visible(), f"{tag}: desligado, sem a lista")

@@ -402,13 +402,15 @@ Também dá para usar uma lista do **Google Tasks** conectada ao Home Assistant 
 
 Em **Mais › Configurações › Integrações › Uso da IA**: os pedidos à IA de hoje, dos últimos 7 dias e do mês, o gráfico por dia, o tipo de uso (busca, itens sem preço, encartes, fotos, cupons, Falar, Conversa e testes), os erros e os recusados pelo limite, as notas de onde ver o consumo e, no fim do cartão, os **Últimos pedidos**. A ordem é a do CorrerIA: os números, as barras com os dias, **Em 7 dias** (os tipos), o **Custo pelo CorrerIA**, as notas e os **Últimos pedidos**. O **Custo pelo CorrerIA** aparece quando há pedidos pelo Claude ou pelo Gemini do CorrerIA: o custo de hoje, dos 7 dias e do mês (abaixo de 1 centavo, «US$ 0») e a lista do mês por tipo, com o valor e os tokens. O CorrerIA estima o custo; desde o CorrerIA 1.141.0, a nota diz com os preços de que mês («A lista é deste mês. O CorrerIA estima o custo com os preços de novembro de 2026.», 1.122.0). Com as IAs em uso todas pelo CorrerIA, a nota diz que o consumo e o custo ficam no Uso da IA do CorrerIA; as notas de cada provedor (o Gemini no Google AI Studio, o Claude no Claude Console, a OpenAI no painel dela) são só para a IA que o app chama pelo Home Assistant. Para gastar menos do limite, desligue em **Mais › Configurações › Opções** a busca extra dos itens sem preço e a leitura automática de encartes.
 
-**Sensores › Criar sensores** vem desligado. Ligado, o app cria no Home Assistant os três abaixo, que aparecem listados embaixo da chave (desligado, apaga os três):
+**Sensores › Criar sensores** vem desligado e não depende da IA. Ligado, o app cria no Home Assistant os sensores abaixo, que aparecem listados embaixo da chave (desligado, apaga todos):
 
-- `sensor.economia_ia_hoje`: as chamadas de IA de hoje, com os detalhes nos atributos;
+- `sensor.economia_ia_hoje` (com o **Usar IA** ligado): as chamadas de IA de hoje, com os detalhes nos atributos;
 - `sensor.economia_melhor_loja`: a loja onde a lista toda sai mais barata (entre as lojas acompanhadas, a que tem preço de mais itens e, entre elas, a de menor total, com a quantidade de cada item e o clube das lojas de que você é sócio), com `total`, `itens` (com preço lá), `faltam` (sem preço lá), `economia` (contra a média das lojas), `distancia_km`, `segunda` (a outra loja mais barata) e `atualizado` (a última busca); as lojas online ficam de fora;
-- `binary_sensor.economia_oferta`: ligado quando uma oferta das lojas acompanhadas bate com um item da lista (as escondidas ficam de fora), com `itens`, `maior_desconto` e `ofertas` (o item, a oferta, a loja, o preço, o preço normal, o desconto e a validade).
+- `binary_sensor.economia_oferta`: ligado quando uma oferta das lojas acompanhadas bate com um item da lista (as escondidas ficam de fora), com `itens`, `maior_desconto` e `ofertas` (o item, a oferta, a loja, o preço, o preço normal, o desconto e a validade);
+- `sensor.economia_hora_de_repor` (1.124.0): quantos itens da **Reposição** estão na hora de repor e ainda não estão na lista, o mesmo número do **Hora de repor** dos Gráficos. Os atributos: `itens` (o nome e `desde`, o dia em que ficou na hora, o mais antigo primeiro) e `proximos_7_dias` (o nome e `quando` volta, os que voltam na semana);
+- `sensor.economia_gasolina` (1.124.0, com os **Postos de combustível** ligados): o preço médio da gasolina do mês na sua cidade, em R$/L, o mesmo do gráfico **Combustível**; sem preço, fica desconhecido. Os atributos: `etanol` (o preço médio), `abasteca_com` (`etanol` quando ele custa até 70% da gasolina; senão `gasolina`) e `variacao_mes` (em %, contra o mês de antes; vazio sem ele). Desligar os Postos tira o sensor do Home Assistant.
 
-Eles mudam em até um minuto depois de uma busca ou de uma mudança na lista. Exemplo de automação:
+Eles mudam em até um minuto depois de uma busca ou de uma mudança na lista, e o app manda de novo a cada 15 minutos. Quando o Home Assistant reinicia, ele esquece os sensores: o app confere a cada 5 minutos e, se sumiram, manda todos de novo na hora. Exemplos de automação:
 
 ```yaml
 triggers:
@@ -422,6 +424,24 @@ actions:
       message: >-
         {% set o = state_attr('binary_sensor.economia_oferta', 'ofertas')[0] %}
         {{ o.produto }} por R$ {{ o.preco }} no {{ o.loja }}.
+```
+
+```yaml
+triggers:
+  - trigger: zone
+    entity_id: person.ana
+    zone: zone.mercado
+    event: enter
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.economia_hora_de_repor
+    above: 0
+actions:
+  - action: notify.mobile_app_celular_da_ana
+    data:
+      title: "Hora de repor"
+      message: >-
+        {{ state_attr('sensor.economia_hora_de_repor', 'itens') | map(attribute='nome') | join(', ') }}
 ```
 
 ## Memória da IA

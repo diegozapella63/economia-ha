@@ -138,13 +138,14 @@ async def main():
             await fecha_janela(pg)
             await pg.locator("#v-lista").screenshot(path=SHOTS + "/ecap-sem-ia.png")
             await mais(pg, "integracoes")
+            check(await pg.locator('section[aria-labelledby="h-sens"]').is_visible(), "1.124.0: sem a IA, o cartão Sensores fica (os da lista não dependem dela)")
             await pg.click("#usarIA")
             await pg.wait_for_timeout(600)
             check(app.config_salva()["usar_ia"] is True and not await pg.evaluate("document.documentElement.classList.contains('sem-ia')"), "ligar de novo")
             # ----- Sensores no Home Assistant -----
             await pg.click("#sensores")
             await espera(pg, "() => !document.getElementById('sensLista').hidden")
-            check(await pg.text_content("#sensoresTxt") == "O que o EconomIA acompanha aparece no Home Assistant, para usar em painéis e automações." and await pg.locator('section[aria-labelledby="h-sens"] .set-head .sec-meta').count() == 0 and (await pg.locator("#sensLista .sensor-row span").first.text_content()) == "pedidos à IA hoje, com erros, limite e tokens estimados" and await pg.locator("#sensLista .sensor-row code").all_inner_texts() == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"], "sensores ligados, a lista embaixo")
+            check(await pg.text_content("#sensoresTxt") == "O que o EconomIA acompanha aparece no Home Assistant, para usar em painéis e automações." and await pg.locator('section[aria-labelledby="h-sens"] .set-head .sec-meta').count() == 0 and (await pg.locator("#sensLista .sensor-row span").first.text_content()) == "pedidos à IA hoje, com erros, limite e tokens estimados" and await pg.locator("#sensLista .sensor-row code").all_inner_texts() == ["sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta", "sensor.economia_hora_de_repor", "sensor.economia_gasolina"], "sensores ligados, a lista embaixo")
             for _ in range(100):
                 if "sensor.economia_ia_hoje" in ha.estados:
                     break
@@ -155,12 +156,14 @@ async def main():
                     break
                 await asyncio.sleep(0.05)
             check("sensor.economia_melhor_loja" in ha.estados and "binary_sensor.economia_oferta" in ha.estados, "1.21.0: a melhor loja e a oferta da lista também")
+            check("sensor.economia_hora_de_repor" in ha.estados and "sensor.economia_gasolina" in ha.estados, "1.124.0: a hora de repor e a gasolina")
             await pg.click("#sensores")
+            todos = ("sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta", "sensor.economia_hora_de_repor", "sensor.economia_gasolina")
             for _ in range(100):
-                if not any(e in ha.estados for e in ("sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta")):
+                if not any(e in ha.estados for e in todos):
                     break
                 await asyncio.sleep(0.05)
-            check(not any(e in ha.estados for e in ("sensor.economia_ia_hoje", "sensor.economia_melhor_loja", "binary_sensor.economia_oferta"))
+            check(not any(e in ha.estados for e in todos)
                   and app.config_salva()["sensores"] is False, "desligado: os sensores somem do Home Assistant")
             # ----- Lista do Home Assistant -----
             opts = [t.strip() for t in await pg.locator("#syncEnt option").all_inner_texts()]
