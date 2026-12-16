@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.126.2
+
+- **Lojas perto de casa**: **Encontrar lojas** e **Benefícios de todas** ficam no fim do cartão, depois da lista e do **Adicionar**.
+- **Lojas perto de casa**: saiu o texto «Você não acompanha» das lojas e dos marketplaces desmarcados.
+- **Lojas perto de casa**, em **Online**: o botão **Entrega aqui** volta a ter borda (como **Sou do clube** e **Testar agora**).
+
 ## 1.126.1
 
 - **Ofertas**, no computador: o campo **Todas as lojas** ocupa a largura do cartão.

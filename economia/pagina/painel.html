@@ -111,8 +111,9 @@ button{font:inherit;cursor:pointer}
 .brand{font-family:var(--font-display);font-stretch:80%;font-weight:800;font-size:16px;letter-spacing:.01em;text-transform:none;color:var(--ink)}
 .brand span{color:var(--accent)}
 /* 1.80.0 (o dono: "quando eu clicar no ícone (vale para todos apps) ir para a janela inicial"): o ícone e o nome do app,
-   no alto e na barra lateral, são o botão que leva ao Agora */
-button.marca{background:none;border:0;margin:0;line-height:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+   no alto e na barra lateral, são o botão que leva ao Agora. 1.126.2 (o dono: "botão entrega aqui está sem borda"):
+   só na marca (.brand e .side-brand), para não tirar a borda do .loja-btn.marca (Entrega aqui) */
+button.brand.marca,button.side-brand.marca{background:none;border:0;margin:0;line-height:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.brand.marca{padding:0}
 button.side-brand.marca{display:block;width:100%}
 .app-ic{display:inline-block;width:1.15em;height:1.15em;margin-right:.28em;vertical-align:-.2em;overflow:visible;color:var(--ink)}
@@ -292,6 +293,7 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 /* 1.105.0 (o dono: "Botões devem ter ícone"): o Criar backup e o Ver backups ficam com o ícone; o semcorte.js quebra o nome antes */
 @media (min-width:1000px){#mp-dados .row-form.dois{grid-template-columns:280px 280px;justify-content:end}#mp-dados .row-form.dois > *{width:280px}}
 .hint{font-size:12.5px;color:var(--muted)}
+#lojaMsg:empty{display:none}
 .hint.ok{color:var(--accent)}
 .hint.err{color:var(--deal)}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5em),1fr));gap:6px 16px;font-size:14px}
@@ -2419,9 +2421,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <section class="panel" id="lojasSec" aria-labelledby="h-lojas">
         <div class="sec-head"><h2 id="h-lojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg></span>Lojas perto de casa</h2></div>
         <p class="sec-meta">Desmarque as lojas que não quer ver.</p>
-        <div class="row-form"><button type="button" class="ghost big" id="acharLojas2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button><button type="button" class="ghost big so-ia" id="benTodas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/></svg><span>Benefícios de todas</span></button></div>
-        <p class="hint" id="lojasAcharMsg" aria-live="polite" hidden></p>
-        <p class="hint so-ia" id="benTodasMsg" aria-live="polite" hidden></p>
         <p class="hint" id="clubeSemIA" hidden>Ligue a IA para ver o preço de clube.</p>
         <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
         <!-- 1.36.5: as opções de Online ficam na própria aba (os marketplaces se ligam e desligam na lista, como as lojas) -->
@@ -2442,6 +2441,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <button class="btn nova" type="submit">Adicionar</button>
         </form>
         <p class="hint" id="lojaMsg" aria-live="polite"></p>
+        <!-- 1.126.2 (o dono: "Encontrar lojas e benefícios lá no final."): os dois botões no fim do cartão, depois da lista e do Adicionar -->
+        <div class="row-form"><button type="button" class="ghost big" id="acharLojas2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button><button type="button" class="ghost big so-ia" id="benTodas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/></svg><span>Benefícios de todas</span></button></div>
+        <p class="hint" id="lojasAcharMsg" aria-live="polite" hidden></p>
+        <p class="hint so-ia" id="benTodasMsg" aria-live="polite" hidden></p>
       </section>
         <section class="panel" aria-labelledby="h-contas">
         <div class="sec-head"><h2 id="h-contas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/></svg></span>Cupons do app</h2></div>
@@ -7998,7 +8001,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         var on = acompanha(l.rede), longe = l.distancia_km > raioDe(l.rede), mi = manualDe(G[l.rede].nome), web = c.id === 'online' && !regional(l.rede);
         if (mi >= 0) usadas[mi] = true;
         semF.push(semFonte(c, l, web)); nomeOk.push(!TERMO_LOJA || norm(G[l.rede].nome).indexOf(TERMO_LOJA) >= 0);
-        var txt = longe ? (on ? 'Mais longe, mas você acompanha' : 'Mais longe que ' + raioDe(l.rede) + ' km') : (on ? horarioDe(l) : 'Você não acompanha');
+        // 1.126.2 (o dono: "tirar esse texto: Você não acompanha"): desmarcada, a loja não diz nada; a caixa já diz
+        var txt = longe ? (on ? 'Mais longe, mas você acompanha' : 'Mais longe que ' + raioDe(l.rede) + ' km') : (on ? horarioDe(l) : '');
         return '<li class="row has-track' + (on ? '' : ' out') + '">'
           + '<label class="track"><input type="checkbox" data-rede="' + l.rede + '"' + (on ? ' checked' : '') + '><span class="r-name">' + esc(G[l.rede].nome) + '</span></label>'
           + '<span class="r-val num">' + (web ? '' : km(l.distancia_km)) + '</span>'
@@ -8032,7 +8036,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           var sf = f ? (f.como === 'nenhum' || (f.como === 'ia' && !iaOn())) : !iaOn() && !pelaApi(m.nome);
           if ((SO_SEM_FONTE && !sf) || (TERMO_LOJA && norm(m.nome).indexOf(TERMO_LOJA) < 0)) return;
           (on ? mktOn : mktOff).push('<li class="row has-track' + (on ? '' : ' out') + '"><label class="track"><input type="checkbox" data-mkt="' + m.id + '"' + (on ? ' checked' : '') + '><span class="r-name">' + esc(m.nome) + '</span></label><span class="r-val num"></span>'
-            + '<span class="r-sub"><span>' + (on ? 'Entrega no seu CEP' : 'Você não acompanha') + '</span>' + chipSite(MKT_SITE[m.id], m.nome) + '<span class="src">App</span>'
+            + '<span class="r-sub">' + (on ? '<span>Entrega no seu CEP</span>' : '') + chipSite(MKT_SITE[m.id], m.nome) + '<span class="src">App</span>'
             + '<span class="r-preco">' + (f ? (fonteFalta(l) ? fonteHtml(l, 'online', null, 'falta') : '') : fonteOnline(m.nome)) + '</span>' + beneficiosHtml(null, l) + fonteDet(l, 'online') + botoesLoja(null, l, 'online') + '</span></li>');
         });
       }

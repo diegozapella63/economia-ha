@@ -57,10 +57,12 @@ class Marca(unittest.TestCase):
         self.assertFalse('<div class="side-brand">' in P)
 
     def test_o_botao_nao_muda_o_desenho(self):
-        r = regra("button.marca")
+        # 1.126.2: só na marca (.brand e .side-brand), para não tirar a borda do .loja-btn.marca (Entrega aqui)
+        r = regra("button.brand.marca,button.side-brand.marca")
         self.assertIn("background:none", r)
         self.assertIn("border:0", r)
         self.assertNotIn("font", r)
+        self.assertNotIn("button.marca{", P)
 
 
 if __name__ == "__main__":

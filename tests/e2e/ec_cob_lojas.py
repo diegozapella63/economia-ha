@@ -64,7 +64,7 @@ async def main():
             # -- a aba Online: os marketplaces que a busca ainda não trouxe, as sem localização dos mercados
             o = await pinta(aba="online")
             t = o["txt"]
-            check("iFood" in t and "Rappi" in t and "Entrega no seu CEP" in t and "Amazon" in t and "Você não acompanha" in t, f"os marketplaces ({t[:500]})")
+            check("iFood" in t and "Rappi" in t and "Entrega no seu CEP" in t and "Amazon" in t and "Você não acompanha" not in t, f"os marketplaces, o desmarcado sem a frase (1.126.2) ({t[:500]})")
             check("Mercados sem localização" in t and "Mercado Cinza" in t, f"os mercados sem localização em Online ({t[-500:]})")
             check("Mercado Novo Exemplo" in t and "o encarte de novo.exemplo é lido a cada busca" in t and "entra na próxima busca" in t,
                   f"as adicionadas por você, com a IA ({t[-400:]})")

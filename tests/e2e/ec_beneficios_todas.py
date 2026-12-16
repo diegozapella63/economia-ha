@@ -66,6 +66,10 @@ async def main():
                 bt, ba = await todas.bounding_box(), await achar.bounding_box()
                 check(await todas.is_visible() and "Benefícios de todas" in await todas.inner_text() and await todas.locator("svg").count() >= 1,
                       f"{largura} px: Benefícios de todas, com o ícone")
+                # 1.126.2: os dois botões no fim do cartão, depois da lista e do Adicionar
+                add_box = await pg.locator("#addLoja").bounding_box()
+                check(ba["y"] >= add_box["y"] + add_box["height"],
+                      f"{largura} px: Encontrar lojas e Benefícios no fim do cartão, depois do Adicionar ({ba}, {add_box})")
                 # no celular, um embaixo do outro, na largura do cartão
                 check(abs(bt["x"] - ba["x"]) < 1 and bt["y"] > ba["y"] and abs(bt["height"] - ba["height"]) < 1 and abs(bt["width"] - ba["width"]) < 2,
                       f"{largura} px: embaixo do Encontrar lojas, do mesmo tamanho ({bt}, {ba})")
@@ -80,7 +84,10 @@ async def main():
                 await todas.click()
                 await espera(pg, "() => /Procurando os benefícios: 1 de 5 · Droga Raia/.test(document.getElementById('benTodasMsg').textContent)")
                 check((await todas.inner_text()).strip() == "Parar", "durante a procura, o botão vira Parar")
-                check(await todas.bounding_box() == bt, "no mesmo lugar e do mesmo tamanho")
+                bt2, ba2 = await todas.bounding_box(), await achar.bounding_box()
+                check(abs(bt2["x"] - bt["x"]) < 1 and abs(bt2["width"] - bt["width"]) < 1 and abs(bt2["height"] - bt["height"]) < 1
+                      and abs((bt2["y"] - ba2["y"]) - (bt["y"] - ba["y"])) < 1,
+                      f"no mesmo lugar (embaixo do Encontrar lojas) e do mesmo tamanho ({bt2}, {ba2} vs {bt}, {ba})")
                 check(await pg.locator('#mp-lojas [data-clube-ben]:not([disabled])').count() == 0, "os Benefícios de cada loja esperam")
                 await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecbt-andamento.png")
                 await todas.click()

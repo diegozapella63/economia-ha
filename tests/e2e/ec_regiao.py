@@ -71,6 +71,8 @@ async def main():
             check("sem preços" in com and "não sei se entrega no seu cep" in com and (await bt.inner_text()).strip() == "Entrega aqui"
                   and await bt.get_attribute("aria-pressed") == "false", f"sem resposta: sem preço, para confirmar ({com[:160]})")
             check(await bt.evaluate("b => b.classList.contains('loja-btn') && !!b.querySelector('svg rect')"), "1.36.1: um botão com a caixinha, como o Sou do clube")
+            borda_off = await bt.evaluate("b => { const s = getComputedStyle(b); return [s.borderTopWidth, s.borderTopStyle, s.borderTopColor]; }")
+            check(borda_off[0] == "1px" and borda_off[1] == "solid", f"1.126.2: Entrega aqui desmarcado com borda ({borda_off})")
             det = pg.locator("#mp-lojas li.row", has=pg.locator(".r-name", has_text="Rede Comum")).first.locator("details.fonte-det")
             await det.locator("summary").click()
             check(PASSOS_SEM[0] in await det.inner_text(), "Como foi testado diz o porquê")
@@ -91,6 +93,9 @@ async def main():
             com = await linha(pg, "Rede Comum")
             check("entrega no seu cep" not in com and await bt.get_attribute("aria-pressed") == "true" and await bt.locator("svg path").count() == 1,
                   f"confirmada: a caixinha marcada, sem o selo repetido (1.36.3) ({com[:160]})")
+            borda_on = await bt.evaluate("b => { const s = getComputedStyle(b); return [s.borderTopWidth, s.borderTopStyle, s.borderTopColor]; }")
+            check(borda_on[0] == "1px" and borda_on[1] == "solid" and borda_on[2] != borda_off[2],
+                  f"1.126.2: Entrega aqui marcado com a borda na cor do app ({borda_on} vs {borda_off})")
             await pg.locator("#mp-lojas li.row", has=pg.locator(".r-name", has_text="Rede Comum")).first.locator("[data-entrega]").click()
             await pg.wait_for_timeout(800)
             check("Rede Comum" not in (app.config_salva().get("online") or {}).get("entrega_sim", []) and await bt.get_attribute("aria-pressed") == "false", "e desfaz")
