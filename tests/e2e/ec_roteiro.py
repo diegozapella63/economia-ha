@@ -73,8 +73,9 @@ async def main():
             check("Café Pilão 500 g" in amz and "chega em 2 dias" in amz, "o café pedido online, com o prazo")
             check("Ainda sem preço: Abacaxi." in await pg.text_content("#rotRes"), "o que ainda não tem preço")
             href = await pg.get_attribute('#rotRes a:has-text("Abrir rota no Maps")', "href")
-            # 1.22.0: o Abrir rota no Maps na largura do cartão, como os botões de todos os apps
-            w = await pg.evaluate("() => { const a = [...document.querySelectorAll('#rotRes a')].find(x => /Abrir rota/.test(x.textContent)); return [Math.round(a.getBoundingClientRect().width), Math.round(a.parentElement.getBoundingClientRect().width)]; }")
+            # 1.22.0: o Abrir rota no Maps na largura do cartão, como os botões de todos os apps; 1.126.1: com o recuo da
+            # parada (13 px de cada lado), da largura do Simular carrinho
+            w = await pg.evaluate("() => { const a = [...document.querySelectorAll('#rotRes a')].find(x => /Abrir rota/.test(x.textContent)), p = a.parentElement, cs = getComputedStyle(p); return [Math.round(a.getBoundingClientRect().width), Math.round(p.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))]; }")
             check(abs(w[0] - w[1]) <= 1, f"Abrir rota no Maps na largura do cartão ({w})")
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
             check(q["origin"] == [CEP + ", Brasil"] and q["destination"] == [CEP + ", Brasil"], "a rota sai de casa e volta para casa")

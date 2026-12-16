@@ -47,6 +47,10 @@ async def main():
         # ----- no computador: o teclado -----
         b, pg = await abrir(p, largura=1280, altura=900, toque=False)
         await pg.click('#lado [data-lado="ofertas"]')
+        # 1.126.1 (o dono: "deixar o campo todas as lojas na largura do card"): a caixa na largura do cartão
+        larg = await pg.evaluate("""() => { const s = document.getElementById('filters').getBoundingClientRect(), c = document.querySelector('.of-filtros').getBoundingClientRect();
+          return [Math.round(s.width), Math.round(c.width)]; }""")
+        check(larg[0] == larg[1] and larg[0] > 600, f"no computador, o Todas as lojas na largura do cartão ({larg})")
         antes = await pg.input_value("#filters")
         await pg.focus("#filters")
         await pg.keyboard.press("Alt+ArrowDown")

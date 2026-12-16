@@ -391,7 +391,7 @@ li.deal:first-child{border-top:0}
 /* 1.103.0: o Resumo é um cartão; os números dele num quadro recuado, um tom acima do cartão */
 .of-grade{display:flex;flex-direction:column;gap:18px}
 .of-resumo .fact{background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
-@media (min-width:1000px){.of-filtros{grid-template-columns:minmax(0,1fr) 280px}}
+/* 1.126.1 (o dono: "deixar o campo todas as lojas na largura do card"): no computador, uma coluna só; a de 280 px ficava vazia */
 .d-acts > a.d-btn{text-decoration:none;color:var(--ink)}
 .d-acts{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
 .d-acts > .d-btn{width:100%;min-width:0;justify-content:center;text-align:center;line-height:1.15;font-size:14px;padding:0 8px}
@@ -988,6 +988,9 @@ li.escolhida{border-color:var(--accent) !important}
 .parada ul{display:flex;flex-direction:column;gap:3px;font-size:13px}
 /* 1.104.0: o Simular carrinho da parada e a janela com o carrinho do site */
 .carrinho-row{margin-top:10px}
+/* 1.126.1 (o dono: "padronizar o tamanho dos botoes para que fiquem com mesmo tamanho"): o Abrir rota no Maps com o recuo do
+   cartão da parada (a borda e o padding, 13 px), do mesmo tamanho e na mesma linha do Simular carrinho; e com o ícone */
+.rota-row{padding:0 13px}
 .carrinho-itens{list-style:none;margin:0 0 12px;padding:0}
 .carrinho-itens li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .carrinho-itens li:first-child{border-top:0}
@@ -7054,6 +7057,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // preço de agora, o que está fora do estoque, o frete de entregar e de retirar, o frete grátis e as promoções
   var CARRINHO = {};  // id da parada -> [{produto, quantidade}]
   var IC_CARRINHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.8L21 8H6.2"/></svg>';
+  var IC_MAPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';
   var LOJAS_CARRINHO = [];  // os nomes que o servidor manda (as lojas com o carrinho no site)
   function carrinhoLoja(id){
     if (MODO !== 'addon' || !estado.cep || !G[id]) return false;
@@ -7130,7 +7134,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     h += '<ol class="paradas">' + lis.join('') + '</ol>';
     if (n) h += '<p class="hint">' + (og ? 'Ordem pelo Google, de carro: ' + km(og.km) + ' e ' + minTxt(og.min) + ', ida e volta.' : 'Ordem sugerida: da loja mais perto para a mais longe.') + '</p>'
       + (ROTAS_ERRO ? '<p class="hint">' + esc(ROTAS_ERRO) + '</p>' : '')
-      + '<div class="row-form"><a class="ghost big" href="' + esc(linkRota(ids)) + '" target="_blank" rel="noopener">Abrir rota no Maps</a></div>';
+      + '<div class="row-form rota-row"><a class="ghost big" href="' + esc(linkRota(ids)) + '" target="_blank" rel="noopener">' + IC_MAPA + '<span>Abrir rota no Maps</span></a></div>';
     if (pl.fora.length) h += '<p class="hint">Sem preço nas lojas deste roteiro: ' + esc(pl.fora.map(function(x){ return nomeCurto(x.it.produto); }).join(', ')) + '.</p>';
     if (c.semPreco.length) h += '<p class="hint">Ainda sem preço: ' + esc(c.semPreco.map(function(x){ return nomeCurto(x.it.produto); }).join(', ')) + '.</p>';
     var vistos = {}, ops = [];

@@ -44,6 +44,11 @@ async def main():
             bt = pg.locator("#rotRes [data-carrinho]")
             check(await bt.count() == 1, "a parada no Giassi tem o Simular carrinho")
             check("Simular carrinho" in (await bt.first.inner_text()), "o nome do botão")
+            # 1.126.1 (o dono: "padronizar o tamanho dos botoes para que fiquem com mesmo tamanho"): o Simular carrinho e o
+            # Abrir rota no Maps do mesmo tamanho, alinhados, os dois com o ícone
+            dois = await pg.evaluate("""() => [...document.querySelectorAll('#rotRes [data-carrinho], #rotRes a.ghost.big')].map(e => { const r = e.getBoundingClientRect();
+              return [Math.round(r.left), Math.round(r.width), Math.round(r.height), !!e.querySelector('svg')]; })""")
+            check(len(dois) == 2 and dois[0] == dois[1] and dois[0][3], f"o Simular carrinho e o Abrir rota do mesmo tamanho, alinhados, com o ícone ({dois})")
             await bt.first.click()
 
             await pg.wait_for_selector("#janela:not([hidden])", timeout=8000)

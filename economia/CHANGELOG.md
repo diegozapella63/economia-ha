@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.126.1
+
+- **Ofertas**, no computador: o campo **Todas as lojas** ocupa a largura do cartão.
+- **Roteiro**: o **Abrir rota no Maps** tem o ícone e fica do mesmo tamanho do **Simular carrinho**, alinhado com ele.
+
 ## 1.126.0
 
 - **Voltar do celular**: fecha o **Novo item** sem sair do app, também quando ele abre pelo atalho ou pelo aviso. Vale também para as telas de Mais e para a seleção começada ao segurar o dedo num item.
