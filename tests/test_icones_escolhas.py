@@ -21,9 +21,10 @@ class IconesDasEscolhas(unittest.TestCase):
             "[l.id, rotuloLista(l.id), IC_PICK.lista]",
             # Mover itens
             "aria-pressed=\"' + (ed.alvo === id) + '\">' + icPick(IC_PICK.lista)",
-            # Alterar os selecionados
-            "chip('setor', '', 'Manter', T_IC.check) + chip('setor', 'auto', 'Automático', T_IC.zap)",
-            "chip('setor', s, SETORES[s], IC_PICK[s])", "chip('lista', '', 'Manter', T_IC.check)", "chip('lista', l.id, l.nome, IC_PICK.lista)",
+            # Alterar os selecionados (1.126.0: na janela, com as escolhas da família, .seg.escolhas)
+            "bt('setor', '', 'Manter', IC_IGUAL) + bt('setor', 'auto', 'Automático', T_IC.zap)",
+            "bt('setor', s, SETORES[s], IC_PICK[s])", "bt('lista', '', 'Manter', IC_IGUAL)", "bt('lista', l.id, l.nome, IC_PICK.lista)",
+            "'\">' + icPick(ic) + '<span>' + esc(nome) + '</span></button>'",
             # o Roteiro, a Reposição e o Desconto fixo
             "(m ? T_IC.pin : IC_PICK.online) + '</svg>' + (m ? paradasTxt(m) : 'Só online')",
             "icPick(IC_PICK.cal) + '<span>' + d[1]",

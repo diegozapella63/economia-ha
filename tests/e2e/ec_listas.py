@@ -77,10 +77,12 @@ async def main():
             await pg.wait_for_timeout(300)
             check(await barra(pg) == ["Nenhuma 3", "Nova lista"], f"a barra: Nenhuma (os de antes, sem Todas) e Nova lista ({await barra(pg)})")
             # 1.107.0 (o dono: "Botão nova deve estar alinhado com os outros botões"): os botões numa grade, do mesmo tamanho,
-            # 50 px; o Nova lista é um deles, com o + e cheio no laranja do Nova
+            # 50 px; o Nova lista é um deles, com o +. 1.126.0 (o dono: "Deixa o nova lista na cor normal"): de contorno, com a
+            # borda e a cor de uma lista não marcada
             gr = await pg.evaluate("""() => { const bs = [...document.querySelectorAll('#listasBar .pick')].map((b) => b.getBoundingClientRect()), n = document.querySelector('#listasBar .lista-nova');
-                return [new Set(bs.map((r) => Math.round(r.width))).size, bs.every((r) => Math.round(r.height) === 50), !!n.querySelector('svg'), getComputedStyle(n).backgroundColor]; }""")
-            check(gr == [1, True, True, "rgb(200, 60, 10)"], f"a grade: do mesmo tamanho, 50 px, o Nova lista com o + e laranja ({gr})")
+                const cn = getComputedStyle(n), co = getComputedStyle(document.body);
+                return [new Set(bs.map((r) => Math.round(r.width))).size, bs.every((r) => Math.round(r.height) === 50), !!n.querySelector('svg'), cn.backgroundColor, cn.borderTopStyle === 'solid' && cn.borderTopWidth === '1px' && cn.borderTopColor !== 'rgba(0, 0, 0, 0)', cn.color === co.color || cn.color]; }""")
+            check(gr[:4] == [1, True, True, "rgba(0, 0, 0, 0)"] and gr[4] and gr[5] is True, f"a grade: do mesmo tamanho, 50 px, o Nova lista com o + e de contorno ({gr})")
             # 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"): o
             # cartão Listas, que fecha pelo título; no celular, antes do cupom
             ordem = await pg.evaluate("() => [...document.querySelector('#v-lista .hero').children].filter(e => !e.hidden).map(e => e.id || e.className)")

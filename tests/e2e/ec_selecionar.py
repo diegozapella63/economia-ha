@@ -50,7 +50,14 @@ async def main():
                 await espera(pg, "() => document.documentElement.classList.contains('selecionando')")
                 linhas = pg.locator("#wish li.sel")
                 check(await linhas.count() == len(app.config_salva()["lista"]), f"{tag}: uma linha por item")
-                check(limpo(await pg.inner_text("#selN")) == "Toque nos itens", f"{tag}: nada marcado ainda")
+                check(limpo(await pg.inner_text("#selN")) == "Selecionar", f"{tag}: nada marcado ainda")
+                # 1.126.0 (o dono: "deixar o selecionar no mesmo padrão dos outros apps"): o X, quantos e o Todos na linha de cima
+                # da lista, no lugar da contagem; embaixo da lista, só os dois botões, do mesmo tamanho, sem o cartão em volta
+                lay = await pg.evaluate("""() => { const t = document.getElementById('selTopo'), w = document.getElementById('wish'), bar = document.getElementById('selBar');
+                  const bs = [...bar.querySelectorAll('#selAcoes > button')].map((b) => b.getBoundingClientRect());
+                  return [t.nextElementSibling === w, w.nextElementSibling === bar, getComputedStyle(document.getElementById('listaBarra')).display, getComputedStyle(bar).position,
+                    getComputedStyle(bar).borderTopWidth, bs.length, new Set(bs.map((r) => Math.round(r.width))).size, Math.round(bs[0].left) === Math.round(w.getBoundingClientRect().left)]; }""")
+                check(lay == [True, True, "none", "sticky", "0px", 2, 1, True], f"{tag}: a seleção no padrão dos outros apps ({lay})")
                 check(await pg.locator("#selComprei").is_disabled() and await pg.locator("#selAlterar").is_disabled(), f"{tag}: sem marcar, os botões ficam inativos")
                 check(await pg.evaluate("history.state && history.state.sell") is True, f"{tag}: a seleção é uma entrada do histórico")
                 # Todos e Nenhum
@@ -84,14 +91,33 @@ async def main():
                     await pg.click("#selBtn")
                     await marcar(pg, "Pão de forma")
                     await pg.click("#selAlterar")
-                    chips = [limpo(x) for x in await pg.locator("#selAlt [data-selcampo='setor']").all_inner_texts()]
+                    # 1.126.0 (o dono: "Botões totalmente fora do nosso padrão"): o Alterar é uma janela; as escolhas, botões do
+                    # mesmo tamanho numa grade até a borda, sem cortar a palavra; o Salvar só com uma mudança
+                    await espera(pg, "() => !document.getElementById('janela').hidden")
+                    check(limpo(await pg.inner_text("#jnTitTxt")) == "Alterar 1 item", "a janela Alterar 1 item")
+                    chips = [limpo(x) for x in await pg.locator("#jnCorpo [data-selcampo='setor']").all_inner_texts()]
                     check(chips == ["Manter", "Automático", "Mercado", "Farmácia", "Pet shop"], f"onde comprar, com Manter {chips}")
-                    check(await pg.locator("#selAlt [data-selcampo='lista']").count() == 0, "sem as listas prontas, nada de lista")
-                    check(await pg.locator("#selAlt [data-v='']").first.get_attribute("aria-pressed") == "true", "começa em Manter")
+                    check(await pg.locator("#jnCorpo [data-selcampo='lista']").count() == 0, "sem as listas prontas, nada de lista")
+                    check(await pg.locator("#jnCorpo [data-v='']").first.get_attribute("aria-pressed") == "true", "começa em Manter")
+                    gr = await pg.evaluate("""() => { const g = document.querySelector('#jnCorpo .seg.escolhas'), bs = [...g.children].map((b) => b.getBoundingClientRect());
+                      const pe = [...document.querySelectorAll('#jnCorpo .jn-acoes > button')].map((b) => Math.round(b.getBoundingClientRect().width));
+                      return [new Set(bs.map((r) => Math.round(r.width))).size, new Set(bs.map((r) => Math.round(r.height))).size, Math.round(bs[0].left - g.getBoundingClientRect().left),
+                        Math.round(g.getBoundingClientRect().right - Math.max(...bs.map((r) => r.right))) <= 1, [...g.querySelectorAll('span')].every((s) => s.getClientRects().length === 1), pe.length === 2 && pe[0] === pe[1],
+                        document.getElementById('selSalvar').disabled]; }""")
+                    check(gr == [1, 1, 0, True, True, True, True], f"a grade do mesmo tamanho até a borda, cada nome numa linha, o pé igual ({gr})")
                     await shot(pg, "selecionar-alterar-390")
-                    await pg.click("#selAlt [data-selcampo='setor'][data-v='farmacias']")
+                    # o Voltar fecha só a janela; a seleção fica
+                    await pg.go_back()
+                    await espera(pg, "() => document.getElementById('janela').hidden")
+                    check(await pg.evaluate("[document.documentElement.classList.contains('selecionando'), !!(history.state && history.state.sell)]") == [True, True], "o Voltar fecha o Alterar e a seleção fica")
+                    await pg.click("#selAlterar")
+                    await espera(pg, "() => !document.getElementById('janela').hidden")
+                    await pg.click("#jnCorpo [data-selcampo='setor'][data-v='farmacias']")
+                    check(await pg.locator("#selSalvar").is_enabled(), "com uma mudança, o Salvar")
                     await pg.click("#selSalvar")
+                    await espera(pg, "() => document.getElementById('janela').hidden && !document.documentElement.classList.contains('selecionando')")
                     await pg.wait_for_timeout(500)
+                    check(await pg.evaluate("!(history.state && (history.state.sell || history.state.janela))"), "sem sobrar entrada no histórico")
                     check(item(app, "Pão de forma").get("setor") == "farmacias", "o Pão de forma vai para a farmácia")
                     check(item(app, "Arroz 5 kg").get("setor") is None, "o resto fica como estava")
                     check("1 item alterado" in limpo(await pg.inner_text("#toast")), "o aviso do alterado")
@@ -99,8 +125,9 @@ async def main():
                     await pg.click("#selBtn")
                     await marcar(pg, "Arroz 5 kg")
                     await pg.click("#selAlterar")
-                    check(limpo(await pg.inner_text("#selRemover")) == "Remover", "no Alterar, o Remover")
+                    check(limpo(await pg.inner_text("#jnCorpo #selRemover")) == "Remover", "no Alterar, o Remover")
                     await pg.click("#selRemover")
+                    await espera(pg, "() => document.getElementById('janela').hidden && !document.documentElement.classList.contains('selecionando')")
                     await pg.wait_for_timeout(500)
                     salvo = app.config_salva()
                     check(item(app, "Arroz 5 kg") is None and any(h["produto"] == "Arroz 5 kg" for h in salvo.get("historico") or []), "o Arroz sai e fica no histórico")
@@ -138,11 +165,12 @@ async def main():
             await pg.click("#selBtn")
             await marcar(pg, "Café torrado")
             await pg.click("#selAlterar")
-            listas = [limpo(x) for x in await pg.locator("#selAlt [data-selcampo='lista']").all_inner_texts()]
+            listas = [limpo(x) for x in await pg.locator("#jnCorpo [data-selcampo='lista']").all_inner_texts()]
             check(listas == ["Manter", "Mensal"], f"Mover para a lista: Manter e as outras {listas}")
             check(limpo(await pg.inner_text("#selRemover")) == "Tirar desta lista", "numa lista pronta, Tirar desta lista")
-            await pg.click("#selAlt [data-selcampo='lista'][data-v='mensal']")
+            await pg.click("#jnCorpo [data-selcampo='lista'][data-v='mensal']")
             await pg.click("#selSalvar")
+            await espera(pg, "() => document.getElementById('janela').hidden && !document.documentElement.classList.contains('selecionando')")
             await pg.wait_for_timeout(500)
             check(item(app, "Café torrado em grãos").get("listas") == ["mensal"], "o Café vai para a Mensal")
             check(await pg.locator("#wish li.item").count() == 2, "e sai da Semanal")

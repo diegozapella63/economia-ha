@@ -178,22 +178,24 @@ async def main():
               T.ui.listaAtual = 'semanal'; T.pintaLista();
               T.entraSel('arroz de exemplo'); await dorme(50);
               const r = [document.getElementById('selN').textContent];
-              await toca('#selAlterar', '#selBar'); r.push(!document.getElementById('selAlt').hidden, document.getElementById('selAlt').textContent.indexOf('Mover para a lista') >= 0);
-              await toca('#selSalvar', '#selBar'); r.push(T.SELL.alt);
+              // 1.126.0: o Alterar é uma janela; o Salvar dela sem mudança só fecha
+              await toca('#selAlterar', '#selBar'); r.push(!document.getElementById('janela').hidden, document.getElementById('jnCorpo').textContent.indexOf('Mover para a lista') >= 0);
+              T.JN.salvar(); await dorme(200); r.push(T.SELL.alt, document.getElementById('janela').hidden);
               await toca('#selAlterar', '#selBar'); await toca('[data-selcampo="setor"][data-v="farmacias"]', '#selBar');
               await toca('[data-selcampo="lista"][data-v="mensal"]', '#selBar');
-              r.push(await toca('#selSalvar', '#selBar'), T.estado.lista[0].setor, T.estado.lista[0].escolha === undefined, JSON.stringify(T.estado.lista[0].listas));
+              await toca('#selSalvar', '#selBar'); await dorme(200);
+              r.push(document.getElementById('toast').textContent.trim(), T.estado.lista[0].setor, T.estado.lista[0].escolha === undefined, JSON.stringify(T.estado.lista[0].listas));
               return r; }""")
-            check(r[0] == "1 selecionado" and r[1] is True and r[2] is True and r[3] is None, f"o Alterar sem mudar nada ({r[:4]})")
-            check(r[4].startswith("1 item alterado") and r[5] == "farmacias" and r[6] is True and r[7] == '["mensal"]', f"o setor e a outra lista ({r[4:]})")
+            check(r[0] == "1 selecionado" and r[1] is True and r[2] is True and r[3] is None and r[4] is True, f"o Alterar sem mudar nada ({r[:5]})")
+            check(r[5].startswith("1 item alterado") and r[6] == "farmacias" and r[7] is True and r[8] == '["mensal"]', f"o setor e a outra lista ({r[5:]})")
             r = await pg.evaluate("""async () => { const T = ECO_T; T.saiSel(); await dorme(80);
               T.estado.lista = [{produto: 'Arroz de Exemplo', listas: ['semanal', 'mensal'], setor: 'farmacias'}, {produto: 'Café de Exemplo', listas: ['semanal']}];
               T.ui.listaAtual = 'semanal'; T.pintaLista(); T.entraSel(); await dorme(50);
               await toca('#selTodos', ''); const n = document.getElementById('selN').textContent;
               await toca('#selAlterar', '#selBar'); await toca('[data-selcampo="setor"][data-v="auto"]', '#selBar'); await toca('#selSalvar', '#selBar');
-              const s = T.estado.lista[0].setor;
+              await dorme(200); const s = T.estado.lista[0].setor;
               await dorme(80); T.entraSel(); await dorme(50); await toca('#selTodos', ''); await toca('#selAlterar', '#selBar');
-              const m = await toca('#selRemover', '#selBar');
+              await toca('#selRemover', '#selBar'); await dorme(200); const m = document.getElementById('toast').textContent.trim();
               return [n, s, m, T.estado.lista.map((x) => x.produto + ':' + (x.listas || []).join(','))]; }""")
             check(r[0] == "2 selecionados" and r[1] is None, f"todos e o setor automático ({r[:2]})")
             check(r[2].startswith("2 itens saíram de Compra semanal") and r[3] == ["Arroz de Exemplo:mensal"], f"tirar desta lista ({r[2:]})")

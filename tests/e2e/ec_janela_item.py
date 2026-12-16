@@ -70,6 +70,29 @@ async def main():
                 await pg.go_back()
                 await espera(pg, "() => document.getElementById('janela').hidden")
                 check(await pg.locator("#addCasa #addArea").count() == 1 and await pg.text_content("#screenTitle") == "Agora", f"{tag} o X, o toque fora e o Voltar fecham")
+                # 1.126.0 (o dono: "O voltar do celular não deve sair do aplicativo aqui no novo item"): aberta sem um toque (o
+                # atalho, o aviso), a janela não põe a entrada no histórico, que o Chrome pularia no Voltar (e o Voltar seguinte
+                # sairia do app); ela entra no toque seguinte, se a janela ainda está aberta
+                await pg.evaluate("() => { window.__toque = false; Object.defineProperty(navigator, 'userActivation', {configurable: true, get: () => ({isActive: window.__toque})}); }")
+                await pg.evaluate("() => document.getElementById('tabAdd').click()")
+                await espera(pg, "() => !document.getElementById('janela').hidden")
+                r = await pg.evaluate("() => !!(history.state && history.state.janela)")
+                check(r is False, f"{tag} aberta sem um toque, a janela não põe a entrada no histórico")
+                await pg.evaluate("() => { window.__toque = true; }")
+                await pg.click("#jnTitTxt")
+                r = await pg.evaluate("() => !!(history.state && history.state.janela)")
+                check(r is True, f"{tag} a entrada entra no toque seguinte")
+                await pg.go_back()
+                await espera(pg, "() => document.getElementById('janela').hidden")
+                await pg.evaluate("() => { window.__toque = false; document.getElementById('tabAdd').click(); }")
+                await espera(pg, "() => !document.getElementById('janela').hidden")
+                await pg.evaluate("() => document.getElementById('jnX').click()")
+                await espera(pg, "() => document.getElementById('janela').hidden")
+                await pg.evaluate("() => { window.__toque = true; }")
+                await pg.click("#screenTitle")
+                r = await pg.evaluate("() => [history.state && history.state.janela || null, document.getElementById('screenTitle').textContent]")
+                check(r == [None, "Agora"], f"{tag} fechada antes do toque, a entrada não entra ({r})")
+                await pg.evaluate("() => { delete navigator.userActivation; }")
                 await b.close()
 
             # adicionar: a janela fecha; o Adicionar e abrir outro deixa aberta, limpa; o Histórico some sem itens

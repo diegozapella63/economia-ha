@@ -767,10 +767,8 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .cmp-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cmp-acoes > button{min-height:50px;justify-content:center}
 .comparando #wish{padding-bottom:150px}
-/* 1.54.0: Selecionar, como nos outros apps da família: marcar vários e mudar de uma vez */
-.selecionando #wish{padding-bottom:190px}
-/* 1.123.0: o Selecionar da Reposição: a marca na ponta esquerda da linha, como na lista; a barra embaixo não cobre a última */
-.selecionando #repLista{padding-bottom:190px}
+/* 1.54.0: Selecionar, como nos outros apps da família: marcar vários e mudar de uma vez. 1.123.0: o Selecionar da Reposição:
+   a marca na ponta esquerda da linha, como na lista */
 .rep-sel .rep-selb{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rep-sel .rep-selb > .hist-add{pointer-events:none}
 .rep-sel .sel-marca{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;color:transparent}
@@ -787,11 +785,16 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .sel-bar .cmp-acoes button,.sel-todos{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .sel-bar .cmp-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sel-bar .cmp-acoes > *{min-width:0}
-.sel-alt{display:grid;gap:10px;max-height:46vh;overflow:auto}
-.sel-alt .lbl{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
-.sel-alt .chips{display:flex;flex-wrap:wrap;gap:6px}
-.sel-alt .chips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
-.sel-alt .chips button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* 1.126.0 (o dono: "deixar o selecionar no mesmo padrão dos outros apps"): embaixo da lista, preso acima da barra de baixo
+   (como o .selbar do OdisseIA e do InventarIA), só os botões, na largura da lista, sem o cartão em volta e com a sombra dos
+   outros apps; o de contorno com o fundo do cartão, para a lista não aparecer através dele */
+.cmp-bar.sel-bar{position:sticky;left:auto;right:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:5;background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+@media (min-width:1000px){.cmp-bar.sel-bar{bottom:24px}}
+.sel-alt .jn-campo > .seg.escolhas{grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}
+.sel-bar .cmp-acoes > button{box-shadow:0 10px 28px -10px rgba(0,0,0,.55)}
+.sel-bar .cmp-acoes > .ghost{background:var(--surface)}
+.sel-top .sel-x{margin-left:-10px}
+html.selecionando #listaBarra{display:none}
 .item.mini.sel .sel-marca{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;color:transparent}
 .item.mini.sel .sel-marca svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .item.mini.sel.on{outline:2px solid var(--accent);outline-offset:-2px}
@@ -820,12 +823,13 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .listas-bar .pick{flex:none;padding:6px 16px;white-space:nowrap;gap:6px}
 .listas-bar .pick small{color:var(--muted);font-weight:500}
 .listas-bar .pick[aria-pressed="true"] small{color:inherit}
-.listas-bar .lista-nova{color:var(--accent);border-style:dashed}
 /* 1.107.0 (o dono, com o print das Listas: "Botão nova deve estar alinhado com os outros botões"): no cartão Listas, uma grade
-   de botões do mesmo tamanho, de 50 px, que estica até a borda; o Nova lista é um deles, cheio no laranja do Nova */
+   de botões do mesmo tamanho, de 50 px, que estica até a borda; o Nova lista é um deles. 1.126.0 (o dono: "Deixa o nova lista
+   na cor normal"; o PADROES.md, «Nova e Adicionar em laranja»: o adicionar dentro de um cartão tem contorno): de contorno, como os
+   outros botões da grade */
 .listas-wrap > .listas-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
 .listas-wrap > .listas-bar .pick{width:100%;min-height:var(--altura);padding:6px 12px;white-space:normal}
-.listas-wrap > .listas-bar .lista-nova{background:var(--nova,#c83c0a);border:1px solid transparent;color:#fff;gap:6px}
+.listas-wrap > .listas-bar .lista-nova{gap:6px}
 .listas-bar .lista-nova svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lista-form{margin-top:10px}
 .lista-mover{display:flex;flex-direction:column;gap:8px;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -2196,7 +2200,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
       </div>
       <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>
-      <div class="lista-barra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
+      <div class="lista-barra" id="listaBarra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
+      <div class="lista-barra sel-top" id="selTopo" hidden><button type="button" class="ghost sel-x" id="selFim" aria-label="Cancelar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p class="cmp-n num" id="selN" aria-live="polite"></p><button type="button" class="ghost big sel-todos" id="selTodos"></button></div>
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
     </section>
@@ -2827,7 +2832,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   </div>
 </main>
 
-<div class="cmp-bar sel-bar" id="selBar" role="region" aria-label="Selecionar" data-noswipe hidden><div class="sel-top"><button type="button" class="ghost sel-x" id="selFim" aria-label="Cancelar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p class="cmp-n num" id="selN" aria-live="polite"></p><button type="button" class="ghost big sel-todos" id="selTodos"></button></div><div class="sel-alt" id="selAlt" hidden></div><div class="cmp-acoes" id="selAcoes"></div></div>
+<div class="cmp-bar sel-bar" id="selBar" role="region" aria-label="Selecionar" data-noswipe hidden><div class="cmp-acoes" id="selAcoes"></div></div>
 <div class="cmp-bar" id="cmpBar" role="region" aria-label="Comparar com IA" data-noswipe hidden><p class="cmp-n num" id="cmpN" aria-live="polite"></p><div class="cmp-acoes"><button type="button" class="ghost big" id="cmpCancel">Cancelar</button><button type="button" class="btn" id="cmpGo" disabled>Comparar</button></div></div>
 <nav class="tabbar" id="views" aria-label="Telas">
   <div class="tabbar-in">
@@ -3440,6 +3445,23 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // Uma tela de Mais (Casa, Lojas, Configurações, Sobre) ocupa uma entrada no histórico ({tela}), como no GerencIA: o
   // Voltar do celular volta para o menu (ou para a aba de baixo do atalho que abriu a tela). Saindo de outro jeito
   // (‹ Mais, as abas de baixo, a barra lateral, arrastar), a entrada é desfeita, para o Voltar seguinte não cair nela.
+  /* 1.126.0 (o dono: "O voltar do celular não deve sair do aplicativo aqui no novo item"; o PADROES.md: «A entrada de cada
+     coisa aberta é posta no toque que a abriu»): o Chrome pula no Voltar a entrada de onde se pôs outra sem um toque, e o Voltar
+     sai do app. Sem um toque agora (a tela aberta pelo aviso ou pelo atalho, o Novo item do atalho, o segurar o dedo num item),
+     a entrada espera o próximo toque; cada uma entra só se o que ela marca ainda está aberto. */
+  var ESPERA_ENTRADA = ESPERA_ENTRADA || [];
+  function comToque(){ var u = navigator.userActivation; return !u || !!u.isActive; }
+  function poeEsperadas(){
+    var l = ESPERA_ENTRADA; ESPERA_ENTRADA = [];
+    l.forEach(function(x){ if (x.aberto()){ try { history.pushState(x.estado(), '', x.url); } catch(e){ /* sem histórico */ } } });
+  }
+  function poeEntrada(estado, aberto, url){
+    (ESPERA_ENTRADA = ESPERA_ENTRADA || []).push({estado:estado, aberto:aberto, url:url});
+    if (comToque()) poeEsperadas();
+  }
+  function aoToque(){ if (ESPERA_ENTRADA.length && comToque()) poeEsperadas(); }
+  document.addEventListener('click', aoToque, true);
+  document.addEventListener('keydown', aoToque, true);
   var TELA_VISTA = '';
   function histTela(){ try { return (history.state && history.state.tela) || ''; } catch(e){ return ''; } }
   function marcarTela(){
@@ -3449,7 +3471,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     try {
       // 1.112.0: o Relatório tem a rota dele (#/relatorio, como no InventarIA); as outras telas, o endereço sem ela
       var url = agora === 'relatorio' ? '#/relatorio' : location.pathname + location.search;
-      if (agora){ if (histTela()) history.replaceState({tela:agora}, '', url); else history.pushState({tela:agora}, '', url); }
+      if (agora){ if (histTela()) history.replaceState({tela:agora}, '', url); else poeEntrada(function(){ return {tela:agora}; }, function(){ return TELA_VISTA === agora; }, url); }
       else if (histTela() === antes) history.back();
     } catch(e){ /* sem histórico: fica só a tela */ }
   }
@@ -4189,7 +4211,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function entraComparar(){
     if (CMP || !iaOn()) return;
     CMP = {sel:{}};
-    if (!histCmp()){ try { history.pushState({tela:histTela() || undefined, cmp:true}, ''); } catch(e){ /* sem histórico */ } }
+    if (!histCmp()){ var c = CMP; poeEntrada(function(){ return {tela:histTela() || undefined, cmp:true}; }, function(){ return CMP === c; }); }
     pintaCmp();
   }
   // sai do Comparar; com a entrada no histórico, ela é desfeita antes (depois roda quando o histórico voltou)
@@ -4678,7 +4700,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + (eco > 0.004 ? '<span class="i-save num" title="' + (dc ? 'Comparado ao próximo mais barato por ' + esc(dc.un) : 'Comparado à segunda loja mais barata') + '">economia de ' + ecoTxt + '</span>' : '') + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
         + blocoAmado(x, p)
-        + parecidoTxt(x, p)
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
         + (es ? caixaEscolha(x, es, best, dc) : dc
           ? abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span></span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b))
@@ -4824,35 +4845,64 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function pintaSel(){
     document.documentElement.classList.toggle('selecionando', !!SELL);
     $('selBar').hidden = !SELL;
+    // 1.126.0 (o dono, com o print da barra: "deixar o selecionar no mesmo padrão dos outros apps"): como no OdisseIA e no
+    // InventarIA, o X, quantos e o Todos ficam na linha de cima da lista, no lugar da contagem e do Selecionar; embaixo, só
+    // os botões, sem o cartão em volta
+    var topo = $('selTopo'), lugar = SELL && $(SELL.rep ? 'repBarra' : 'listaBarra');
+    topo.hidden = !SELL;
+    if (lugar && topo.previousElementSibling !== lugar) lugar.after(topo);
+    var bar = $('selBar'), fim = SELL && $(SELL.rep ? 'repLista' : 'wish');
+    if (fim && bar.previousElementSibling !== fim) fim.after(bar);
     if (!SELL) return;
     var n = selMarcados().length, todos = n > 0 && arr(SELL.vis).every(function(k){ return SELL.sel[k]; });
-    $('selN').textContent = n ? (n === 1 ? '1 selecionado' : n + ' selecionados') : 'Toque nos itens';
+    $('selN').textContent = n ? (n === 1 ? '1 selecionado' : n + ' selecionados') : 'Selecionar';
     $('selTodos').innerHTML = IC_SEL.todos + (todos ? 'Nenhum' : 'Todos');
     if (SELL.rep){  // 1.123.0: na Reposição, só o Apagar
-      $('selAlt').hidden = true;
       $('selAcoes').innerHTML = '<button type="button" class="ghost big perigo" id="selApagarRep"' + (n ? '' : ' disabled') + '>' + IC_SEL.apagar + 'Apagar</button>';
       return;
     }
-    var alt = SELL.alt, outras = estado.listas.filter(function(l){ return l.id !== listaAtual(); });
-    $('selAlt').hidden = !alt;
-    if (alt){
-      var chip = function(campo, v, rot, ic){ return '<button type="button" data-selcampo="' + campo + '" data-v="' + esc(v) + '" aria-pressed="' + (alt[campo] === v) + '">' + '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>' + esc(rot) + '</button>'; };
-      $('selAlt').innerHTML = '<div><span class="lbl">Onde comprar</span><div class="chips">' + chip('setor', '', 'Manter', T_IC.check) + chip('setor', 'auto', 'Automático', T_IC.zap)
-          + Object.keys(SETORES).map(function(s){ return chip('setor', s, SETORES[s], IC_PICK[s]); }).join('') + '</div></div>'
-        + (listasOn() && outras.length ? '<div><span class="lbl">' + (listaAtual() ? 'Mover para a lista' : 'Pôr na lista') + '</span><div class="chips">' + chip('lista', '', 'Manter', T_IC.check)
-          + outras.map(function(l){ return chip('lista', l.id, l.nome, IC_PICK.lista); }).join('') + '</div></div>' : '');
-    }
-    $('selAcoes').innerHTML = alt
-      ? '<button type="button" class="ghost big perigo" id="selRemover"' + (n ? '' : ' disabled') + '>' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover') + '</button><button type="button" class="btn" id="selSalvar"' + (n ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button>'
-      : '<button type="button" class="ghost big" id="selComprei"' + (n ? '' : ' disabled') + '>' + IC_SEL.comprei + 'Comprei hoje</button><button type="button" class="btn" id="selAlterar"' + (n ? '' : ' disabled') + '>' + IC_SEL.alterar + (n ? 'Alterar ' + (n === 1 ? '1 item' : n + ' itens') : 'Alterar') + '</button>';
+    $('selAcoes').innerHTML = '<button type="button" class="ghost big" id="selComprei"' + (n ? '' : ' disabled') + '>' + IC_SEL.comprei + 'Comprei hoje</button><button type="button" class="btn" id="selAlterar"' + (n ? '' : ' disabled') + '>' + IC_SEL.alterar + (n ? 'Alterar ' + (n === 1 ? '1 item' : n + ' itens') : 'Alterar') + '</button>';
   }
+  /* 1.126.0 (o dono, com o print do Alterar: "Botões totalmente fora do nosso padrão"): o Alterar abre uma janela, como no
+     OdisseIA e no InventarIA. Cada campo começa em Manter; as escolhas são botões com a borda, do mesmo tamanho, numa grade
+     até a borda do campo, a escolhida cheia na cor do app (o PADROES.md, «Escolhas em botões»); embaixo, o Remover (ou o
+     Tirar desta lista) e o Salvar, do mesmo tamanho. Mudou algo e fechou: «Salvar as mudanças?». */
+  var IC_IGUAL = '<path d="M5 9h14M5 15h14"/>';
+  var IC_ONDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>';
+  function corpoAlt(){
+    var alt = SELL.alt, outras = estado.listas.filter(function(l){ return l.id !== listaAtual(); });
+    var rot = listaAtual() ? 'Mover para a lista' : 'Pôr na lista';
+    var bt = function(campo, v, nome, ic){ return '<button type="button" data-selcampo="' + campo + '" data-v="' + esc(v) + '" aria-pressed="' + (alt[campo] === v) + '">' + icPick(ic) + '<span>' + esc(nome) + '</span></button>'; };
+    return '<div class="jn-form sel-alt">'
+      + '<div class="jn-campo"><div class="jn-tit">' + IC_ONDE + 'Onde comprar</div><div class="seg escolhas" role="group" aria-label="Onde comprar">'
+        + bt('setor', '', 'Manter', IC_IGUAL) + bt('setor', 'auto', 'Automático', T_IC.zap)
+        + Object.keys(SETORES).map(function(s){ return bt('setor', s, SETORES[s], IC_PICK[s]); }).join('') + '</div></div>'
+      + (listasOn() && outras.length ? '<div class="jn-campo"><div class="jn-tit">' + IC_L.lista + rot + '</div><div class="seg escolhas" role="group" aria-label="' + rot + '">'
+        + bt('lista', '', 'Manter', IC_IGUAL) + outras.map(function(l){ return bt('lista', l.id, l.nome, IC_PICK.lista); }).join('') + '</div></div>' : '')
+      + '<div class="row-form jn-acoes"><button type="button" class="ghost big perigo" id="selRemover">' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover')
+      + '</button><button type="button" class="btn" id="selSalvar"' + (alt.setor || alt.lista ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button></div></div>';
+  }
+  function abreAlt(){
+    var n = selMarcados().length;
+    if (!SELL || SELL.rep || !n) return;
+    SELL.alt = {setor:'', lista:''};
+    abreJanela('Alterar ' + (n === 1 ? '1 item' : n + ' itens'), '', corpoAlt(), function(e){ var b = e.target.closest('button'); if (b) cliqueSel(b); });
+    $('jnIc').innerHTML = IC_SEL.alterar;
+    JN.sel = true;
+    JN.aoFechar = function(){ if (SELL) SELL.alt = null; };
+    JN.fotoDe = function(){ return JSON.stringify(SELL && SELL.alt); };
+    JN.foto = fotoJn();
+    JN.salvar = function(){ cliqueSel($('selSalvar')); };
+  }
+  // fecha a janela do Alterar e faz depois de a entrada dela sair do histórico (a da seleção fica por baixo)
+  function depoisAlt(fn){ if (JN && JN.sel){ JN.foto = null; fechaJanela(); depoisDaJanela(fn); } else fn(); }
   function entraSel(k, rep){
     if (SELL) return;
     if (CMP) saiComparar();
     SELL = {sel:{}, alt:null, lista:listaAtual(), rep:!!rep};
     $('toast').hidden = true;
     if (k) SELL.sel[k] = true;
-    if (!histSel()){ try { history.pushState({tela:histTela() || undefined, sell:true}, ''); } catch(e){ /* sem histórico */ } }
+    if (!histSel()){ var s = SELL; poeEntrada(function(){ return {tela:histTela() || undefined, sell:true}; }, function(){ return SELL === s; }); }
     pintaSelTela(rep);
   }
   function saiSel(){
@@ -4893,10 +4943,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     SELL.sel = {}; if (!todos) SELL.vis.forEach(function(k){ SELL.sel[k] = true; });
     pintaSelTela(SELL.rep);
   });
-  $('selBar').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if (!b || !SELL) return;
-    if (b.dataset.selcampo){ SELL.alt[b.dataset.selcampo] = b.dataset.v; pintaSel(); return; }
-    if (b.id === 'selAlterar'){ SELL.alt = {setor:'', lista:''}; pintaSel(); return; }
+  $('selBar').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) cliqueSel(b); });
+  function cliqueSel(b){
+    if (!b || !SELL) return;
+    if (b.dataset.selcampo){
+      if (!SELL.alt) return;
+      SELL.alt[b.dataset.selcampo] = b.dataset.v;
+      [].forEach.call(b.parentNode.children, function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      $('selSalvar').disabled = !(SELL.alt.setor || SELL.alt.lista);
+      return;
+    }
+    if (b.id === 'selAlterar'){ abreAlt(); return; }
     if (b.id === 'selApagarRep'){  // 1.123.0: os itens marcados saem da Reposição; o aviso tem o Desfazer
       var ms = selMarcados();
       if (!ms.length) return;
@@ -4918,18 +4975,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }
     if (b.id === 'selRemover'){
       var a = listaAtual(), nr = selMarcados().length;
-      selFaz((nr === 1 ? '1 item' : nr + ' itens') + (a ? ' saíram de ' + nomeLista(a) : ' saíram da lista e ficaram no histórico'), function(its){
+      depoisAlt(function(){ selFaz((nr === 1 ? '1 item' : nr + ' itens') + (a ? ' saíram de ' + nomeLista(a) : ' saíram da lista e ficaram no histórico'), function(its){
         its.forEach(function(it){
           if (a && arr(it.listas).length > 1){ it.listas = arr(it.listas).filter(function(id){ return id !== a; }); return; }
           var i = estado.lista.indexOf(it); if (i >= 0) vaiProHistorico(estado.lista.splice(i, 1));
         });
-      });
+      }); });
       return;
     }
     if (b.id === 'selSalvar'){
       var alt = SELL.alt, ns = selMarcados().length;
-      if (!alt.setor && !alt.lista){ SELL.alt = null; pintaSel(); return; }
-      selFaz((ns === 1 ? '1 item alterado' : ns + ' itens alterados'), function(its){
+      if (!alt || (!alt.setor && !alt.lista)){ depoisAlt(function(){}); return; }
+      depoisAlt(function(){ selFaz((ns === 1 ? '1 item alterado' : ns + ' itens alterados'), function(its){
         its.forEach(function(it){
           if (alt.setor === 'auto') delete it.setor; else if (alt.setor) it.setor = alt.setor;
           if (alt.setor && it.escolha && !noSetor(setorDe(it.produto))(it.escolha.rede)) delete it.escolha;  // a escolha de outro setor sai junto
@@ -4939,9 +4996,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
             it.listas = ls;
           }
         });
-      });
+      }); });
     }
-  });
+  }
   window.addEventListener('popstate', function(){
     if (SELL_VOLTA){ SELL_VOLTA = null; return; }  // a entrada desfeita ao sair
     if (SELL && !histSel()){ var rp = SELL.rep; SELL = null; pintaSel(); pintaSelTela(rp); }  // o Voltar do celular
@@ -8845,7 +8902,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ic = $(icDe) && $(icDe).querySelector('.h-ic'); $('jnIc').innerHTML = ic ? ic.innerHTML : '';
     $('jnCorpo').innerHTML = html; $('jnCorpo').scrollTop = 0;
     $('janela').hidden = false; document.documentElement.classList.add('com-janela');
-    if (!histJn()){ try { history.pushState({tela:histTela() || undefined, janela:true}, ''); } catch(e){ /* sem histórico */ } }
+    if (!histJn()){ var j = JN; poeEntrada(function(){ return {tela:histTela() || undefined, janela:true}; }, function(){ return JN === j; }); }
     // 1.69.0: no computador, o foco vai para a janela (o Tab seguinte é o primeiro campo dela), não fica na tela de trás
     if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches){ var jn = document.querySelector('#janela .janela'); if (jn){ jn.tabIndex = -1; jn.focus({preventScroll:true}); } }
   }
@@ -9740,12 +9797,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function itBuscaTxt(nome){ var e = BUSCA_IT[norm(nome)]; return itBusca(nome) === 'fila' ? 'Na fila' : e && e.msg === 'online' ? 'Buscando online…' : 'Buscando…'; }
   function itErro(nome){ var e = BUSCA_IT[norm(nome)]; return e && e.estado === 'erro' ? e.msg || 'A busca falhou. Tente de novo.' : ''; }
   function itNada(nome){ var e = BUSCA_IT[norm(nome)]; return e && e.estado === 'pronto' ? e.msg : ''; }
-  // 1.109.0 (o dono: "não acha um lava louça em pó?"): o que veio pela busca mais solta (a loja escreve de outro jeito) é parecido
-  function parecidoTxt(x, p){
-    var em = arr(PARECIDOS[norm(x.it.produto)]), nomes = [];
-    p.forEach(function(y){ var n = G[y.id] && G[y.id].nome; if (n && em.indexOf(n) >= 0 && nomes.indexOf(n) < 0) nomes.push(n); });
-    return nomes.length ? '<p class="i-parecido">Parecido' + (nomes.length < p.length ? ' em ' + esc(nomes.join(', ')) : '') + ': a loja não tem com esse nome. Veja se serve.</p>' : '';
-  }
+  // 1.109.0 (o dono: "não acha um lava louça em pó?"): o que veio pela busca mais solta (a loja escreve de outro jeito) é parecido.
+  // 1.126.0 (o dono: "Tirar essa info parecido a loja xxxxx"): a frase do item saiu; o selo Parecido no preço diz o mesmo
   /* 1.110.0 (o dono: "quero comprar leite, mas não sei qual marca ainda, quero clicar e que ele busque os leites para vender, e
      traga as marcas disponíveis, daí eu escolho qual eu gostei e ele traz de volta para a lista"; "Na verdade o Buscar item já
      poderia entender e abrir para a marca ao invés de ter outro botão"; "E também que essa tela que você vai virar da marca

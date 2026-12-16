@@ -201,11 +201,10 @@ Embaixo de Completa e Resumida: **Onde comprar** (Mercado, Farmácia, Pet shop; 
 
 ### Selecionar
 
-**Selecionar** (ao lado de Completa e Resumida), ou segurar o dedo num item, deixa marcar vários itens (ou **Todos**) e mudar de uma vez:
+**Selecionar** (ao lado de Completa e Resumida), ou segurar o dedo num item, deixa marcar vários itens e mudar de uma vez. No alto da lista ficam o **X**, quantos estão marcados e o **Todos**; embaixo, dois botões:
 
 - **Comprei hoje**: anota a compra de hoje em todos (numa lista pronta, eles vão para Comprados);
-- **Alterar**: onde comprar (Manter, Automático, Mercado, Farmácia ou Pet shop) e, com as listas prontas, para qual lista mover;
-- **Remover**: os itens saem da lista e ficam no histórico; numa lista pronta, **Tirar desta lista**.
+- **Alterar**: abre uma janela com **Onde comprar** (Manter, Automático, Mercado, Farmácia ou Pet shop) e, com as listas prontas, para qual lista mover. Embaixo dela, **Salvar** e **Remover**: os itens saem da lista e ficam no histórico; numa lista pronta, **Tirar desta lista**.
 
 O aviso que aparece depois tem o **Desfazer**. O **X** e o Voltar do celular saem da seleção.
 

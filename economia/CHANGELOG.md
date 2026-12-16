@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.126.0
+
+- **Voltar do celular**: fecha o **Novo item** sem sair do app, também quando ele abre pelo atalho ou pelo aviso. Vale também para as telas de Mais e para a seleção começada ao segurar o dedo num item.
+- **Selecionar**: igual aos outros apps. O **X**, quantos estão marcados e o **Todos** ficam na linha de cima da lista; embaixo, só **Comprei hoje** e **Alterar**, do mesmo tamanho.
+- **Alterar**: abre uma janela. As escolhas de **Onde comprar** e **Mover para a lista** são botões do mesmo tamanho, e embaixo ficam **Remover** (ou **Tirar desta lista**) e **Salvar**.
+- **Listas**: o **Nova lista** fica de contorno, na cor normal, como os outros botões do cartão.
+- **Itens da lista**: saiu a frase «Parecido: a loja não tem com esse nome». O selo **Parecido** no preço continua.
+
 ## 1.125.0
 
 - **Para pesquisar na internet**: com o CorrerIA 1.138.0 ou mais novo, a caixa oferece o **Claude pelo CorrerIA** e o **Gemini pelo CorrerIA**. Nada para ligar: o Claude busca na web e o Gemini usa a Busca do Google. A nota fixa do Gemini saiu da tela e ficou na Documentação.

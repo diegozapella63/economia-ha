@@ -50,8 +50,9 @@ async def main():
                 r.push(T.comparacoesDaBusca({rodando: true, tipo: 'comparar', comparando: ['b']}), JSON.stringify(T.COMPARANDO));
                 T.COMPARANDO = {c: 'pede'}; r.push(T.comparacoesDaBusca({rodando: false, comparando: []}), JSON.stringify(T.COMPARANDO)); T.COMPARANDO = {};
                 // o parecido: a loja que escreve de outro jeito
-                T.PARECIDOS = {[T.norm('Café Sol 500 g')]: ['Mercado Azul']}; T.pintaLista(); r.push(tx('Café Sol 500 g').indexOf('Parecido em Mercado Azul') >= 0);
-                T.PARECIDOS = {[T.norm('Café Sol 500 g')]: ['Mercado Azul', 'Mercado Verde']}; T.pintaLista(); r.push(/Parecido: a loja não tem com esse nome/.test(tx('Café Sol 500 g')));
+                // 1.126.0 («Tirar essa info parecido a loja xxxxx»): a frase do item saiu, com uma loja ou com todas
+                T.PARECIDOS = {[T.norm('Café Sol 500 g')]: ['Mercado Azul']}; T.pintaLista(); r.push(!/Parecido em|não tem com esse nome/.test(tx('Café Sol 500 g')));
+                T.PARECIDOS = {[T.norm('Café Sol 500 g')]: ['Mercado Azul', 'Mercado Verde']}; T.pintaLista(); r.push(!/Parecido:|não tem com esse nome/.test(tx('Café Sol 500 g')));
                 T.PARECIDOS = {}; T.pintaLista(); r.push(/Parecido/.test(tx('Café Sol 500 g')));
                 // a resumida diz o estado de cada um
                 T.BUSCA_IT = {[T.norm('Ração Rex')]: {nome: 'Ração Rex', estado: 'fila', msg: ''}}; T.ui.lista = 'resumida'; T.pintaLista();

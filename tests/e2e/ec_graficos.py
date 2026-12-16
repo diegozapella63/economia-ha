@@ -89,8 +89,9 @@ async def main():
         check(href == "api/relatorio.pdf?itens=0&cor=" + cor.replace("#", "%23") and await pg.get_attribute("#relPdf", "download") is not None,
               f"o Baixar PDF, na cor do app ({href})")
         check(not await pg.is_checked("#relItens") and await pg.locator("#relCorpo .rel-lista").count() == 0, "o Mostrar itens começa desligado")
-        caixas = await pg.eval_on_selector_all(".rel-topo > *", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })")
-        check(len(caixas) == 2 and caixas[0] == caixas[1], f"o Baixar PDF e o Mostrar itens lado a lado, do mesmo tamanho ({caixas})")
+        # 1.123.0: até 420 px, um embaixo do outro (uma coluna); dos dois jeitos, do mesmo tamanho
+        caixas = await pg.eval_on_selector_all(".rel-topo > *", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.left)]; })")
+        check(len(caixas) == 2 and caixas[0] == caixas[1], f"o Baixar PDF e o Mostrar itens um embaixo do outro, do mesmo tamanho ({caixas})")
         await shot(pg, "relatorio", full_page=True)
         await pg.click(".rel-itens")
         await espera(pg, "() => document.querySelectorAll('#relCorpo .rel-lista li').length === 2")

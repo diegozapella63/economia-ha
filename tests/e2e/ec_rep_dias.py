@@ -46,8 +46,10 @@ async def main():
             check((await pg.evaluate(ALTO))["h"] == 50, f"fechado, 50 px ({await pg.evaluate(ALTO)})")
             await pg.click("#repAlto .agrupar-l")
             # o − e o + na linha, fora do botão que abre o Editar
-            bt = await pg.evaluate("() => [...document.querySelectorAll('#repLista .rep-d')].filter((b) => b.getClientRects().length).map((b) => [b.getAttribute('aria-label'), !!b.closest('[data-rep]'), Math.round(b.getBoundingClientRect().width)])")
+            # (1.125.0: o Apagar de cada linha também é um .rep-d, o .rep-dapaga, e fica em todas as larguras)
+            bt = await pg.evaluate("() => [...document.querySelectorAll('#repLista .rep-d:not(.rep-dapaga)')].filter((b) => b.getClientRects().length).map((b) => [b.getAttribute('aria-label'), !!b.closest('[data-rep]'), Math.round(b.getBoundingClientRect().width)])")
             check(len(bt) == 6 and all(not x[1] and x[2] == 40 for x in bt) and bt[0][0].startswith("Um dia a menos: "), f"um dia a menos e um a mais em cada linha, fora do Editar ({bt})")
+            check(await pg.locator("#repLista .rep-dapaga").count() == 3, "e o Apagar em cada linha")
             rev = app.config_salva()["rev"]
             for _ in range(3):
                 await pg.click("#repLista [data-rep-dias='1'][data-id='aaaa1']")
@@ -78,7 +80,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await abrir_mais(pg, "reposicao")
             await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 3")
-            vis = await pg.evaluate("() => [...document.querySelectorAll('#repLista .rep-d')].filter((b) => b.getClientRects().length).map((b) => b.getAttribute('aria-label'))")
+            vis = await pg.evaluate("() => [...document.querySelectorAll('#repLista .rep-d:not(.rep-dapaga)')].filter((b) => b.getClientRects().length).map((b) => b.getAttribute('aria-label'))")
             check(len(vis) == 3 and all(x.startswith("Mudar os dias: ") for x in vis), f"com menos de 380 px, só o ⋯ ({vis})")
             await pg.click("#repLista [data-rep-dmenu='aaaa1']")
             await espera(pg, "() => !document.getElementById('janela').hidden")

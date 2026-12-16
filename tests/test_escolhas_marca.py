@@ -34,7 +34,7 @@ class Escolhas(unittest.TestCase):
         self.assertIn("border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink))", regra(".pick"))
         self.assertNotIn('.pick[aria-pressed="true"] span::before', P, "a marcada sem o ✓ escrito")
         for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]',
-                    '.filters button[aria-pressed="true"]', '.sel-alt .chips button[aria-pressed="true"]'):
+                    '.filters button[aria-pressed="true"]'):
             r = regra(sel)
             self.assertIn("background:var(--accent)", r, sel)
             self.assertIn("color:var(--on-accent)", r, sel)
