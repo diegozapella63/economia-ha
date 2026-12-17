@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.132.0
+
+- **Lista de compras padrão sempre ativa**:
+  - Com **Listas** ligadas, sempre há uma lista marcada como **Padrão** (nunca fica sem padrão): se nenhuma estiver marcada ou a padrão for apagada, a primeira lista assume automaticamente; a última lista restante não pode ser apagada.
+  - A lista padrão aparece identificada com o selo **Padrão** na barra de listas e pode ser trocada com **Definir como padrão** (nas ações da lista) ou dentro de **Nova lista** / **Editar lista**.
+  - Ao adicionar itens sem informar qual lista (inclusive pelo **CorrerIA** / WhatsApp ou pelo **InventarIA**), o item entra automaticamente na lista padrão em vez de pedir para escolher.
+
 ## 1.131.2
 
 - **Padrão de faixa de alerta (`PADROES.md`)**: alinhados também os avisos de categoria (`#catNote`) e exemplo (`#banner`) à nova faixa de alerta arredondada da família.

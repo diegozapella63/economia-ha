@@ -850,6 +850,10 @@ html.selecionando #listaBarra{display:none}
 .listas-bar .pick{flex:none;padding:6px 16px;white-space:nowrap;gap:6px}
 .listas-bar .pick small{color:var(--muted);font-weight:500}
 .listas-bar .pick[aria-pressed="true"] small{color:inherit}
+.lista-pad-tag{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.listas-bar .pick[aria-pressed="true"] .lista-pad-tag{background:rgba(255,255,255,.22);color:inherit}
+.lista-pad-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.lista-pad-row .hint{margin:2px 0 0;font-size:12.5px}
 /* 1.107.0 (o dono, com o print das Listas: "Botão nova deve estar alinhado com os outros botões"): no cartão Listas, uma grade
    de botões do mesmo tamanho, de 50 px, que estica até a borda; o Nova lista é um deles. 1.126.0 (o dono: "Deixa o nova lista
    na cor normal"; o PADROES.md, «Nova e Adicionar em laranja»: o adicionar dentro de um cartão tem contorno): de contorno, como os
@@ -5314,13 +5318,18 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function normaliza(c){
     c = c && typeof c === 'object' ? structuredClone(c) : {};
     var p = c.perfil || {}, r = c.cotidiano || {}, l = c.lojas || {}, sy = c.sync || {}, on = c.online || null, ro = c.roteiro || {};
-    // as listas prontas (Compra semanal, Compra mensal…): {id, nome}; cada item diz em quais está (listas: [id])
+    // as listas prontas (Compra semanal, Compra mensal…): {id, nome, padrao?}; sempre há uma lista padrão (1.132.0)
     var listas = arr(c.listas).filter(function(x){ return x && /^[a-z0-9-]{1,40}$/.test(String(x.id || '')) && String(x.nome || '').trim(); })
       .map(function(x){
         var l = {id:String(x.id), nome:String(x.nome).trim().slice(0, 30), comprados:arr(x.comprados).filter(function(k){ return typeof k === 'string' && k; }).slice(0, 300)};
         if (ICONES_LISTA.indexOf(x.icone) >= 0) l.icone = x.icone;  // 1.26.0: o ícone da lista, um dos de ICONES_LISTA
+        if (x.padrao === true) l.padrao = true;
         return l;
       }).slice(0, 20), idsListas = {};
+    if (listas.length){
+      var padL = listas.filter(function(x){ return x.padrao === true; })[0] || listas[0];
+      listas.forEach(function(x){ if (x === padL) x.padrao = true; else delete x.padrao; });
+    }
     listas.forEach(function(x){ idsListas[x.id] = true; });
     var cats = arr(c.categorias).slice();
     if (!on && cats.length && cats.indexOf('online') < 0) cats.push('online');  // quem já usava ganha a aba Online
@@ -5612,7 +5621,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.131.2';
+  var VERSAO = '1.132.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6674,11 +6683,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // os de uma lista apagada), para passar para uma lista com Mover itens; sem lista aberta, nada entra (podePor).
   function listasOn(){ return !!estado.opcoes.listas; }
   function temNenhuma(){ return estado.lista.some(function(it){ return !arr(it.listas).length; }); }
+  function garanteListaPadrao(preferidaId){
+    if (!estado.listas.length) return null;
+    var pad = (preferidaId && listaObj(preferidaId)) || estado.listas.filter(function(l){ return l.padrao === true; })[0] || estado.listas[0];
+    estado.listas.forEach(function(l){ if (l === pad) l.padrao = true; else delete l.padrao; });
+    return pad;
+  }
+  function listaPadrao(){ return garanteListaPadrao(); }
   function listaAtual(){
     if (!listasOn()) return '';
     var id = ui.listaAtual || '';
     if (estado.listas.some(function(l){ return l.id === id; })) return id;
-    return id === '' && temNenhuma() || !estado.listas.length ? '' : estado.listas[0].id;
+    var pad = listaPadrao();
+    return id === '' && temNenhuma() || !pad ? '' : pad.id;
   }
   function podePor(){ return !listasOn() || !!listaDoAdd(); }
   function porBloqueado(){ return estado.listas.length ? 'Abra uma lista para pôr itens.' : 'Crie uma lista para pôr itens.'; }
@@ -6699,12 +6716,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   var LISTA_ED = null;  // o que está aberto embaixo da barra: {novo: true}, {renomear: id}, {apagar: id} ou {mover: id, alvo, sel}
   function pintaListas(){
-    var on = listasOn(), a = listaAtual();
+    var on = listasOn();
+    if (on) garanteListaPadrao();
+    var a = listaAtual();
     $('listasWrap').hidden = !on;
     if (!on){ $('listasBar').replaceChildren(); $('listasExtra').replaceChildren(); return; }
     var n = function(id){ return estado.lista.filter(function(it){ return emLista(it, id); }).length; };
     $('listasBar').innerHTML = (temNenhuma() ? '<button type="button" class="pick" data-la="" aria-pressed="' + !a + '">' + icPick(IC_PICK.lista) + '<span>Nenhuma</span> <small class="num">' + n('') + '</small></button>' : '')
-      + estado.listas.map(function(l){ return '<button type="button" class="pick" data-la="' + esc(l.id) + '" aria-pressed="' + (a === l.id) + '">' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(l.id)) + '</span> <small class="num">' + n(l.id) + '</small></button>'; }).join('')
+      + estado.listas.map(function(l){ return '<button type="button" class="pick" data-la="' + esc(l.id) + '" aria-pressed="' + (a === l.id) + '"' + (l.padrao ? ' title="Lista padrão"' : '') + '>' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(l.id)) + '</span>' + (l.padrao ? '<span class="lista-pad-tag">Padrão</span>' : '') + ' <small class="num">' + n(l.id) + '</small></button>'; }).join('')
       + (estado.listas.length < 20 ? '<button type="button" class="pick lista-nova" data-lnova="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova lista</button>' : '');
     var ed = LISTA_ED, h = '';
     // 1.107.0 (o dono, com o print do Mover itens: "Parece que tá tudo fora do padrão"; "Se eu aperto em voltar aqui não deve
@@ -6714,8 +6733,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (ed && (ed.novo || ed.renomear || ed.apagar || ed.mover != null)) pintaJanelaLista(ed);
     else if (JN && JN.lista) fechaJanela();
     if (!ed){
-      var acoes = a ? ['<button type="button" class="link" data-lren="' + esc(a) + '">Editar</button>', '<button type="button" class="link perigo" data-ldel="' + esc(a) + '">Apagar lista</button>'] : [];
-      if (a && arr((listaObj(a) || {}).comprados).length) acoes.unshift('<button type="button" class="link" data-lrecomecar="' + esc(a) + '">Começar de novo</button>');
+      var objA = a ? listaObj(a) : null;
+      var acoes = [];
+      if (a && arr((objA || {}).comprados).length) acoes.push('<button type="button" class="link" data-lrecomecar="' + esc(a) + '">Começar de novo</button>');
+      if (objA && !objA.padrao) acoes.push('<button type="button" class="link" data-lpadrao="' + esc(a) + '">Definir como padrão</button>');
+      if (a) acoes.push('<button type="button" class="link" data-lren="' + esc(a) + '">Editar</button>');
+      if (a && estado.listas.length > 1) acoes.push('<button type="button" class="link perigo" data-ldel="' + esc(a) + '">Apagar lista</button>');
       if (n(a) && alvosMover(a).length) acoes.push('<button type="button" class="link" data-lmover="1">Mover itens</button>');
       if (acoes.length) h = '<p class="listas-acoes">' + acoes.join(' · ') + '</p>';
     }
@@ -6742,11 +6765,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var tit, corpo;
     if (ed.novo || ed.renomear){
       // 1.26.0: o nome e o ícone (opcional: tocar de novo tira); a nova com o Adicionar e o Adicionar e abrir outro
+      // 1.132.0: lista padrão (sempre há uma; a atual padrão não desmarca, troca-se marcando outra)
       if (ed.icone === undefined) ed.icone = ed.renomear ? (listaObj(ed.renomear) || {}).icone || '' : '';
+      if (ed.padrao === undefined) ed.padrao = ed.renomear ? !!(listaObj(ed.renomear) || {}).padrao : !estado.listas.length;
+      var padTrava = !!(ed.renomear && (listaObj(ed.renomear) || {}).padrao) || (ed.novo && !estado.listas.length);
       tit = ed.novo ? 'Nova lista' : 'Editar lista';
       corpo = '<form class="jn-form lista-form" id="listaForm" novalidate>'
         + '<div class="jn-campo"><label class="jn-tit" for="listaNome">' + IC_L.tag + 'Nome</label><input class="field" id="listaNome" maxlength="30" aria-required="true" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Compra semanal" value="' + esc(ed.nome != null ? ed.nome : ed.renomear ? nomeLista(ed.renomear) : '') + '"></div>'
         + campoLista('icone', IC_L.smile, 'Ícone', ed.icone || 'Nenhum', iconesLista(ed.icone))
+        + '<label class="lista-pad-row"><div><strong>Lista padrão</strong><p class="hint">' + (padTrava ? 'Esta é a lista padrão. Para trocar, marque outra lista como padrão.' : 'Recebe itens quando nenhuma lista é informada (ex.: pelo CorrerIA).') + '</p></div>'
+        + '<input type="checkbox" class="switch" role="switch" id="listaPadrao" data-lpad-chk="1"' + (ed.padrao ? ' checked' : '') + (padTrava ? ' disabled' : '') + '></label>'
         + '<div class="row-form jn-acoes">' + (ed.novo ? '<button type="submit" class="ghost big outro" data-loutro="1">Adicionar e abrir outro</button>' : '')
         + '<button class="btn" type="submit">' + (ed.novo ? IC_L.mais + 'Adicionar' : IC_L.ok + 'Salvar') + '</button></div></form>';
     } else if (ed.apagar){
@@ -6779,6 +6807,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // Mover itens (1.17.0): da lista aberta (ou de Nenhuma) para outra lista (1.27.0: Nenhuma não é destino)
   function alvosMover(de){ return estado.listas.filter(function(l){ return l.id !== de; }).map(function(l){ return l.id; }); }
   function mudaListas(e){
+    var p = e.target.closest('[data-lpad-chk]');
+    if (p && LISTA_ED){ LISTA_ED.padrao = p.checked; return; }
     var c = e.target.closest('[data-lmit]'); if (!c || !LISTA_ED || LISTA_ED.mover == null) return;
     LISTA_ED.sel[c.dataset.lmit] = c.checked; pintaListas();
   }
@@ -6813,6 +6843,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       LISTA_ED = null; RES_ABERTO = {};
       salvar((movidos.length > 1 ? movidos.length + ' itens foram' : '"' + movidos[0].produto + '" foi') + ' para ' + nomeLista(ed.alvo)); pintaLista(); return;
     }
+    if (b.dataset.lpadrao){
+      var lp = garanteListaPadrao(b.dataset.lpadrao); if (!lp) return;
+      salvar(lp.nome + ' agora é a lista padrão'); pintaListas(); return;
+    }
     if (b.dataset.lrecomecar){  // 1.26.0: tudo desmarcado para a próxima compra; nenhum item sai da lista
       var lr = listaObj(b.dataset.lrecomecar); if (!lr) return;
       lr.comprados = []; COMPRADOS_ABERTO = false;
@@ -6824,13 +6858,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (b.dataset.ldel){ LISTA_ED = {apagar:b.dataset.ldel}; pintaListas(); return; }
     if (b.dataset.lx){ LISTA_ED = null; pintaListas(); return; }
     if (b.dataset.lapagar){
-      var id = b.dataset.lapagar, nome = nomeLista(id);
+      if (estado.listas.length <= 1){ toast('Sempre precisa haver uma lista padrão.'); LISTA_ED = null; pintaListas(); return; }
+      var id = b.dataset.lapagar, nome = nomeLista(id), eraPad = !!(listaObj(id) || {}).padrao;
       estado.listas = estado.listas.filter(function(l){ return l.id !== id; });
+      var novaPad = garanteListaPadrao();
       estado.lista.forEach(function(it){ if (it.listas){ it.listas = it.listas.filter(function(x){ return x !== id; }); if (!it.listas.length) delete it.listas; } });
       estado.roteiro.listas = estado.roteiro.listas.filter(function(x){ return x !== id; });
       if (estado.roteiro.listas.length === 1 && estado.roteiro.listas[0] === NENHUMA && !estado.listas.length) estado.roteiro.listas = [];
-      if (ui.listaAtual === id){ ui.listaAtual = ''; salvarUI(); }
-      LISTA_ED = null; salvar('Lista ' + nome + ' apagada'); pintaLista(); return;
+      if (ui.listaAtual === id){ ui.listaAtual = novaPad ? novaPad.id : ''; salvarUI(); }
+      LISTA_ED = null; salvar(eraPad && novaPad ? ('Lista ' + nome + ' apagada · ' + novaPad.nome + ' agora é a padrão') : ('Lista ' + nome + ' apagada')); pintaLista(); return;
     }
   }
   $('listasWrap').addEventListener('submit', enviaLista);
@@ -6840,14 +6876,18 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     e.preventDefault();
     var outro = !!(e.submitter && e.submitter.dataset.loutro);
     var nome = $('listaNome').value.trim().slice(0, 30), ed = LISTA_ED || {};
+    var querPad = $('listaPadrao') ? $('listaPadrao').checked : !!ed.padrao;
     if (!nome){ recusar($('listaNome')); return; }
     if (estado.listas.some(function(l){ return norm(l.nome) === norm(nome) && l.id !== ed.renomear; })){ toast('Já tem uma lista ' + nome + '.'); return; }
     if (ed.renomear){
       estado.listas.forEach(function(l){ if (l.id === ed.renomear){ l.nome = nome; if (ed.icone) l.icone = ed.icone; else delete l.icone; } });
+      garanteListaPadrao(querPad ? ed.renomear : null);
       LISTA_ED = null; salvar('Lista salva'); pintaLista(); return;
     }
     var id = (norm(nome).replace(/\s+/g, '-').slice(0, 24) || 'lista') + '-' + Date.now().toString(36).slice(-4);
-    estado.listas.push(ed.icone ? {id:id, nome:nome, icone:ed.icone} : {id:id, nome:nome});
+    var nova = ed.icone ? {id:id, nome:nome, icone:ed.icone} : {id:id, nome:nome};
+    estado.listas.push(nova);
+    garanteListaPadrao(querPad || estado.listas.length === 1 ? id : null);
     ui.listaAtual = id; salvarUI();
     // 1.107.0 (o PADROES.md, «Adicionar e abrir outro»): a janela fica aberta, limpa, com o aviso
     if (outro){ LISTA_ED = {novo:true}; salvar('Adicionado. Pode adicionar o próximo.'); pintaLista(); if (JN) JN.foto = fotoJn(); return; }
@@ -10977,7 +11017,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     estado.sensores = this.checked; salvar(this.checked ? 'Sensores ligados' : 'Sensores desligados'); pintaAjustes(); pintaUso();
   });
   $('opItens').addEventListener('change', function(){ estado.opcoes.itens_sem_preco = this.checked; salvar('Opção salva'); pintaEtapas(); });
-  $('opListas').addEventListener('change', function(){ estado.opcoes.listas = this.checked; salvar(this.checked ? 'Listas ligadas' : 'Listas desligadas'); pintaLista(); });
+  $('opListas').addEventListener('change', function(){
+    estado.opcoes.listas = this.checked;
+    if (this.checked){
+      if (!estado.listas.length) estado.listas.push({id:'compras', nome:'Compras', padrao:true, comprados:[]});
+      else garanteListaPadrao();
+    }
+    salvar(this.checked ? 'Listas ligadas' : 'Listas desligadas'); pintaLista();
+  });
   $('opEncartes').addEventListener('change', function(){ estado.opcoes.encartes_auto = this.checked; salvar('Opção salva'); });
   $('opDiretas').addEventListener('change', function(){ estado.opcoes.lojas_diretas = this.checked; salvar(this.checked ? 'Busca direta ligada' : 'Busca direta desligada'); pintaEtapas(); pintaLista(); });
   $('opFolhetos').addEventListener('change', function(){ estado.opcoes.folhetos = this.checked; salvar(this.checked ? 'Folhetos ligados' : 'Folhetos desligados'); pintaEtapas(); });
@@ -11585,7 +11632,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function abreItemJn(){  // o Adicionar item (os quadrinhos, o Item, o Onde comprar e a Lista) na janela Novo item
     var antes = itensPorLista();
-    ADD_LISTA = listaAtual() || (listasOn() && estado.listas.length ? estado.listas[0].id : '');
+    var pad = listaPadrao();
+    ADD_LISTA = listaAtual() || (listasOn() && pad ? pad.id : '');
     abreJanela('Novo item', 'h-lista', '', null, true);
     JN.add = true;
     $('addMsg').textContent = ''; $('addMsg').className = 'hint';

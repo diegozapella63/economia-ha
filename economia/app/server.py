@@ -508,12 +508,41 @@ def norm(s):
 
 
 # ---------- configuração com revisão ----------
+def normalizar_listas_padrao(cfg):
+    """1.132.0: havendo listas prontas, exatamente uma fica marcada como padrão (nunca fica sem padrão)."""
+    if not isinstance(cfg, dict):
+        return
+    listas = cfg.get("listas")
+    if not isinstance(listas, list):
+        return
+    validas = [x for x in listas if isinstance(x, dict) and x.get("id") and x.get("nome")]
+    if not validas:
+        return
+    escolhida = next((x for x in validas if x.get("padrao") is True), None) or validas[0]
+    for x in validas:
+        if x is escolhida:
+            x["padrao"] = True
+        else:
+            x.pop("padrao", None)
+
+
+def lista_padrao(cfg):
+    """1.132.0: devolve a lista pronta padrão (ou a primeira, para nunca ficar sem padrão)."""
+    listas = [x for x in (cfg or {}).get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")]
+    if not listas:
+        return None
+    return next((x for x in listas if x.get("padrao") is True), None) or listas[0]
+
+
 def ler_config():
-    return ler_json(CONFIG, {}) or {}
+    cfg = ler_json(CONFIG, {}) or {}
+    normalizar_listas_padrao(cfg)
+    return cfg
 
 
 def gravar_config(cfg, por=None):
     """Grava com a revisão nova. por: quem mudou de fora da tela (a CorrerIA), para o aviso da página."""
+    normalizar_listas_padrao(cfg)
     cfg["rev"] = int(cfg.get("rev") or 0) + 1
     cfg.pop("mudou_por", None)
     if por:
@@ -904,7 +933,12 @@ def aplicar_diario(cfg, d):
         return
     if d["tipo"] == "nova_lista":  # 1.51.0: uma lista pronta criada pela CorrerIA
         if not any(isinstance(x, dict) and (x.get("id") == d["lista_pronta"]["id"] or norm(x.get("nome")) == norm(d["lista_pronta"]["nome"])) for x in cfg.get("listas") or []):
+            if d["lista_pronta"].get("padrao") is True:
+                for x in cfg.get("listas") or []:
+                    if isinstance(x, dict):
+                        x.pop("padrao", None)
             cfg.setdefault("listas", []).append(dict(d["lista_pronta"]))
+        normalizar_listas_padrao(cfg)
         return
     if d["tipo"] == "cupom":  # 1.51.0: um cupom guardado pela CorrerIA
         if not any(isinstance(k, dict) and k.get("id") == d["cupom"]["id"] for k in cfg.get("cupons_meus") or []):
@@ -10761,7 +10795,9 @@ def contexto_chat(tela, cfg=None, of=None):
     prontas = {x["id"]: str(x["nome"]) for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")} \
         if (cfg.get("opcoes") or {}).get("listas") is True else None
     if prontas:
-        linhas.append("Listas prontas: " + ", ".join(prontas.values()) + ".")
+        pad = lista_padrao(cfg)
+        nomes_p = [f"{n} (padrão)" if len(prontas) > 1 and pad and lid == pad["id"] else n for lid, n in prontas.items()]
+        linhas.append("Listas prontas: " + ", ".join(nomes_p) + ".")
     g = gostos_casa(cfg)  # 1.105.0: o que a casa ama (o porquê) e o que odeia (nunca sugerir), do InventarIA
     if g["amados"]:
         linhas.append("Vocês amam: " + "; ".join(a["nome"] + (f' ({a["porque"]})' if a.get("porque") else "") for a in g["amados"][:30]) + ".")
@@ -11268,9 +11304,9 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({})},
     {"nome": "por_na_lista", "titulo": "Pôr na lista", "grava": True, "apaga": False,
      "descricao": "Põe um produto na lista de compras (se já saiu antes, volta com as compras de antes). O preço vem na "
-                  "próxima busca do app. Com as listas prontas ligadas (economia_lista mostra), diga em qual delas.",
+                  "próxima busca do app. Com as listas prontas ligadas, se não disser qual lista, entra na lista padrão.",
      "entrada": _obj({"produto": _PRODUTO,
-                      "lista": {"type": "string", "description": "O nome da lista pronta, como \"Compra semanal\" (só com as listas ligadas e mais de uma)."}},
+                      "lista": {"type": "string", "description": "O nome da lista pronta, como \"Compra semanal\" (opcional: sem dizer, vai para a lista padrão)."}},
                      ["produto"])},
     {"nome": "tirar_da_lista", "titulo": "Tirar da lista", "grava": True, "apaga": False,
      "descricao": "Tira um item da lista. Ele fica no histórico, com as compras, e volta com economia_por_na_lista.",
@@ -11330,7 +11366,8 @@ FERRAMENTAS_CORRERIA = [
     {"nome": "nova_lista", "titulo": "Nova lista pronta", "grava": True, "apaga": False,
      "descricao": "Cria uma lista pronta (como Compra semanal ou Churrasco), com as listas prontas ligadas. Para pôr um item nela, "
                   "use economia_por_na_lista com lista.",
-     "entrada": _obj({"nome": {"type": "string"}}, ["nome"])},
+     "entrada": _obj({"nome": {"type": "string"},
+                      "padrao": {"type": "boolean", "description": "true para definir esta nova lista como a lista padrão."}}, ["nome"])},
     {"nome": "guardar_cupom", "titulo": "Guardar cupom", "grava": True, "apaga": False,
      "descricao": "Guarda um cupom ou um desconto que a pessoa recebeu (de uma das lojas acompanhadas), com o código e a validade, como o + Cupom da tela.",
      "entrada": _obj({"loja": {"type": "string", "description": "O nome da loja (uma das acompanhadas)."},
@@ -12301,9 +12338,11 @@ def compras_de(nome, cfg=None):
         prox = repor_proxima(r)
         rep = {"nome": r["nome"], "cada": r["cada"], "unidade": r["unidade"], "texto": _repor_cada(r), "proxima": prox, "na_hora": prox <= hoje_br()}
     prontas = [str(x["nome"]) for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")] if (cfg.get("opcoes") or {}).get("listas") is True else []
+    pad = lista_padrao(cfg) if prontas else None
     return {"versao": VERSAO, "nome": nome, "item": nome_item(na) if na is not None else (h["produto"] if h else ""),
             "na_lista": na is not None, "vezes": len(datas), "ultima": datas[0] if datas else "",
-            "compras": datas[:5], "reposicao": rep, "listas": prontas if len(prontas) > 1 else []}
+            "compras": datas[:5], "reposicao": rep, "listas": prontas if len(prontas) > 1 else [],
+            "lista_padrao": str(pad["nome"]) if pad else ""}
 
 
 def _dias_em_cada(dias):
@@ -12491,11 +12530,13 @@ def _ferr_lista(a, cfg, of):
     if not itens:
         return "A lista de compras está vazia."
     linhas = [f"Lista de compras ({len(itens)} itens)." + (f" Preços da última busca, de {br_data(gerado[:10])}." if data_ok(str(gerado or "")[:10]) else "")]
-    # 1.27.0: com as listas prontas ligadas, em qual lista está cada item (economia_por_na_lista pede a lista)
+    # 1.27.0: com as listas prontas ligadas, em qual lista está cada item (1.132.0: sempre há uma lista padrão)
     prontas = {x["id"]: str(x["nome"]) for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")} \
         if (cfg.get("opcoes") or {}).get("listas") is True else None
     if prontas is not None:
-        linhas.append("Listas prontas: " + (", ".join(prontas.values()) + "." if prontas else "nenhuma ainda."))
+        pad = lista_padrao(cfg)
+        nomes_p = [f"{n} (padrão)" if pad and lid == pad["id"] else n for lid, n in prontas.items()]
+        linhas.append("Listas prontas: " + (", ".join(nomes_p) + "." if nomes_p else "nenhuma ainda."))
     for i in itens:
         partes = []
         if prontas is not None:
@@ -12989,7 +13030,7 @@ def _ferr_cupons(a, cfg, of):
 
 
 def _lista_pronta(a, cfg):
-    """Com as listas prontas ligadas (1.27.0), todo item fica numa lista: a dita em "lista", ou a única que houver."""
+    """Com as listas prontas ligadas, todo item fica numa lista: a dita em "lista", ou a lista padrão (1.132.0)."""
     if (cfg.get("opcoes") or {}).get("listas") is not True:
         return None
     listas = [x for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")]
@@ -13002,9 +13043,7 @@ def _lista_pronta(a, cfg):
         if not alvo:
             raise ErroFerramenta(f"lista vale: {nomes}.")
         return alvo
-    if len(listas) == 1:
-        return listas[0]
-    raise ErroFerramenta(f"Diga em qual lista pôr (lista): {nomes}.")
+    return lista_padrao(cfg)
 
 
 def _ferr_por(a, cfg, of):
@@ -13520,8 +13559,14 @@ def _ferr_nova_lista(a, cfg, of):
     if any(isinstance(x, dict) and norm(x.get("nome")) == norm(nome) for x in listas):
         raise ErroFerramenta(f"Já tem uma lista {nome}.")
     nova = {"id": (re.sub(r"\s+", "-", norm(nome))[:24] or "lista") + "-" + secrets.token_hex(2), "nome": nome}
+    if not listas or a.get("padrao") is True:
+        for x in listas:
+            if isinstance(x, dict):
+                x.pop("padrao", None)
+        nova["padrao"] = True
     listas.append(nova)
-    return f"Lista pronta criada: {nome}. Para pôr itens nela, economia_por_na_lista com lista.", {"tipo": "nova_lista", "produto": nome, "lista_pronta": nova}
+    normalizar_listas_padrao(cfg)
+    return f"Lista pronta criada: {nome}" + (" (padrão)" if nova.get("padrao") else "") + ". Para pôr itens nela, economia_por_na_lista com lista.", {"tipo": "nova_lista", "produto": nome, "lista_pronta": nova}
 
 
 def _ferr_guardar_cupom(a, cfg, of):

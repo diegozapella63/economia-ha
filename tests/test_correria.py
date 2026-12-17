@@ -550,8 +550,14 @@ class Ferramentas(Cenario):
         self.assertEqual(self.usa("por_na_lista", produto="Pão de forma"), "Pus Pão de forma na lista Compra semanal. O preço vem na próxima busca do app.")
         self.assertEqual(S.ler_config()["lista"][-1], {"produto": "Pão de forma", "compras": [], "listas": ["sem"]}, "a única lista")
         self.prepara(opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Compra semanal"}, {"id": "men", "nome": "Compra mensal"}], lista=lc)
-        with self.assertRaisesRegex(S.ErroFerramenta, r"Diga em qual lista pôr \(lista\): Compra semanal, Compra mensal\."):
-            self.usa("por_na_lista", produto="Pão de forma")
+        # 1.132.0: sem dizer qual lista, entra automaticamente na lista padrão (primeira quando nenhuma marcada)
+        self.assertEqual(self.usa("por_na_lista", produto="Leite em pó"), "Pus Leite em pó na lista Compra semanal. O preço vem na próxima busca do app.")
+        self.assertEqual(S.ler_config()["lista"][-1], {"produto": "Leite em pó", "compras": [], "listas": ["sem"]})
+        # marcando outra como padrão, sem dizer qual lista vai para ela
+        self.prepara(opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Compra semanal"}, {"id": "men", "nome": "Compra mensal", "padrao": True}], lista=lc)
+        self.assertEqual(self.usa("por_na_lista", produto="Manteiga"), "Pus Manteiga na lista Compra mensal. O preço vem na próxima busca do app.")
+        self.assertEqual(S.ler_config()["lista"][-1], {"produto": "Manteiga", "compras": [], "listas": ["men"]})
+        self.prepara(opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Compra semanal"}, {"id": "men", "nome": "Compra mensal"}], lista=lc)
         with self.assertRaisesRegex(S.ErroFerramenta, r"lista vale: Compra semanal, Compra mensal\."):
             self.usa("por_na_lista", produto="Pão de forma", lista="Feira")
         self.assertEqual(self.usa("por_na_lista", produto="Pão de forma", lista="mensal"), "Pus Pão de forma na lista Compra mensal. O preço vem na próxima busca do app.")
@@ -563,9 +569,9 @@ class Ferramentas(Cenario):
         S.aplicar_diario(pagina, S.DIARIO[-1])
         self.assertEqual(pagina["lista"][0]["listas"], ["sem", "men"])
         self.assertEqual(self.usa("por_na_lista", produto="Café Pilão 500 g", lista="Compra semanal"), "Café Pilão 500 g já está na lista Compra semanal.")
-        # economia_lista diz em qual lista está cada item
+        # economia_lista diz em qual lista está cada item e qual é a padrão
         t = self.usa("lista")
-        self.assertIn("Listas prontas: Compra semanal, Compra mensal.", t)
+        self.assertIn("Listas prontas: Compra semanal (padrão), Compra mensal.", t)
         self.assertIn("- Café Pilão 500 g: em Compra semanal e Compra mensal; mais barato no Giassi", t)
         self.assertIn("- Leite integral: sem lista; sem preço na última busca", t)
         self.prepara(opcoes={"listas": True}, listas=[], lista=lc)

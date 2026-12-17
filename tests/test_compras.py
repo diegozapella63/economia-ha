@@ -91,16 +91,23 @@ class Compras(Cenario):
         self.assertEqual([(x["nome"], x["cada"]) for x in reps], [("Creme de mãos Nivea 50 g", 6)], "muda a Reposição do item parecido")
         self.assertEqual(self.S.compras_de("Pasta térmica")["item"], "")
 
-    def test_com_varias_listas_prontas_o_por_na_lista_pergunta_qual(self):
-        self.config(**dict(casa(), opcoes={"listas": True}, listas=[{"id": "l1", "nome": "Mercado"}, {"id": "l2", "nome": "Farmácia"}]))
+    def test_com_varias_listas_prontas_usa_a_lista_padrao_quando_nao_diz_qual(self):
+        self.config(**dict(casa(), opcoes={"listas": True}, listas=[{"id": "l1", "nome": "Mercado"}, {"id": "l2", "nome": "Farmácia", "padrao": True}]))
         self.assertEqual(self.S.compras_de("Pasta térmica")["listas"], ["Mercado", "Farmácia"])
-        with self.assertRaises(self.S.ErroFerramenta) as e:
-            self.S.compras_fazer({"nome": "Pasta térmica", "acao": "lista"})
-        self.assertIn("Diga em qual lista", str(e.exception))
-        r = self.S.compras_fazer({"nome": "Pasta térmica", "acao": "lista", "lista": "farmacia"})
-        self.assertIn("Farmácia", r["texto"])
+        self.assertEqual(self.S.compras_de("Pasta térmica")["lista_padrao"], "Farmácia")
+        # sem informar lista, entra automaticamente na lista padrão
+        r_pad = self.S.compras_fazer({"nome": "Pasta térmica", "acao": "lista"})
+        self.assertIn("Farmácia", r_pad["texto"])
         item = next(i for i in self.S.ler_config()["lista"] if isinstance(i, dict) and i.get("produto") == "Pasta térmica")
         self.assertEqual(item["listas"], ["l2"])
+        # informando outra lista explícita, entra também na escolhida
+        r = self.S.compras_fazer({"nome": "Pasta térmica", "acao": "lista", "lista": "mercado"})
+        self.assertIn("Mercado", r["texto"])
+        item = next(i for i in self.S.ler_config()["lista"] if isinstance(i, dict) and i.get("produto") == "Pasta térmica")
+        self.assertEqual(item["listas"], ["l2", "l1"])
+        # sem nenhuma marcada como padrão no JSON, a primeira vira padrão automaticamente
+        self.config(**dict(casa(), opcoes={"listas": True}, listas=[{"id": "l1", "nome": "Mercado"}, {"id": "l2", "nome": "Farmácia"}]))
+        self.assertEqual(self.S.compras_de("Pasta térmica")["lista_padrao"], "Mercado")
         self.config(**dict(casa(), opcoes={"listas": True}, listas=[{"id": "l1", "nome": "Mercado"}]))
         self.assertEqual(self.S.compras_de("Pasta térmica")["listas"], [], "uma lista só: não há o que perguntar")
         self.config(**casa())
