@@ -108,6 +108,14 @@ class Reposicao(Cenario):
         self.assertEqual(f, {"tem": True, "ligado": True, "aviso": "", "itens": [
             {"nome": "Pasta térmica", "detalhe": "Informática", "dias": 365}, {"nome": "Pilhas AA", "detalhe": "", "dias": 180}]}, "1.46.3: com a duração estimada, quando há")
         self.assertEqual(self.inv.pedidos, [("/api/integracao/consumiveis", "Bearer chave-inv", "EconomIA")], "o endereço que responde, com a chave")
+        # 1.128.0: dura_ate válida vem junto (para o Roteiro › Acabando considerar os que acabaram no InventarIA)
+        self.inv.resposta = (200, {"versao": "1.194.1", "ligado": True, "consumiveis": [
+            {"id": "c1", "nome": "Pilhas AA", "categoria": "Casa", "duracao_dias": 180, "dura_ate": "2026-12-01"},
+            {"id": "c2", "nome": "Detergente", "categoria": "Limpeza", "dura_ate": "invalida"}]})
+        self.assertEqual(self.S.reposicao_fontes(cfg)["inventario"]["itens"], [
+            {"nome": "Pilhas AA", "detalhe": "Casa", "dias": 180, "dura_ate": "2026-12-01"},
+            {"nome": "Detergente", "detalhe": "Limpeza"}])
+        self.inv.resposta = None
 
     def test_o_inventario_de_antes_desligado_ou_fora(self):
         cfg = self.config(repor={"inventario": True})

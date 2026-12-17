@@ -37,9 +37,14 @@ async def main():
             await espera(pg, "() => !document.getElementById('janela').hidden")
             check((await pg.text_content("#jnTitTxt")) == "Desconto fixo", "a janela Desconto fixo")
             check(await pg.locator("#descTirar").count() == 0, "sem desconto ainda, sem o Tirar")
-            # 1.123.2 (o dono: «nao temos algum padrão que todos os botões tem que ter icones?»): cada desconto com o ícone, sem cortar
-            check(await pg.evaluate("[...document.querySelectorAll('#descPcts button')].every(b => b.querySelector('svg') && b.scrollWidth <= b.clientWidth + 1)"),
-                  "cada desconto com o ícone, sem cortar o texto")
+            # 1.123.2 / 1.127.0: cada desconto com o ícone no tamanho padrão (18 px, contorno) e botão na altura certa
+            desc_med = await pg.evaluate("""() => [...document.querySelectorAll('#descPcts button')].map(b => {
+              const s = b.querySelector('svg'), sr = s && s.getBoundingClientRect(), br = b.getBoundingClientRect();
+              const cs = s && getComputedStyle(s);
+              return {ok: !!s && b.scrollWidth <= b.clientWidth + 1, sw: sr ? Math.round(sr.width) : 0, sh: sr ? Math.round(sr.height) : 0, bh: Math.round(br.height), fill: cs ? cs.fill : ''};
+            })""")
+            check(all(m["ok"] and 14 <= m["sw"] <= 24 and 14 <= m["sh"] <= 24 and m["bh"] <= 64 and m["fill"] == "none" for m in desc_med),
+                  f"cada desconto com o ícone de contorno no tamanho padrão e botão sem estourar ({desc_med})")
             await pg.click('#descPcts [data-pct="10"]')
             await pg.click("#jnX")
             check(not await pg.is_hidden("#sairJn"), "mudou e tocou no X: pergunta se salva")

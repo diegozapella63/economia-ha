@@ -66,10 +66,10 @@ async def main():
                 bt, ba = await todas.bounding_box(), await achar.bounding_box()
                 check(await todas.is_visible() and "Benefícios de todas" in await todas.inner_text() and await todas.locator("svg").count() >= 1,
                       f"{largura} px: Benefícios de todas, com o ícone")
-                # 1.126.2: os dois botões no fim do cartão, depois da lista e do Adicionar
-                add_box = await pg.locator("#addLoja").bounding_box()
-                check(ba["y"] >= add_box["y"] + add_box["height"],
-                      f"{largura} px: Encontrar lojas e Benefícios no fim do cartão, depois do Adicionar ({ba}, {add_box})")
+                # 1.126.2 / 1.127.0: os dois botões no fim do cartão, depois da lista (e sem #addLoja dentro do cartão)
+                cats_box = await pg.locator("#lojasCats").bounding_box()
+                check(await pg.locator("#lojasSec #addLoja").count() == 0 and ba["y"] >= cats_box["y"] + cats_box["height"],
+                      f"{largura} px: Encontrar lojas e Benefícios no fim do cartão, depois da lista ({ba}, {cats_box})")
                 # no celular, um embaixo do outro, na largura do cartão
                 check(abs(bt["x"] - ba["x"]) < 1 and bt["y"] > ba["y"] and abs(bt["height"] - ba["height"]) < 1 and abs(bt["width"] - ba["width"]) < 2,
                       f"{largura} px: embaixo do Encontrar lojas, do mesmo tamanho ({bt}, {ba})")

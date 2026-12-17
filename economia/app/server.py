@@ -11720,6 +11720,8 @@ def consumiveis_inventario():
             return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= 3650 else 0
         itens = [{"nome": " ".join(str(c.get("nome") or "").split())[:120], "detalhe": " ".join(str(c.get("categoria") or "").split())[:60],
                   **({"dias": dias(c)} if dias(c) else {}),
+                  # 1.128.0: a data de vencimento do consumível (dura_ate <= hoje = Acabou no InventarIA), para o Roteiro › Acabando
+                  **({"dura_ate": c["dura_ate"]} if isinstance(c.get("dura_ate"), str) and data_ok(c["dura_ate"]) else {}),
                   # 1.109.0: o InventarIA 1.179.2 diz `foto: true`; a página pede a miniatura por /api/reposicao/foto?id=
                   **({"foto": c["id"]} if c.get("foto") is True and FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {})}
                  for c in d["consumiveis"][:500] if isinstance(c, dict) and str(c.get("nome") or "").strip()]

@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.128.0
+
+- **Ofertas**: o **Procurar** fica acima das abas (Farmácias, Mercados, Pet shops e Online), e **Encarte ou print de preços** abre pelo **+ Adicionar** do alto (ou **+** da barra e tecla **F2**).
+- **Lojas perto de casa**: o cadastro de loja saiu de dentro do cartão e abre na janela **Nova loja** pelo **+ Adicionar** do alto (ou **+** da barra e tecla **F2**), com **Adicionar e abrir outro**.
+- **Mercados que entregam no seu CEP**: a opção e a **Distância dos mercados que entregam** passaram para **Configurações › Casa › Onde**, junto do CEP e da distância das lojas.
+- **Desconto fixo**: os botões de porcentagem (2%, 3%, 5%, 10% e Outro) ficam no padrão de escolhas do app, com ícones pequenos de contorno e altura normal.
+- **Roteiro › Simular carrinho**: saiu a frase «Só uma simulação: nada é comprado.».
+- **Roteiro › Preparação**: nova opção ao lado de **Pedir online o que sair mais barato com frete** para incluir no **Acabando** os consumíveis marcados como **Acabou** no InventarIA.
+
 ## 1.127.0
 
 - **Amazon e Google Shopping (SerpApi)**: busca preços na Amazon Brasil (com o CEP da casa, frete Prime e link direto do produto) e no Google Shopping Brasil (lojas físicas acompanhadas e marketplaces) usando o plano gratuito do SerpApi (250 buscas/mês).

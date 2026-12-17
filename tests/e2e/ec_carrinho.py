@@ -58,7 +58,22 @@ async def main():
                   f"o SKU, a quantidade, a loja e o CEP ({PEDIDOS[-1] if PEDIDOS else None})")
             for t in ("2 × Café torrado 500 g", "35,80", "Entregar", "Retirar", "grátis", "Frete Grátis acima de R$ 300", "Fora do estoque agora: Leite integral 1 L"):
                 check(t in jn, f"na janela: {t}")
+            check("Só uma simulação" not in jn, f"1.128.0: sem a frase 'Só uma simulação' ({jn})")
             await pg.locator("#janela .janela").screenshot(path=SHOTS + "/ec-carrinho.png")
+            await pg.click("#jnX")
+            # 1.128.0: opção ao lado do Pedir online para incluir no Acabando o que acabou no InventarIA
+            check(await pg.locator("#rotInvAcabouRow").is_hidden(), "sem Consumíveis do InventarIA, a opção fica escondida")
+            c2 = app.config_salva()
+            c2["repor"] = {"cronologia": False, "inventario": True}
+            app.api("PUT", "api/config", c2)
+            await pg.reload()
+            await pg.wait_for_timeout(800)
+            await pg.click('.tabbar [data-view="roteiro"]')
+            await pg.wait_for_timeout(400)
+            check(await pg.locator("#rotInvAcabouRow").is_visible(), "com Consumíveis do InventarIA, a opção aparece ao lado do Pedir online")
+            await pg.click("#rotInvAcabouRow")
+            await pg.wait_for_timeout(500)
+            check((app.config_salva().get("roteiro") or {}).get("acabou_inv") is True, "a opção fica gravada em roteiro.acabou_inv")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

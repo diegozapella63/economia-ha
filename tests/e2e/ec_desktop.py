@@ -65,9 +65,9 @@ async def main():
             # 1.106.0 (o dono: "tem diferença, o procurar, parece que os filtros"): a busca com o fundo cinza, não o da página
             fundo = await pg.evaluate("[getComputedStyle(document.getElementById('ofBusca')).backgroundColor, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.getElementById('resumo')).backgroundColor]")
             check(fundo[0] not in (fundo[1], fundo[2]), f"o Procurar cinza, nem o fundo da página nem o do cartão ({fundo})")
-            # "deixar as opções ocuparem a largura inteira da tela": as categorias na largura das colunas
+            # 1.128.0: Procurar acima das abas de categoria, da mesma largura
             k, v = await caixa(pg, "#cats"), await caixa(pg, "#ofLinha")
-            check(abs(k["width"] - v["width"]) < 2, f"as categorias na largura toda ({k['width']}, {v['width']})")
+            check(abs(k["width"] - v["width"]) < 2 and v["y"] + v["height"] <= k["y"] + 2, f"Procurar acima das abas, na largura toda ({v}, {k})")
             await pg.screenshot(path=SHOTS + "/ecdk-ofertas.png")
             # 1.74.0 (PADROES.md, Navegação › Mais; o dono: "se as opções aparecem na barra lateral na tela, não faz sentido
             # aparecer no mais"): o Mais não repete as telas da barra lateral (aqui nenhuma se repete: o Mais fica inteiro)

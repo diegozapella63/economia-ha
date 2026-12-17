@@ -54,9 +54,9 @@ async def main():
             check(await pg.locator("#avisar").count() == 0 and await pg.locator("#proxAviso").count() == 0, "sem Avisar no celular")
             check("AVIS" not in txt.upper() and "ESPAÇO PARA ESTOQUE" in txt.upper() and "DIAS DE MERCADO" in txt.upper(), f"Rotina de compras não promete aviso ({txt!r})")
             await rotina.screenshot(path=SHOTS + "/ecdl-rotina.png")
-            # ----- as opções de Online: só com a aba Online -----
+            # ----- as opções de Online: em Configurações › Casa, só com Online marcado -----
+            check(await pg.locator("#onlineOpcoes").is_hidden(), "sem Online: as opções de mercados que entregam somem")
             await mais(pg, "lojas")
-            check(await pg.locator("#onlineOpcoes").is_hidden(), "sem a aba Online: as opções de Online somem")
             check(await etapas(pg) == TODAS, f"a ordem da busca com tudo ligado ({await etapas(pg)})")
             # ----- Integrações: Instagram e Shopee -----
             await mais(pg, "integracoes")
@@ -74,12 +74,15 @@ async def main():
             await pg.wait_for_timeout(600)
             check(await pg.text_content("#iSt") == "Ligado com a conta @casa.", f"Instagram sem IA: não diz que entra na busca ({await pg.text_content('#iSt')})")
             await mais(pg, "lojas")
+            await pg.click("#tabAdd")
+            await espera(pg, "() => !document.getElementById('janela').hidden && !!document.querySelector('#jnCorpo #addLoja')")
             await pg.fill("#novaLoja", "Mercado da Esquina")
             await pg.select_option("#novaLojaCat", "mercados")
             await pg.fill("#novaLojaSite", "mercadoesquina.com.br/ofertas")
             await pg.click('#addLoja button[type="submit"]')
-            await pg.wait_for_timeout(700)
-            check(await pg.text_content("#lojaMsg") == '"Mercado da Esquina" adicionada.', f"sem IA: só adicionada ({await pg.text_content('#lojaMsg')})")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            await pg.wait_for_timeout(400)
+            check(await pg.text_content("#toast") == '"Mercado da Esquina" adicionada.', f"sem IA: só adicionada ({await pg.text_content('#toast')})")
             esq = pg.locator("#lojasCats li.row", has_text="Mercado da Esquina")
             t = (await esq.inner_text()) if await esq.count() == 1 else ""
             check("Adicionada por você" in t and "encarte" not in t and "próxima busca" not in t, f"sem IA: a loja não promete o encarte ({t!r})")
@@ -132,10 +135,11 @@ async def main():
             app.api("PUT", "api/config", c)
             await pg.reload()
             await pg.wait_for_timeout(1200)
+            await mais(pg, "casa")
+            check(await pg.locator("#onlineOpcoes").is_visible(), "com Online: as opções de mercados que entregam em Configurações › Casa")
             await mais(pg, "lojas")
             await pg.click('#lojasAbas [data-loja-aba="online"]')
             await pg.wait_for_timeout(300)
-            check(await pg.locator("#onlineOpcoes").is_visible(), "com a aba Online: as opções no alto dela")
             # 1.36.5: a Shopee se liga na lista da aba Online (sem o Onde procurar de Compras online)
             await pg.locator("#mp-lojas details.inativas > summary").click()  # os marketplaces desmarcados ficam nas Inativas
             await pg.locator('#mp-lojas input[data-mkt="shopee"]').check()

@@ -72,7 +72,9 @@ async def main():
             check(await det.get_attribute("open") is not None and "Tem Instagram (@bemestar_farma): ligue o Instagram em Mais › Configurações › Integrações" in await det.inner_text(),
                   "Como foi testado abre sozinho, com o passo do Instagram")
             await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecla-testar.png")
-            # ----- Adicionar loja que não apareceu -----
+            # ----- Adicionar loja que não apareceu (1.127.0: pela janela Nova loja, pelo + / Adicionar / F2) -----
+            await pg.click("#tabAdd")
+            await espera(pg, "() => !document.getElementById('janela').hidden && !!document.querySelector('#jnCorpo #addLoja')")
             await pg.fill("#novaLoja", "ab")
             await pg.click('#addLoja button[type="submit"]')
             check(await pg.text_content("#lojaMsg") == "Escreva o nome da loja.", "nome curto")
@@ -83,8 +85,9 @@ async def main():
             check(await pg.text_content("#lojaMsg") == "O site de ofertas não parece um endereço válido.", "site inválido")
             await pg.fill("#novaLojaSite", "mercadoesquina.com.br/ofertas")
             await pg.click('#addLoja button[type="submit"]')
-            await pg.wait_for_timeout(700)
-            check(await pg.text_content("#lojaMsg") == '"Mercado da Esquina" adicionada.', "adicionada (com a IA desligada, não promete o encarte)")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+            await pg.wait_for_timeout(400)
+            check(await pg.text_content("#toast") == '"Mercado da Esquina" adicionada.', "adicionada (com a IA desligada, não promete o encarte)")
             add = app.config_salva()["lojas"]["adicionar"]
             check({"categoria": "mercados", "nome": "Mercado da Esquina", "site": "https://mercadoesquina.com.br/ofertas"} in add, "com https://")
             # 1.36.5: a aba Online aparece antes da primeira busca com ela; a loja sem localização fica nela, como as outras
