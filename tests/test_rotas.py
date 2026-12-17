@@ -178,7 +178,9 @@ class TestarGoogle(BaseMapa):
         g = RoutesFalso(self.lojas)
         self.com_google()
         base = "Pronta: 1 farmácias a até 1 km, a mais perto é Drogaria Catarina (0,8 km)."
-        self.assertEqual(S.testar_google(), {"ok": True, "msg": base + " De carro até ela, pelo Routes: 0,9 km, 3 min."})
+        r = S.testar_google()
+        self.assertEqual((r["ok"], r["msg"]), (True, base + " De carro até ela, pelo Routes: 0,9 km, 3 min."))
+        self.assertGreaterEqual(r["cota"]["usadas"], 2)
         g.estado = "recusa"
         self.assertEqual(S.testar_google()["msg"], base + " O Routes recusou: ative também a Routes API e inclua na restrição da chave, para os km de carro.")
         g.estado = "erro"

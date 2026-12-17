@@ -384,7 +384,9 @@ class Integracoes(Servidor):
                           ("brave", "Pronta: o app procura o site das lojas que o mapa não traz."),
                           ("instagram", "Pronta: conta @casa. Consigo ler os posts das contas comerciais das lojas. A chave não vence.")):
             st, d = self.pede("POST", "/api/integracoes/testar", {"servico": serv})
-            self.assertEqual(d, {"ok": True, "msg": msg}, serv)
+            self.assertEqual((d["ok"], d["msg"]), (True, msg), serv)
+            if serv in ("google", "brave"):
+                self.assertIn("cota", d, serv)
         g = self.lojas.pedidos_de("/google/nearby")[-1]
         self.assertEqual(g[2]["X-Goog-Api-Key"], "chave-google-secreta", "sem os espaços colados")
         st, d = self.pede("GET", "/api/integracoes")

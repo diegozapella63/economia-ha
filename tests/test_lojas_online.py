@@ -401,7 +401,9 @@ class SitesDasLojas(Base):
         S = self.S
         self.assertEqual(S.testar_brave(), {"ok": False, "msg": "Falta a chave do Brave."})
         S.grava_segredos({"brave": {"key": "chave-brave"}})
-        self.assertEqual(S.testar_brave(), {"ok": True, "msg": "Pronta: o app procura o site das lojas que o mapa não traz."})
+        r = S.testar_brave()
+        self.assertEqual((r["ok"], r["msg"]), (True, "Pronta: o app procura o site das lojas que o mapa não traz."))
+        self.assertGreaterEqual(r["cota"]["usadas"], 1)
         self.assertEqual(S.site_pelo_brave("Mercado Solaris", "Exemplópolis", "chave-brave"), "https://www.solaris.com.br/",
                          "pula rede social, guia e site sem o nome da loja")
         n = len(self.lojas.pedidos)

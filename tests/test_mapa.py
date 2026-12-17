@@ -151,7 +151,9 @@ class Mapa(BaseMapa):
         S = self.S
         self.assertEqual(S.testar_google(), {"ok": False, "msg": "Falta a chave do Google."})
         self.com_google()
-        self.assertEqual(S.testar_google(), {"ok": True, "msg": "Pronta: 1 farmácias a até 1 km, a mais perto é Drogaria Catarina (0,8 km)."})
+        r = S.testar_google()
+        self.assertEqual((r["ok"], r["msg"]), (True, "Pronta: 1 farmácias a até 1 km, a mais perto é Drogaria Catarina (0,8 km)."))
+        self.assertGreaterEqual(r["cota"]["usadas"], 1)
 
     def test_aplica_mapa_no_resultado(self):
         S = self.S

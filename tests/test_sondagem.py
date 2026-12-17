@@ -348,7 +348,9 @@ class TestarGoogleEBrave(Base):
         S = self.S
         S.grava_segredos({"google": {"key": "k"}})
         self.lojas.rotas["/google/nearby"] = lambda p: {"places": []}
-        self.assertEqual(S.testar_google(), {"ok": True, "msg": "O Google aceitou a chave, mas não achou farmácias a 1 km da sua casa."})
+        r = S.testar_google()
+        self.assertEqual((r["ok"], r["msg"]), (True, "O Google aceitou a chave, mas não achou farmácias a 1 km da sua casa."))
+        self.assertGreaterEqual(r["cota"]["usadas"], 1)
         S.casa = lambda cfg=None: (_ for _ in ()).throw(KeyError("latitude"))
         self.assertEqual(S.testar_google(), {"ok": False, "msg": "Não consegui testar ('latitude')."})
 

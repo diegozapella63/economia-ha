@@ -71,7 +71,8 @@ async def main():
             check("R$ 7,90" in panvel and "CLUBE" in panvel.upper(), "Dipirona pelo preço de clube (é sócio)")
             amz = (await pg.locator("#rotRes .parada", has_text="Amazon").inner_text()).replace("\xa0", " ")
             check("Café Pilão 500 g" in amz and "chega em 2 dias" in amz, "o café pedido online, com o prazo")
-            check("Ainda sem preço: Abacaxi." in await pg.text_content("#rotRes"), "o que ainda não tem preço")
+            txt_rot = await pg.text_content("#rotRes")
+            check("Ainda sem preço" in txt_rot and "Abacaxi" in txt_rot, "o que ainda não tem preço")
             href = await pg.get_attribute('#rotRes a:has-text("Abrir rota no Maps")', "href")
             # 1.22.0: o Abrir rota no Maps na largura do cartão, como os botões de todos os apps; 1.126.1: com o recuo da
             # parada (13 px de cada lado), da largura do Simular carrinho
@@ -86,7 +87,8 @@ async def main():
             # ver a opção de 1 parada no Compare
             await pg.click('#rotRes [data-rotk="1"]')
             check(await total(pg) == "R$ 44,09" and await paradas(pg) == ["Fort Atacadista", "Amazon"], "Compare: 1 parada no Fort")
-            check("Sem preço nas lojas deste roteiro: Dipirona." in await pg.text_content("#rotRes"), "avisa o que fica de fora")
+            txt_rot1 = await pg.text_content("#rotRes")
+            check("Sem preço nas lojas deste roteiro" in txt_rot1 and "Dipirona" in txt_rot1, "avisa o que fica de fora")
             # sem pedir online: tudo nas lojas
             await pg.click("#rotOnline")
             await pg.wait_for_timeout(700)

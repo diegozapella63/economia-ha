@@ -64,10 +64,10 @@ class MaisNoComputador(unittest.TestCase):
 class AltoDaLista(unittest.TestCase):
     def test_o_agrupar_por_num_cartao_com_a_cara_dos_cartoes(self):
         t = _ler()
-        self.assertIn('<div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>', t,
-                      "o Agrupar por do Agora dentro do cartão do alto da lista")
-        self.assertEqual(t.count('class="agrupar"'), t.count('<div class="alto-lista"') + t.count('<div class="panel alto-lista"'),
-                         "todo Agrupar por num cartão")
+        self.assertIn('<div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div><div class="agrupar" id="visLista" hidden></div></div>', t,
+                      "o Agrupar por e o Ver como do Agora dentro do cartão do alto da lista")
+        self.assertEqual(t.count('class="agrupar"'), t.count('<div class="alto-lista"') + t.count('<div class="panel alto-lista"') + 1,
+                         "todo Agrupar por / Ver como num cartão")
         # 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo"): o Agrupar por da Reposição
         # 1.108.0 (o dono: "Filtro está com altura muito alta fora do padrão"): o da Reposição sem o .panel, como o do ResolvIA
         self.assertIn('<div class="alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>', t)

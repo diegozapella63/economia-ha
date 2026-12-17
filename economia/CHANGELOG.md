@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.130.0
+
+- **Roteiro › Ainda sem preço**: agora aparece em destaque (cartão retraível com contagem de itens e cada item em uma linha com nome completo, sem cortar com reticências) — o mesmo formato vale para **Sem preço nas lojas deste roteiro**; removida a legenda «Ordem sugerida: da loja mais perto para a mais longe.».
+- **Agora › Cupom de economia**: ocupa toda a largura da coluna no computador e no celular, sem a lista de itens e sem a frase «comprando cada item da sua lista onde está mais barato».
+- **Minha lista › Cartões**: exibe a foto do item à direita do título quando houver foto no InventarIA e remove o texto «economia de …» ao lado do título.
+- **Minha lista › Ver como**: a escolha **Completa / Resumida** foi movida para dentro do cartão **Agrupar por**, no mesmo padrão retraível do MemorIA.
+
 ## 1.129.3
 
 - **Textos (revisão `EC1–EC5`)**: textos mais curtos e sem jargão técnico em **Configurações › Integrações (SerpApi, Shopee e AliExpress)**, **Gráficos › Cotas das integrações** e **Roteiro**.

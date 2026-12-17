@@ -500,8 +500,8 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 /* abertura: etiqueta de preço com a economia possível */
 .hero{display:flex;flex-direction:column;gap:18px;padding-top:8px}
 /* abertura: cupom fiscal saindo da impressora, na cor do app */
-.recibo-wrap{position:relative;max-width:560px;padding-top:7px}
-.recibo-wrap::before{content:"";position:absolute;z-index:2;left:-8px;right:-8px;top:0;height:14px;border-radius:999px;background:var(--line);box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
+.recibo-wrap{position:relative;width:100%;padding:7px 8px 0}
+.recibo-wrap::before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:14px;border-radius:999px;background:var(--line);box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
 .recibo{position:relative;background:var(--tag-bg);color:var(--tag-ink);padding:24px 20px 36px;--zz:14px;
   -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--zz) 100%;
   mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--zz) 100%}
@@ -516,7 +516,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .rc-k{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.1;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
 .rc-v{font-family:var(--font-display);font-weight:700;font-size:clamp(48px,16vw,76px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
 .rc-sub{font-size:14px;opacity:.85;margin-top:8px}
-.rc-barras{height:28px;max-width:190px;margin-top:14px;opacity:.75;background:repeating-linear-gradient(90deg,var(--tag-ink) 0 2px,transparent 2px 5px,var(--tag-ink) 5px 6px,transparent 6px 8px,var(--tag-ink) 8px 11px,transparent 11px 13px,var(--tag-ink) 13px 14px,transparent 14px 17px)}
+.rc-barras{height:28px;max-width:260px;margin-top:14px;opacity:.75;background:repeating-linear-gradient(90deg,var(--tag-ink) 0 2px,transparent 2px 5px,var(--tag-ink) 5px 6px,transparent 6px 8px,var(--tag-ink) 8px 11px,transparent 11px 13px,var(--tag-ink) 13px 14px,transparent 14px 17px)}
 @media (prefers-reduced-motion:no-preference){.recibo{animation:imprime 1.3s cubic-bezier(.25,.8,.3,1) .1s both}}
 @keyframes imprime{from{transform:translateY(-100%);clip-path:inset(100% 0 0 0)}to{transform:none;clip-path:inset(0)}}
 .tag-wrap{position:relative;max-width:640px;transform:rotate(-1.4deg);transform-origin:45px -34px}
@@ -529,7 +529,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .tag-eyebrow{font-weight:600;font-size:14px;opacity:.85}
 .tag-valor{font-family:var(--font-display);font-stretch:70%;font-weight:800;font-size:clamp(2.7rem,11vw,4.4rem);line-height:.95;letter-spacing:.005em}
 .tag-sub{font-size:14px;opacity:.88;max-width:42ch}
-.opps{display:flex;flex-direction:column;max-width:640px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.opps{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .opps-h{padding:16px 14px 8px}
 .opp{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opps-h + .opp{border-top:0}
@@ -559,6 +559,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .i-prod{font-weight:600;line-height:1.3;min-width:0;flex:1 1 auto}
 .i-ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;font-size:20px;line-height:1}
+.i-foto{flex:none;width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--line)}
 .i-save{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
 .rhythm{font-size:13px;color:var(--muted)}
 .rhythm.soon{color:var(--deal);font-weight:600}
@@ -717,6 +718,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .alto-lista{display:grid;margin:0 0 8px;padding:7px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
 .alto-lista[hidden]{display:none}
 .alto-lista > :last-child:not(.fechado){padding-bottom:11px}
+.alto-lista > .agrupar:not(.fechado):not(:last-child){margin-bottom:8px}
 /* 1.108.0 (o dono: "Filtro está com altura muito alta fora do padrão"): o da Reposição sem o .panel, como o .panel.alto-lista do
    ResolvIA: 4 px em cima e embaixo, 50 px fechado; aberto, o vão embaixo das escolhas igual ao de cima do ícone; dos lados, o
    respiro do .panel (13 + 2 px) */
@@ -1004,6 +1006,18 @@ li.escolhida{border-color:var(--accent) !important}
 .parada li span:first-child{min-width:0;overflow-wrap:anywhere}
 .parada li span:last-child{white-space:nowrap;font-weight:600}
 .rot-ops{display:flex;flex-direction:column;gap:6px}
+.rot-aviso{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:12px;overflow:hidden}
+.rot-aviso > summary{display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer;list-style:none;font-size:14px;font-weight:650;color:var(--warn);-webkit-tap-highlight-color:transparent}
+.rot-aviso > summary::-webkit-details-marker{display:none}
+.rot-aviso > summary .ra-ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rot-aviso > summary .ra-t{flex:1 1 auto;min-width:0}
+.rot-aviso > summary .ra-n{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);white-space:nowrap}
+.rot-aviso > summary .ra-ch{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.rot-aviso[open] > summary .ra-ch{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.rot-aviso > summary .ra-ch{transition:none}}
+.rot-aviso-lista{margin:0;padding:0 13px 10px;border-top:1px solid color-mix(in srgb,var(--warn) 18%,transparent);display:flex;flex-direction:column}
+.rot-aviso-lista li{padding:7px 0;font-size:13.5px;color:var(--ink);border-top:1px solid color-mix(in srgb,var(--warn) 14%,transparent);overflow-wrap:anywhere}
+.rot-aviso-lista li:first-child{border-top:0;padding-top:9px}
 .r-dica{display:block;color:var(--accent);font-size:12px;font-weight:600}
 /* 1.27.0: o que põe itens na lista, junto (some sem lista aberta, com as listas ligadas); o mesmo espaço do .panel */
 /* 1.108.0 (o dono: "Espaçamentos fora do padrão"; o PADROES.md, «Espaçamentos»): na janela Novo item, 18 px entre os blocos
@@ -1651,10 +1665,10 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .h-ic{width:38px;height:38px;border-radius:11px}
   .h-ic svg{width:21px;height:21px}
   /* 1.103.0: o cupom à esquerda; à direita, o Listas em cima das Oportunidades */
-  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"recibo listas" "recibo opps";grid-template-rows:auto 1fr;gap:18px 40px;align-items:start}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"recibo listas" "recibo opps";grid-template-rows:auto 1fr;gap:18px;align-items:start}
   .hero:has(> .listas-wrap[hidden]){grid-template-areas:"recibo opps";grid-template-rows:auto}
   .hero > .listas-wrap{grid-area:listas}
-  .hero > .recibo-wrap{grid-area:recibo}
+  .hero > .recibo-wrap{grid-area:recibo;max-width:none}
   .hero > .opps{grid-area:opps;max-width:none}
   /* 1.106.0 (o dono: "coloca acima resumo e cupons ou do lado do outro e ofertas abaixo ocupando a largura inteira"): no alto,
      o Resumo e os Cupons e clubes lado a lado, da mesma altura; embaixo, as Ofertas na largura toda */
@@ -2228,8 +2242,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <p id="limparTxt"></p>
         <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
       </div>
-      <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div></div>
-      <div class="lista-barra" id="listaBarra"><span class="lista-n num" id="listaN"></span><div class="seg vis-lista" id="visLista" role="group" aria-label="Como mostrar a lista" hidden><button type="button" data-vis="completa" aria-pressed="true" aria-label="Completa" title="Completa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/></svg></button><button type="button" data-vis="resumida" aria-pressed="false" aria-label="Resumida" title="Resumida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
+      <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div><div class="agrupar" id="visLista" hidden></div></div>
+      <div class="lista-barra" id="listaBarra"><span class="lista-n num" id="listaN"></span><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
       <div class="lista-barra sel-top" id="selTopo" hidden><button type="button" class="ghost sel-x" id="selFim" aria-label="Cancelar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p class="cmp-n num" id="selN" aria-live="polite"></p><button type="button" class="ghost big sel-todos" id="selTodos"></button></div>
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
@@ -4709,10 +4723,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('limpar').hidden = !itens.length || !!aberta;  // numa lista pronta, nada de limpar: ela é para usar de novo (em Nenhuma, limpa só os dela)
     if (!itens.length) $('limparConf').hidden = true;
     pintaRoteiro();
-    $('visLista').hidden = itens.length < 2;
     var resumida = ui.lista === 'resumida' && itens.length >= 2;
-    [].forEach.call($('visLista').querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String((b.dataset.vis === 'resumida') === resumida)); });
     pintaAgrupar(itens);  // 1.74.0: antes da lista vazia também (o cartão do alto some; antes ficava o da última vez)
+    pintaVerComo(itens, resumida);
+    if (MODO === 'addon' && estado.repor.inventario && !REP_F && !REP_F_PEDINDO) carregaRepFontes();
     if (!itens.length && jaComprados.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">Tudo comprado.</li>'; return; }
     if (!itens.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">' + (aberta ? 'Nada em ' + esc(nomeLista(aberta)) + ' ainda.'
       : listasOn() ? 'Nenhuma lista ainda.' : 'Sua lista está vazia. Adicione o que você compra sempre.') + '</li>'; return; }
@@ -4728,6 +4742,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       pintaSel();
       return;
     }
+    var fotosLista = repFotos();
+    var fotoItemHtml = function(prod){
+      var ft = fotosLista[norm(prod)] || '';
+      return ft ? '<img class="i-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="48" height="48" loading="lazy" decoding="async" data-foto="' + esc(ft) + '">' : '';
+    };
     var cartao = function(x){
       var p = precosDe(x.it.produto), soon = x.r.dias != null && x.r.dias <= 3;
       if (resumida && !RES_ABERTO[norm(x.it.produto)]) return linhaResumida(x, p, soon);
@@ -4744,7 +4763,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       if (!p.length){
         var procurou = arr((D.relatorio || {}).sem_preco).map(norm).indexOf(norm(x.it.produto)) >= 0;
         var buscando = itBuscando(x.it.produto), erroB = itErro(x.it.produto), sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
-        return '<li class="item wait" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto) + '<p class="i-prod">' + esc(x.it.produto) + '</p></div>'
+        return '<li class="item wait" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + fotoItemHtml(x.it.produto) + '</div>'
           + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
           + blocoAmado(x, [])
           // 1.103.0 (o dono: "buscar item deve ficar ao lado do comprei e a quantidade acima"; do Quis dizer: "nao entendi, feio
@@ -4765,7 +4784,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var es = escolhaDe(x.it, p);
       p.forEach(function(y){ conta[G[y.id].cat] = (conta[G[y.id].cat] || 0) + 1; });
       var onde = D.categorias.filter(function(c){ return conta[c.id]; }).map(function(c){ return plural(conta[c.id], c.id); }).join(' e ');
-      return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + (eco > 0.004 ? '<span class="i-save num" title="' + (dc ? 'Comparado ao próximo mais barato por ' + esc(dc.un) : 'Comparado à segunda loja mais barata') + '">economia de ' + ecoTxt + '</span>' : '') + '</div>'
+      return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + fotoItemHtml(x.it.produto) + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
         + blocoAmado(x, p)
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
@@ -4814,7 +4833,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var IC_AG = {
     layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
     tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', store: '<path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    cards: '<rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/>'
   };
   function icAg(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_AG[k] + '</svg>'; }
   // 1.57.0 (PADROES.md): de início, a que mais ajuda (a primeira); o Nenhum por último
@@ -4859,6 +4880,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + (shut ? '' : '<div class="seg agrupar-seg" role="group" aria-labelledby="listaAgruparL" data-n="' + ops.length + '" style="--n:' + ops.length + '">' + ops.map(function(o){
         return '<button type="button" data-agrupar="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + icAg(o[2]) + '<span>' + esc(o[1]) + '</span></button>';
       }).join('') + '</div>');
+  }
+  function pintaVerComo(itens, resumida){
+    var el = $('visLista'), ok = itens.length >= 2 && !(SELL && !SELL.rep);
+    el.hidden = !ok;
+    if (!ok){ el.replaceChildren(); return; }
+    var shut = !!ui.verFechado, nome = resumida ? 'Resumida' : 'Completa';
+    el.className = 'agrupar' + (shut ? ' fechado' : '');
+    el.innerHTML = '<button type="button" class="agrupar-l" id="listaVerL" tabindex="-1" data-ver-dobra aria-expanded="' + !shut + '">' + icAg('grid') + '<span>Ver como</span>' + (shut ? '<span class="agrupar-val">· ' + nome + '</span>' : '') + '</button>'
+      + (shut ? '' : '<div class="seg agrupar-seg" role="group" aria-labelledby="listaVerL" data-n="2" style="--n:2">'
+        + '<button type="button" data-vis="completa" aria-pressed="' + !resumida + '">' + icAg('cards') + '<span>Completa</span></button>'
+        + '<button type="button" data-vis="resumida" aria-pressed="' + resumida + '">' + icAg('list') + '<span>Resumida</span></button>'
+        + '</div>');
   }
   // ----- a lista resumida: o item, o preço escolhido (a sua escolha, a melhor compra ou o mais barato) e onde comprar -----
   var RES_ABERTO = {};
@@ -5083,6 +5116,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   $('visLista').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-ver-dobra')){ ui.verFechado = !ui.verFechado; salvarUI(); pintaLista(); return; }
     ui.lista = b.dataset.vis; salvarUI(); RES_ABERTO = {}; pintaLista();
   });
   $('wishComprados').addEventListener('click', function(e){
@@ -5107,6 +5141,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var f = e.target.closest('.i-head[data-fechar]');
     if (f && !e.target.closest('a, button')){ delete RES_ABERTO[f.dataset.fechar]; pintaLista(); }
   });
+  $('wish').addEventListener('error', function(e){
+    var im = e.target;
+    if (im && im.classList && im.classList.contains('i-foto')){ REP_FOTO_FALHOU[im.dataset.foto] = true; im.remove(); }
+  }, true);
   $('wish').addEventListener('keydown', function(e){
     var f = e.target.closest && e.target.closest('.i-head[data-fechar]');
     if (f && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); delete RES_ABERTO[f.dataset.fechar]; pintaLista(); }
@@ -7227,11 +7265,23 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + '<ul>' + its.map(function(z){ return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.carrinho ? ' + frete' : z.y.frete ? ' c/ frete' : '') + '</span></li>'; }).join('') + '</ul></li>');
     });
     h += '<ol class="paradas">' + lis.join('') + '</ol>';
-    if (n) h += '<p class="hint">' + (og ? 'Ordem pelo Google, de carro: ' + km(og.km) + ' e ' + minTxt(og.min) + ', ida e volta.' : 'Ordem sugerida: da loja mais perto para a mais longe.') + '</p>'
+    if (n) h += (og ? '<p class="hint">Ordem pelo Google, de carro: ' + km(og.km) + ' e ' + minTxt(og.min) + ', ida e volta.</p>' : '')
       + (ROTAS_ERRO ? '<p class="hint">' + esc(ROTAS_ERRO) + '</p>' : '')
       + '<div class="row-form rota-row"><a class="ghost big" href="' + esc(linkRota(ids)) + '" target="_blank" rel="noopener">' + IC_MAPA + '<span>Abrir rota no Maps</span></a></div>';
-    if (pl.fora.length) h += '<p class="hint">Sem preço nas lojas deste roteiro: ' + esc(pl.fora.map(function(x){ return nomeCurto(x.it.produto); }).join(', ')) + '.</p>';
-    if (c.semPreco.length) h += '<p class="hint">Ainda sem preço: ' + esc(c.semPreco.map(function(x){ return nomeCurto(x.it.produto); }).join(', ')) + '.</p>';
+    function blocoSemPreco(titulo, itens){
+      if (!itens.length) return '';
+      var qtd = itens.length + (itens.length === 1 ? ' item' : ' itens');
+      return '<details class="rot-aviso"><summary>'
+        + '<svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>'
+        + '<span class="ra-t">' + esc(titulo) + '</span>'
+        + '<span class="ra-n num">' + qtd + '</span>'
+        + '<svg class="ra-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+        + '</summary><ul class="rot-aviso-lista">'
+        + itens.map(function(x){ return '<li>' + (x.n > 1 ? x.n + ' × ' : '') + esc(x.it.produto) + '</li>'; }).join('')
+        + '</ul></details>';
+    }
+    h += blocoSemPreco('Sem preço nas lojas deste roteiro', pl.fora);
+    h += blocoSemPreco('Ainda sem preço', c.semPreco);
     var vistos = {}, ops = [];
     c.porK.forEach(function(r){
       var chaveP = r.pl.ids.toSorted().join('|') + '#' + r.pl.online.length;
@@ -7319,18 +7369,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // 1.25.3: o Vamos começar é só para quem começa: lista vazia e nada no Histórico (limpar a lista leva tudo para lá).
     // 1.108.0 (o dono: "Eu já uso faz tempo já e do nada apareceu esse preenche perfil"): só na instalação nova de verdade (o novoDeVerdade)
     $('comecar').hidden = !novoDeVerdade();
-    var top = o.itens.sort(function(a, b){ return b.e - a.e; });
-    $('heroItens').hidden = !top.length;
-    $('heroItens').innerHTML = top.slice(0, 3).map(function(x){ return '<li><span class="n">' + esc(x.nome) + '</span><span class="pt" aria-hidden="true"></span><span class="v">' + brl.format(x.e) + '</span></li>'; }).join('')
-      + (top.length > 3 ? '<li class="mais">+ ' + (top.length - 3) + (top.length - 3 > 1 ? ' itens' : ' item') + '</li>' : '');
+    $('heroItens').hidden = true;
+    $('heroItens').innerHTML = '';
     if (o.total > 0){
       $('heroK').textContent = 'Economia possível';
       $('heroValor').textContent = brl.format(o.total);
-      $('heroSub').textContent = 'comprando cada item da sua lista onde está mais barato';
+      $('heroSub').textContent = '';
+      $('heroSub').hidden = true;
     } else {
       $('heroK').textContent = 'Bem-vindo ao';
       $('heroValor').textContent = 'EconomIA';
       $('heroSub').textContent = vazio ? 'Farmácias, mercados e pet shops perto de casa' : 'Toque em Buscar para descobrir quanto dá para economizar na sua lista';
+      $('heroSub').hidden = false;
     }
     var chips = [], somaTam = o.tam.reduce(function(s_, t){ return s_ + t.e; }, 0);
     var nomes = function(l){ return l.length > 2 ? l.slice(0, 2).join(', ') + ' e mais ' + (l.length - 2) : l.join(' e '); };
@@ -7363,7 +7413,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var REP_UN = {dia:['dia', 'dias'], semana:['semana', 'semanas'], mes:['mês', 'meses']};
   var REP_APP = {cronologia:'CronologIA', inventario:'InventarIA'}, REP_GRUPO = {cronologia:'Remédios do CronologIA', inventario:'Consumíveis do InventarIA'};
   var REP_EX = {cronologia:[{nome:'Vitamina D', detalhe:'1 cápsula'}, {nome:'Antialérgico', detalhe:'1 comprimido'}], inventario:[{nome:'Pilhas AA', detalhe:'Pilhas e eletrônicos', dias:180, dura_ate:'2020-01-01'}, {nome:'Pasta térmica', detalhe:'Manutenção e reparos'}]};
-  var REP_F = null, REP_EDIT = null, REP_ORIGEM = '';
+  var REP_F = null, REP_F_PEDINDO = false, REP_EDIT = null, REP_ORIGEM = '';
   var IC_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   function repCadaTxt(r){ return 'A cada ' + r.cada + ' ' + REP_UN[r.unidade][r.cada > 1 ? 1 : 0]; }
   function repProxima(r){
@@ -7390,9 +7440,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function carregaRepFontes(){
     if (MODO !== 'addon'){ pintaReposicao(); pintaRepOpcoes(); return; }
+    REP_F_PEDINDO = true;
     fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); })
-      .then(function(j){ REP_F = j && typeof j === 'object' ? j : {}; pintaReposicao(); pintaRepOpcoes(); if (estado && estado.roteiro && estado.roteiro.escopo === 'acabando' && estado.roteiro.acabou_inv) pintaRoteiro(); })
-      .catch(function(){ REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); });
+      .then(function(j){ REP_F_PEDINDO = false; REP_F = j && typeof j === 'object' ? j : {}; pintaLista(); pintaRepOpcoes(); })
+      .catch(function(){ REP_F_PEDINDO = false; REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); });
   }
   function pintaRepOpcoes(){
     if (!$('opRepCron')) return;
@@ -7518,6 +7569,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var REP_FOTO_FALHOU = {};
   function repFotos(){
     var m = {};
+    arr(estado.reposicao).forEach(function(r){ if (r && r.origem === 'inventario' && r.foto && r.nome && !REP_FOTO_FALHOU[r.foto]) m[norm(r.nome)] = String(r.foto); });
     repFontes().inventario.itens.forEach(function(i){ if (i && i.foto && i.nome && !REP_FOTO_FALHOU[i.foto]) m[norm(i.nome)] = String(i.foto); });
     return m;
   }

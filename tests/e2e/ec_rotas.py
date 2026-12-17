@@ -103,7 +103,7 @@ async def main():
             dica = t(await pg.text_content("#rotRes"))
             check("O Google recusou o Routes: ative também a Routes API e inclua na restrição da chave do Google Places. As distâncias ficam em linha reta." in dica,
                   "a recusa explicada no Roteiro")
-            check("Ordem sugerida: da loja mais perto para a mais longe." in dica, "a ordem de sempre")
+            check("Ordem sugerida:" not in dica, "sem a legenda de ordem sugerida")
             ced = t(await pg.locator("#rotRes .parada", has_text="Mercado Cedro").locator(".sub").inner_text())
             check(ced.startswith("2,0 km · "), f"a distância em linha reta ({ced})")
             await abrir_mais(pg, "integracoes")
