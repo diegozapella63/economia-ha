@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.1
+
+- **SerpApi em Configurações › Integrações**: indica claramente onde o **Google Shopping** e a **Amazon Brasil** do SerpApi são usados no EconomIA (na busca de preços da **Minha lista** e o que acontece quando desligados).
+
 ## 1.129.0
 
 - **Minha lista**: a lista de lojas onde o item foi procurado (**Procurado em**) e a linha de contagem e horário dos preços («Em … · preços de…») ficam retraídas em **▸ Procurado em**, logo abaixo de **Similares**.

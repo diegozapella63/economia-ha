@@ -2616,17 +2616,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form"><button type="button" class="btn" id="alSalvar">Salvar e testar</button><button type="button" class="ghost big" id="alTestar">Testar</button><button type="button" class="ghost big perigo" id="alApagar" hidden>Apagar</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-serp">
-      <div class="set-head"><h2 id="h-serp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></span>Amazon e Google Shopping (SerpApi)</h2><p class="sec-meta">Os preços da Amazon Brasil e do Google Shopping entram nas buscas. A chave grátis fica em <a class="site" href="https://serpapi.com/users/sign_up?plan=free" target="_blank" rel="noopener noreferrer">serpapi.com</a>.</p></div>
+      <div class="set-head"><h2 id="h-serp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></span>SerpApi (Amazon e Google Shopping)</h2><p class="sec-meta">Escolha abaixo onde o SerpApi (Amazon Brasil e Google Shopping Brasil) é usado no EconomIA. A chave grátis (250 buscas/mês) fica em <a class="site" href="https://serpapi.com/users/sign_up?plan=free" target="_blank" rel="noopener noreferrer">serpapi.com</a>.</p></div>
       <p class="ia-st" id="spSt"></p>
       <div class="sh-row"><label for="spKey"><span>Chave <span class="chip selo" id="spKeyOk" hidden>Guardada</span></span><input class="field" id="spKey" type="password" autocomplete="off" spellcheck="false"></label></div>
       <div class="sub-op" id="spOpts" hidden><div class="sub-box">
+        <p class="sec-meta" style="margin:0 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:12px">Onde o SerpApi é usado no EconomIA</p>
         <div class="set-row">
-          <div><h3 class="set-t"><label for="spAmazon">Buscar na Amazon</label></h3><p class="sec-meta">Preços da Amazon Brasil para o seu CEP.</p></div>
-          <input type="checkbox" class="switch" role="switch" id="spAmazon">
+          <div><h3 class="set-t"><label for="spShopping">Google Shopping na busca de preços</label></h3><p class="sec-meta">Usado ao buscar preços da <b>Minha lista</b> em várias lojas brasileiras numa busca só. Desligado, a busca usa apenas as lojas diretas e a IA.</p></div>
+          <input type="checkbox" class="switch" role="switch" id="spShopping">
         </div>
         <div class="set-row">
-          <div><h3 class="set-t"><label for="spShopping">Buscar no Google Shopping</label></h3><p class="sec-meta">Preços de várias lojas brasileiras numa busca só.</p></div>
-          <input type="checkbox" class="switch" role="switch" id="spShopping">
+          <div><h3 class="set-t"><label for="spAmazon">Amazon Brasil na busca de preços</label></h3><p class="sec-meta">Usado ao buscar preços da <b>Minha lista</b> na Amazon Brasil para o seu CEP (com frete Prime). Desligado, a Amazon sai da busca pela API.</p></div>
+          <input type="checkbox" class="switch" role="switch" id="spAmazon">
         </div>
       </div></div>
       <div class="row-form"><button type="button" class="btn" id="spSalvar">Salvar e testar</button><button type="button" class="ghost big" id="spTestar">Testar</button><button type="button" class="ghost big perigo" id="spApagar" hidden>Apagar</button></div>
@@ -5552,7 +5553,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.129.0';
+  var VERSAO = '1.129.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
