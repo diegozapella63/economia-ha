@@ -141,9 +141,8 @@ h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:cl
 #buscar:disabled{cursor:progress;opacity:.8}
 @media (min-width:1000px){.row-form.agora-buscar{display:none}}  /* 1.108.0: o .row-form vem depois e mostrava os dois */
 .top-acts .busca-top:disabled{cursor:progress;opacity:.8}
-.busca-msg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;color:var(--muted)}
-.busca-msg.ok{color:var(--accent)}
-.busca-msg.err{color:var(--deal);border-color:var(--deal)}
+.busca-msg{margin:0}
+.busca-msg[hidden]{display:none}
 
 /* Mais: dados e ajustes */
 h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-size:1.9rem;line-height:1.05;letter-spacing:.005em}
@@ -423,8 +422,8 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .chip.selo{background:var(--accent-soft);color:var(--accent)}
 .clube-ben ul{display:flex;flex-direction:column;gap:4px}
 .clube-ben b{color:var(--ink);font-weight:600}
-.sem-precos{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--warn-soft);border-radius:10px;padding:10px 12px;font-size:14px}
-.sem-precos b{color:var(--warn)}
+.sem-precos{margin:0}
+.sem-precos[hidden]{display:none}
 .site-form{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 .site-form .field{flex:1 1 200px}
 .cores{display:flex;flex-wrap:wrap;gap:12px;max-width:340px}
@@ -578,7 +577,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-amado b{color:var(--ink);font-weight:600}
 .i-mini-amado{display:inline-flex;flex:none}.i-mini-amado svg{width:14px;height:14px;fill:var(--deal);stroke:none}
 .i-best-wrap{position:relative}
-.i-best-wrap > .i-best{padding-right:30px}
+.i-best-wrap > .i-best{padding-right:30px;align-content:space-between}
 .i-limpa-preco{position:absolute;top:6px;right:6px;z-index:2;width:22px;height:22px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
 .i-limpa-preco svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
 .i-best{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-soft);border-radius:9px;padding:8px 10px}
@@ -881,8 +880,8 @@ html.selecionando #listaBarra{display:none}
 .i-det > summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);list-style:none;padding:2px 0;-webkit-tap-highlight-color:transparent}
 .i-det > summary::-webkit-details-marker{display:none}
 .i-det > summary::before{content:"▸ "}
-.i-fora > summary{color:var(--muted)}  /* 1.36.11: Desconsiderados, sem evidência */
 .i-det > summary .det-ic{width:15px;height:15px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.i-acoes-det > .i-tam{display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .i-others li,.tam-list li{display:flex;align-items:center}
 .i-others a.i-chip,.tam-list a.tam-a{flex:1 1 auto;min-width:0;width:auto}
 .esc-btn,.av-btn{flex:none;width:30px;height:30px;margin:0 4px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -1030,6 +1029,14 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-aviso-lista{margin:0;padding:0 13px 10px;border-top:1px solid color-mix(in srgb,var(--warn) 18%,transparent);display:flex;flex-direction:column}
 .rot-aviso-lista li{padding:7px 0;font-size:13.5px;color:var(--ink);border-top:1px solid color-mix(in srgb,var(--warn) 14%,transparent);overflow-wrap:anywhere}
 .rot-aviso-lista li:first-child{border-top:0;padding-top:9px}
+.rot-aviso-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 13px 11px;border-top:1px solid color-mix(in srgb,var(--warn) 16%,transparent)}
+.rot-aviso.ra-linha{display:flex;align-items:center;gap:8px;padding:11px 13px;font-size:14px;font-weight:650;color:var(--warn)}
+.rot-aviso.ra-linha .ra-ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rot-aviso.ra-linha .ra-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.rot-aviso.ra-linha .ra-n{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);white-space:nowrap}
+.rot-aviso.ra-err{background:color-mix(in srgb,var(--deal) 10%,var(--surface));border-color:color-mix(in srgb,var(--deal) 35%,transparent);color:var(--deal)}
+.rot-aviso.ra-err .ra-n{background:color-mix(in srgb,var(--deal) 14%,transparent);color:var(--deal)}
+.rot-aviso.ra-gira .ra-ic{animation:gira .9s linear infinite}
 .r-dica{display:block;color:var(--accent);font-size:12px;font-weight:600}
 /* 1.27.0: o que põe itens na lista, junto (some sem lista aberta, com as listas ligadas); o mesmo espaço do .panel */
 /* 1.108.0 (o dono: "Espaçamentos fora do padrão"; o PADROES.md, «Espaçamentos»): na janela Novo item, 18 px entre os blocos
@@ -2160,7 +2167,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <h1 id="screenTitle">Agora</h1>
   </header>
 
-  <p class="busca-msg" id="buscaMsg" aria-live="polite" hidden></p>
+  <div class="busca-msg" id="buscaMsg" role="status" aria-live="polite" hidden></div>
 
   <p class="banner" id="banner" hidden><strong>Exemplo.</strong> <span id="bannerTxt">Algumas ofertas de farmácia são reais, de 18/10. O resto é ilustrativo.</span></p>
 
@@ -3419,6 +3426,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var icT = t ? document.querySelector('#maisMenu [data-mais="' + t + '"] .h-ic svg') : document.querySelector('#views [data-view="' + v + '"] svg');
     $('screenTitle').innerHTML = (icT ? '<span class="tela-ic" aria-hidden="true">' + icT.outerHTML + '</span>' : '') + esc(t ? MAIS_TELAS[t] : TITULOS[v]);
     VIEWS.forEach(function(x){ $('v-' + x).hidden = x !== v; });
+    if (v === 'lista' && typeof alinhaMelhorLista === 'function') requestAnimationFrame(alinhaMelhorLista);
     Array.prototype.forEach.call($('views').querySelectorAll('button[data-view]'), function(b){
       if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -3634,7 +3642,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('cats').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" data-cat="' + c.id + '" aria-pressed="' + (c.id === CAT.id) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
     var sp = semPrecos(CAT);
     $('semPrecos').hidden = !sp.length;
-    $('semPrecos').innerHTML = sp.length ? '<span><b>Sem preços de:</b> ' + esc(sp.map(function(l){ return G[l.rede].nome; }).join(', ')) + '' + '.' + '</span><button type="button" class="linkbtn so-ia" data-enc="' + esc(sp.length === 1 ? G[sp[0].rede].nome : '') + '">' + bIc('image') + 'Mandar encarte</button><button type="button" class="linkbtn" data-ir="lojasSec">' + bIc('plus') + 'Adicionar site</button>' : '';
+    $('semPrecos').innerHTML = sp.length ? '<details class="rot-aviso"><summary>'
+      + '<svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>'
+      + '<span class="ra-t">Sem preços</span>'
+      + '<span class="ra-n num">' + sp.length + (sp.length === 1 ? ' loja' : ' lojas') + '</span>'
+      + '<svg class="ra-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+      + '</summary><ul class="rot-aviso-lista">'
+      + sp.map(function(l){ return '<li>' + esc(G[l.rede].nome) + '</li>'; }).join('')
+      + '</ul><div class="rot-aviso-acoes">'
+      + '<button type="button" class="linkbtn so-ia" data-enc="' + esc(sp.length === 1 ? G[sp[0].rede].nome : '') + '">' + bIc('image') + 'Mandar encarte</button>'
+      + '<button type="button" class="linkbtn" data-ir="lojasSec">' + bIc('plus') + 'Adicionar site</button>'
+      + '</div></details>' : '';
     $('catNote').textContent = CAT.id === 'petshops' && !petsTotal() ? 'Sem pets no seu perfil, as ofertas daqui ficam escondidas. Ajuste em Configurações › Casa.' : (exemplo && CAT.aviso ? CAT.aviso : '');
     $('ofertasMeta').textContent = CAT.id === 'farmacias'
       ? ''
@@ -4780,6 +4798,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // 1.111.0: o Avaliar (a estrela), com a IA ligada; o Tirar da lista fica sozinho na linha de baixo quando sobra
       var avaliar = iaOn() ? '<button type="button" class="ghost big ic-btn i-avaliar so-ia" data-avaliar="' + esc(x.it.produto) + '">' + ICO_ESTRELA + 'Avaliar</button>' : '';
       var botoes = function(mais){ return '<div class="i-botoes">' + mais + avaliar + seletorSetor(x) + tirar + '</div>'; };
+      var kIt = norm(x.it.produto);
+      var blocoAcoes = function(mais){
+        var kAc = kIt + '|acoes';
+        return '<details class="i-det i-acoes-det" data-det="' + esc(kAc) + '"' + (DET_ABERTO[kAc] ? ' open' : '') + '><summary>'
+          + '<svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="11" cy="18" r="2" fill="var(--surface)"/></svg>Ações</summary>'
+          + '<div class="i-tam">' + acoes + botoes(mais) + '</div></details>';
+      };
       if (!p.length){
         var procurou = arr((D.relatorio || {}).sem_preco).map(norm).indexOf(norm(x.it.produto)) >= 0;
         var buscando = itBuscando(x.it.produto), erroB = itErro(x.it.produto), sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
@@ -4787,14 +4812,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
           + blocoAmado(x, [])
           // 1.103.0 (o dono: "buscar item deve ficar ao lado do comprei e a quantidade acima"; do Quis dizer: "nao entendi, feio
-          // demais assim"): o quadro só com o aviso e a sugestão numa linha dela; embaixo, a quantidade e, lado a lado, o Buscar
-          // item e o Comprei hoje
+          // demais assim"): o quadro só com o aviso e a sugestão numa linha dela; embaixo, as ações retraídas
           + '<div class="i-best"><span class="lbl">Sem preço</span>'
           + (erroB ? '<span class="i-wait i-erro" role="status">' + esc(erroB) + '</span>' : itNada(x.it.produto) ? '<span class="i-wait">' + esc(itNada(x.it.produto)) + '</span>' : procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
           + '</div>'
-          + acoes
-          + blocoAParte(x) + botoes('<button type="button" class="ghost big ic-btn i-busca" data-buscapreco="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar preço') + '</button>'
-            + '<button type="button" class="ghost big ic-btn i-marca" data-buscaitem="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar item</button>') + blocoProcurado(x.it.produto, '') + '</li>';
+          + blocoAParte(x) + blocoProcurado(x.it.produto, '')
+          + blocoAcoes('<button type="button" class="ghost big ic-btn i-busca" data-buscapreco="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar preço') + '</button>'
+            + '<button type="button" class="ghost big ic-btn i-marca" data-buscaitem="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar item</button>') + '</li>';
       }
       var best = p[0], conta = {}, mt = melhorTamanho(x.it, x.r, p), dc = mt && mt.principal ? mt.dica : null;
       // economia: o que se deixa de pagar em relação à segunda opção mais barata; com o tamanho que compensa, por quilo ou
@@ -4819,15 +4843,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
                 + ' (' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-txtlink', esc(G[best.id].nome)) + ')</p>')
           : '<div class="i-best-wrap">' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">' + (best.parecido ? 'Parecido' : 'Mais barato') + '</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto))) + limpaBtn + '</div>'
             )
-        + (p.length > 1 && !(dc && dc.comum && !es) ? '<ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul>' : '')
+        + (p.length > 1 && !(dc && dc.comum && !es) ? '<details class="i-det i-outras" data-det="' + esc(kIt + '|outras') + '"' + (DET_ABERTO[kIt + '|outras'] || CMP ? ' open' : '') + '><summary><svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Outras opções (' + (p.length - 1) + ')</summary><div class="i-tam"><ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul></div></details>' : '')
         + blocoAParte(x)
         + dicaClube(p, best)
         + detalhesCompra(x, p, dc, mt)
         + blocoHistorico(x)
         + blocoSimilares(x, p)
         + blocoProcurado(x.it.produto, 'Em ' + onde + quandoPrecos(p))  // 1.129.0: recolhido, logo embaixo dos Similares
-        + acoes
-        + botoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscapreco="' + x.i + '"' + (itBuscando(x.it.produto) ? ' aria-busy="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + itBuscaTxt(x.it.produto) : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
+        + blocoAcoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscapreco="' + x.i + '"' + (itBuscando(x.it.produto) ? ' aria-busy="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + itBuscaTxt(x.it.produto) : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
           // 1.28.0: os similares (a mesma seção da loja) só vêm da busca direta; ligados, o mesmo lugar os esconde
           + (estado.opcoes.lojas_diretas || x.it.similares ? '<button type="button" class="ghost big ic-btn i-sim" data-sim="' + x.i + '" aria-pressed="' + !!x.it.similares + '" aria-label="' + (x.it.similares ? 'Esconder os similares' : 'Buscar similares') + '"' + (itBuscando(x.it.produto) ? ' disabled' : '') + '>' + (x.it.similares ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5.5-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg>') + 'Similares</button>' : ''))
         + (itErro(x.it.produto) ? '<p class="i-erro" role="status">' + esc(itErro(x.it.produto)) + '</p>' : '')  // 1.109.0: o erro da busca deste item, só nele
@@ -4845,7 +4868,31 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + (off ? '' : '<ul class="grp-itens">' + g.itens.map(cartao).join('') + '</ul>') + '</li>';
     }).join('');
     pintaCmp();
+    requestAnimationFrame(alinhaMelhorLista);
   }
+  function alinhaMelhorLista(){
+    [].forEach.call(document.querySelectorAll('#wish .grp-itens'), function(ul){
+      var cards = [].slice.call(ul.querySelectorAll(':scope > .item'));
+      cards.forEach(function(li){ var b = li.querySelector('.i-best'); if (b) b.style.minHeight = ''; });
+      if (cards.length < 2) return;
+      var rows = [];
+      cards.forEach(function(li){
+        var top = Math.round(li.getBoundingClientRect().top);
+        var row = rows.filter(function(r){ return Math.abs(r.top - top) <= 6; })[0];
+        if (!row){ row = {top: top, bests: []}; rows.push(row); }
+        var b = li.querySelector('.i-best');
+        if (b && !li.classList.contains('wait')) row.bests.push(b);
+      });
+      rows.forEach(function(row){
+        if (row.bests.length < 2) return;
+        var maxH = 0;
+        row.bests.forEach(function(b){ maxH = Math.max(maxH, Math.ceil(b.getBoundingClientRect().height)); });
+        if (maxH > 0) row.bests.forEach(function(b){ b.style.minHeight = maxH + 'px'; });
+      });
+    });
+  }
+  var alinhaListaT;
+  window.addEventListener('resize', function(){ clearTimeout(alinhaListaT); alinhaListaT = setTimeout(alinhaMelhorLista, 80); });
   // ----- 1.56.0 (o dono: "do mesmo jeito que criamos esse agrupar por… a gente precisa adicionar ele em outros locais"; o
   // modelo é o dos Consumíveis do InventarIA): Minha lista › Agrupar por Nenhum (a ordem de sempre), Onde comprar (o setor de
   // cada item, com mais de um setor ligado) e Loja (onde está o preço escolhido: a sua escolha, a melhor compra ou o mais
@@ -5219,7 +5266,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + '<p class="hist-datas num"><span>' + dm(d[0][0]) + '</span><span>' + dm(ult[0]) + '</span></p>'
       + '<p class="i-sub num">Hoje <b>' + brl.format(ult[1]) + '</b>' + (ult[2] ? ' (' + esc(ult[2]) + ')' : '') + ' · média <b>' + brl.format(media) + '</b> em ' + d.length + ' dias</p>'
       + '<p class="i-sub num">Menor <b>' + brl.format(min) + '</b> em ' + dm(d[iMin][0]) + (d[iMin][2] ? ' (' + esc(d[iMin][2]) + ')' : '') + ' · maior <b>' + brl.format(max) + '</b> em ' + dm(d[iMax][0]) + '</p>'
-      + (d.length < 7 ? '<p class="i-sub">Ainda são poucos dias para dizer se é promoção de verdade.</p>' : '')
       + '</div></details>';
   }
   function detalhesCompra(x, p, dc, mt){
@@ -5232,7 +5278,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<details class="i-det" data-det="' + esc(k) + '"' + (DET_ABERTO[k] ? ' open' : '') + '><summary>' + ic + rot + '</summary>' + on
       + (mt ? mt.html + '<div class="i-tam"><p class="i-sub">' + (on ? 'Tamanhos (' + mt.n + '), ' : '') + 'do mais barato por ' + esc(mt.un) + ' para o mais caro</p><ul class="tam-list num">' + mt.lista + '</ul></div>' : '')
       + '</details>'
-      + (mt && mt.nFora ? '<details class="i-det i-fora" data-det="' + esc(k + '|fora') + '"' + (DET_ABERTO[k + '|fora'] ? ' open' : '') + '><summary>Desconsiderados (' + mt.nFora + ')</summary>'
+      + (mt && mt.nFora ? '<details class="i-det i-fora" data-det="' + esc(k + '|fora') + '"' + (DET_ABERTO[k + '|fora'] ? ' open' : '') + '><summary><svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Desconsiderados (' + mt.nFora + ')</summary>'
         + '<div class="i-tam"><p class="i-sub">' + esc(mt.foraTxt) + '</p><ul class="tam-list num">' + mt.fora + '</ul></div></details>' : '');
   }
   $('wish').addEventListener('toggle', function(e){
@@ -10540,15 +10586,36 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (st.rodando){
       botaoBusca(!!tudo, tudo === 'fila' ? 'Na fila' : 'Buscando');
       m.hidden = false; m.className = 'busca-msg';
-      m.textContent = 'Buscando ' + (st.etapa || 'ofertas') + (st.total > 1 ? ' (' + st.atual + ' de ' + st.total + ')' : '') + '. Leva alguns minutos; pode continuar usando o painel.';
+      m.innerHTML = '<div class="rot-aviso ra-linha ra-gira">'
+        + '<svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>'
+        + '<span class="ra-t">Buscando ' + esc(st.etapa || 'ofertas') + '</span>'
+        + (st.total > 1 ? '<span class="ra-n num">' + esc(st.atual) + ' de ' + esc(st.total) + '</span>' : '')
+        + '</div>';
       return;
     }
     botaoBusca(false, 'Buscar');
     if (!inicial && (st.erro || st.terminou_em) && ui.view !== 'ofertas') toast(st.erro ? st.erro : arr(st.avisos).length ? st.avisos[0] : 'Busca concluída');
-    if (st.erro){ m.hidden = false; m.className = 'busca-msg err'; m.textContent = st.erro; }
+    if (st.erro){
+      m.hidden = false; m.className = 'busca-msg err';
+      m.innerHTML = '<div class="rot-aviso ra-linha ra-err">'
+        + '<svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>'
+        + '<span class="ra-t">' + esc(st.erro) + '</span>'
+        + '</div>';
+    }
     // 1.25.2: terminou sem nada a dizer, a caixa some (os preços novos já dizem que acabou); só os avisos ficam
-    else if (!inicial && st.terminou_em && arr(st.avisos).length){ m.hidden = false; m.className = 'busca-msg ok'; m.textContent = st.avisos.join(' '); }
-    else m.hidden = true;
+    else if (!inicial && st.terminou_em && arr(st.avisos).length){
+      var avs = arr(st.avisos);
+      m.hidden = false; m.className = 'busca-msg ok';
+      m.innerHTML = '<details class="rot-aviso"><summary>'
+        + '<svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>'
+        + '<span class="ra-t">Avisos da busca</span>'
+        + '<span class="ra-n num">' + avs.length + (avs.length === 1 ? ' aviso' : ' avisos') + '</span>'
+        + '<svg class="ra-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+        + '</summary><ul class="rot-aviso-lista">'
+        + avs.map(function(a){ return '<li>' + esc(a) + '</li>'; }).join('')
+        + '</ul></details>';
+    }
+    else { m.hidden = true; m.innerHTML = ''; }
   }
   function acompanhaBusca(inicial){
     clearTimeout(buscaT);

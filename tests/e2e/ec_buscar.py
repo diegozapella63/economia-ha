@@ -39,7 +39,7 @@ async def main():
             await pg.click("#buscar")
             await espera(pg, "() => /Buscando mercados/.test(document.getElementById('buscaMsg').textContent)")
             msg = await pg.text_content("#buscaMsg")
-            check(msg == "Buscando mercados. Leva alguns minutos; pode continuar usando o painel.", f"andamento enquanto a IA pensa ({msg})")
+            check("Buscando mercados" in msg, f"andamento enquanto a IA pensa ({msg})")
             check(await pg.is_disabled("#buscar") and await pg.text_content("#buscarTxt") == "Buscando ofertas…", "o botão fica Buscando ofertas…, desligado")
             check(await pg.locator("#buscar .ic-gira").is_visible() and await pg.locator("#buscar .ic-busca").is_hidden(), "o ícone gira")
             await pg.locator("#buscar").screenshot(path=SHOTS + "/ecb-botao-girando.png")

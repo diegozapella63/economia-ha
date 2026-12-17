@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.131.1
+
+- **Alertas no padrão retrátil (`.rot-aviso`)**: os avisos de **Sem preços** (em **Ofertas**) e de **Buscando… / Avisos da busca** (no topo) agora seguem o mesmo visual do alerta **Ainda sem preço** (faixa arredondada com ícone, contagem/etapa à direita e detalhes retráteis).
+- **Minha lista › Cartões**:
+  - O bloco amarelo de melhor preço (`.i-best`) iguala automaticamente a altura entre cartões lado a lado na mesma linha.
+  - Por padrão o cartão mostra apenas o mais barato; **Outras opções** e **Ações** (quantidade, **Comprei hoje** e botões) ficam retraídos no mesmo padrão de **Online e tamanhos**.
+  - **Desconsiderados** agora usa a mesma cor de destaque (`var(--accent)`) e ícone dos demais blocos retraídos do cartão.
+  - Removida a frase «Ainda são poucos dias para dizer se é promoção de verdade.» do histórico de preços.
+
 ## 1.131.0
 
 - **Código de barras (EAN) integrado ao InventarIA e a todas as bases Open Facts**:

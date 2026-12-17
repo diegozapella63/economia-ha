@@ -127,7 +127,7 @@ async def main():
             await espera(pg, "() => /Buscando…/.test(document.getElementById('buscarTop').textContent)")
             check(await pg.is_disabled("#buscarTop"), "Buscando… no alto, desligado")
             # antes dos mercados, as etapas sem a IA (os mercados da região, os sites, o mapa): aqui podem passar dos 8 s
-            await espera(pg, "() => /Buscando mercados \\(1 de 2\\)/.test(document.getElementById('buscaMsg').textContent)", 25000)
+            await espera(pg, "() => /Buscando mercados/.test(document.getElementById('buscaMsg').textContent) && /1 de 2/.test(document.getElementById('buscaMsg').textContent)", 25000)
             check(True, "o andamento com a categoria e quantas faltam")
             await pg.screenshot(path=SHOTS + "/ecdk-buscando.png")
             solta.set()
