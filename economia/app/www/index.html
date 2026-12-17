@@ -570,7 +570,14 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .i-prod{font-weight:600;line-height:1.3;min-width:0;flex:1 1 auto}
 .i-ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;font-size:20px;line-height:1}
-.i-foto{flex:none;width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--line)}
+.i-foto-btn{flex:none;padding:0;border:0;background:none;border-radius:8px;overflow:hidden;cursor:zoom-in;line-height:0}
+.i-foto{display:block;width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--line)}
+.foto-lb{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px}
+.foto-lb[hidden]{display:none}
+.foto-lb-box{max-width:min(94vw,680px);max-height:90vh;background:var(--surface);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.foto-lb-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.foto-lb-cab b{font-size:15px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.foto-lb-img{display:block;max-width:100%;max-height:calc(90vh - 68px);object-fit:contain;background:#fff}
 .i-save{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
 .rhythm{font-size:13px;color:var(--muted)}
 .rhythm.soon{color:var(--deal);font-weight:600}
@@ -594,13 +601,17 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-proc .i-foot{margin:0}  /* 1.129.0: o «Em 2 mercados · preços de…» dentro do Procurado em */
 /* 1.110.0: o Escolher a marca (a janela do Buscar item de um item sem marca): a foto, o nome, a loja e o preço numa linha que
    se toca para escolher; ao lado, o Amar e o Odiar (o InventarIA). Os amados no alto com o coração; os odiados no fim, em cinza */
+.marca-corpo{display:flex;flex-direction:column;gap:14px}
+.marca-corpo > .busca-rapida{margin:0}
+.marca-info{display:flex;align-items:flex-start;gap:7px;margin:2px 0 4px;line-height:1.4}
+.marca-info svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .marca-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .marca-l{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:0 6px 0 0}
 .marca-l.amada{border-color:color-mix(in srgb,var(--deal) 45%,var(--line))}
 .marca-esc{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 4px 6px 8px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .marca-l.odiada .marca-esc{opacity:.55;filter:grayscale(1)}
-.marca-foto{flex:none;width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff}
-.marca-foto.vazia{background:color-mix(in srgb,var(--line) 60%,transparent)}
+.marca-foto{flex:none;width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff;cursor:zoom-in}
+.marca-foto.vazia{background:color-mix(in srgb,var(--line) 60%,transparent);cursor:default}
 .marca-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .marca-txt b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .marca-txt small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
@@ -2934,6 +2945,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <button type="button" class="chat-x" id="jnX" tabindex="-1" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="jn-corpo" id="jnCorpo"></div>
 </section></div>
+<div class="foto-lb" id="fotoLb" data-noswipe hidden><div class="foto-lb-box" role="dialog" aria-modal="true" aria-labelledby="fotoLbTit">
+  <header class="foto-lb-cab"><b id="fotoLbTit"></b><button type="button" class="chat-x" id="fotoLbX" aria-label="Fechar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <img class="foto-lb-img" id="fotoLbImg" src="" alt="">
+</div></div>
 <div class="sair-fundo" id="sairJn" data-noswipe hidden><div class="sair-caixa" role="alertdialog" aria-modal="true" aria-labelledby="sairTit">
   <h2 id="sairTit"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Salvar as mudanças?</h2>
   <p>Você mudou e ainda não salvou.</p>
@@ -5586,7 +5601,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.130.0';
+  var VERSAO = '1.130.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6862,7 +6877,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var fotosLista = repFotos();
     var fotoItemHtml = function(prod){
       var ft = fotosLista[norm(prod)] || '';
-      return ft ? '<img class="i-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="48" height="48" loading="lazy" decoding="async" data-foto="' + esc(ft) + '">' : '';
+      if (!ft) return '';
+      var src = 'api/reposicao/foto?id=' + encodeURIComponent(ft);
+      return '<button type="button" class="i-foto-btn" data-ver-foto="' + esc(src) + '" data-ver-tit="' + esc(prod) + '" aria-label="Ver foto de ' + esc(prod) + '" title="Ver foto maior"><img class="i-foto" src="' + src + '" alt="" width="48" height="48" loading="lazy" decoding="async" data-foto="' + esc(ft) + '"></button>';
     };
     var cartao = function(x){
       var p = precosDe(x.it.produto), soon = x.r.dias != null && x.r.dias <= 3;
@@ -6889,8 +6906,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           + '<div class="i-best"><span class="lbl">Sem preço</span>'
           + (erroB ? '<span class="i-wait i-erro" role="status">' + esc(erroB) + '</span>' : itNada(x.it.produto) ? '<span class="i-wait">' + esc(itNada(x.it.produto)) + '</span>' : procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
           + '</div>'
-          + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscaitem="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar item') + '</button>' + comprei + '</div>'
-          + blocoAParte(x) + botoes('') + blocoProcurado(x.it.produto, '') + '</li>';
+          + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscapreco="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar preço') + '</button>' + comprei + '</div>'
+          + blocoAParte(x) + botoes('<button type="button" class="ghost big ic-btn i-marca" data-buscaitem="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar item</button>') + blocoProcurado(x.it.produto, '') + '</li>';
       }
       var best = p[0], conta = {}, mt = melhorTamanho(x.it, x.r, p), dc = mt && mt.principal ? mt.dica : null;
       // economia: o que se deixa de pagar em relação à segunda opção mais barata; com o tamanho que compensa, por quilo ou
@@ -6923,7 +6940,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + blocoSimilares(x, p)
         + blocoProcurado(x.it.produto, 'Em ' + onde + quandoPrecos(p))  // 1.129.0: recolhido, logo embaixo dos Similares
         + acoes
-        + botoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscaitem="' + x.i + '"' + (itBuscando(x.it.produto) ? ' aria-busy="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + itBuscaTxt(x.it.produto) : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
+        + botoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscapreco="' + x.i + '"' + (itBuscando(x.it.produto) ? ' aria-busy="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + itBuscaTxt(x.it.produto) : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
           // 1.28.0: os similares (a mesma seção da loja) só vêm da busca direta; ligados, o mesmo lugar os esconde
           + (estado.opcoes.lojas_diretas || x.it.similares ? '<button type="button" class="ghost big ic-btn i-sim" data-sim="' + x.i + '" aria-pressed="' + !!x.it.similares + '" aria-label="' + (x.it.similares ? 'Esconder os similares' : 'Buscar similares') + '"' + (itBuscando(x.it.produto) ? ' disabled' : '') + '>' + (x.it.similares ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5.5-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg>') + 'Similares</button>' : ''))
         + (itErro(x.it.produto) ? '<p class="i-erro" role="status">' + esc(itErro(x.it.produto)) + '</p>' : '')  // 1.109.0: o erro da busca deste item, só nele
@@ -7260,7 +7277,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   });
   $('wish').addEventListener('error', function(e){
     var im = e.target;
-    if (im && im.classList && im.classList.contains('i-foto')){ REP_FOTO_FALHOU[im.dataset.foto] = true; im.remove(); }
+    if (im && im.classList && im.classList.contains('i-foto')){
+      REP_FOTO_FALHOU[im.dataset.foto] = true;
+      var bt = im.closest('.i-foto-btn'); if (bt) bt.remove(); else im.remove();
+    }
   }, true);
   $('wish').addEventListener('keydown', function(e){
     var f = e.target.closest && e.target.closest('.i-head[data-fechar]');
@@ -7434,6 +7454,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var idd = estado.lista[Number(b.dataset.desescolher)]; if (idd) delete idd.escolha;
       salvar('Escolha desfeita'); tudo(); return;
     }
+    if (b.dataset.verFoto){ abreFotoLb(b.dataset.verFoto, b.dataset.verTit || ''); return; }
+    if (b.dataset.buscapreco != null){ buscaPreco(estado.lista[Number(b.dataset.buscapreco)].produto); return; }
     if (b.dataset.buscaitem != null){ buscarItem(estado.lista[Number(b.dataset.buscaitem)].produto); return; }
     if (b.dataset.comprei != null){
       var it = estado.lista[Number(b.dataset.comprei)], hoje = hojeSP(), lo = listaObj(listaAtual());
@@ -9713,7 +9735,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var linha = function(r){
       if (sel) return linhaSelRep(r);
       var ft = repFotoDe(r, fotos);  // 1.109.0: a foto do consumível, quando há
-      return '<li class="hist-row">' + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-rep="' + r.id + '" data-foto="' + esc(ft) + '">' : '')
+      return '<li class="hist-row">' + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-ver-foto="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" data-ver-tit="' + esc(r.nome) + '" data-foto="' + esc(ft) + '">' : '')
         + '<button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
         + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>' + repBotoes(r) + '</li>';
     };
@@ -9943,6 +9965,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (SELL.sel[sr.dataset.selrep]) delete SELL.sel[sr.dataset.selrep]; else SELL.sel[sr.dataset.selrep] = true;
       pintaReposicao(); return;
     }
+    var vf = e.target.closest('[data-ver-foto]');
+    if (vf && !(SELL && SELL.rep)){ abreFotoLb(vf.dataset.verFoto, vf.dataset.verTit || ''); return; }
     var ed = e.target.closest('[data-rep]'), dia = e.target.closest('[data-rep-dias]'), menu = e.target.closest('[data-rep-dmenu]'), apaga = e.target.closest('[data-rep-apaga]');
     if (apaga){ repApaga(repDe(apaga.dataset.repApaga)); return; }
     if (dia){ if (!dia.disabled) repPasso(repDe(dia.dataset.id), Number(dia.dataset.repDias)); return; }
@@ -11419,6 +11443,29 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pedeFechar(){ if (mudouJn()){ $('sairJn').hidden = false; return; } fechaJanela(); }
   $('sairJn').addEventListener('click', function(e){ if (e.target === this) this.hidden = true; });
   $('sairDescartar').addEventListener('click', function(){ $('sairJn').hidden = true; if (JN) JN.foto = null; fechaJanela(); });
+  function abreFotoLb(src, tit){
+    if (!src) return;
+    $('fotoLbTit').textContent = tit || 'Foto';
+    $('fotoLbImg').src = src;
+    $('fotoLbImg').alt = tit || '';
+    $('fotoLb').hidden = false;
+  }
+  function fechaFotoLb(){ $('fotoLb').hidden = true; $('fotoLbImg').src = ''; }
+  $('fotoLbX').addEventListener('click', fechaFotoLb);
+  $('fotoLb').addEventListener('click', function(e){ if (e.target === this) fechaFotoLb(); });
+  $('jnCorpo').addEventListener('error', function(e){
+    var im = e.target;
+    if (im && im.classList && im.classList.contains('marca-foto')){
+      var sp = document.createElement('span'); sp.className = 'marca-foto vazia'; sp.setAttribute('aria-hidden', 'true');
+      im.replaceWith(sp);
+    }
+  }, true);
+  $('jnCorpo').addEventListener('input', function(e){
+    if (e.target && e.target.id === 'marcaBuscaIn' && MARCAS_JN){
+      MARCAS_JN.q = e.target.value;
+      filtraMarcas();
+    }
+  });
   $('sairSalvar').addEventListener('click', function(){ $('sairJn').hidden = true; if (JN && JN.salvar) JN.salvar(); });
   $('jnX').addEventListener('click', function(){ pedeFechar(); });
   $('janela').addEventListener('click', function(e){
@@ -11426,6 +11473,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (JN && JN.clique) JN.clique(e);
   });
   document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !$('fotoLb').hidden){ e.preventDefault(); fechaFotoLb(); return; }
     if (e.key === 'Escape' && sairAberto()){ e.preventDefault(); $('sairJn').hidden = true; return; }
     if (e.key === 'Escape' && JN){ e.preventDefault(); pedeFechar(); }
   });
@@ -12234,14 +12282,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var ICO_AVISO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
   function buscarItem(nome){
     if (MODO !== 'addon' || !estado.cep || itBuscando(nome)){ buscaPreco(nome); return; }
-    // sem a resposta das marcas (o servidor antigo, a conexão caiu), a busca de sempre: o erro aparece no cartão dela
-    fetch('api/marcas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:nome, so_generico:true})})
+    // 1.130.1: Buscar item abre direto o Escolher a marca (sem so_generico); Buscar preço chama buscaPreco direto
+    fetch('api/marcas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || ''); return j; }); })
-      .then(function(j){ if (j.generico) abreMarcas(nome, j); else buscaPreco(nome); })
+      .then(function(j){ abreMarcas(nome, j); })
       .catch(function(){ buscaPreco(nome); });
   }
   function abreMarcas(nome, j){
-    MARCAS_JN = {item:nome, dado:j, t:null};
+    MARCAS_JN = {item:nome, dado:j, q:'', t:null};
     abreJanela('Escolher a marca', 'h-lista', htmlMarcas(MARCAS_JN), cliqueMarcas, true);
     JN.marcas = MARCAS_JN;
     JN.aoFechar = function(){ if (MARCAS_JN) clearTimeout(MARCAS_JN.t); MARCAS_JN = null; };
@@ -12282,39 +12330,65 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var sub = [l.quantidade ? medidaTxt(l.quantidade, {unidade:l.unidade}) : '', l.marca && norm(l.nome).indexOf(norm(l.marca)) < 0 ? l.marca : '', l.loja + (l.lojas > 1 ? ' e mais ' + (l.lojas - 1) : '')].filter(Boolean).join(' · ');
     var unN = l.unidade === 'L' ? 'litro' : l.unidade === 'kg' ? 'quilo' : 'unidade';
     var contra = l.contra == null ? '' : l.contra === 0 ? 'o menor por ' + unN : '+' + l.contra + '% por ' + unN;
-    var foto = l.foto ? '<img class="marca-foto" src="api/marcas/foto?id=' + esc(l.foto) + '" alt="" loading="lazy">' : '<span class="marca-foto vazia" aria-hidden="true"></span>';
+    var foto = l.foto ? '<img class="marca-foto" src="api/marcas/foto?id=' + esc(l.foto) + '" data-ver-foto="api/marcas/foto?id=' + esc(l.foto) + '&grande=1" data-ver-tit="' + esc(l.nome) + '" alt="" loading="lazy" title="Ver foto maior">' : '<span class="marca-foto vazia" aria-hidden="true"></span>';
     var tag = am ? '<span class="marca-tag">' + ICO_AMADO + 'Vocês amam</span>' : od ? '<span class="marca-tag odiada">Vocês não gostam</span>' : '';
-    return '<li class="marca-l' + (am ? ' amada' : od ? ' odiada' : '') + '"><button type="button" class="marca-esc" data-marca-esc="' + esc(l.chave) + '" aria-label="'
+    return '<li class="marca-l' + (am ? ' amada' : od ? ' odiada' : '') + '" data-marca-q="' + esc(dobraTxt([l.nome, l.marca, l.loja, sub].filter(Boolean).join(' '))) + '"><button type="button" class="marca-esc" data-marca-esc="' + esc(l.chave) + '" aria-label="'
       + esc('Escolher ' + l.nome + ', ' + brl.format(l.preco) + ' no ' + l.loja + (am ? '. Vocês amam' : od ? '. Vocês não gostam' : '')) + '">' + foto
       + '<span class="marca-txt"><b>' + esc(l.nome) + '</b><small>' + esc(sub) + '</small>' + tag + '</span>'
       + '<span class="marca-preco num"><b>' + brl.format(l.preco) + '</b>' + (puMarca(l) ? '<small>' + puMarca(l) + '</small>' : '') + (contra ? '<small class="marca-contra">' + contra + '</small>' : '') + '</span></button>'
       + (gostos ? '<span class="marca-gostos">' + botaoGosto(l, 'amei') + botaoGosto(l, 'odiei') + '</span>' : '') + '</li>';
   }
+  function filtraMarcas(){
+    var q = dobraTxt((MARCAS_JN && MARCAS_JN.q) || ''), x = $('marcaBuscaX'), ul = $('marcaList'), nada = $('marcaNada');
+    if (x) x.hidden = !q;
+    if (!ul) return;
+    var vis = 0;
+    [].forEach.call(ul.children, function(li){
+      var ok = !q || (li.dataset.marcaQ || '').indexOf(q) >= 0;
+      li.hidden = !ok;
+      if (ok) vis++;
+    });
+    if (nada) nada.hidden = !q || vis > 0;
+  }
   function htmlMarcas(m){
-    var j = m.dado || {}, nome = m.item, ls = arr(j.linhas), anda = j.estado === 'fila' || j.estado === 'buscando', h = '';
+    var j = m.dado || {}, nome = m.item, ls = arr(j.linhas), anda = j.estado === 'fila' || j.estado === 'buscando', q = m.q || '', h = '<div class="marca-corpo">';
+    if (ls.length){
+      h += '<div class="busca-rapida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+        + '<input type="search" id="marcaBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas opções" autocomplete="off" enterkeyhint="search" value="' + esc(q) + '">'
+        + '<button type="button" class="busca-x" id="marcaBuscaX" data-marca-bx aria-label="Limpar a busca"' + (q ? '' : ' hidden') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+    }
     if (anda) h += '<p class="hint marca-anda" role="status"><svg class="marca-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>'
       + (j.estado === 'fila' ? 'Na fila: a busca das marcas de ' + esc(nome) + ' começa quando a de agora terminar.' : 'Buscando ' + esc(nome.toLowerCase()) + ' nas lojas com busca no site. Leva cerca de 1 minuto.') + '</span></p>';
     else if (j.estado === 'erro') h += '<p class="hint err" role="alert">' + esc(j.msg || 'A busca falhou. Tente de novo.') + '</p>';
     if (j.aviso_gostos) h += '<p class="hint">' + esc(j.aviso_gostos) + '</p>';  // 1.110.1: os amados e os odiados não vêm: diz por quê
     if (ls.length){
       h += '<p class="hint">Toque no produto para ele entrar na lista no lugar de «' + esc(nome) + '».</p>';
-      if (j.parecido) h += '<p class="i-parecido">Parecido: as lojas não têm com esse nome. Veja se serve.</p>';
-      h += '<ul class="marca-list">' + ls.map(function(l){ return linhaMarca(l, j.gostos); }).join('') + '</ul>';
+      var fq = dobraTxt(q), vis = 0;
+      h += '<ul class="marca-list" id="marcaList">' + ls.map(function(l){
+        var li = linhaMarca(l, j.gostos);
+        if (fq){
+          var ok = dobraTxt([l.nome, l.marca, l.loja].filter(Boolean).join(' ')).indexOf(fq) >= 0;
+          if (ok) vis++; else li = li.replace('<li ', '<li hidden ');
+        }
+        return li;
+      }).join('') + '</ul>';
+      h += '<p class="hint" id="marcaNada"' + (fq && !vis ? '' : ' hidden') + '>Nenhum produto encontrado.</p>';
     } else if (j.em && !anda && j.estado !== 'erro'){
       h += '<p class="hint">Não achei ' + esc(nome) + ' nas lojas com busca no site' + (arr(j.lojas).length ? ' (' + esc(j.lojas.join(', ')) + ')' : '') + '. Tente com outro nome.</p>';
     }
-    if (j.em && (ls.length || !anda)) h += '<p class="hint">' + (arr(j.lojas).length ? 'Em ' + esc(j.lojas.join(', ')) + ' · ' : '') + 'busca de ' + esc(quandoCurto(j.em)) + '.</p>';
-    return h + '<div class="row-form jn-acoes"><button type="button" class="ghost big" data-marcas="de-novo"' + (anda ? ' disabled' : '') + '>Buscar de novo</button>'
-      + '<button type="button" class="ghost big" data-marcas="preco">Buscar só o preço</button></div>';
+    if (j.em && (ls.length || !anda)) h += '<p class="hint marca-info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>' + (arr(j.lojas).length ? 'Em ' + esc(j.lojas.join(', ')) + ' · ' : '') + 'busca de ' + esc(quandoCurto(j.em)) + '.</span></p>';
+    return h + '<div class="row-form jn-acoes"><button type="button" class="ghost big" data-marcas="de-novo"' + (anda ? ' disabled' : '') + '>Buscar de novo</button></div></div>';
   }
   function linhaDe(m, chave){ return arr(m.dado.linhas).filter(function(l){ return l.chave === chave; })[0]; }
   function cliqueMarcas(e){
     var m = MARCAS_JN, b;
     if (!m) return;
+    if (e.target.closest('[data-marca-bx]')){ m.q = ''; var inp = $('marcaBuscaIn'); if (inp){ inp.value = ''; inp.focus(); } filtraMarcas(); return; }
+    var vf = e.target.closest('[data-ver-foto]');
+    if (vf){ e.preventDefault(); e.stopPropagation(); abreFotoLb(vf.dataset.verFoto, vf.dataset.verTit || ''); return; }
     if ((b = e.target.closest('[data-gosto]'))){ marcaGosto(linhaDe(m, b.dataset.chave), b.dataset.gosto, b); return; }
     if ((b = e.target.closest('[data-marca-esc]'))){ escolheMarca(m, linhaDe(m, b.dataset.marcaEsc), b); return; }
     if (!(b = e.target.closest('[data-marcas]')) || b.disabled) return;
-    if (b.dataset.marcas === 'preco'){ fechaJanela(); buscaPreco(m.item); return; }
     b.disabled = true;
     fetch('api/marcas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:m.item, de_novo:true})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para começar a busca.'); return j; }); })

@@ -1,5 +1,15 @@
 # Mudanças
 
+## 1.130.1
+
+- **Fotos em tamanho maior**: clicar em qualquer foto de produto no EconomIA (**Minha lista**, **Escolher a marca** e **Mais › Reposição**) abre a imagem ampliada em um visualizador com fechar por toque fora, `×` ou `Esc`.
+- **Escolher a marca**:
+  - Corrigido o carregamento de fotos das lojas VTEX (ex.: Giassi) quando o servidor devolve WebP com cabeçalho `image/jpeg` ou recusa a versão redimensionada (`-120-120/`), com fallback automático para a URL original, suporte a `?grande=1` (`600×600`) e ocultação limpa de ícones quebrados.
+  - Novo campo **Procurar** no topo para filtrar marcas, produtos e lojas na hora.
+  - Removida a frase «Parecido: as lojas não têm com esse nome. Veja se serve.».
+  - Espaçamento padronizado e ícone de informação na linha de lojas e horário da busca.
+- **Minha lista › Sem preço**: os botões **Buscar preço** (busca direta do preço) e **Buscar item** (abre **Escolher a marca**) agora ficam direto no cartão do item, sem precisar abrir outra tela para buscar só o preço.
+
 ## 1.130.0
 
 - **Roteiro › Ainda sem preço**: agora aparece em destaque (cartão retraível com contagem de itens e cada item em uma linha com nome completo, sem cortar com reticências) — o mesmo formato vale para **Sem preço nas lojas deste roteiro**; removida a legenda «Ordem sugerida: da loja mais perto para a mais longe.».

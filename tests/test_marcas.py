@@ -203,6 +203,15 @@ class Busca(Base):
         self.lojas.paginas["/giassi/arquivos/ids/5501-120-120/leite.jpg"] = (200, JPEG, "image/jpeg")
         self.assertEqual(S.foto_marca(fid)[0], JPEG)
         self.assertEqual(list(S.FOTOS_MARCA), [fid], "cheia, a mais velha sai")
+        # CDN VTEX mandando WebP com Content-Type image/jpeg e fallback para a URL original quando -120-120/ falha
+        S.FOTOS_MARCA.clear()
+        S.FOTOS_MARCA_MAX = 120
+        webp = b"RIFF\x10\x00\x00\x00WEBPVP8 "
+        self.lojas.paginas.clear()
+        self.lojas.paginas["/giassi/arquivos/ids/5501/leite.jpg"] = (200, webp, "image/jpeg")
+        self.assertEqual(S.foto_marca(fid), (webp, "image/webp"), "aceita WebP mesmo com Content-Type image/jpeg e usa fallback original")
+        self.lojas.paginas["/giassi/arquivos/ids/5501-600-600/leite.jpg"] = (200, JPEG, "image/jpeg")
+        self.assertEqual(S.foto_marca(fid, grande=True), (JPEG, "image/jpeg"), "grande=True pede versão 600x600")
 
     def test_escolher_poe_os_precos_com_o_nome_do_produto(self):
         S = self.S

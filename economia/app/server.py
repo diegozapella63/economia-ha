@@ -9955,36 +9955,60 @@ def escolher_marca(item, chave, cfg=None):
     return {"produto": novo, **({"ean": ean} if ean else {})}
 
 
-FOTOS_MARCA = {}  # id -> (bytes, tipo): só na memória (o EconomIA não guarda foto de produto no disco)
-FOTOS_MARCA_MAX, FOTO_MARCA_BYTES = 80, 400_000
-FOTO_TIPOS = {"image/jpeg": b"\xff\xd8", "image/png": b"\x89PNG", "image/webp": b"RIFF"}
+FOTOS_MARCA = {}  # (id, grande) -> (bytes, tipo): só na memória (o EconomIA não guarda foto de produto no disco)
+FOTOS_MARCA_MAX, FOTO_MARCA_BYTES = 120, 1_500_000
+FOTO_TIPOS = {"image/jpeg": b"\xff\xd8", "image/png": b"\x89PNG", "image/webp": b"RIFF", "image/gif": b"GIF8"}
 
 
-def foto_marca(fid):
+def _tipo_foto_bytes(d):
+    """Identifica o tipo real da imagem pelos bytes (CDNs VTEX costumam enviar WebP com Content-Type image/jpeg)."""
+    if d.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    if d.startswith(b"\x89PNG"):
+        return "image/png"
+    if len(d) >= 12 and d[:4] == b"RIFF" and d[8:12] == b"WEBP":
+        return "image/webp"
+    if d.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    return None
+
+
+def foto_marca(fid, grande=False):
     """(bytes, tipo) da foto de um produto do Escolher a marca: o endereço que a loja deu na busca guardada (nunca um que a
-    página manda), pequena (a VTEX dá a de 120 px), guardada só na memória; None sem ela."""
+    página manda), pequena (120 px) ou maior (600 px com grande=True), guardada só na memória; None sem ela."""
     if not re.fullmatch(r"[0-9a-f]{16}", str(fid or "")):
         return None
-    if fid in FOTOS_MARCA:
-        return FOTOS_MARCA[fid]
+    chave = f"{fid}:g" if grande else fid
+    if chave in FOTOS_MARCA:
+        return FOTOS_MARCA[chave]
     u = next((s["fotos"][fid] for s in _marcas_guardadas().values() if isinstance(s, dict) and isinstance(s.get("fotos"), dict)
               and fid in s["fotos"]), None)
     if not url_ok(u):
         return None
-    req = urllib.request.Request(re.sub(r"(/arquivos/ids/\d+)(?:-\d+-\d+)?/", r"\1-120-120/", u),
-                                 headers={"User-Agent": NAVEGADOR, "Accept": "image/webp,image/png,image/jpeg"})
-    try:
-        with _abridor_dados.open(req, timeout=10) as r:  # fora da conta das lojas que responderam (não é a busca)
-            tipo, d = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower(), r.read(FOTO_MARCA_BYTES + 1)
-    except (OSError, ValueError) as e:
-        log(f"foto da marca: {e}")
-        return None
-    if tipo not in FOTO_TIPOS or not d.startswith(FOTO_TIPOS[tipo]) or len(d) > FOTO_MARCA_BYTES:
+    tam = "600-600" if grande else "120-120"
+    u_red = re.sub(r"(/arquivos/ids/\d+)(?:-\d+-\d+)?/", rf"\1-{tam}/", u)
+    tentativas = [u_red, u] if u_red != u else [u]
+    achou = None
+    for url in tentativas:
+        req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": "image/webp,image/png,image/jpeg,*/*;q=0.8"})
+        try:
+            with _abridor_dados.open(req, timeout=10) as r:  # fora da conta das lojas que responderam (não é a busca)
+                d = r.read(FOTO_MARCA_BYTES + 1)
+        except (OSError, ValueError) as e:
+            log(f"foto da marca: {e}")
+            continue
+        if len(d) > FOTO_MARCA_BYTES:
+            continue
+        tipo = _tipo_foto_bytes(d)
+        if tipo:
+            achou = (d, tipo)
+            break
+    if not achou:
         return None
     if len(FOTOS_MARCA) >= FOTOS_MARCA_MAX:
         FOTOS_MARCA.pop(next(iter(FOTOS_MARCA)))
-    FOTOS_MARCA[fid] = (d, tipo)
-    return FOTOS_MARCA[fid]
+    FOTOS_MARCA[chave] = achou
+    return achou
 
 
 def _aplica_gosto(nome, tipo, gosto):
@@ -14605,7 +14629,8 @@ class Painel(BaseHTTPRequestHandler):
             prod = " ".join(((q.get("produto") or [""])[0]).split())[:160]
             self._json(200, estado_avaliacao(prod, " ".join(((q.get("atual") or [""])[0]).split())[:160] or None) if len(norm(prod)) >= 2 else {"erro": "Mande o produto."})
         elif rota == "/api/marcas/foto":  # 1.110.0: a foto do produto, pela rota daqui (o navegador nunca fala com a loja)
-            f = foto_marca((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("id") or [""])[0])
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            f = foto_marca((q.get("id") or [""])[0], grande=(q.get("grande") or [""])[0] == "1")
             if f:
                 self._enviar(200, f[0], f[1], cache="private, max-age=86400")
             else:
