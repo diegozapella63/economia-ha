@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.129.2
+
+- **Gráficos › Cotas das integrações**: o quadro de cotas saiu de **Configurações › Integrações** e foi para a aba **Gráficos**, no padrão de barras do CorrerIA.
+- **Configurações › Integrações (SerpApi, Brave Search e Google Places)**: faixa colorida de uso no padrão do CorrerIA (`Usado neste mês · restam X`), alinhamento do quadro **Onde o SerpApi é usado no EconomIA** sem recuo indevido e texto limpo.
+
 ## 1.129.1
 
 - **SerpApi em Configurações › Integrações**: indica claramente onde o **Google Shopping** e a **Amazon Brasil** do SerpApi são usados no EconomIA (na busca de preços da **Minha lista** e o que acontece quando desligados).
