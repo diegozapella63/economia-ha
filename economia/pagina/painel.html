@@ -2308,7 +2308,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg escolhas" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
         <div class="rot-chaves">
         <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" role="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
-        <label class="set-line" id="rotInvAcabouRow" hidden><input type="checkbox" class="switch" role="switch" id="rotInvAcabou"><span>Incluir no Acabando o que acabou no InventarIA</span></label>
+        <label class="set-line" id="rotInvAcabouRow" hidden><input type="checkbox" class="switch" role="switch" id="rotInvAcabou"><span>Incluir o que acabou no InventarIA</span></label>
         </div>
       </div>
     </section>
@@ -2630,11 +2630,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="sub-box api-sub" id="spOpts" hidden>
         <p class="api-sub-tit">Onde o SerpApi é usado no EconomIA</p>
         <div class="set-row">
-          <div><h3 class="set-t"><label for="spShopping">Google Shopping na busca de preços</label></h3><p class="sec-meta">Usado ao buscar preços da Minha lista em várias lojas brasileiras numa busca só. Desligado, a busca usa apenas as lojas diretas e a IA.</p></div>
+          <div><h3 class="set-t"><label for="spShopping">Google Shopping na busca de preços</label></h3><p class="sec-meta">Busca preços da Minha lista em várias lojas do Brasil de uma vez.</p></div>
           <input type="checkbox" class="switch" role="switch" id="spShopping">
         </div>
         <div class="set-row">
-          <div><h3 class="set-t"><label for="spAmazon">Amazon Brasil na busca de preços</label></h3><p class="sec-meta">Usado ao buscar preços da Minha lista na Amazon Brasil para o seu CEP (com frete Prime). Desligado, a Amazon sai da busca pela API.</p></div>
+          <div><h3 class="set-t"><label for="spAmazon">Amazon Brasil na busca de preços</label></h3><p class="sec-meta">Busca preços da Minha lista na Amazon Brasil para o seu CEP, com frete Prime.</p></div>
           <input type="checkbox" class="switch" role="switch" id="spAmazon">
         </div>
       </div>
@@ -8754,7 +8754,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function carregaShopee(forcar){
     if (MODO === 'addon' && !forcar && Date.now() - INTEG_EM < 3000){ pintaIntegSt(); return; }
     INTEG_EM = Date.now();
-    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a Shopee com o App ID e a senha.'); alSt('No Home Assistant, aqui você liga o AliExpress com o App Key e o App Secret.'); spSt('No Home Assistant, aqui você liga a Amazon e o Google Shopping com a chave do SerpApi.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você escolhe a IA para achar parecidos.'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
+    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); alSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); spSt('No Home Assistant, aqui você liga a Amazon e o Google Shopping com a chave do SerpApi.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você escolhe a IA para achar parecidos.'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       var sh = j.shopee || {}, g = j.google || {}, ig = j.instagram || {}, br = j.brave || {};
       INTEG = j;
@@ -8802,10 +8802,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       : online && iaOn() && alOn ? 'Desligado: o AliExpress entra pela busca com IA.' : 'Desligado.', al.app_key && al.tem_senha ? (online && alOn ? true : null) : null);
     var sp = INTEG.serpapi || {}, amOn = estado.online.marketplaces.indexOf('amazon') >= 0, spAm = sp.amazon !== false, spSh = sp.shopping !== false;
     var spMsg = !sp.tem_chave ? (online && iaOn() && amOn ? 'Desligado: a Amazon entra pela busca com IA.' : 'Desligado.')
-      : (!spAm && !spSh ? 'Ligado, mas Amazon e Google Shopping estão desligados.'
+      : (!spAm && !spSh ? 'Ligado, mas nenhuma busca está marcada abaixo.'
       : !online && spAm && !spSh ? 'Ligado. Para os preços da Amazon, marque Online em Configurações › Casa.'
       : spAm && !amOn && !spSh ? 'Ligado, mas a Amazon está desmarcada em Mais › Lojas › Online.'
-      : 'Ligado. Os preços de ' + (spAm && spSh ? 'Amazon e Google Shopping' : spAm ? 'Amazon' : 'Google Shopping') + ' vêm pela API.');
+      : 'Ligado (' + (spAm && spSh ? 'Amazon e Google Shopping' : spAm ? 'Amazon' : 'Google Shopping') + ').');
     spSt(spMsg, sp.tem_chave ? ((spAm && online && amOn) || spSh ? true : null) : null);
     pintaCota('spCota', sp.tem_chave && sp.cota && sp.cota.mes ? {usadas:sp.cota.usadas || 0, limite:sp.cota.mes, restam:sp.cota.restam} : null, 'buscas');
   }
@@ -8916,7 +8916,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         var spct = Math.min(100, Math.round((su * 100) / Math.max(1, sl)));
         rows.push({nome:'SerpApi (Amazon e Google Shopping)', val:su.toLocaleString('pt-BR') + '/' + sl.toLocaleString('pt-BR'), pct:spct, sub:'restam ' + sr.toLocaleString('pt-BR') + ' buscas no mês', alerta:spct >= 80 || sr === 0});
       } else {
-        rows.push({nome:'SerpApi (Amazon e Google Shopping)', val:'Ligado', pct:0, sub:'toque em Testar em Configurações › Integrações para ver o saldo', alerta:false});
+        rows.push({nome:'SerpApi (Amazon e Google Shopping)', val:'Ligado', pct:0, sub:'Toque em Testar em Configurações › Integrações para ver o limite.', alerta:false});
       }
     }
     if (br.tem_chave){
@@ -8928,7 +8928,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (g.tem_chave){
       var gc = g.cota || {usadas:0};
       var gu = Number(gc.usadas) || 0;
-      rows.push({nome:'Google Maps (Places / Routes)', val:gu.toLocaleString('pt-BR'), pct:0, sub:'pedidos feitos pelo app neste mês', alerta:false});
+      rows.push({nome:'Google Maps', val:gu.toLocaleString('pt-BR'), pct:0, sub:'consultas feitas neste mês', alerta:false});
     }
     if (!rows.length) return '';
     rows.sort(function(a, b){ return b.pct - a.pct; });

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.3
+
+- **Textos (revisão `EC1–EC5`)**: textos mais curtos e sem jargão técnico em **Configurações › Integrações (SerpApi, Shopee e AliExpress)**, **Gráficos › Cotas das integrações** e **Roteiro**.
+
 ## 1.129.2
 
 - **Gráficos › Cotas das integrações**: o quadro de cotas saiu de **Configurações › Integrações** e foi para a aba **Gráficos**, no padrão de barras do CorrerIA.
