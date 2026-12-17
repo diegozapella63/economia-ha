@@ -165,7 +165,7 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .seg button > .pick-ic{color:var(--accent-ink,var(--accent))}
 .seg button[aria-pressed="true"] > .pick-ic{color:inherit}
-.banner{background:var(--warn-soft);border-radius:12px;padding:10px 14px;font-size:13.5px}
+.banner{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:12px;padding:11px 13px;font-size:14px}
 .banner strong{color:var(--warn)}
 .view{display:flex;flex-direction:column;gap:18px}
 
@@ -176,7 +176,7 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 .cats button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cats button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cats button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
-.cat-note{font-size:13px;color:var(--muted)}
+.cat-note{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:12px;padding:11px 13px;font-size:14px;font-weight:600;color:var(--warn)}
 /* 1.107.0 (o dono: "Tenho impressão que no EconomIA os espaçamentos estão fora do padrão"): vazia, a linha do aviso não
    ocupa a linha da grade (eram 10 px a mais entre as abas e o Procurar) */
 .cat-note:empty{display:none}

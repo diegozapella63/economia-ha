@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.131.2
+
+- **Padrão de faixa de alerta (`PADROES.md`)**: alinhados também os avisos de categoria (`#catNote`) e exemplo (`#banner`) à nova faixa de alerta arredondada da família.
+
 ## 1.131.1
 
 - **Alertas no padrão retrátil (`.rot-aviso`)**: os avisos de **Sem preços** (em **Ofertas**) e de **Buscando… / Avisos da busca** (no topo) agora seguem o mesmo visual do alerta **Ainda sem preço** (faixa arredondada com ícone, contagem/etapa à direita e detalhes retráteis).
