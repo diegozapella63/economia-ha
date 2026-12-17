@@ -591,7 +591,6 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-best-wrap{position:relative}
 .i-best-wrap > .i-best{padding-right:30px}
 .i-limpa-preco{position:absolute;top:6px;right:6px;z-index:2;width:22px;height:22px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
-.i-limpa-preco:hover{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .i-limpa-preco svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
 .i-best{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-soft);border-radius:9px;padding:8px 10px}
 .i-best .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
@@ -1189,6 +1188,9 @@ li.escolhida{border-color:var(--accent) !important}
 .rep-vez > .row-form > :is(.btn, .ghost.big){flex:1 1 50% !important;box-sizing:border-box;min-width:0 !important;padding-left:8px;padding-right:8px} /* lado a lado também em 320 px */
 @media (min-width:1000px){.rep-vez{flex-direction:row;align-items:center;justify-content:space-between}.rep-vez > .row-form{flex:none}.rep-vez > .row-form > :is(.btn, .ghost.big){flex:none !important;width:170px !important}}
 .foto-box{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--accent);border-radius:12px;padding:12px}
+.foto-box .hint,.cod-box .hint{margin:0}
+#fotoMsg:empty,#fotoItens:empty,#fotoPrev:empty,#codMsg:empty{display:none}
+.foto-box > .row-form:has(> #fotoLer[hidden]){display:none}
 .arq{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .foto-th{position:relative;aspect-ratio:1}
@@ -2289,7 +2291,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <h3>Código de barras</h3>
         <p class="hint">Tire uma foto do código, de perto e reto, ou digite os números que ficam embaixo dele.</p>
         <div class="cod-row">
-          <button type="button" class="btn cod-foto" id="codFoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Tirar foto</button>
+          <button type="button" class="ghost big cod-foto" id="codFoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Tirar foto</button>
           <input class="field" id="codNum" inputmode="numeric" autocomplete="off" placeholder="Ex.: 7891000100103" aria-label="Números do código de barras">
           <button type="button" class="ghost big" id="codProcura">Procurar</button>
         </div>
@@ -2310,7 +2312,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <p class="voz-dica" id="vozDica"></p>
         </div>
         <p class="ouvido" id="vozOuvido" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span></span></p>
-        <div class="row-form"><button type="button" class="btn" id="fotoLer" hidden>Digitalizar com IA</button></div>
+        <div class="row-form"><button type="button" class="ghost big" id="fotoLer" hidden>Digitalizar com IA</button></div>
         <p class="hint" id="fotoMsg" aria-live="polite"></p>
         <ul class="foto-itens" id="fotoItens"></ul>
         <div class="row-form" id="fotoAddRow" hidden><button type="button" class="btn nova" id="fotoAdd">Adicionar à lista</button></div>
@@ -5602,7 +5604,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.130.4';
+  var VERSAO = '1.131.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -7564,7 +7566,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!$('fotoTxt').hidden) return;
     $('fotoLer').disabled = !n;
     var msg = $('fotoMsg'); msg.className = 'hint';
-    msg.textContent = n ? (n > 1 ? n + ' fotos.' : '1 foto.') + (n < MAX_FOTOS ? ' Tire ou escolha mais, ou toque em Digitalizar com IA.' : ' Chegou ao limite de ' + MAX_FOTOS + '. Toque em Digitalizar com IA.') : 'Escolha ou tire as fotos.';
+    msg.textContent = n >= MAX_FOTOS ? ('Limite de ' + MAX_FOTOS + ' fotos atingido.') : '';
   }
   $('fotoPrev').addEventListener('click', function(e){
     var b = e.target.closest('.foto-rm'); if (!b) return;

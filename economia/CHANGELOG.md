@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.131.0
+
+- **Código de barras (EAN) integrado ao InventarIA e a todas as bases Open Facts**:
+  - Ao buscar um código de barras, além das lojas com busca direta e do **Open Food Facts**, o EconomIA agora consulta o **InventarIA** (aproveitando o cache local de EANs já lidos e a chave da **SI5 Global** sem precisar cadastrar de novo) e também as bases abertas **Open Beauty Facts**, **Open Products Facts** e **Open Pet Food Facts**.
+- **Novo item (fotos, mensagem e código de barras)**:
+  - Removido o aviso redundante «1 foto. Tire ou escolha mais, ou toque em Digitalizar com IA.».
+  - Eliminado o espaçamento vazio abaixo de **Digitalizar com IA** quando não há mensagem nem itens listados.
+  - Botões **Tirar foto** e **Digitalizar com IA** mudados do verde para o estilo neutro (cor natural).
+
 ## 1.130.4
 
 - **Barra lateral**: removida a contagem de ofertas ao lado de **Ofertas**.

@@ -48,8 +48,8 @@ async def main():
               document.querySelector('#fotoPrev .foto-rm').click(); r.push(T.fotosSel.length, tx('fotoMsg'));
               T.fotosSel = []; T.abreFoto('fotos'); await poe('fotoArq', 1, true); r.push(tx('fotoMsg'));
               T.abreFoto('texto'); document.getElementById('fotoTxt').value = ''; T.lerAgora(); r.push(tx('fotoMsg')); return r; }""")
-            check(r[0] == "Até 8 fotos por leitura" and r[1].startswith("8 fotos. Chegou ao limite de 8."), f"mais fotos que o limite ({r[:2]})")
-            check(r[3] == 8 and r[4] == 7 and r[5].startswith("7 fotos. Tire ou escolha mais"), f"cheia; tirar uma ({r[2:6]})")
+            check(r[0] == "Até 8 fotos por leitura" and r[1] == "Limite de 8 fotos atingido.", f"mais fotos que o limite ({r[:2]})")
+            check(r[3] == 8 and r[4] == 7 and r[5] == "", f"cheia; tirar uma ({r[2:6]})")
             check(r[6] == "Não consegui abrir essa imagem." and r[7] == "Cole o texto da mensagem.", f"a imagem que não abre; a mensagem vazia ({r[6:]})")
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], ler = async (ms) => { T.lerAgora(); await dorme(ms); return tx('fotoMsg'); };
               T.abreFoto('fotos'); T.fotosSel = []; await poe('fotoArq', 1);

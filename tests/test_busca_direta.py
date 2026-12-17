@@ -201,6 +201,34 @@ class CodigoDeBarras(Base):
         self.assertFalse(r["ok"])
         self.assertEqual(r["ean"], "7891000100103", "código válido não achado: a página guarda o código no item")
 
+    def test_produto_pelo_codigo_no_inventario_e_open_facts_extras(self):
+        S, lj = self.S, self.lojas
+        # 1.131.0: consulta no InventarIA conectado (aproveita cache local + SI5 Global)
+        lj.rotas["/inv/api/integracao/ean/7896004000855"] = lambda p: {
+            "ok": True, "ean": "7896004000855", "nome": "Sabonete Liquido Exemplo 250 ml", "fonte": "SI5 Global"
+        }
+        orig_int = S._integracao_de
+        try:
+            S._integracao_de = lambda app: {"url": lj.base + "/inv", "chave": "segredo-inv"} if app == "inventario" else orig_int(app)
+            r = S.produto_por_ean("7896004000855", {"cep": CEP})
+            self.assertTrue(r["ok"])
+            self.assertEqual((r["nome"], r["fonte"]), ("Sabonete Liquido Exemplo 250 ml", "SI5 Global (InventarIA)"))
+        finally:
+            S._integracao_de = orig_int
+
+        # Sem InventarIA: cai nas bases Open Beauty / Products / Pet Food Facts
+        lj.rotas["/obf/api/v2/product/7891000100103.json"] = lambda p: {
+            "status": 1, "product": {"product_name_pt": "Shampoo Suave", "brands": "Marca Exemplo", "quantity": "400 ml"}
+        }
+        orig_extra = S.OPEN_FACTS_EXTRA
+        try:
+            S.OPEN_FACTS_EXTRA = (("Open Beauty Facts", lj.base + "/obf"),)
+            r2 = S.produto_por_ean("7891000100103", {"cep": CEP})
+            self.assertTrue(r2["ok"])
+            self.assertEqual((r2["nome"], r2["fonte"]), ("Shampoo Suave Marca Exemplo 400 ml", "Open Beauty Facts"))
+        finally:
+            S.OPEN_FACTS_EXTRA = orig_extra
+
 
 class NomeCorrigido(Base):
     def test_busca_pelo_nome_corrigido(self):

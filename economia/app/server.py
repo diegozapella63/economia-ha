@@ -3997,11 +3997,56 @@ def sugestoes_para(nomes):
 
 
 OFF_API = os.environ.get("OFERTAS_OFF", "https://world.openfoodfacts.org")
+OPEN_FACTS_EXTRA = (
+    ("Open Beauty Facts", os.environ.get("OFERTAS_OBF", "https://world.openbeautyfacts.org")),
+    ("Open Products Facts", os.environ.get("OFERTAS_OPF", "https://world.openproductsfacts.org")),
+    ("Open Pet Food Facts", os.environ.get("OFERTAS_OPFF", "https://world.openpetfoodfacts.org")),
+)
+
+
+def _bases_open_facts():
+    """Bases abertas (Open Food, Beauty, Products e Pet Food Facts). Quando OFF_API aponta para servidor local de teste,
+    mantém as bases externas desligadas a menos que também tenham sido redirecionadas."""
+    bases = [("Open Food Facts", OFF_API)]
+    producao = str(OFF_API or "").rstrip("/") == "https://world.openfoodfacts.org"
+    for nome_base, url_base in OPEN_FACTS_EXTRA:
+        if url_base and (producao or not str(url_base).startswith("https://world.open")):
+            bases.append((nome_base, url_base))
+    return bases
+
+
+def _ean_inventario(ean):
+    """1.131.0: consulta o EAN no InventarIA conectado (aproveita cache local de EAN, Open Facts e chave da SI5 Global)."""
+    j = _integracao_de("inventario") or {}
+    chave = str(j.get("chave") or "").strip()
+    if not chave:
+        return None
+    for base in (j.get("url"), j.get("ip_url")):
+        if not re.match(r"https?://[^\s/]+", str(base or "")):
+            continue
+        req = urllib.request.Request(
+            str(base).rstrip("/") + "/api/integracao/ean/" + ean,
+            headers={"Authorization": "Bearer " + chave, "X-App": "EconomIA", "Accept": "application/json"},
+        )
+        try:
+            with _SEM_PROXY.open(req, timeout=8) as r:
+                d = json.loads(r.read(200_000).decode("utf-8", "replace") or "{}")
+        except (urllib.error.HTTPError, OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get("ok"):
+            nome = texto(d.get("nome"), 120) or ""
+            if nome:
+                fonte = texto(d.get("fonte"), 40) or "InventarIA"
+                return {"nome": nome, "fonte": f"{fonte} (InventarIA)" if fonte != "InventarIA" else "InventarIA"}
+        if isinstance(d, dict) and d.get("ok") is False:
+            return None
+    return None
 
 
 def produto_por_ean(ean, cfg):
     """O produto de um código de barras: primeiro nas lojas com busca direta (nome, preço e link da loja do CEP), depois
-    no Open Food Facts (base aberta, só o nome). Diz também se o código já é de um item da lista."""
+    na integração do InventarIA (cache local + SI5 Global + Open Facts) e nas bases Open Facts (Food, Beauty, Products e
+    Pet Food). Diz também se o código já é de um item da lista."""
     ean = re.sub(r"\D", "", str(ean or ""))
     if len(ean) == 12:
         ean = "0" + ean  # UPC-A é um EAN-13 que começa com 0
@@ -4020,26 +4065,30 @@ def produto_por_ean(ean, cfg):
         if achou:
             c = achou[0]
             return {"ok": True, "ean": ean, "nome": c["nome"], "fonte": loja["nome"], "preco": c["preco"], "link": c["link"], "na_lista": na_lista[:1]}
-    try:
-        req = urllib.request.Request(f"{OFF_API}/api/v2/product/{ean}.json?fields=product_name,product_name_pt,brands,quantity",
-                                     headers={"User-Agent": "EconomIA (Home Assistant; +https://github.com/diegozapella63/economia-ha)", "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=12) as r:
-            d = json.loads(r.read(500_000).decode("utf-8") or "{}")
-    except Exception:  # noqa: BLE001
-        d = {}
-    p = d.get("product") if isinstance(d, dict) and d.get("status") == 1 else None
-    if isinstance(p, dict):
-        nome = texto(p.get("product_name_pt") or p.get("product_name"), 80) or ""
-        marca = texto(str(p.get("brands") or "").split(",")[0], 30) or ""
-        qtd = texto(p.get("quantity"), 20) or ""
-        if marca and norm(marca) not in norm(nome):
-            nome = (nome + " " + marca).strip()
-        if qtd and not tamanho_nome(nome):
-            nome = (nome + " " + qtd).strip()
-        if nome:
-            return {"ok": True, "ean": ean, "nome": nome, "fonte": "Open Food Facts", "na_lista": na_lista[:1]}
+    inv = _ean_inventario(ean)
+    if inv:
+        return {"ok": True, "ean": ean, "nome": inv["nome"], "fonte": inv["fonte"], "na_lista": na_lista[:1]}
+    for fonte, base_url in _bases_open_facts():
+        try:
+            req = urllib.request.Request(f"{str(base_url).rstrip('/')}/api/v2/product/{ean}.json?fields=product_name,product_name_pt,brands,quantity",
+                                         headers={"User-Agent": "EconomIA (Home Assistant; +https://github.com/diegozapella63/economia-ha)", "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                d = json.loads(r.read(500_000).decode("utf-8") or "{}")
+        except Exception:  # noqa: BLE001
+            continue
+        p = d.get("product") if isinstance(d, dict) and d.get("status") == 1 else None
+        if isinstance(p, dict):
+            nome = texto(p.get("product_name_pt") or p.get("product_name"), 80) or ""
+            marca = texto(str(p.get("brands") or "").split(",")[0], 30) or ""
+            qtd = texto(p.get("quantity"), 20) or ""
+            if marca and norm(marca) not in norm(nome):
+                nome = (nome + " " + marca).strip()
+            if qtd and not tamanho_nome(nome):
+                nome = (nome + " " + qtd).strip()
+            if nome:
+                return {"ok": True, "ean": ean, "nome": nome, "fonte": fonte, "na_lista": na_lista[:1]}
     return {"ok": False, "ean": ean, "na_lista": na_lista[:1],
-            "msg": "Não achei esse código nas lojas nem no Open Food Facts. Escreva o nome como está na embalagem: o código fica guardado no item."}
+            "msg": "Não achei esse código nas lojas nem no Open Food Facts ou demais bases de códigos. Escreva o nome como está na embalagem: o código fica guardado no item."}
 
 
 def quer_similares(cfg):
