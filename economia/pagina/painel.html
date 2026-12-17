@@ -10131,12 +10131,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var acab = estado.lista.filter(function(it){ var r = ritmo(it.compras); return r.dias != null && r.dias <= 3; }).length;
     // 1.72.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
     var link = function(k, extra){ return '<button type="button" class="side-link" data-lado="' + k + '" data-caminho="/' + (k === 'lista' ? '' : k) + '"' + (v === k ? ' aria-current="page"' : '') + '>' + svgL(k) + '<span>' + TITULOS[k] + '</span>' + (extra || '') + '</button>'; };
-    var cats = D.categorias.filter(function(c){ return estado.categorias.indexOf(c.id) >= 0; });
-    var nOf = function(c){ return arr(c.ofertas).filter(function(o){ return acompanha(o.rede) && !escondida(o); }).length; };
-    var total = cats.reduce(function(t, c){ return t + nOf(c); }, 0);
     var h = '<button type="button" class="side-brand marca" data-lado="lista" tabindex="-1" aria-label="Ir para o Agora" title="Agora">' + ICONE_APP + 'Econom<span>IA</span></button><nav class="side-nav" aria-label="Telas">'
       + link('lista', acab ? '<span class="side-badge" title="' + acab + (acab > 1 ? ' itens acabando' : ' item acabando') + '">' + acab + '</span>' : estado.lista.length ? '<span class="sl-num">' + estado.lista.length + '</span>' : '')
-      + link('roteiro') + link('ofertas', total ? '<span class="sl-num">' + total + '</span>' : '') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
+      + link('roteiro') + link('ofertas') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
     // 1.98.0 (o dono, com o print das Ofertas na barra lateral: "aqui deve estar os itens nas listas para comprar com a opção
     // de procurar"; o PADROES.md: a lista do app na barra lateral, com o Procurar à vista também com um item só)
     var para = itensParaComprar();

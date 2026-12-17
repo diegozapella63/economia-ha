@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.130.4
+
+- **Barra lateral**: removida a contagem de ofertas ao lado de **Ofertas**.
+
 ## 1.130.3
 
 - **Minha lista › Cartões (alinhamento, ícones e fonte)**:
