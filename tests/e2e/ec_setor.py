@@ -66,16 +66,16 @@ async def main():
             alc = item("Álcool 70")
             t = limpo(await alc.inner_text())
             check("MAIS BARATO" in t.upper() and "Farmácia Lua" in t and "Atacado Sol" not in t and "Galão" not in t, f"álcool: só as farmácias ({t[:200]})")
-            check(await alc.locator("details.i-det").count() == 0, "sem Comparar tamanhos com o galão de outro setor")
-            check("Em 2 farmácias" in t, "o pé conta só as farmácias")
+            check(await alc.locator("details.i-det:not(.i-proc)").count() == 0, "sem Comparar tamanhos com o galão de outro setor")
+            check("Em 2 farmácias" in await alc.locator(".i-foot").text_content(), "o pé conta só as farmácias")
             leite = item("Leite sem lactose")
             t = limpo(await leite.inner_text())
-            check("Farmácia Lua" not in t and "Em 2 mercados" in t and "economia de R$ 0,61" in t, f"leite: só os mercados ({t[:200]})")
-            # 1.36.7: o produto achado acima do cartão do preço; "Em 2 mercados · preços de…" no fim, embaixo dos botões;
-            # o Comprei hoje é o botão cheio (a ação principal), como o Criar backup
+            check("Farmácia Lua" not in t and "economia de R$ 0,61" in t and "Em 2 mercados" in await leite.locator(".i-foot").text_content(), f"leite: só os mercados ({t[:200]})")
+            # 1.36.7 + 1.129.0: o produto achado acima do cartão do preço; o Procurado em (com "Em 2 mercados · preços de…")
+            # recolhido antes dos botões
             ordem = await leite.evaluate("""li => { const q = s => li.querySelector(s), segue = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
-                return [q('.i-produto') && q('.i-produto').textContent, segue(q('.i-produto'), q('.i-best')), segue(q('.i-botoes'), q('.i-foot')), li.lastElementChild.classList.contains('i-foot')]; }""")
-            check(ordem == ["Produto: Leite Vale Bom zero lactose 1 L", True, True, True], f"o produto antes do preço e o Em 2 mercados no fim ({ordem})")
+                return [q('.i-produto') && q('.i-produto').textContent, segue(q('.i-produto'), q('.i-best')), segue(q('.i-proc'), q('.i-botoes')), !!q('.i-proc .i-foot')]; }""")
+            check(ordem == ["Produto: Leite Vale Bom zero lactose 1 L", True, True, True], f"o produto antes do preço e o Procurado em antes dos botões ({ordem})")
             cor = await leite.evaluate("""li => { const b = li.querySelector('[data-comprei]'), c = getComputedStyle(b);
                 return [b.classList.contains('btn'), c.backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || c.backgroundColor !== 'rgba(0, 0, 0, 0)', Math.round(b.getBoundingClientRect().height)]; }""")
             check(cor == [True, True, 50], f"Comprei hoje: o botão cheio, com 50 px ({cor})")
@@ -89,7 +89,7 @@ async def main():
             check(next(i for i in app.config_salva()["lista"] if i["produto"] == "Álcool 70").get("setor") == "mercados", "o setor fica guardado")
             alc = item("Álcool 70")
             t = limpo(await alc.inner_text())
-            check("R$ 42,98" in t and "Atacado Sol" in t and "Farmácia Lua" not in t and "Em 1 mercado" in t, f"só mercado: o galão do atacado ({t[:200]})")
+            check("R$ 42,98" in t and "Atacado Sol" in t and "Farmácia Lua" not in t and "Em 1 mercado" in await alc.locator(".i-foot").text_content(), f"só mercado: o galão do atacado ({t[:200]})")
             check(await alc.locator("select[data-setor]").input_value() == "mercados", "o pé mostra Mercado")
             await alc.locator("select[data-setor]").select_option("")
             await pg.wait_for_timeout(700)

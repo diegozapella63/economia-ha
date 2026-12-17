@@ -47,7 +47,16 @@ async def main():
         save = await d.locator(".i-save").text_content()
         check("0,60" in save, f"a economia só entre os do mesmo tamanho ({save})")
         proc = await d.locator(".i-procurado").text_content()
-        check(proc == "Procurado em: Giassi, Angeloni, Shopee (nada), Condor (sem resposta) · Mercado Livre e Amazon pela IA", f"o procurado ({proc})")
+        check(proc == "Giassi, Angeloni, Shopee (nada), Condor (sem resposta) · Mercado Livre e Amazon pela IA", f"o procurado ({proc})")
+        # 1.129.0 (o dono: "essa info precisa estar retraida, abaixo do similares, algo como > Procurado em"): recolhido,
+        # com o «Em … · preços de…» dentro
+        pd = d.locator("details.i-proc")
+        check(await pd.count() == 1 and not await pd.evaluate("x => x.open"), "o Procurado em fechado")
+        check((await pd.locator("summary").text_content()).strip() == "Procurado em", "o título é Procurado em")
+        check(not await d.locator(".i-procurado").is_visible(), "fechado, a lista das lojas não aparece")
+        check(await pd.locator(".i-foot").count() == 1, "o Em … · preços de… dentro do Procurado em")
+        await pd.locator("summary").click()
+        check(await d.locator(".i-procurado").is_visible(), "aberto, a lista das lojas aparece")
         await d.scroll_into_view_if_needed()
         await shot(pg, "busca-certa-aparte")
 

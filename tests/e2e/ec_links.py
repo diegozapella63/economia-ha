@@ -54,7 +54,7 @@ async def main():
             await det.evaluate("d => { d.open = true; }")
             t = await det.inner_text()
             check("Online:" in t and "busca na web" not in t and "preço visto" not in t, f"sem o de quando no Online ou na loja ({t[:200]})")
-            check("preços de" in await alc.locator(".i-foot").inner_text(), "o pé diz de quando são os preços")
+            check("preços de" in await alc.locator(".i-foot").text_content(), "o pé diz de quando são os preços")
             await shot(pg, "links-lista")
             # ----- as ofertas -----
             await pg.click('.tabbar [data-view="ofertas"]')

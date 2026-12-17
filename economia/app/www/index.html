@@ -589,7 +589,8 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-parecido{grid-column:1/-1;margin:2px 0 6px;font-size:13px;color:var(--muted)}
 .i-aparte{grid-column:1/-1;margin:4px 0 0}
 .i-aparte-por{font-style:italic}
-.i-procurado{grid-column:1/-1;margin:6px 0 0}
+.i-procurado{grid-column:1/-1;margin:0}
+.i-proc .i-foot{margin:0}  /* 1.129.0: o «Em 2 mercados · preços de…» dentro do Procurado em */
 /* 1.110.0: o Escolher a marca (a janela do Buscar item de um item sem marca): a foto, o nome, a loja e o preço numa linha que
    se toca para escolher; ao lado, o Amar e o Odiar (o InventarIA). Os amados no alto com o coração; os odiados no fim, em cinza */
 .marca-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -5551,7 +5552,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.128.0';
+  var VERSAO = '1.129.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6088,7 +6089,17 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var ia = d.ia || {}, mk = arr(ia.mkts), mkTxt = mk.length > 1 ? mk.slice(0, -1).join(', ') + ' e ' + mk[mk.length - 1] : mk.join('');
     var iaTxt = ia.estado === 'ok' ? mkTxt + ' pela IA' : ia.estado === 'falhou' ? 'a IA não respondeu' : ia.estado === 'desligada' ? 'online pela IA: a IA está desligada'
       : 'online pela IA: desligado (Mais › Lojas)';
-    return '<p class="i-sub i-procurado">Procurado em: ' + esc((ls.length ? ls.join(', ') + ' · ' : '') + iaTxt) + '</p>';
+    return '<p class="i-sub i-procurado">' + esc((ls.length ? ls.join(', ') + ' · ' : '') + iaTxt) + '</p>';
+  }
+  // 1.129.0 (o dono, com o «Procurado em: …» e o «Em 2 mercados e 1 online · preços de hoje» soltos no cartão: "essa info
+  // precisa estar retraida, abaixo do similares, algo como > Procurado em"): os dois num grupo recolhido, como os Similares
+  function blocoProcurado(produto, pe){
+    var t = procuradoTxt(produto);
+    if (!t && !pe) return '';
+    var k = norm(produto) + '|proc';
+    return '<details class="i-det i-proc" data-det="' + esc(k) + '"' + (DET_ABERTO[k] ? ' open' : '') + '><summary>'
+      + '<svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Procurado em</summary>'
+      + '<div class="i-tam">' + t + (pe ? '<p class="i-sub i-foot">' + pe + '</p>' : '') + '</div></details>';
   }
   // 1.70.0: o desconto fixo da loja (Mais › Lojas › Desconto: o cartão da loja, o cashback): sai do preço, não do frete, e
   // vale em tudo (o mais barato, o tamanho que compensa, o roteiro)
@@ -6840,7 +6851,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           + (erroB ? '<span class="i-wait i-erro" role="status">' + esc(erroB) + '</span>' : itNada(x.it.produto) ? '<span class="i-wait">' + esc(itNada(x.it.produto)) + '</span>' : procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
           + '</div>'
           + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscaitem="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar item') + '</button>' + comprei + '</div>'
-          + blocoAParte(x) + botoes('') + procuradoTxt(x.it.produto) + '</li>';
+          + blocoAParte(x) + botoes('') + blocoProcurado(x.it.produto, '') + '</li>';
       }
       var best = p[0], conta = {}, mt = melhorTamanho(x.it, x.r, p), dc = mt && mt.principal ? mt.dica : null;
       // economia: o que se deixa de pagar em relação à segunda opção mais barata; com o tamanho que compensa, por quilo ou
@@ -6871,13 +6882,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + detalhesCompra(x, p, dc, mt)
         + blocoHistorico(x)
         + blocoSimilares(x, p)
+        + blocoProcurado(x.it.produto, 'Em ' + onde + quandoPrecos(p))  // 1.129.0: recolhido, logo embaixo dos Similares
         + acoes
         + botoes('<button type="button" class="ghost big ic-btn i-rebusca" data-buscaitem="' + x.i + '"' + (itBuscando(x.it.produto) ? ' aria-busy="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + itBuscaTxt(x.it.produto) : '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>Buscar de novo') + '</button>'
           // 1.28.0: os similares (a mesma seção da loja) só vêm da busca direta; ligados, o mesmo lugar os esconde
           + (estado.opcoes.lojas_diretas || x.it.similares ? '<button type="button" class="ghost big ic-btn i-sim" data-sim="' + x.i + '" aria-pressed="' + !!x.it.similares + '" aria-label="' + (x.it.similares ? 'Esconder os similares' : 'Buscar similares') + '"' + (itBuscando(x.it.produto) ? ' disabled' : '') + '>' + (x.it.similares ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5.5-6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></svg>') + 'Similares</button>' : ''))
         + (itErro(x.it.produto) ? '<p class="i-erro" role="status">' + esc(itErro(x.it.produto)) + '</p>' : '')  // 1.109.0: o erro da busca deste item, só nele
-        + procuradoTxt(x.it.produto)
-        + '<p class="i-foot">Em ' + onde + quandoPrecos(p) + '</p>'  // 1.36.7: no fim, embaixo dos botões
         + '</li>';
     };
     var como = agruparLista(itens), fech = ui.gruposLista || {};

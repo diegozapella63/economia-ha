@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.129.0
+
+- **Minha lista**: a lista de lojas onde o item foi procurado (**Procurado em**) e a linha de contagem e horário dos preços («Em … · preços de…») ficam retraídas em **▸ Procurado em**, logo abaixo de **Similares**.
+
 ## 1.128.0
 
 - **Ofertas**: o **Procurar** fica acima das abas (Farmácias, Mercados, Pet shops e Online), e **Encarte ou print de preços** abre pelo **+ Adicionar** do alto (ou **+** da barra e tecla **F2**).
