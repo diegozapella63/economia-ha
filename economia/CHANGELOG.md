@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.130.3
+
+- **Minha lista › Cartões (alinhamento, ícones e fonte)**:
+  - **Comprei hoje** fica sempre ao lado do seletor de quantidade (`- 1 +`), também nos cartões sem preço.
+  - **Buscar preço** (com ícone de etiqueta de preço) e **Buscar item** (com ícone de lupa) ficam lado a lado na linha de botões logo abaixo.
+  - Padronizados o tamanho (`15 px`) e o peso (`500`) da fonte em todos os botões secundários e no seletor **Onde comprar** (`Qualquer`), alinhando toda a grade do cartão.
+  - Removida a linha «Produto: …» exibida abaixo do título do item no cartão.
+  - Novo botão discreto `×` no canto superior direito do bloco de preço (`.i-best`) para limpar os preços e o histórico de busca do item, voltando para **Sem preço**.
+
 ## 1.130.2
 
 - **Ícones nas abas**: incluídos os ícones nas abas de **Ofertas** (`Farmácias`, `Mercados`, `Pet shops`, `Online`) e de **Mais › Lojas**, e mantidos os ícones visíveis nas abas de **Configurações** em todas as larguras de tela.

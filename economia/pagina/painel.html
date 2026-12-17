@@ -577,6 +577,11 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .i-amado svg{width:16px;height:16px;flex:none;margin-top:1px;fill:var(--deal);stroke:none}
 .i-amado b{color:var(--ink);font-weight:600}
 .i-mini-amado{display:inline-flex;flex:none}.i-mini-amado svg{width:14px;height:14px;fill:var(--deal);stroke:none}
+.i-best-wrap{position:relative}
+.i-best-wrap > .i-best{padding-right:30px}
+.i-limpa-preco{position:absolute;top:6px;right:6px;z-index:2;width:22px;height:22px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.i-limpa-preco:hover{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.i-limpa-preco svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
 .i-best{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-soft);border-radius:9px;padding:8px 10px}
 .i-best .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .i-best .por{color:var(--ink)}
@@ -666,11 +671,6 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .tam-list li{padding:0}
 .tam-list a.tam-a{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;width:100%;padding:5px 8px;color:inherit;text-decoration:none}
 /* 1.36.7: da largura do botão de baixo (a metade do cartão: a caixa tem 10 px de cada lado e a grade, 8 px no meio) e da altura do app */
-/* 1.103.0: no item sem preço, a quantidade numa linha e, embaixo, o Buscar item ao lado do Comprei hoje */
-.i-actions > .i-busca{padding:0 10px;font-size:14px}
-.item.wait .i-actions > .qtd{grid-column:1/-1}
-/* numa linha só: no celular estreito, o semcorte.js tira o ícone dos dois juntos (a .ic-btn está nos botões dele) */
-.item.wait .i-actions > .i-busca,.item.wait .i-actions > .i-comprei{white-space:nowrap;padding:0 8px;gap:6px}
 /* 1.103.0: nos cartões lado a lado, a quantidade e os botões ancorados embaixo (os de uma linha ficam alinhados) */
 .item > .i-actions{margin-top:auto}
 .i-quis{flex-basis:100%;font-size:13px;line-height:1.45;color:var(--muted)}
@@ -683,7 +683,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .i-actions > .ic-btn{padding-top:7px;padding-bottom:7px}
 .i-actions > .qtd,.i-actions > .ic-btn{min-height:var(--altura,50px)}  /* 1.36.7: a altura do app, como os botões de baixo e o Buscar item */
 /* 1.36.7: o Comprei hoje é a ação principal do cartão: o botão cheio, como o Criar backup */
-.i-actions > .i-comprei{width:100%;min-width:0;min-height:var(--altura,50px);align-self:stretch;padding:0 10px;font-size:14.5px}
+.i-actions > .i-comprei{width:100%;min-width:0;min-height:var(--altura,50px);align-self:stretch;padding:0 10px;font-size:15px;font-weight:600}
 .i-actions > .rm{justify-self:center}
 .i-actions > .chip,.i-actions > .i-foot{grid-column:1/-1;justify-self:end;margin-left:0}
 .i-actions > .chip{justify-self:start}
@@ -1041,13 +1041,13 @@ li.escolhida{border-color:var(--accent) !important}
 #addArea [data-acampo="trazer"] > :is(.hist-box, .foto-box){margin-top:3px}
 .i-botoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .i-botoes > *{width:100%;min-width:0;min-height:var(--altura,50px);margin:0}
-.i-botoes > .ic-btn{justify-content:center;text-align:center;line-height:1.15;padding:0 8px}
+.i-botoes > .ic-btn{justify-content:center;text-align:center;line-height:1.15;padding:0 8px;font-size:15px;font-weight:500}
 .i-botoes > .i-sim[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .i-botoes > :last-child:nth-child(odd){grid-column:1/-1}
-.i-botoes > .rm{color:var(--ink);text-decoration:none;font-size:14px;padding:0 12px}
+.i-botoes > .rm{color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;padding:0 12px}
 /* 1.36.1: o Remover com a borda dos outros botões (o .rm de antes era um link sem borda) */
 .i-botoes > .rm,.loja-botoes > .rm{border:1px solid var(--line);text-decoration:none;color:var(--ink)}
-.i-botoes > select.field{font-size:14.5px;padding-left:12px;padding-right:28px;background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%} /* a letra dos botões ao lado */
+.i-botoes > select.field{font-size:15px;font-weight:500;padding-left:12px;padding-right:28px;background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%} /* a letra dos botões ao lado */
 .i-botoes > .rm svg{stroke:var(--muted)}
 .cod-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .cod-foto{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
@@ -4790,8 +4790,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           + '<div class="i-best"><span class="lbl">Sem preço</span>'
           + (erroB ? '<span class="i-wait i-erro" role="status">' + esc(erroB) + '</span>' : itNada(x.it.produto) ? '<span class="i-wait">' + esc(itNada(x.it.produto)) + '</span>' : procurou ? '<span class="i-wait">A última busca não achou.</span>' + (sug ? '<span class="i-quis">Quis dizer <button type="button" class="link corr-btn" data-de="' + esc(x.it.produto) + '" data-para="' + esc(sug) + '">' + esc(sug) + '</button>? Toque no nome para trocar.</span>' : '') : '')
           + '</div>'
-          + '<div class="i-actions">' + seletorQtd(x) + '<button type="button" class="ghost ic-btn i-busca" data-buscapreco="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar preço') + '</button>' + comprei + '</div>'
-          + blocoAParte(x) + botoes('<button type="button" class="ghost big ic-btn i-marca" data-buscaitem="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar item</button>') + blocoProcurado(x.it.produto, '') + '</li>';
+          + acoes
+          + blocoAParte(x) + botoes('<button type="button" class="ghost big ic-btn i-busca" data-buscapreco="' + x.i + '"' + (buscando ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>' + (buscando ? itBuscaTxt(x.it.produto) : 'Buscar preço') + '</button>'
+            + '<button type="button" class="ghost big ic-btn i-marca" data-buscaitem="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Buscar item</button>') + blocoProcurado(x.it.produto, '') + '</li>';
       }
       var best = p[0], conta = {}, mt = melhorTamanho(x.it, x.r, p), dc = mt && mt.principal ? mt.dica : null;
       // economia: o que se deixa de pagar em relação à segunda opção mais barata; com o tamanho que compensa, por quilo ou
@@ -4802,19 +4803,19 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var es = escolhaDe(x.it, p);
       p.forEach(function(y){ conta[G[y.id].cat] = (conta[G[y.id].cat] || 0) + 1; });
       var onde = D.categorias.filter(function(c){ return conta[c.id]; }).map(function(c){ return plural(conta[c.id], c.id); }).join(' e ');
+      var limpaBtn = '<button type="button" class="i-limpa-preco" data-limpar-preco="' + x.i + '" aria-label="Limpar preços de ' + esc(x.it.produto) + '" title="Limpar preços"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
       return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + fotoItemHtml(x.it.produto) + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
         + blocoAmado(x, p)
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
-        + (es ? caixaEscolha(x, es, best, dc) : dc
-          ? abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span></span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b))
+        + (es ? caixaEscolha(x, es, best, dc, limpaBtn) : dc
+          ? '<div class="i-best-wrap">' + abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span></span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b)) + limpaBtn + '</div>'
             + (dc.prox ? '<p class="i-avulso num">O próximo mais barato: <b>' + brl.format(dc.prox.porUn) + '</b> por ' + esc(dc.un) + ' · ' + esc(dc.prox.rot) + ' por ' + brl.format(dc.prox.total)
                 + ' (' + abreLink(linkCompra(dc.prox.id, dc.prox.obs || x.it.produto, dc.prox.link), 'i-txtlink', esc(G[dc.prox.id].nome)) + ')</p>'
               : dc.comum ? '<p class="i-avulso num">O comum é <b>' + brl.format(dc.comum) + '</b> por ' + esc(dc.un) + ', em ' + dc.n + ' opções.</p>'
               : '<p class="i-avulso num">Avulso, o mais barato: <b>' + brl.format(best.v / dc.q0) + '</b> por ' + esc(dc.un) + (igualQ(dc.q0, 1) ? '' : ' · ' + esc(medidaTxt(dc.q0, dc.b)) + ' por ' + brl.format(best.v))
                 + ' (' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-txtlink', esc(G[best.id].nome)) + ')</p>')
-          : (best.obs && !best.online ? '<p class="i-avulso i-produto">Produto: ' + esc(best.obs) + '</p>' : '')  // 1.36.7: acima do preço
-            + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">' + (best.parecido ? 'Parecido' : 'Mais barato') + '</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto)))
+          : '<div class="i-best-wrap">' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">' + (best.parecido ? 'Parecido' : 'Mais barato') + '</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto))) + limpaBtn + '</div>'
             )
         + (p.length > 1 && !(dc && dc.comum && !es) ? '<ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul>' : '')
         + blocoAParte(x)
@@ -5170,15 +5171,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var f = e.target.closest && e.target.closest('.i-head[data-fechar]');
     if (f && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); delete RES_ABERTO[f.dataset.fechar]; pintaLista(); }
   });
-  function caixaEscolha(x, es, best, dc){
+  function caixaEscolha(x, es, best, dc, limpaBtn){
     var y = es.y, l = linkCompra(y.id, y.obs || x.it.produto, y.link);
     var barato = dc && dc.total < es.total - 0.004 && dc.porBase < best.v ? ('A melhor compra é ' + dc.como + ' por ' + brl.format(dc.total) + ' no ' + G[dc.id].nome + '.')
       : y.id === best.id && !es.q ? 'É também o mais barato.' : 'O mais barato é ' + brl.format(best.v) + ' no ' + G[best.id].nome + '.';
     if (es.sim) barato = 'Similar no lugar do item. O item pedido sai ' + brl.format(best.v) + ' no ' + G[best.id].nome + '.';
     var N = vezesDe(x.it, es);
     var cmp = cmpAttr(x.it.produto, y.obs || es.emb || x.it.produto, G[y.id].nome, es.total, es.q || q0De(x.it.produto), es.sim ? {unidade:(similaresDe(x.it).filter(function(z){ return ehSim(x.it, z); })[0] || {}).unidade} : baseDe(x.it.produto));
-    return (y.obs && !y.online && !es.emb ? '<p class="i-avulso i-produto">Produto: ' + esc(y.obs) + '</p>' : '')  // 1.36.7: acima do preço
-      + abreLink(l, 'i-best i-link', '<span class="lbl">' + (es.sim ? 'Sua escolha · similar' : 'Sua escolha') + '</span><span class="por num">' + brl.format(es.total * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(es.total) + '</span>' : '') + '</span><span class="i-store">' + (es.emb ? esc(es.emb) + ' · ' : '') + esc(G[y.id].nome) + ' <span class="chip">' + esc(G[y.id].singular) + '</span>' + (y.online ? '<small>' + esc(freteTxt(y, true)) + '</small>' : '') + '</span>' + setaLink(l), cmp)
+    return '<div class="i-best-wrap">' + abreLink(l, 'i-best i-link', '<span class="lbl">' + (es.sim ? 'Sua escolha · similar' : 'Sua escolha') + '</span><span class="por num">' + brl.format(es.total * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(es.total) + '</span>' : '') + '</span><span class="i-store">' + (es.emb ? esc(es.emb) + ' · ' : '') + esc(G[y.id].nome) + ' <span class="chip">' + esc(G[y.id].singular) + '</span>' + (y.online ? '<small>' + esc(freteTxt(y, true)) + '</small>' : '') + '</span>' + setaLink(l), cmp) + (limpaBtn || '') + '</div>'
       + '<p class="i-esc-nota num">' + esc(barato) + ' <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>';
   }
   function quandoPrecos(p){
@@ -5337,6 +5337,30 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (b.dataset.desescolher != null){
       var idd = estado.lista[Number(b.dataset.desescolher)]; if (idd) delete idd.escolha;
       salvar('Escolha desfeita'); tudo(); return;
+    }
+    if (b.dataset.limparPreco != null){
+      var il = estado.lista[Number(b.dataset.limparPreco)];
+      if (!il) return;
+      var prodL = il.produto, kL = norm(prodL), tinhaEsc = !!il.escolha;
+      if (tinhaEsc) delete il.escolha;
+      var limparLocal = function(){
+        if (D && Array.isArray(D.lista)) D.lista = D.lista.filter(function(it_){ return norm(it_.produto) !== kL; });
+        if (D && D.relatorio){
+          if (Array.isArray(D.relatorio.sem_preco)) D.relatorio.sem_preco = D.relatorio.sem_preco.filter(function(x_){ return norm(x_) !== kL; });
+          if (D.relatorio.sugestoes) Object.keys(D.relatorio.sugestoes).forEach(function(sk){ if (norm(sk) === kL) delete D.relatorio.sugestoes[sk]; });
+        }
+        [PARECIDOS, PROCURADOS, SIM_SALVOS].forEach(function(m_){ if (m_) Object.keys(m_).forEach(function(rk){ if (norm(rk) === kL) delete m_[rk]; }); });
+        if (tinhaEsc) salvar(false);
+        tudo();
+        toast('Preços limpos: ' + prodL);
+      };
+      if (MODO === 'addon'){
+        fetch('api/limpar-preco', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({produto:prodL})})
+          .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para limpar.'); return j; }); })
+          .then(limparLocal)
+          .catch(function(err){ toast(erroMsg(err)); });
+      } else limparLocal();
+      return;
     }
     if (b.dataset.verFoto){ abreFotoLb(b.dataset.verFoto, b.dataset.verTit || ''); return; }
     if (b.dataset.buscapreco != null){ buscaPreco(estado.lista[Number(b.dataset.buscapreco)].produto); return; }

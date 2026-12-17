@@ -171,6 +171,30 @@ class Buscar(Servidor):
         b = self.espera("/api/busca", lambda b: not b["rodando"])
         self.assertIn("A cota da IA acabou", b["erro"])
 
+    def test_limpar_preco_item(self):
+        S = self.S
+        S.gravar_json(S.OFERTAS, {
+            "categorias": [],
+            "lista": [
+                {"produto": "Sabão Azul 1 kg", "precos": {"merc-giassi": 19.9}},
+                {"produto": "Arroz 5 kg", "precos": {"merc-giassi": 24.9}},
+            ],
+            "relatorio": {"sem_preco": ["Sabão Azul 1 kg"], "sugestoes": {"Sabão Azul 1 kg": "Sabão Azul"}},
+        })
+        S.gravar_json(S.PROCURADOS, {"sabao azul 1 kg": {"em": "2026-12-17", "lojas": ["Giassi"]}, "arroz 5 kg": {"em": "2026-12-17"}})
+        S.gravar_json(S.PARECIDOS, {"sabao azul 1 kg": ["Giassi"]})
+        st, d = self.pede("POST", "/api/limpar-preco", {"produto": "   "})
+        self.assertEqual(st, 400)
+        st, d = self.pede("POST", "/api/limpar-preco", {"produto": "Sabão Azul 1 kg"})
+        self.assertEqual((st, d), (200, {"ok": True, "produto": "Sabão Azul 1 kg"}))
+        of = S.ler_json(S.OFERTAS)
+        self.assertEqual([i["produto"] for i in of["lista"]], ["Arroz 5 kg"])
+        self.assertEqual(of["relatorio"]["sem_preco"], [])
+        self.assertEqual(of["relatorio"]["sugestoes"], {})
+        self.assertNotIn("sabao azul 1 kg", S.ler_json(S.PROCURADOS))
+        self.assertIn("arroz 5 kg", S.ler_json(S.PROCURADOS))
+        self.assertNotIn("sabao azul 1 kg", S.ler_json(S.PARECIDOS))
+
 
 class LerComIA(Servidor):
     def test_ler_lista_pelo_id(self):

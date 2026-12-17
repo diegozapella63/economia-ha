@@ -10011,6 +10011,43 @@ def foto_marca(fid, grande=False):
     return achou
 
 
+def limpar_preco_item(produto):
+    """1.130.3: limpa os preços e o histórico de busca de um item para voltar a ficar 'Sem preço'."""
+    nome = " ".join(str(produto or "").split())[:160]
+    k = norm(nome)
+    if not k:
+        raise ValueError("Mande o produto.")
+    of = ler_json(OFERTAS, {}) or {}
+    if isinstance(of, dict):
+        mudou = False
+        if isinstance(of.get("lista"), list):
+            nova = [i for i in of["lista"] if norm((i or {}).get("produto") or "") != k]
+            if len(nova) != len(of["lista"]):
+                of["lista"] = nova
+                mudou = True
+        rel = of.get("relatorio")
+        if isinstance(rel, dict):
+            if isinstance(rel.get("sem_preco"), list):
+                sp = [x for x in rel["sem_preco"] if norm(x) != k]
+                if len(sp) != len(rel["sem_preco"]):
+                    rel["sem_preco"] = sp
+                    mudou = True
+            if isinstance(rel.get("sugestoes"), dict):
+                sugs = {sk: sv for sk, sv in rel["sugestoes"].items() if norm(sk) != k}
+                if len(sugs) != len(rel["sugestoes"]):
+                    rel["sugestoes"] = sugs
+                    mudou = True
+        if mudou:
+            gravar_json(OFERTAS, of)
+    for arq in (PARECIDOS, PROCURADOS, MARCAS, SIMILARES_FILE):
+        reg = ler_json(arq, {}) or {}
+        if isinstance(reg, dict):
+            novo_reg = {rk: rv for rk, rv in reg.items() if norm(rk) != k}
+            if len(novo_reg) != len(reg):
+                gravar_json(arq, novo_reg)
+    return {"ok": True, "produto": nome}
+
+
 def _aplica_gosto(nome, tipo, gosto):
     """O que o InventarIA acabou de gravar, já nos gostos guardados aqui (a dica do Novo item e a janela usam na hora);
     sem nada lido ainda, lidos agora."""
@@ -15086,6 +15123,14 @@ class Painel(BaseHTTPRequestHandler):
             if not isinstance(dado, dict) or len(norm(dado.get("nome") or "")) < 2:
                 return self._json(400, {"erro": "Mande nome."})
             return self._json(200, inventario_comprado(dado.get("nome"), dias))
+        if rota == "/api/limpar-preco":  # 1.130.3: limpa os preços e o que foi pesquisado de um item
+            dado = self._corpo()
+            if dado is None:
+                return None
+            try:
+                return self._json(200, limpar_preco_item((dado or {}).get("produto")))
+            except ValueError as e:
+                return self._json(400, {"erro": str(e)})
         if rota == "/api/avaliar":  # 1.111.0: o Avaliar (de_novo: pergunta outra vez, mesmo com a guardada)
             dado = self._corpo()
             if dado is None:
