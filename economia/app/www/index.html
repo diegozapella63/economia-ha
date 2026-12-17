@@ -184,7 +184,9 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;font-siz
 /* categorias */
 .catbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:4px;width:100%}  /* 1.103.0 (o dono: "deixar as opções ocuparem a largura inteira da tela") */
-.cats button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 4px;font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cats button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 4px;font-weight:600;font-size:14px;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cats button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cats button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cats button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .cat-note{font-size:13px;color:var(--muted)}
 /* 1.107.0 (o dono: "Tenho impressão que no EconomIA os espaçamentos estão fora do padrão"): vazia, a linha do aviso não
@@ -1345,7 +1347,6 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .mais-abas svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 :root[data-theme="dark"] .mais-abas button[aria-selected="true"]{background:color-mix(in srgb,var(--surface) 84%,var(--ink))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mais-abas button[aria-selected="true"]{background:color-mix(in srgb,var(--surface) 84%,var(--ink))}}
-@media (max-width:600px){.mais-abas svg{display:none}}
 @media (max-width:400px){.mais-abas button{padding:0 6px;font-size:14.5px}}
 @media (max-width:360px){.mais-abas{gap:0;padding:3px}.mais-abas button{padding:0 4px;font-size:13.5px}}
 .mais-painel{display:flex;flex-direction:column;gap:18px;min-height:60vh}
@@ -5601,7 +5602,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.130.1';
+  var VERSAO = '1.130.2';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -5745,7 +5746,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var ativas = D.categorias.filter(function(c){ return estado.categorias.indexOf(c.id) >= 0; });
     if (!ativas.some(function(c){ return c.id === ui.aba; })) ui.aba = ativas[0].id;
     CAT = ativas.filter(function(c){ return c.id === ui.aba; })[0];
-    $('cats').innerHTML = ativas.map(function(c){ return '<button type="button" data-cat="' + c.id + '" aria-pressed="' + (c.id === CAT.id) + '">' + esc(c.nome) + '</button>'; }).join('');
+    $('cats').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" data-cat="' + c.id + '" aria-pressed="' + (c.id === CAT.id) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
     var sp = semPrecos(CAT);
     $('semPrecos').hidden = !sp.length;
     $('semPrecos').innerHTML = sp.length ? '<span><b>Sem preços de:</b> ' + esc(sp.map(function(l){ return G[l.rede].nome; }).join(', ')) + '' + '.' + '</span><button type="button" class="linkbtn so-ia" data-enc="' + esc(sp.length === 1 ? G[sp[0].rede].nome : '') + '">' + bIc('image') + 'Mandar encarte</button><button type="button" class="linkbtn" data-ir="lojasSec">' + bIc('plus') + 'Adicionar site</button>' : '';
@@ -10258,7 +10259,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       ativas.push({id:'online', nome:'Online', redes:[], lojas:[], ofertas:[], cupons:[], lista:[]});
     // abas por tipo de loja; procurando pelo nome, vale a lista inteira
     var aba = ativas.some(function(c){ return c.id === ui.lojasAba; }) ? ui.lojasAba : (ativas[0] || {}).id;
-    $('lojasAbas').innerHTML = ativas.map(function(c){ return '<button type="button" role="tab" data-loja-aba="' + c.id + '" aria-selected="' + (c.id === aba && !TERMO_LOJA) + '">' + esc(c.nome) + '</button>'; }).join('');
+    $('lojasAbas').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" role="tab" data-loja-aba="' + c.id + '" aria-selected="' + (c.id === aba && !TERMO_LOJA) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
     $('lojasAbas').hidden = ativas.length < 2;
     var todasAtivas = ativas;
     if (!TERMO_LOJA) ativas = ativas.filter(function(c){ return c.id === aba; });

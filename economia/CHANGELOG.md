@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.130.2
+
+- **Ícones nas abas**: incluídos os ícones nas abas de **Ofertas** (`Farmácias`, `Mercados`, `Pet shops`, `Online`) e de **Mais › Lojas**, e mantidos os ícones visíveis nas abas de **Configurações** em todas as larguras de tela.
+
 ## 1.130.1
 
 - **Fotos em tamanho maior**: clicar em qualquer foto de produto no EconomIA (**Minha lista**, **Escolher a marca** e **Mais › Reposição**) abre a imagem ampliada em um visualizador com fechar por toque fora, `×` ou `Esc`.
