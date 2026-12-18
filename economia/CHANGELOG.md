@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.136.2
+
+- **Campos**: a borda, os cantos e o espaço por dentro iguais aos dos campos dos outros apps.
+- **Configurações**: o nome de cada opção no tamanho dos outros apps.
+- No celular, os cartões têm o mesmo espaço nas laterais que no computador.
+
 ## 1.136.1
 
 - Por dentro, saíram os estilos de um filtro de lojas que não existe mais. Nada muda na tela.

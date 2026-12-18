@@ -17,12 +17,14 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
                      {"produto": "Protetor solar", "precos": {"farm-sol": 59.9}}]}
 
 # 1.74.0: o cartão do alto da lista (#listaAlto) com a cara do cartão da lista (o .panel): o fundo, a borda e os cantos; a
-# linha e as escolhas (aberto) dentro dele; do cartão ao ícone de 18 px, o respiro do .panel (no alto e do lado)
+# linha e as escolhas (aberto) dentro dele; do cartão ao ícone de 18 px, o respiro do .panel (no alto e do lado). 1.136.2: o
+# .panel tem 18 px também no celular; ao lado, o ícone continua no respiro do .panel; no alto, os 4 px do cartão (50 px fechado,
+# o pedido da 1.108.0) mais os 11 px da linha de 40 px
 CARTAO = """() => { const c = document.getElementById('listaAlto'), s = getComputedStyle(c), p = getComputedStyle(document.querySelector('section[aria-labelledby="h-lista"]'));
   const r = c.getBoundingClientRect(), dentro = [...c.querySelectorAll('#listaAgruparL, .agrupar-seg')].every(e => { const b = e.getBoundingClientRect(); return b.top >= r.top && b.bottom <= r.bottom && b.left >= r.left && b.right <= r.right; });
   const ic = c.querySelector('.agrupar-l svg').getBoundingClientRect(), resp = parseFloat(p.paddingTop), bw = parseFloat(s.borderTopWidth);
   return {cara: s.backgroundColor === p.backgroundColor && s.borderTopWidth === p.borderTopWidth && s.borderTopStyle === p.borderTopStyle && s.borderTopColor === p.borderTopColor && s.borderTopLeftRadius === p.borderTopLeftRadius,
-          dentro: dentro, respiro: Math.abs(ic.top - r.top - bw - resp) < 1.5 && Math.abs(ic.left - r.left - bw - resp) < 1.5, alto: Math.round(r.height)}; }"""
+          dentro: dentro, respiro: Math.abs(ic.top - r.top - bw - parseFloat(s.paddingTop) - 11) < 1.5 && Math.abs(ic.left - r.left - bw - resp) < 1.5, alto: Math.round(r.height)}; }"""
 GRUPOS = "() => [...document.querySelectorAll('#wish > li.wish-grp')].map(g => [g.querySelector('b').textContent, g.querySelector('.grp-n').textContent, [...g.querySelectorAll(':scope > .grp-itens > li .i-prod')].map(p => p.textContent)])"  # 1.88.0: os itens dentro do cartão do grupo
 
 

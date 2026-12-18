@@ -229,7 +229,7 @@ h3{font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)} /* 1.136.0
 .empty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13.5px}
 
 /* campos */
-.field{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-width:0}
+.field{font:inherit;line-height:1.4;color:var(--ink);background:var(--bg);border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;padding:12px 14px;min-width:0} /* 1.136.2 (a skill padroes-tela, Campo): borda 1.5 px na cor forte, cantos 12, 12px 14px, 16px/1.4 */
 /* a caixa de seleção fechada igual aos outros campos, com a seta do app (abre pelo selectsheet.js, nunca a janela do celular) */
 select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 /* sugestões no visual do app, logo abaixo do campo (no lugar do <datalist>) */
@@ -752,8 +752,9 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .alto-lista > .agrupar:not(.fechado):not(:last-child){margin-bottom:8px}
 /* 1.108.0 (o dono: "Filtro está com altura muito alta fora do padrão"): o da Reposição sem o .panel, como o .panel.alto-lista do
    ResolvIA: 4 px em cima e embaixo, 50 px fechado; aberto, o vão embaixo das escolhas igual ao de cima do ícone; dos lados, o
-   respiro do .panel (13 + 2 px) */
-@media (max-width:640px){.alto-lista{padding:4px 13px}}
+   respiro do .panel (13 + 2 px). 1.136.2: o cartão tem 18 px dos lados também no celular (16 + 2 px); os 4 px de cima e de baixo
+   ficam, e o Filtros fechado continua com 50 px */
+@media (max-width:640px){.alto-lista{padding:4px 16px}}
 .agrupar.fechado{gap:0}
 .agrupar-l{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 2px;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .agrupar-l svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1316,7 +1317,7 @@ h1{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.
 .tela-ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 h2.big,.sec-head h2,.set-head h2{font-family:var(--font-display);font-weight:700;font-size:23px;line-height:1.1} /* o PADROES.md: 23 px, peso 700 */
 h3{font-size:14px;font-weight:500}
-.set-t{font-size:16px;font-weight:600}
+.set-t{font-size:15px;font-weight:600} /* 1.136.2 (a skill padroes-tela, Opção das Configurações): o nome em 600 15px */
 .i-prod,.d-prod,.opp-txt b{font-size:16px;font-weight:600}
 .r-name{font-weight:600}
 /* valores */
@@ -1345,7 +1346,6 @@ h3{font-size:14px;font-weight:500}
 @media (max-width:640px){
   .summary{gap:8px}
   .fact{padding:10px 12px}
-  .panel{padding:15px}
 }
 
 /* ===== 0.11: padrões dos outros apps (InventarIA, GerencIA, ResolvIA, CronologIA) ===== */
@@ -5648,7 +5648,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.136.1';
+  var VERSAO = '1.136.2';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {

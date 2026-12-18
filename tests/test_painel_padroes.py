@@ -88,10 +88,12 @@ class AltoDaLista(unittest.TestCase):
         v, h = _px(cartao["padding"])
         (resp,) = _px(painel["padding"])
         self.assertEqual((v + 11, h + 2), (resp, resp), "o respiro do .panel no computador")
-        celular = t.index("@media (max-width:640px){.alto-lista")
-        v, h = _px(_regra(t, ".alto-lista", celular)["padding"])
-        (resp,) = _px(_regra(t, ".panel", t.index("@media (max-width:640px){\n  .summary"))["padding"])
-        self.assertEqual((v + 11, h + 2), (resp, resp), "o respiro do .panel no celular")
+        # 1.136.2 (a skill padroes-tela, Cartão: 18 px dos lados): no celular, o .panel tem os 18 px do computador (saiu o
+        # .panel{padding:15px} do @media (max-width:640px)); o .alto-lista fica com os 4 px de cima e de baixo (50 px fechado,
+        # o pedido da 1.108.0) e os lados do .panel
+        self.assertNotIn("  .panel{padding:15px}", t)
+        v, h = _px(_regra(t, ".alto-lista", t.index("@media (max-width:640px){.alto-lista"))["padding"])
+        self.assertEqual((v, h + 2), (4, resp), "o respiro do .panel nos lados, no celular")
         self.assertEqual(_regra(t, ".alto-lista > :last-child:not(.fechado)"), {"padding-bottom": "11px"},
                          "aberto, as escolhas ficam dentro, com o mesmo respiro embaixo")
         self.assertNotIn("gap", cartao, "sem vão entre o Filtros e o Agrupar por")
