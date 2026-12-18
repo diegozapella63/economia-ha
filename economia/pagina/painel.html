@@ -3016,6 +3016,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 <script src="abanova.js"></script>
 <script src="dobrartudo.js"></script>
 <script src="semcorte.js"></script>
+<script src="sempular.js"></script>
 <script>
 (function(){
   'use strict';
@@ -10944,7 +10945,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var p = alvo.closest('.panel'), k = chaveSecao(p), f = fechadas(), i = f.indexOf(k);
     if (i >= 0) f.splice(i, 1); else f.push(k);
     try { localStorage.setItem(FECHADAS_KEY, JSON.stringify(f)); } catch(e){}
+    // 1.137.0 (o dono: "se eu clico em expandir, o scroll sobe e some o uso da ia, tendo que ir no scroll de novo, pq? parece um
+    // bug geral nos apps"): o título tocado fica no mesmo lugar da tela, também no fim da página (o sempular.js)
+    window.semPular.segurar(alvo);
     aplicaDobras();
+    window.semPular.acertar();
   }
   function alvoDobra(e){
     if (e.target.closest('button, a, input, select, textarea, label')) return null;

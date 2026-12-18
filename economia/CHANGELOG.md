@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.137.0
+
+- Fechar ou abrir um cartão não faz mais a tela pular: o título que você tocou fica no mesmo lugar, também no fim da página.
+
 ## 1.136.2
 
 - **Campos**: a borda, os cantos e o espaço por dentro iguais aos dos campos dos outros apps.
