@@ -218,7 +218,7 @@ async def main():
             check((await pg.text_content('section[aria-labelledby="h-uso"] .set-head .sec-meta')).strip() == "Quantas vezes o app usou a IA, dia a dia.", "o texto de cima do Uso da IA")
             # 1.134.1 (o dono: "coloca isso dentro de uma sessão de informação retrátil para não aparecer sempre sem necessidade"):
             # a dobra Onde ver o consumo e o saldo, fechada de início; aberta, as notas com os links
-            onde = await pg.evaluate("(() => { const d = document.getElementById('usoProv'), s = d.querySelector('summary'); return [d.tagName, d.open, s.textContent.trim(), s.querySelectorAll('svg').length, getComputedStyle(d.querySelector('.uso-nota')).display === 'none' || !d.querySelector('.uso-nota').getClientRects().length]; })()")
+            onde = await pg.evaluate("(() => { const d = document.getElementById('usoProv'), s = d.querySelector('summary'); return [d.tagName, d.open, s.textContent.trim(), s.querySelectorAll('svg').length, !d.querySelector('.uso-nota').checkVisibility()]; })()")
             check(onde == ["DETAILS", False, "Onde ver o consumo e o saldo", 2, True], f"a dobra das notas, fechada de início, com a seta e o ícone ({onde})")
             await pg.click("#usoProv summary")
             await pg.wait_for_timeout(200)
