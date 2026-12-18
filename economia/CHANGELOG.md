@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.134.2
+
+- Correção nos testes de tela da dobra **Onde ver o consumo e o saldo**, no **Uso da IA**. Nada muda para quem usa.
+
 ## 1.134.1
 
 - **Uso da IA**: saiu a frase «A lista é deste mês…» embaixo do custo. Cada linha do custo começa por «EconomIA:». Cada tipo de pedido diz o que faz, com o mesmo nome aqui e no Uso da IA do CorrerIA: **Pesquisar preços da lista na internet**, **Pesquisar de novo os itens sem preço**, **Ler os encartes das lojas**, **Ler a lista de uma foto ou mensagem**, **Ler a lista de compras falada**, **Ler os cupons de desconto de um print**, **Ler a nota ou o cupom fiscal da compra**, **Achar o site de cada loja**, **Avaliar um produto pelas avaliações**, **Reconhecer o mesmo produto nas lojas e ofertas**, **Conferir se o preço está bom**, **Achar os benefícios do clube de uma loja**, **Conversa** e **Testar a IA**. O folheto, as capas e o encarte do Instagram contam em **Ler os encartes das lojas**.
