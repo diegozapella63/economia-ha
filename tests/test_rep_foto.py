@@ -40,8 +40,9 @@ class FotoReposicao(Rotas):
             {"id": "c/3", "nome": "Café Sol 500 g", "categoria": "", "foto": True},
             {"id": "c4", "nome": "Pilhas AA", "foto": "sim"}]})
         self.assertEqual(self.S.reposicao_fontes()["inventario"]["itens"], [
-            {"nome": "Sabão Coral", "detalhe": "Limpeza", "foto": "c1"}, {"nome": "Ração Rex", "detalhe": ""},
-            {"nome": "Café Sol 500 g", "detalhe": ""}, {"nome": "Pilhas AA", "detalhe": ""}], "o id de lá, só com foto: true e um id limpo")
+            {"nome": "Sabão Coral", "detalhe": "Limpeza", "foto": "c1", "id": "c1"}, {"nome": "Ração Rex", "detalhe": "", "id": "c2"},
+            {"nome": "Café Sol 500 g", "detalhe": ""}, {"nome": "Pilhas AA", "detalhe": "", "id": "c4"}],
+            "o id de lá na foto, só com foto: true e um id limpo; 1.134.0: o id limpo também sozinho, para abrir a ficha")
 
     def test_a_miniatura_guardada_por_um_dia(self):
         S = self.S

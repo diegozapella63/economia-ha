@@ -527,10 +527,14 @@ O que se compra de tempos em tempos. Tudo na página (a configuração inteira v
 
 - **Dados** (`normaliza`): `reposicao: [{id, nome, cada (1 a 365), unidade: dia|semana|mes, desde: AAAA-MM-DD, origem?: cronologia|inventario}]`
   (até 200) e `repor: {cronologia, inventario}` (as chaves de Opções, `true` só quando ligadas).
-- **A conta**: `repProxima(r)` soma o `cada` ao `desde` (meses pelo calendário: o mesmo dia ou o último do mês); `repNaHora(r)` é
-  `diasAte(repProxima(r)) <= 0`, pelo dia de São Paulo (`hojeSP`). `repQuando` escreve "amanhã", "em N dias" (até 60) ou "em DD/MM".
-- **Minha lista**: o cartão `#repAgora` (Hora de repor), antes dos Itens da lista, só com o que está na hora, o mais atrasado
-  primeiro. **Pôr na lista** (`data-rep-por`, `porOuTira`) põe na lista aberta (`poeNaSel`: `entraNaLista`, ou o id da lista
+- **A conta**: `repProxima(r)` soma o `cada` ao `desde` (meses pelo calendário: o mesmo dia ou o último do mês); `repNoAgora(r)`
+  (1.134.0; até a 1.133.0, `repNaHora`, só o do dia) vale do vencido até 7 dias antes, nunca antes de um dia da contagem
+  (`diasAte(prox) <= min(7, ciclo - 1)`), pelo dia de São Paulo (`hojeSP`); o `repor_no_agora` do servidor faz a mesma conta
+  para o `agora` e o `por_acabando`. O `sensor.economia_hora_de_repor` continua só com o vencido (os 7 dias vão em
+  `proximos_7_dias`). `repQuando` escreve "amanhã", "em N dias" (até 60) ou "em DD/MM".
+- **Minha lista**: o cartão `#repAgora` (Para repor; até a 1.133.0, Hora de repor), antes dos Itens da lista, com o
+  `repNoAgoraLista()`, o mais atrasado primeiro, e o quando em cada linha (`repAgoraTxt`: «Venceu em DD/MM», «Hora de repor»,
+  «Repor amanhã», «Repor em DD/MM»; a foto do InventarIA pelo `repFotoDe`). **Pôr na lista** (`data-rep-por`, `porOuTira`) põe na lista aberta (`poeNaSel`: `entraNaLista`, ou o id da lista
   aberta somado ao `listas` do item, ou o item tirado dos `comprados` dela; com as listas ligadas e nenhuma aberta, avisa como
   o Adicionar) e grava `desde` = hoje; com o item já na lista aberta (`naListaSel`, 1.133.0), o botão é **Tirar da lista**
   (`aria-pressed`, `tiraDaSel`: só desta lista se ele está em outras; senão, para o histórico), sem mexer no `desde`. Os dois
@@ -540,7 +544,14 @@ O que se compra de tempos em tempos. Tudo na página (a configuração inteira v
 - **Acabando no InventarIA** (1.133.0, `#invAgora`, `pintaInvAgora`): com `repor.inventario`, os consumíveis de
   `repFontes().inventario.itens` com `dura_ate` até hoje + 7 dias (`invAcabando`; sem os que estão no Hora de repor, pelo
   `norm` do nome), o mais perto primeiro, com «Acabou em DD/MM», «Acaba hoje», «Acaba amanhã» ou «Acaba em DD/MM»
-  (`invAcabaTxt`). Cada linha tem o mesmo `botaoPorSel` (`data-inv-por`, `porOuTira`), e o `#invAgoraTodos` põe os que faltam.
+  (`invAcabaTxt`). Cada linha tem o mesmo `botaoPorSel` (`data-inv-por`, `porOuTira`; 1.134.0: de contorno, `ghost big`, nos
+  dois estados), e o `#invAgoraTodos` põe os que faltam (os dois Pôr todos na largura do cartão também no computador).
+  1.134.0: a foto (`.rep-foto`, o `id` em `foto`, e a que falha sai pelo `REP_FOTO_FALHOU`) e, com o `painel` do
+  `api/reposicao/fontes` (o `painel_inventario` do servidor: `/app/<slug>` pelo nome do contêiner no `url` do integracao.json
+  do InventarIA) e o `id` do consumível, a parte da linha fora do botão é um `a.rep-ln` para `<painel>/i/<id>` (`target=_top`);
+  o clique comum abre pelo `irNoHA` (o `pushState` e o `location-changed` na página do Home Assistant, como o CorrerIA nas
+  Rondas), e o Ctrl + clique ou o botão do meio, numa aba nova. O InventarIA 1.186.0 abre a ficha em `/i/<id>` (o `haOpen`).
+  Sem o painel (fora do Home Assistant, no exemplo), a linha é um `div.rep-ln`, sem o toque.
   A compra de um consumível (`repComprou`, `repAvisaInventario`) troca o `dura_ate` do `REP_F` pelo que o InventarIA responde.
 - **Mais › Reposição** (`#mp-reposicao`, `pintaReposicao`): o campo (`data-sug="repor"`: a lista, o histórico e os itens dos
   outros apps), **Escolher de outro app** (`#repFonte`, uma caixa do `selectsheet.js` com um grupo por app; some sem nada para
@@ -568,7 +579,9 @@ Como no GerencIA e no InventarIA, Mais é um menu (`#maisMenu`, `.menu-list` com
 - **Estado**: `ui.maisTela` (`MAIS_IDS`: `lojas`, `reposicao`, `combustivel`, `config`, `sobre`; `''` é o menu; até a 1.97, `casa`, que agora abre Configurações › Casa) e `ui.maisAba` (`CONFIG_ABAS`;
   `integracoes` de começo), guardados em `ofertas-bairro:ui`. Recarregar volta na mesma tela e aba.
 - **`irPara(v, tela)`**: só com `v === 'mais'` e uma tela de `MAIS_IDS` abre a tela; sem ela, Mais abre no menu, e
-  qualquer outro caminho (abas de baixo, barra lateral, arrastar, ‹ Mais) sai da tela. Põe no `<html>` `na-menu` (sem a
+  qualquer outro caminho (abas de baixo, barra lateral, arrastar, ‹ Mais) sai da tela; o `data-lado="reposicao"` da barra
+  lateral (1.134.0, antes do Mais, `data-caminho="/mais/reposicao"`) é o `abrirMais('reposicao')`, marcado com o
+  `aria-current` quando aberta (e o Mais, não), e no computador (1000 px ou mais) a linha da Reposição some do Mais. Põe no `<html>` `na-menu` (sem a
   linha da busca e o aviso de exemplo), `na-tela` (mostra o `#maisVolta`, ‹ Mais; no computador, o título desce uma
   linha) e `na-sobre` (também sem a linha e o aviso; sem o rodapé `#maisPe`, porque a versão está em Este app).
   `abaConfig(k)` troca a aba (setas do teclado também) e carrega o Uso da IA, a Shopee e as lojas diretas como antes.

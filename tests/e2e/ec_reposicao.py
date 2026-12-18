@@ -87,11 +87,13 @@ async def tudo(p, inv):
         await pg.wait_for_timeout(1200)
         # ---- a Minha lista: o cartão Hora de repor
         cartao = pg.locator("#repAgora")
-        check(await cartao.is_visible() and (await pg.locator("#h-repagora").inner_text()).strip() == "Hora de repor"
-              and await pg.locator("#h-repagora .h-ic svg").count() == 1, "o cartão Hora de repor na Minha lista, com o ícone")
+        # 1.134.0: o cartão Para repor (até a 1.133.0, Hora de repor), com o quando em cada linha
+        check(await cartao.is_visible() and (await pg.locator("#h-repagora").inner_text()).strip() == "Para repor"
+              and await pg.locator("#h-repagora .h-ic svg").count() == 1, "o cartão Para repor na Minha lista, com o ícone")
         check((await pg.locator("#repAgoraN").inner_text()).strip().lower() == "2 itens", "a contagem: 2 itens")
         vez = await pg.evaluate(VEZ)
-        check(vez == [["Filtro de água", "A cada 6 meses"], ["Leite integral", "A cada 1 semana"]], f"só o que está na hora, o mais atrasado primeiro ({vez})")
+        venceu = mais_meses(HOJE - datetime.timedelta(days=200), 6).strftime("%d/%m")
+        check(vez == [["Filtro de água", f"Venceu em {venceu}"], ["Leite integral", "Hora de repor"]], f"o vencido e o do dia, o mais atrasado primeiro; a ração, daqui a 20 dias, fica de fora ({vez})")
         # 1.133.0 (o PADROES.md, «O botão que põe também tira»): o que já está na lista tem o Tirar da lista, marcado
         lt = await pg.evaluate("() => { const b = document.querySelector('[data-rep-por=\"bbbb2\"]'); return [b.textContent.trim(), b.getAttribute('aria-pressed')]; }")
         check(lt == ["Tirar da lista", "true"] and await pg.locator("#repAgoraTodos").is_hidden(), f"o leite, já na lista: Tirar da lista; um só faltando, sem o Pôr todos ({lt})")

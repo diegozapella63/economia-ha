@@ -725,15 +725,15 @@ class Ferramentas(Cenario):
         (o dono: "colocar do economia a lista de compras mesmo e não só a info que tem 14"), com quantas unidades e o mais barato."""
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)))
         r = json.loads(self.usa("agora"))
-        self.assertEqual(r["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
+        self.assertEqual(r["linhas"], [{"texto": "Filtro de água", "detalhe": "venceu em 30/10", "tom": "hoje", "tipo": "repor"},
                                        {"texto": "Vitamina D", "detalhe": "hora de repor", "tom": "hoje", "tipo": "repor"},
                                        {"texto": "Café Pilão 500 g", "detalhe": "R$ 19,90 · Giassi", "tipo": "compras"},
                                        {"texto": "Leite integral", "tipo": "compras"},
                                        {"texto": "Leite desnatado", "tipo": "compras"}])
         self.assertEqual(r["total"], 5)
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[{"produto": "Vitamina D"}])
-        self.assertEqual(json.loads(self.usa("agora"))["linhas"], [{"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
-                                                                    {"texto": "Vitamina D", "tipo": "compras"}], "o que já está na lista sai do Hora de repor")
+        self.assertEqual(json.loads(self.usa("agora"))["linhas"], [{"texto": "Filtro de água", "detalhe": "venceu em 30/10", "tom": "hoje", "tipo": "repor"},
+                                                                    {"texto": "Vitamina D", "tipo": "compras"}], "o que já está na lista sai do Para repor")
         self.prepara(lista=[{"produto": "Leite integral", "qtd": 3}, {"produto": "leite integral"}, {"produto": "Café Pilão 500 g", "qtd": 2}])
         self.assertEqual(json.loads(self.usa("agora")), {"linhas": [{"texto": "Leite integral", "detalhe": "3 unidades", "tipo": "compras"},
                                                                     {"texto": "Café Pilão 500 g", "detalhe": "2 unidades · R$ 19,90 · Giassi", "tipo": "compras"}],
@@ -763,7 +763,7 @@ class Ferramentas(Cenario):
             self.usa("agora")
         self.assertEqual(ler.call_count, 1, "o CorrerIA relê o agora a cada minuto: o InventarIA, de 60 em 60 s")
         self.assertEqual([x for x in r["linhas"] if x["tipo"] != "compras"], [
-            {"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
+            {"texto": "Filtro de água", "detalhe": "venceu em 30/10", "tom": "hoje", "tipo": "repor"},
             {"texto": "Vitamina D", "detalhe": "hora de repor", "tom": "hoje", "tipo": "repor"},
             {"texto": "Pilhas AA", "detalhe": "acabou em 25/10 no InventarIA", "tom": "hoje", "tipo": "inventario"},
             {"texto": "Pasta térmica", "detalhe": "acaba hoje no InventarIA", "tom": "hoje", "tipo": "inventario"},
@@ -774,6 +774,35 @@ class Ferramentas(Cenario):
         with self._cons() as ler:
             self.assertEqual([x["tipo"] for x in json.loads(self.usa("agora"))["linhas"]], ["repor", "repor"], "sem Consumíveis do InventarIA, nada de lá")
         self.assertFalse(ler.called)
+
+    def test_1_134_0_o_para_repor_vai_7_dias_antes(self):
+        """1.134.0 (o dono: "Sim, 7 dias antes"; "e também mostra as que já venceram na reposição"): o agora e o por_acabando
+        levam o vencido, o do dia e o que vence em até 7 dias, o mais atrasado primeiro; nunca antes de um dia da contagem."""
+        S = self.S
+        rep = [{"id": "r1", "nome": "Sabonete", "cada": 30, "unidade": "dia", "desde": "2026-10-11"},  # 10/11: daqui a 8 dias
+               {"id": "r2", "nome": "Detergente", "cada": 30, "unidade": "dia", "desde": "2026-10-10"},  # 09/11: daqui a 7 dias
+               {"id": "r3", "nome": "Amaciante", "cada": 1, "unidade": "mes", "desde": "2026-10-03"},  # 03/11: amanhã
+               {"id": "r4", "nome": "Café", "cada": 2, "unidade": "semana", "desde": "2026-10-19"},  # hoje
+               {"id": "r5", "nome": "Arroz", "cada": 1, "unidade": "mes", "desde": "2026-08-15"},  # venceu em 15/09
+               {"id": "r6", "nome": "Pão", "cada": 1, "unidade": "semana", "desde": HOJE},  # recomeçou hoje: só daqui a 1 dia
+               {"id": "r7", "nome": "Leite", "cada": 1, "unidade": "semana", "desde": "2026-11-01"},  # 08/11, 6 dias antes
+               {"id": "r8", "nome": "Banana", "cada": 2, "unidade": "dia", "desde": "2026-11-01"}]  # 03/11: um dia antes
+        self.prepara(reposicao=rep, lista=[])
+        self.assertEqual(json.loads(self.usa("agora"))["linhas"], [
+            {"texto": "Arroz", "detalhe": "venceu em 15/09", "tom": "hoje", "tipo": "repor"},
+            {"texto": "Café", "detalhe": "hora de repor", "tom": "hoje", "tipo": "repor"},
+            {"texto": "Amaciante", "detalhe": "repor amanhã", "tipo": "repor"},
+            {"texto": "Banana", "detalhe": "repor amanhã", "tipo": "repor"},
+            {"texto": "Leite", "detalhe": "repor em 08/11", "tipo": "repor"},
+            {"texto": "Detergente", "detalhe": "repor em 09/11", "tipo": "repor"}],
+            "o Sabonete (8 dias) fica de fora; o Pão, que recomeçou hoje, também")
+        self.assertEqual([S.repor_no_agora(dict(rep[5], desde=d), HOJE) for d in ("2026-11-01", "2026-10-27", "2026-10-26")], [True, True, True])
+        self.assertEqual([S.repor_no_agora({"nome": "x", "cada": 1, "unidade": "dia", "desde": d}, HOJE) for d in (HOJE, "2026-11-01", "2026-10-01")],
+                         [False, True, True], "o de 1 dia só no dia (ou vencido)")
+        self.assertEqual(S.estado_hora_de_repor(S.ler_config(), HOJE)["state"], 2, "o sensor conta só o que já venceu")
+        txt = self.usa("por_acabando", de="reposicao")
+        self.assertEqual(txt, "Pus 6 itens na lista: Arroz, Café, Amaciante, Banana, Leite, Detergente. O preço vem na próxima busca do app.")
+        self.assertEqual({r["nome"]: r["desde"] for r in S.ler_config()["reposicao"]}["Sabonete"], "2026-10-11", "fora dos 7 dias, a contagem fica")
 
     def test_1_133_0_com_listas_prontas_o_agora_olha_a_padrao(self):
         """O «já está na lista» do agora é o da lista em que a IA põe: a padrão (como o Agora da tela, com a lista aberta)."""
@@ -800,8 +829,8 @@ class Ferramentas(Cenario):
         self.assertEqual({r["nome"]: r["desde"] for r in cfg["reposicao"] if isinstance(r, dict) and r.get("id") in ("aaaa1", "cccc3", "bbbb2")},
                          {"Filtro de água": HOJE, "Vitamina D": HOJE, "Ração 15 kg": "2026-10-20"}, "a contagem recomeça só do que entrou")
         with self._cons():
-            self.assertEqual(self.usa("por_acabando"), "Nada na hora de repor nem acabando no InventarIA fora da lista Semanal.")
-            self.assertEqual(self.usa("por_acabando", de="reposicao", lista="mensal"), "Nada na hora de repor fora da lista Mensal.", "a contagem já recomeçou")
+            self.assertEqual(self.usa("por_acabando"), "Nada para repor nem acabando no InventarIA fora da lista Semanal.")
+            self.assertEqual(self.usa("por_acabando", de="reposicao", lista="mensal"), "Nada para repor fora da lista Mensal.", "a contagem já recomeçou")
             self.assertEqual(self.usa("por_acabando", de="inventario", lista="Mensal"), "Pus 4 itens na lista Mensal: Vitamina D, Pilhas AA, Pasta térmica, Fio dental. O preço vem na próxima busca do app.")
             self.assertEqual(self.usa("por_acabando", de="inventario", lista="Mensal"), "Nada acabando no InventarIA fora da lista Mensal.")
             with self.assertRaisesRegex(S.ErroFerramenta, "de vale tudo, reposicao ou inventario"):

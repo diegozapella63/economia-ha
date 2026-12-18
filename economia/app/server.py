@@ -1570,9 +1570,9 @@ def estados_lista(cfg=None, of=None):
 
 
 def estado_hora_de_repor(cfg, hoje=None):
-    """1.124.0 (SE-EC1): os itens da Reposição na hora de repor que não estão na lista, a mesma conta do Hora de repor da Minha
-    lista, do agora e do hora_de_repor do indicadores: o número no estado; itens (nome e desde quando), o mais antigo primeiro;
-    proximos_7_dias (nome e quando), os que voltam na semana."""
+    """1.124.0 (SE-EC1): os itens da Reposição na hora de repor que não estão na lista (1.134.0: o Para repor do Agora entra
+    também com os que vencem em até 7 dias; aqui, esses ficam em proximos_7_dias), a mesma conta do hora_de_repor do
+    indicadores: o número no estado; itens (nome e desde quando), o mais antigo primeiro; proximos_7_dias (nome e quando), os que voltam na semana."""
     hoje = hoje or hoje_br()
     ate = (datetime.strptime(hoje, "%Y-%m-%d") + timedelta(days=7)).date().isoformat()
     na_lista = {norm(nome_item(i)) for i in cfg.get("lista") or [] if nome_item(i)}
@@ -11225,8 +11225,8 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Quanto da cota gratuita das APIs configuradas no EconomIA já foi usado (SerpApi, Brave Search e Google).",
      "entrada": _obj({})},
     {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
-     "descricao": "Em poucas linhas, o que precisa de atenção agora: o que está na hora de repor e os consumíveis do InventarIA que "
-                  "acabaram ou acabam em até 7 dias (os que ainda não estão na lista), e os itens da lista de compras, com o mais barato "
+     "descricao": "Em poucas linhas, o que precisa de atenção agora: o que a Reposição tem para repor (vencido ou que vence em até "
+                  "7 dias) e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (os que ainda não estão na lista), e os itens da lista de compras, com o mais barato "
                   "de cada um. Para pôr de uma vez o que está acabando, use economia_por_acabando; para os detalhes, economia_lista e "
                   "economia_reposicao.",
      "entrada": _obj({})},
@@ -11310,10 +11310,10 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({"produto": _PRODUTO,
                       "lista": {"type": "string", "description": "O nome da lista pronta, como \"Compra semanal\" (opcional: sem dizer, vai para a lista padrão)."}},
                      ["produto"])},
-    # 1.133.0: o Pôr todos na lista dos cartões Hora de repor e Acabando no InventarIA do Agora
+    # 1.133.0: o Pôr todos na lista dos cartões Para repor (até a 1.133.0, Hora de repor) e Acabando no InventarIA do Agora
     {"nome": "por_acabando", "titulo": "Pôr na lista o que está acabando", "grava": True, "apaga": False,
-     "descricao": "Põe na lista de compras, de uma vez, o que está na hora de repor (a contagem da Reposição recomeça de hoje) e os "
-                  "consumíveis do InventarIA que acabaram ou acabam em até 7 dias. O que já está na lista fica como está. Com as listas "
+     "descricao": "Põe na lista de compras, de uma vez, o que a Reposição tem para repor, vencido ou que vence em até 7 dias (a "
+                  "contagem da Reposição recomeça de hoje), e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias. O que já está na lista fica como está. Com as listas "
                   "prontas ligadas, se não disser qual lista, entra na lista padrão: não pergunte qual.",
      "entrada": _obj({"de": {"type": "string", "enum": ["tudo", "reposicao", "inventario"],
                              "description": "tudo (sem dizer), só a Reposição (reposicao) ou só os consumíveis do InventarIA (inventario)."},
@@ -11880,7 +11880,10 @@ def consumiveis_inventario():
                   # 1.128.0: a data de vencimento do consumível (dura_ate <= hoje = Acabou no InventarIA), para o Roteiro › Acabando
                   **({"dura_ate": c["dura_ate"]} if isinstance(c.get("dura_ate"), str) and data_ok(c["dura_ate"]) else {}),
                   # 1.109.0: o InventarIA 1.179.2 diz `foto: true`; a página pede a miniatura por /api/reposicao/foto?id=
-                  **({"foto": c["id"]} if c.get("foto") is True and FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {})}
+                  **({"foto": c["id"]} if c.get("foto") is True and FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {}),
+                  # 1.134.0 (o dono: "eu devo poder clicar no item acabando e ele abrir o item para alteração"): o id, para o
+                  # toque no Acabando no InventarIA abrir a ficha dele lá (/app/<slug>/i/<id>, o painel_inventario)
+                  **({"id": c["id"]} if FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {})}
                  for c in d["consumiveis"][:500] if isinstance(c, dict) and str(c.get("nome") or "").strip()]
         return {"itens": itens, "aviso": "", "gostos": _gostos_limpos(d)}
     return {"itens": [], "aviso": "O InventarIA não respondeu."}
@@ -12127,7 +12130,18 @@ def reposicao_fontes(cfg=None):
         tem, ligado = _integracao_de(app) is not None, repor_ligado(cfg, app)
         f = ler() if tem and ligado else {"itens": [], "aviso": ""}
         out[app] = {"tem": tem, "ligado": ligado, "itens": f["itens"], "aviso": f["aviso"]}
+    if out["inventario"]["itens"] and (p := painel_inventario()):
+        out["inventario"]["painel"] = p
     return out
+
+
+def painel_inventario():
+    """1.134.0: o painel do InventarIA no Home Assistant (/app/<slug>, desde o 2026.2), pelo nome do contêiner no `url` do
+    integracao.json dele (http://a1b2c3d4-inventario:8099 -> /app/a1b2c3d4_inventario), como o painel_de do CorrerIA para
+    os links das Rondas. A página abre a ficha de um consumível em <painel>/i/<id> (o InventarIA 1.186.0 abre /i/<id>).
+    Fora do Home Assistant (um IP, localhost), None: o Acabando no InventarIA fica sem o toque."""
+    m = re.fullmatch(r"https?://([a-z0-9]+-inventario)(:\d+)?/?", str((_integracao_de("inventario") or {}).get("url") or ""))
+    return "/app/" + m.group(1).replace("-", "_") if m else None
 
 
 # ---------- 1.79.0: o Adicionar do CorrerIA (o dono: "ele deveria abrir a tela do próprio app") ----------
@@ -13430,7 +13444,7 @@ AGORA_MAX = 8  # 1.65.0: as linhas do agora
 def _ferr_agora(a, cfg, of):
     """1.65.0 (o dono, no CorrerIA: "colocar algumas coisas do tipo agora com os dados da tela cheia, para que o correria vire
     uma centralzinha de infos"): o que vale agora, em linhas curtas, para o Agora do CorrerIA: {linhas: [{texto, detalhe?,
-    tom?}], total}. O que está na hora de repor e ainda não está na lista (o Hora de repor da Minha lista) e, 1.97.0 (o dono,
+    tom?}], total}. O que está para repor e ainda não está na lista (o Para repor do Agora, repor_no_agora) e, 1.97.0 (o dono,
     com o Hoje nos apps do CorrerIA: "colocar do economia a lista de compras mesmo e não só a info que tem 14"), cada item da
     lista, na ordem dela: quantas unidades e o mais barato da última busca (`_agora_detalhe`); o total conta todos, e o
     CorrerIA diz «e mais N» dos que não couberam."""
@@ -13440,12 +13454,13 @@ def _ferr_agora(a, cfg, of):
     # lista aberta; e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (o cartão Acabando no InventarIA)
     na_alvo = _nomes_na_lista(cfg, lista_padrao(cfg) if listas_ligadas(cfg) else None)
     itens, vez = [], set()
+    # 1.134.0: o Para repor da tela (repor_no_agora): o vencido, o do dia e o que vence em até 7 dias, o mais atrasado primeiro
     for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
         prox = repor_proxima(r)
-        if prox <= hoje:
+        if repor_no_agora(r, hoje):
             vez.add(norm(r["nome"]))
             if norm(r["nome"]) not in na_alvo:
-                itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje", "tipo": "repor"})
+                itens.append({"texto": r["nome"], "detalhe": _repor_quando_txt(prox, hoje), **({"tom": "hoje"} if prox <= hoje else {}), "tipo": "repor"})
     for c in consumiveis_acabando(cfg, _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []):
         if norm(c["nome"]) not in vez and norm(c["nome"]) not in na_alvo:
             itens.append({"texto": c["nome"], "detalhe": _acaba_txt(c["dura_ate"], hoje) + " no InventarIA", **({"tom": "hoje"} if c["dura_ate"] <= hoje else {}), "tipo": "inventario"})
@@ -13464,6 +13479,26 @@ def _ferr_agora(a, cfg, of):
 # por_acabando (na página, o cartão Acabando no InventarIA: invAcabando) ----------
 ACABANDO_DIAS = 7
 _CONS_GUARDADOS = {"t": 0.0, "itens": None}
+
+
+def repor_no_agora(r, hoje):
+    """1.134.0 (o dono: "pq o item da reposição não está aparecendo em um novo card do economia no agora?"; "Sim, 7 dias
+    antes"; "e também mostra as que já venceram na reposição"): o item da Reposição entra no Para repor do Agora vencido (de
+    qualquer data), no dia ou até ACABANDO_DIAS dias antes, como o Acabando no InventarIA. Nunca antes de um dia da contagem
+    (o de 1 semana entra 6 dias antes; o de 1 dia, só no dia): o Já tenho e o Pôr na lista, que recomeçam de hoje, tiram o
+    item do cartão. A mesma conta da página (repNoAgora)."""
+    prox = repor_proxima(r)
+    dia = lambda s: datetime.strptime(s, "%Y-%m-%d").date()
+    folga = min(ACABANDO_DIAS, (dia(prox) - dia(r["desde"])).days - 1)
+    return prox <= (dia(hoje) + timedelta(days=folga)).isoformat()
+
+
+def _repor_quando_txt(prox, hoje):
+    """«venceu em 12/12», «hora de repor», «repor amanhã» ou «repor em 19/12» (a mesma conta da página: repAgoraTxt)."""
+    if prox < hoje:
+        return f"venceu em {br_data(prox)[:5]}"
+    amanha = (datetime.strptime(hoje, "%Y-%m-%d") + timedelta(days=1)).date().isoformat()
+    return "hora de repor" if prox == hoje else "repor amanhã" if prox == amanha else f"repor em {br_data(prox)[:5]}"
 
 
 def listas_ligadas(cfg):
@@ -13502,8 +13537,8 @@ def _acaba_txt(ate, hoje):
 
 
 def _ferr_por_acabando(a, cfg, of, cons=None):
-    """O Pôr todos na lista dos cartões Hora de repor e Acabando no InventarIA do Agora, de uma vez: o que está na hora de
-    repor e ainda não está na lista (a contagem recomeça de hoje, como no Pôr na lista da tela) e os consumíveis do InventarIA
+    """O Pôr todos na lista dos cartões Para repor e Acabando no InventarIA do Agora, de uma vez: o que está para repor
+    (repor_no_agora) e ainda não está na lista (a contagem recomeça de hoje, como no Pôr na lista da tela) e os consumíveis do InventarIA
     que acabaram ou acabam em até 7 dias, na lista dita ou na padrão (o _ferr_por de cada um). `cons`: os consumíveis lidos
     fora da _cfg_trava; o diário guarda os nomes (`_nomes`, `_repor`), para refazer sem ler o InventarIA de novo."""
     de = norm(str(a.get("de") or "tudo"))
@@ -13514,7 +13549,7 @@ def _ferr_por_acabando(a, cfg, of, cons=None):
         nomes, repor = [str(x) for x in a["_nomes"]], {str(x) for x in a.get("_repor") or []}
     else:
         na = _nomes_na_lista(cfg, alvo)
-        vez = sorted((r for r in itens_reposicao(cfg) if repor_proxima(r) <= hoje), key=lambda r: (repor_proxima(r), norm(r["nome"])))
+        vez = sorted((r for r in itens_reposicao(cfg) if repor_no_agora(r, hoje)), key=lambda r: (repor_proxima(r), norm(r["nome"])))
         rep = [r for r in vez if norm(r["nome"]) not in na] if de != "inventario" else []
         pula = na | ({norm(r["nome"]) for r in vez} if de == "tudo" else set())
         inv = [c for c in consumiveis_acabando(cfg, cons) if norm(c["nome"]) not in pula] if de != "reposicao" else []
@@ -13523,7 +13558,7 @@ def _ferr_por_acabando(a, cfg, of, cons=None):
             if norm(n) not in {norm(x) for x in nomes}:
                 nomes.append(n)
     if not nomes:
-        onde = {"reposicao": "na hora de repor", "inventario": "acabando no InventarIA"}.get(de, "na hora de repor nem acabando no InventarIA")
+        onde = {"reposicao": "para repor", "inventario": "acabando no InventarIA"}.get(de, "para repor nem acabando no InventarIA")
         return f"Nada {onde} fora da lista" + (f' {alvo["nome"]}' if alvo else "") + ".", None
     for n in nomes:
         _ferr_por(dict({"produto": n}, **({"lista": alvo["nome"]} if alvo else {})), cfg, of)

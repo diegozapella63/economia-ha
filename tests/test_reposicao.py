@@ -106,16 +106,29 @@ class Reposicao(Cenario):
         self.grava("inventario", {"url": "http://127.0.0.1:9", "ip_url": self.inv.url + "/", "chave": self.inv.chave})
         f = self.S.reposicao_fontes(cfg)["inventario"]
         self.assertEqual(f, {"tem": True, "ligado": True, "aviso": "", "itens": [
-            {"nome": "Pasta térmica", "detalhe": "Informática", "dias": 365}, {"nome": "Pilhas AA", "detalhe": "", "dias": 180}]}, "1.46.3: com a duração estimada, quando há")
+            {"nome": "Pasta térmica", "detalhe": "Informática", "dias": 365, "id": "c1"}, {"nome": "Pilhas AA", "detalhe": "", "dias": 180, "id": "c2"}]},
+            "1.46.3: com a duração estimada, quando há; 1.134.0: o id, sem o painel fora do Home Assistant")
         self.assertEqual(self.inv.pedidos, [("/api/integracao/consumiveis", "Bearer chave-inv", "EconomIA")], "o endereço que responde, com a chave")
         # 1.128.0: dura_ate válida vem junto (para o Roteiro › Acabando considerar os que acabaram no InventarIA)
         self.inv.resposta = (200, {"versao": "1.194.1", "ligado": True, "consumiveis": [
             {"id": "c1", "nome": "Pilhas AA", "categoria": "Casa", "duracao_dias": 180, "dura_ate": "2026-12-01"},
             {"id": "c2", "nome": "Detergente", "categoria": "Limpeza", "dura_ate": "invalida"}]})
         self.assertEqual(self.S.reposicao_fontes(cfg)["inventario"]["itens"], [
-            {"nome": "Pilhas AA", "detalhe": "Casa", "dias": 180, "dura_ate": "2026-12-01"},
-            {"nome": "Detergente", "detalhe": "Limpeza"}])
+            {"nome": "Pilhas AA", "detalhe": "Casa", "dias": 180, "dura_ate": "2026-12-01", "id": "c1"},
+            {"nome": "Detergente", "detalhe": "Limpeza", "id": "c2"}])
         self.inv.resposta = None
+        # 1.134.0 (o dono: "eu devo poder clicar no item acabando e ele abrir o item para alteração"): o painel do InventarIA
+        # no Home Assistant, pelo nome do contêiner, para o toque abrir <painel>/i/<id>; o id torto fica de fora
+        self.inv.resposta = (200, {"ligado": True, "consumiveis": [{"id": "c/1", "nome": "Vela"}]})
+        self.grava("inventario", {"url": "http://a1b2c3d4-inventario:8099", "ip_url": self.inv.url, "chave": self.inv.chave})
+        self.assertEqual(self.S.reposicao_fontes(cfg)["inventario"], {"tem": True, "ligado": True, "aviso": "", "itens": [{"nome": "Vela", "detalhe": ""}],
+                                                                       "painel": "/app/a1b2c3d4_inventario"})
+        self.inv.resposta = (200, {"ligado": True, "consumiveis": []})
+        self.assertNotIn("painel", self.S.reposicao_fontes(cfg)["inventario"], "sem itens, sem o painel")
+        self.inv.resposta = None
+        for url, painel in (("http://local-inventario:8099/", "/app/local_inventario"), ("http://a1b2-economia:8099", None), ("http://10.0.0.2:8099", None)):
+            self.grava("inventario", {"url": url, "chave": "x"})
+            self.assertEqual(self.S.painel_inventario(), painel, url)
 
     def test_o_inventario_de_antes_desligado_ou_fora(self):
         cfg = self.config(repor={"inventario": True})

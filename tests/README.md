@@ -147,8 +147,9 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
 - `e2e/ec_setor.py`: a Melhor compra, o avulso e a economia por quilo ou litro; nada comparado entre setores (o automático e o escolhido no pé do cartão, que traz outro tamanho de sempre); Onde comprar ao adicionar.
 - `e2e/ec_links.py`: o Abrir de um preço ou oferta da IA num marketplace vira a busca do marketplace; o anúncio do Mercado Livre (MLB) e o link do site da loja continuam.
 - `e2e/ec_estoque.py`: sem o ritmo de compra, quanto um tamanho dura vem de Quem mora; com o Espaço para estoque (e o Só o do mês), a caixa de 18 kg fica de fora; o próximo mais barato é o seguinte depois da melhor compra.
-- `e2e/ec_reposicao.py`: a Reposição: o cartão Hora de repor na Minha lista (Pôr na lista, Já tenho), Mais › Reposição (adicionar, o A cada,
+- `e2e/ec_reposicao.py`: a Reposição: o cartão Para repor (até a 1.133.0, Hora de repor) na Minha lista (Pôr na lista, Já tenho), Mais › Reposição (adicionar, o A cada,
   editar, apagar), as chaves de Opções e a escolha entre os remédios do CronologIA e os consumíveis do InventarIA (de mentira).
+- `e2e/ec_agora_acabando.py`: o Agora com o Acabando no InventarIA (a foto, o Pôr na lista de contorno que também tira, o toque que abre a ficha no InventarIA, o Pôr todos na largura do cartão) e o Para repor do vencido até 7 dias antes; a Reposição na barra lateral do computador.
 - `e2e/ec_mais.py`: Mais é um menu (Casa, Lojas, Reposição, Configurações e Sobre por último): as linhas (ícone, título, o que tem,
   seta, alinhadas, nada cortado), cada tela com o ‹ Mais e só o painel dela, as abas de Configurações (só a aba aberta,
   as setas do teclado, a aba guardada, as quatro cabendo em 320 px), o ‹ Mais, o Voltar, arrastar e o Mais de baixo

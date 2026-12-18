@@ -37,7 +37,8 @@ async def main():
             await pg.wait_for_timeout(1200)
             check(await pg.locator("#lado").is_visible() and await pg.locator("#views").is_hidden(), "barra lateral no lugar da barra de abas")
             nav = [t.strip() for t in await pg.locator("#lado .side-link span:not(.sl-num):not(.side-badge)").all_inner_texts()]
-            check(nav == ["Agora", "Roteiro", "Ofertas", "Mais"], f"as telas na barra lateral ({nav})")
+            # 1.134.0 (o dono: "e cade no economia o reposição direto no menu da direita na tela grande?"): a Reposição, antes do Mais
+            check(nav == ["Agora", "Roteiro", "Ofertas", "Reposição", "Mais"], f"as telas na barra lateral ({nav})")
             check(await pg.text_content('#lado [data-lado="lista"] .side-badge') == "1", "1 item acabando na Minha lista")
             # 1.98.0 (o dono: "aqui deve estar os itens nas listas para comprar com a opção de procurar"): Para comprar
             itens = [await x.locator(".sl-nome").inner_text() for x in await pg.locator("#lado .side-item").all()]
@@ -70,10 +71,10 @@ async def main():
             check(abs(k["width"] - v["width"]) < 2 and v["y"] + v["height"] <= k["y"] + 2, f"Procurar acima das abas, na largura toda ({v}, {k})")
             await pg.screenshot(path=SHOTS + "/ecdk-ofertas.png")
             # 1.74.0 (PADROES.md, Navegação › Mais; o dono: "se as opções aparecem na barra lateral na tela, não faz sentido
-            # aparecer no mais"): o Mais não repete as telas da barra lateral (aqui nenhuma se repete: o Mais fica inteiro)
+            # aparecer no mais"): o Mais não repete as telas da barra lateral (1.134.0: a Reposição sai do Mais no computador)
             await pg.click('#lado [data-lado="mais"]')
             mais = await pg.evaluate("[...document.querySelectorAll('#maisMenu .menu-row')].filter(r => r.offsetParent).map(r => r.querySelector('.mb b').textContent)")
-            check(mais == ["Lojas", "Reposição", "Combustíveis", "Gráficos", "Relatório", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
+            check(mais == ["Lojas", "Combustíveis", "Gráficos", "Relatório", "Configurações", "Sobre"] and not set(mais) & set(nav + ["Buscar ofertas"]), f"o Mais sem as telas da barra lateral ({mais})")
             await abrir_mais(pg, "casa", computador=True)
             a, c = await caixa(pg, 'section[aria-labelledby="h-onde"]'), await caixa(pg, 'section[aria-labelledby="h-restr"]')
             check(abs(a["y"] - c["y"]) < 2 and c["x"] > a["x"], "Configurações › Casa em duas colunas")

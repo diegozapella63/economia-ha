@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.134.0
+
+- **Agora › Para repor** (antes, **Hora de repor**): o cartão mostra também o que venceu em outros dias e o que vence nos próximos 7 dias, o mais atrasado primeiro. Cada linha diz quando: **Venceu em**, **Hora de repor**, **Repor amanhã** ou **Repor em**.
+- **Acabando no InventarIA**: cada consumível tem a foto. Dentro do Home Assistant, toque na linha para abrir a ficha dele no InventarIA.
+- O **Pôr na lista** dos dois cartões do Agora tem contorno, como o **Já tenho**. O **Pôr todos na lista** ocupa a largura do cartão também no computador.
+- **Reposição na barra lateral**: no computador, a **Reposição** fica na barra do lado, antes do **Mais**, e sai do Mais.
+- **Ações** de cada item da lista: os botões ocupam a largura do cartão, dois por linha, com o mesmo espaço entre eles.
+- **Ofertas › Sem preços**: a faixa ocupa a largura inteira.
+
 ## 1.133.0
 
 - **Agora › Acabando no InventarIA**: com **Consumíveis do InventarIA** ligado, um cartão novo mostra o que já acabou ou acaba nos próximos 7 dias. Cada item tem **Pôr na lista**, e **Pôr todos na lista** põe de uma vez o que falta.

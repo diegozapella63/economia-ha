@@ -37,7 +37,7 @@ TELA = """() => { const vis = (el) => !!el && el.getClientRects().length > 0, ui
 # o Mais é um cartão (o PADROES.md): as linhas vão de uma borda à outra de dentro dele, sem o respiro
 LINHAS_JS = """() => { const ul = document.querySelector('#maisMenu .menu-list'), cs = getComputedStyle(ul), b0 = ul.getBoundingClientRect(),
     d = (p) => parseFloat(cs['padding' + p]) + parseFloat(cs['border' + p + 'Width']), lista = {left: b0.left + d('Left'), width: b0.width - d('Left') - d('Right')};
-  return [...document.querySelectorAll('#maisMenu .menu-row')].map((r) => { const b = r.getBoundingClientRect(), t = r.querySelector('.mb b'), s = r.querySelector('.mb > span');
+  return [...document.querySelectorAll('#maisMenu .menu-row')].filter((r) => r.getClientRects().length).map((r) => { const b = r.getBoundingClientRect(), t = r.querySelector('.mb b'), s = r.querySelector('.mb > span');
     return {k: r.dataset.mais, t: t.textContent, s: s.textContent, ic: !!r.querySelector('.h-ic svg'), chev: !!r.querySelector('svg.chev'),
       x: b.left - lista.left, w: b.width - lista.width, y: b.top, fim: b.bottom, h: b.height,
       cortado: [t, s].some((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > b.right + 1)}; }); }"""
@@ -97,7 +97,9 @@ async def main():
                 check(await pg.get_attribute(aba_mais, "aria-current") == "page", f"{tag}: Mais marcado embaixo (ou na barra lateral)")
                 # ----- o menu: uma linha por função, Configurações e Sobre por último -----
                 linhas = await pg.evaluate(LINHAS_JS)
-                check([(x["k"], x["t"], x["s"]) for x in linhas] == LINHAS, f"{tag}: Lojas, Reposição, Combustíveis, Gráficos, Relatório, Configurações e Sobre, cada uma com a sua linha ({linhas})")
+                # 1.134.0: no computador, a Reposição fica na barra lateral e sai do Mais
+                check([(x["k"], x["t"], x["s"]) for x in linhas] == [x for x in LINHAS if not (pc and x[0] == "reposicao")],
+                      f"{tag}: Lojas, Reposição (no celular), Combustíveis, Gráficos, Relatório, Configurações e Sobre, cada uma com a sua linha ({linhas})")
                 check(all(x["ic"] and x["chev"] for x in linhas), f"{tag}: cada linha com o ícone no quadradinho e a seta")
                 check(all(abs(x["x"]) <= 1 and abs(x["w"]) <= 1 and x["h"] >= 60 for x in linhas), f"{tag}: as linhas na largura do menu, todas alinhadas")
                 check(all(a["fim"] <= c["y"] + 1 for a, c in zip(linhas, linhas[1:])), f"{tag}: uma embaixo da outra, sem encostar")
@@ -130,10 +132,11 @@ async def main():
                 await pg.screenshot(path=f"{SHOTS}/ecmais-lojas-{'escuro' if escuro else 'claro'}-{w}.png")
                 await pg.go_back()
                 await no_menu(pg, f"{tag}: o Voltar em Lojas")
-                await abre(pg, "reposicao")
-                await na_tela(pg, "reposicao", "Reposição", ["mp-reposicao"], f"{tag}: Reposição")
-                await pg.go_back()
-                await no_menu(pg, f"{tag}: o Voltar em Reposição")
+                if not pc:  # no computador, a Reposição abre pela barra lateral (o ec_agora_acabando confere)
+                    await abre(pg, "reposicao")
+                    await na_tela(pg, "reposicao", "Reposição", ["mp-reposicao"], f"{tag}: Reposição")
+                    await pg.go_back()
+                    await no_menu(pg, f"{tag}: o Voltar em Reposição")
                 # ----- Configurações: as abas -----
                 await abre(pg, "config")
                 await na_tela(pg, "config", "Configurações", ["mp-integracoes"], f"{tag}: Configurações abre em Integrações")

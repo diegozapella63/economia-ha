@@ -128,7 +128,11 @@ CONFIG_ABAS = ("integracoes", "casa", "dados", "aparencia", "opcoes")  # 1.98.0:
 
 async def abrir_mais(pg, onde, computador=False):
     """Mais é um menu (1.3.0): abre Mais pela barra de baixo (no computador, pela lateral) e a linha da tela (casa, lojas,
-    config ou sobre). Uma aba de Configurações (integracoes, dados, aparencia, opcoes) abre Configurações nessa aba."""
+    config ou sobre). Uma aba de Configurações (integracoes, dados, aparencia, opcoes) abre Configurações nessa aba.
+    1.134.0: no computador, a Reposição abre pela barra lateral (ela sai do Mais)."""
+    if computador and onde == "reposicao":
+        await pg.click('#lado [data-lado="reposicao"]')
+        return
     await pg.click('#lado [data-lado="mais"]' if computador else '.tabbar [data-view="mais"]')
     # vindo de outra tela de Mais, a entrada dela no histórico é desfeita (history.back): espera antes de abrir a nova
     await espera(pg, "() => !(history.state && history.state.tela) && !document.getElementById('maisMenu').hidden")

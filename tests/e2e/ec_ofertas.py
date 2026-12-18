@@ -106,6 +106,15 @@ async def main():
             check("Sem preços" in sp and "Farmácia Vida" in sp and "Mandar encarte" in sp and "Adicionar site" in sp, f"loja sem preços ({sp})")
             # 1.54.4 (o padrão da família: todo botão com texto tem ícone)
             check(await pg.locator("#semPrecos button:not(:has(svg))").count() == 0, "os botões do Sem preços de com o ícone")
+            # 1.134.0 (o dono: "deixa ocupar a largura inteira"): a faixa na largura da linha das abas, no celular e no computador
+            sp_w = "() => { const s = document.getElementById('semPrecos').getBoundingClientRect(), c = document.querySelector('#v-ofertas .catbar').getBoundingClientRect(); return [Math.round(s.width), Math.round(c.width), Math.round(s.left - c.left)]; }"
+            for larg in (390, 1280):
+                await pg.set_viewport_size({"width": larg, "height": 844})
+                await pg.wait_for_timeout(200)
+                w = await pg.evaluate(sp_w)
+                check(w[0] == w[1] and w[2] == 0 and w[0] > larg / 2, f"{larg} px › o Sem preços na largura inteira ({w})")
+            await pg.set_viewport_size({"width": 390, "height": 844})
+            await pg.wait_for_timeout(200)
             # filtro por loja
             # 1.36.0: a loja numa caixa de seleção, ao lado da busca nas ofertas
             filtros = [t.strip() for t in await pg.locator("#filters option").all_inner_texts()]

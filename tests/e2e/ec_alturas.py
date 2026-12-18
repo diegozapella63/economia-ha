@@ -41,6 +41,33 @@ async def conferir(pg, onde):
     check(not cortados, f"{onde}: nenhum botão com o texto cortado {cortados[:4]}")
 
 
+# 1.134.0 (o dono: "botoes fora do padrão com esppamento desnecessário"): as Ações do item, na largura do cartão: duas colunas
+# iguais em todas as linhas, o botão sozinho na largura toda e 8 px entre tudo (antes, o .i-tam encolhia cada grade)
+ACOES = """async () => {
+  const d = document.querySelector('#v-lista details.i-acoes-det'); if (!d) return null;
+  d.open = true; await new Promise((r) => setTimeout(r, 150));
+  const dd = document.querySelector('#v-lista details.i-acoes-det'), t = dd.querySelector('.i-tam').getBoundingClientRect();
+  return [Math.round(t.width), [...dd.querySelectorAll('.i-actions > *, .i-botoes > *')].filter((e) => e.offsetParent).map((e) => {
+    const r = e.getBoundingClientRect(); return [Math.round(r.left - t.left), Math.round(t.right - r.right), Math.round(r.top), Math.round(r.bottom), Math.round(r.width)]; })];
+}"""
+
+
+def acoes_ok(m):
+    """Linhas de 1 ou 2 botões, da borda à borda do cartão, as colunas iguais, 8 px entre os do par e entre as linhas."""
+    if not m or len(m[1]) < 3:
+        return False
+    w, linhas = m[0], {}
+    for c in m[1]:
+        linhas.setdefault(c[2], []).append(c)
+    ls = [linhas[k] for k in sorted(linhas)]
+    pares = [l for l in ls if len(l) == 2]
+    col = pares[0][0][4] if pares else 0
+    return (all(l[0][0] == 0 and l[-1][1] == 0 and len(l) <= 2 for l in ls)
+            and all(abs(x[4] - col) <= 1 and l[1][0] - (l[0][0] + l[0][4]) == 8 for l in pares for x in l)
+            and all(l[0][4] == w for l in ls if len(l) == 1)
+            and all(b[0][2] - a[0][3] == 8 for a, b in zip(ls, ls[1:])))
+
+
 async def main():
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "lista": [{"produto": "Arroz 5 kg"}, {"produto": "Bolacha"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
@@ -53,6 +80,8 @@ async def main():
                 await pg.click('#lado [data-lado="lista"]' if pc else '.tabbar [data-view="lista"]')
                 await pg.wait_for_timeout(400)
                 await conferir(pg, f"{largura} px › Minha lista")
+                m = await pg.evaluate(ACOES)
+                check(acoes_ok(m), f"{largura} px › as Ações do item na largura do cartão, duas colunas iguais, 8 px entre tudo ({m})")
                 if not pc:  # o Roteiro (a Compra rápida, de 1.16.0 a 1.25, saiu na 1.26.0)
                     await pg.click('.tabbar [data-view="roteiro"]')
                     await pg.wait_for_timeout(300)

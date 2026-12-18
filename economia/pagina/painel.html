@@ -338,7 +338,9 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .rep-agora-nao,.rep-todos{width:100%;min-height:50px;justify-content:center}
 .rep-todos{margin-top:12px}
 .rep-vez .ghost.big[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-@media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao,.rep-todos{width:250px}}
+/* 1.134.0 (o dono: "colocar em largura completa"): o Pôr todos na lista na largura do cartão também no computador, nos dois
+   cartões do Agora (o PADROES.md: «Todos» na largura toda do cartão) */
+@media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao{width:250px}}
 .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .people label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
@@ -424,7 +426,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .chip.selo{background:var(--accent-soft);color:var(--accent)}
 .clube-ben ul{display:flex;flex-direction:column;gap:4px}
 .clube-ben b{color:var(--ink);font-weight:600}
-.sem-precos{margin:0}
+.sem-precos{margin:0;flex:1 1 100%;min-width:0}  /* 1.134.0 (o dono: "deixa ocupar a largura inteira"): numa linha sua, na largura toda */
 .sem-precos[hidden]{display:none}
 .site-form{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 .site-form .field{flex:1 1 200px}
@@ -887,7 +889,9 @@ html.selecionando #listaBarra{display:none}
 .i-det > summary::-webkit-details-marker{display:none}
 .i-det > summary::before{content:"▸ "}
 .i-det > summary .det-ic{width:15px;height:15px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.i-acoes-det > .i-tam{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+/* 1.134.0 (o dono: "botoes fora do padrão com esppamento desnecessário"): as linhas das Ações na largura do cartão (o
+   .i-tam encolhia cada grade ao tamanho dela), as mesmas colunas e 8 px entre tudo */
+.i-acoes-det > .i-tam{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:8px}
 .i-others li,.tam-list li{display:flex;align-items:center}
 .i-others a.i-chip,.tam-list a.tam-a{flex:1 1 auto;min-width:0;width:auto}
 .esc-btn,.av-btn{flex:none;width:30px;height:30px;margin:0 4px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -1170,7 +1174,8 @@ li.escolhida{border-color:var(--accent) !important}
    redondo como o − e o +, em vermelho com a lixeira; no computador, as linhas de cada cartão em duas colunas (a de cima de cada
    coluna sem o traço) */
 .rep-d.rep-dapaga{color:var(--deal);border-color:color-mix(in srgb,var(--deal) 55%,transparent)}
-@media (min-width:1000px){.rep-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.rep-lista > .hist-row:nth-child(2){border-top:0}}
+@media (min-width:1000px){.rep-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.rep-lista > .hist-row:nth-child(2){border-top:0}
+  .rep-lista > .rep-vez:nth-child(2){border-top:0;padding-top:0}}  /* 1.134.0: nos cartões do Agora, as duas colunas começam alinhadas */
 .rep-dias-val{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;text-align:center}
 .rep-dias-val b{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.1}
 .rep-dias-val small{color:var(--muted);font-size:14px}
@@ -1182,10 +1187,15 @@ li.escolhida{border-color:var(--accent) !important}
 .rep-vez{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .rep-vez:first-child{border-top:0;padding-top:0}
 .rep-vez:last-child{padding-bottom:0}
-.rep-vez > div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+/* 1.134.0: a foto à esquerda do nome e do quando; no Acabando no InventarIA, um link que abre a ficha lá */
+.rep-vez > .rep-ln{display:flex;align-items:center;gap:10px;min-width:0;color:inherit;text-decoration:none}
+.rep-ln > .rep-foto{margin-right:0;cursor:inherit}
+.rep-ln > .rep-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+a.rep-ln{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rep-vez b{font-weight:600;overflow-wrap:anywhere}
 .rep-vez small{color:var(--muted);font-size:12.5px}
 .rep-vez > .row-form{flex-wrap:nowrap}
+@media (min-width:1000px){.rep-vez > .rep-ln{flex:1 1 auto;align-self:stretch}}
 .rep-vez > .row-form > :is(.btn, .ghost.big){flex:1 1 50% !important;box-sizing:border-box;min-width:0 !important;padding-left:8px;padding-right:8px} /* lado a lado também em 320 px */
 @media (min-width:1000px){.rep-vez{flex-direction:row;align-items:center;justify-content:space-between}.rep-vez > .row-form{flex:none}.rep-vez > .row-form > :is(.btn, .ghost.big){flex:none !important;width:170px !important}}
 .foto-box{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--accent);border-radius:12px;padding:12px}
@@ -1621,6 +1631,8 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
    seções na página (sem cartões) com título grande e ícone, e o cupom ao lado das oportunidades */
 :root{--side-w:272px}
 #lado,.top-acts{display:none}
+/* 1.134.0: com a barra lateral à vista, a Reposição fica só nela (o PADROES.md: o Mais não repete as telas da barra) */
+@media (min-width:1000px){#maisMenu li:has(> #menu-reposicao){display:none}}
 .top-lbl{display:none}
 .janela:focus{outline:none}
 .janela button:focus-visible,.janela [role="radio"]:focus-visible,.chat button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2253,7 +2265,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form"><button type="button" class="btn" data-ir="mais">Preencher o perfil</button><button type="button" class="ghost big" data-ir="importar">Importar lista</button></div>
     </div>
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
-      <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Hora de repor</h2><span class="chip warn" id="repAgoraN"></span></div>
+      <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Para repor</h2><span class="chip warn" id="repAgoraN"></span></div>
       <ul class="rep-lista" id="repAgoraLista"></ul>
       <button type="button" class="ghost big rep-todos" id="repAgoraTodos" hidden><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Pôr todos na lista</button>
     </section>
@@ -7543,7 +7555,22 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     } else d = new Date(Date.UTC(a[0], a[1] - 1, a[2] + r.cada * (r.unidade === 'semana' ? 7 : 1)));
     return d.toISOString().slice(0, 10);
   }
-  function repNaHora(r){ return diasAte(repProxima(r)) <= 0; }
+  // 1.134.0 (o dono: "pq o item da reposição não está aparecendo em um novo card do economia no agora?"; "Sim, 7 dias antes";
+  // "e também mostra as que já venceram na reposição"): no Para repor do Agora, o vencido (de qualquer data), o do dia e o que
+  // vence em até 7 dias, como o Acabando no InventarIA; nunca antes de um dia da contagem (o de 1 semana entra 6 dias antes,
+  // o de 1 dia só no dia), para o Já tenho e o Pôr na lista, que recomeçam de hoje, tirarem o item do cartão. A mesma conta
+  // do repor_no_agora do servidor (o agora e o por_acabando do CorrerIA)
+  function repNoAgora(r){
+    var prox = repProxima(r);
+    return diasAte(prox) <= Math.min(7, diasAte(prox) - diasAte(r.desde) - 1);
+  }
+  function repNoAgoraLista(){
+    return estado.reposicao.filter(repNoAgora).toSorted(function(a, b){ return repProxima(a).localeCompare(repProxima(b)) || a.nome.localeCompare(b.nome, 'pt-BR'); });
+  }
+  function repAgoraTxt(r){
+    var prox = repProxima(r), n = diasAte(prox);
+    return n < 0 ? 'Venceu em ' + dataBR(prox) : n === 0 ? 'Hora de repor' : n === 1 ? 'Repor amanhã' : 'Repor em ' + dataBR(prox);
+  }
   function repQuando(r){
     var n = diasAte(repProxima(r));
     return n <= 0 ? '<b>Hora de repor</b>' : n === 1 ? 'amanhã' : n <= 60 ? 'em ' + n + ' dias' : 'em ' + dataBR(repProxima(r));
@@ -7601,11 +7628,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('repFonte').innerHTML = '<option value="">Escolher de outro app</option>' + grupos;
     // Minha lista: o cartão Hora de repor. 1.133.0: «na lista» é na lista aberta (com as listas prontas, a selecionada), e o
     // Pôr na lista do que já está nela vira Tirar da lista (o PADROES.md, «O botão que põe também tira»)
-    var vez = todos.filter(repNaHora);
+    var vez = repNoAgoraLista(), fotos = repFotos();
     $('repAgora').hidden = !vez.length;
     $('repAgoraN').textContent = vez.length + (vez.length > 1 ? ' itens' : ' item');
+    // 1.134.0: a linha diz quando (Venceu em, Hora de repor, Repor amanhã, Repor em) e, do InventarIA, tem a foto
     $('repAgoraLista').innerHTML = vez.map(function(r){
-      return '<li class="rep-vez"><div><b>' + esc(r.nome) + '</b><small>' + repCadaTxt(r) + '</small></div>'
+      return '<li class="rep-vez">' + repAgoraLinha('', repFotoDe(r, fotos), r.nome, repAgoraTxt(r))
         + '<div class="row-form">' + botaoPorSel('data-rep-por="' + r.id + '"', naListaSel(r.nome))
         + '<button type="button" class="ghost big" data-rep-tenho="' + r.id + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Já tenho</button></div></li>';
     }).join('');
@@ -7616,8 +7644,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // economia os da reposição, e tem os consumiveis que acabaram e estão acabando no inventaria, eles também devem ter opção
   // para adicionar no agora"): o Pôr na lista dos dois cartões do Agora vai para a lista aberta na tela -----
   var IC_POR = '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', IC_TIRA = '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  // 1.134.0 (o dono: "tirar de verde por na lista"): de contorno também no Pôr na lista, como o Já tenho; o verde é do botão
+  // principal de um cartão (o PADROES.md, «A cor só no que importa»), e aqui cada linha tem o seu
   function botaoPorSel(attr, na){
-    return '<button type="button" class="' + (na ? 'ghost big' : 'btn') + '" ' + attr + ' aria-pressed="' + na + '">' + (na ? IC_TIRA + 'Tirar da lista' : IC_POR + 'Pôr na lista') + '</button>';
+    return '<button type="button" class="ghost big" ' + attr + ' aria-pressed="' + na + '">' + (na ? IC_TIRA + 'Tirar da lista' : IC_POR + 'Pôr na lista') + '</button>';
   }
   // está na lista aberta (com as listas prontas, na selecionada, e o comprado nesta rodada não conta)
   function naListaSel(nome){
@@ -7686,11 +7716,35 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var cs = invAcabando(vez);
     $('invAgora').hidden = !cs.length;
     $('invAgoraN').textContent = cs.length + (cs.length > 1 ? ' itens' : ' item');
+    // 1.134.0 (o dono: "colocar a imagem aqui"; "eu devo poder clicar no item acabando e ele abrir o item para alteração"): a
+    // foto do consumível, como na Reposição, e o toque na linha (fora do botão) abre a ficha dele no InventarIA, pelo painel
+    // do Home Assistant (<painel>/i/<id>, o InventarIA 1.186.0); fora do Home Assistant (no exemplo), sem o toque
+    var painel = MODO === 'addon' && REP_F && REP_F.inventario && /^\/app\/[a-z0-9_]{3,80}$/.test(String(REP_F.inventario.painel || '')) ? REP_F.inventario.painel : '';
     $('invAgoraLista').innerHTML = cs.map(function(c){
-      return '<li class="rep-vez"><div><b>' + esc(c.nome) + '</b><small>' + invAcabaTxt(c.dura_ate) + '</small></div>'
+      var ab = painel && c.id ? painel + '/i/' + encodeURIComponent(c.id) : '';
+      return '<li class="rep-vez">' + repAgoraLinha(ab, c.foto && !REP_FOTO_FALHOU[c.foto] ? String(c.foto) : '', c.nome, invAcabaTxt(c.dura_ate))
         + '<div class="row-form">' + botaoPorSel('data-inv-por="' + esc(c.nome) + '"', naListaSel(c.nome)) + '</div></li>';
     }).join('');
     $('invAgoraTodos').hidden = cs.filter(function(c){ return !naListaSel(c.nome); }).length < 2;
+  }
+  // a parte da linha com a foto, o nome e o quando; com `ab`, um link que abre a ficha no outro app (irNoHA)
+  function repAgoraLinha(ab, ft, nome, txt){
+    var dentro = (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-foto="' + esc(ft) + '">' : '')
+      + '<span class="rep-txt"><b>' + esc(nome) + '</b><small>' + txt + '</small></span>';
+    return ab ? '<a class="rep-ln" href="' + esc(ab) + '" target="_top" title="Abrir no InventarIA">' + dentro + '</a>' : '<div class="rep-ln">' + dentro + '</div>';
+  }
+  // dentro do Home Assistant, o outro app abre sem recarregar (o pushState e o location-changed na página em volta, como o
+  // CorrerIA faz nas Rondas); fora dele (outra origem em volta), o link segue o caminho de sempre
+  function irNoHA(href){
+    try {
+      var p = window.parent;
+      if (p !== window && p.document){
+        p.history.pushState(null, '', href);
+        p.dispatchEvent(new p.CustomEvent('location-changed', {detail:{replace:false}}));
+        return true;
+      }
+    } catch (e){ /* outra origem em volta */ }
+    return false;
   }
   function repDe(id){ return estado.reposicao.filter(function(r){ return r.id === id; })[0]; }
   // 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados
@@ -7878,7 +7932,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var c = REP_COMP;
     $('repComprou').hidden = !c;
     if (!c) return;
-    $('repComprouTxt').innerHTML = 'Você comprou <b>' + esc(c.produto) + '</b>. Volta para a Hora de repor depois desse tempo'
+    $('repComprouTxt').innerHTML = 'Você comprou <b>' + esc(c.produto) + '</b>. Volta no Agora até 7 dias antes desse tempo'
       + (c.con ? ', e o InventarIA mostra até quando dura' : '') + '.';
     $('repComprouOp').innerHTML = REP_DUR.map(function(d){
       return '<button type="button" class="pick" data-rep-dur="' + d[0] + '" aria-pressed="' + (c.dias === d[0]) + '">' + icPick(IC_PICK.cal) + '<span>' + d[1] + '</span></button>'; }).join('');
@@ -8059,14 +8113,22 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
   });
   $('repAgoraTodos').addEventListener('click', function(){
-    var vez = estado.reposicao.filter(repNaHora);
+    var vez = repNoAgoraLista();
     porTodos(vez.map(function(r){ return r.nome; }), function(n){ vez.forEach(function(r){ if (r.nome === n) r.desde = hojeSP(); }); });
   });
   $('invAgoraLista').addEventListener('click', function(e){
+    var a = e.target.closest('a.rep-ln');
+    if (a){ if (!e.ctrlKey && !e.metaKey && !e.shiftKey && irNoHA(a.getAttribute('href'))) e.preventDefault(); return; }
     var b = e.target.closest('[data-inv-por]'); if (b) porOuTira(b.dataset.invPor);
   });
   $('invAgoraTodos').addEventListener('click', function(){
-    porTodos(invAcabando(estado.reposicao.filter(repNaHora)).map(function(c){ return c.nome; }));
+    porTodos(invAcabando(repNoAgoraLista()).map(function(c){ return c.nome; }));
+  });
+  ['repAgoraLista', 'invAgoraLista'].forEach(function(id){  // a foto que não veio sai, como na Reposição
+    $(id).addEventListener('error', function(e){
+      var im = e.target;
+      if (im && im.classList && im.classList.contains('rep-foto')){ REP_FOTO_FALHOU[im.dataset.foto] = true; im.remove(); }
+    }, true);
   });
 
   // ===== Lojas =====
@@ -10259,6 +10321,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var IC_LADO = {lista:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     roteiro:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
     ofertas:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>',
+    reposicao:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',  // o mesmo do Mais
     mais:'<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>',
     busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'};
   var LADO_Q = '';
@@ -10301,10 +10364,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var v = ui.view, svgL = function(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_LADO[k] + '</svg>'; };
     var acab = estado.lista.filter(function(it){ var r = ritmo(it.compras); return r.dias != null && r.dias <= 3; }).length;
     // 1.72.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
-    var link = function(k, extra){ return '<button type="button" class="side-link" data-lado="' + k + '" data-caminho="/' + (k === 'lista' ? '' : k) + '"' + (v === k ? ' aria-current="page"' : '') + '>' + svgL(k) + '<span>' + TITULOS[k] + '</span>' + (extra || '') + '</button>'; };
+    // 1.134.0 (o dono: "e cade no economia o reposição direto no menu da direita na tela grande?"): a Reposição na barra, antes
+    // do Mais (o PADROES.md: as telas mais usadas do Mais na barra lateral), marcada quando aberta (e o Mais, não)
+    var naRep = naReposicao(), aqui = function(k){ return k === 'reposicao' ? naRep : v === k && !(k === 'mais' && naRep); };
+    var link = function(k, extra){ return '<button type="button" class="side-link" data-lado="' + k + '" data-caminho="/' + (k === 'lista' ? '' : k === 'reposicao' ? 'mais/reposicao' : k) + '"' + (aqui(k) ? ' aria-current="page"' : '') + '>' + svgL(k) + '<span>' + (TITULOS[k] || MAIS_TELAS[k]) + '</span>' + (extra || '') + '</button>'; };
     var h = '<button type="button" class="side-brand marca" data-lado="lista" tabindex="-1" aria-label="Ir para o Agora" title="Agora">' + ICONE_APP + 'Econom<span>IA</span></button><nav class="side-nav" aria-label="Telas">'
       + link('lista', acab ? '<span class="side-badge" title="' + acab + (acab > 1 ? ' itens acabando' : ' item acabando') + '">' + acab + '</span>' : estado.lista.length ? '<span class="sl-num">' + estado.lista.length + '</span>' : '')
-      + link('roteiro') + link('ofertas') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
+      + link('roteiro') + link('ofertas') + link('reposicao') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
     // 1.98.0 (o dono, com o print das Ofertas na barra lateral: "aqui deve estar os itens nas listas para comprar com a opção
     // de procurar"; o PADROES.md: a lista do app na barra lateral, com o Procurar à vista também com um item só)
     var para = itensParaComprar();
@@ -10323,6 +10389,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'ladoBuscaX'){ LADO_Q = ''; $('ladoBuscaIn').value = ''; aplicaBuscaLado(); $('ladoBuscaIn').focus(); return; }
     if (b.dataset.ladoItem){ irAoItem(b.dataset.ladoItem); return; }
+    if (b.dataset.lado === 'reposicao'){ abrirMais('reposicao'); return; }
     if (b.dataset.lado){ irPara(b.dataset.lado); window.scrollTo(0, 0); }
   });
 

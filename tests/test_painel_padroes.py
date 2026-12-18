@@ -50,15 +50,20 @@ class MaisNoComputador(unittest.TestCase):
         lado = _funcao(t, "pintaLado")
         self.assertIn("side-link", lado, "achou a barra lateral")
         telas = re.findall(r"link\('([a-z]+)'", lado)
-        self.assertEqual(telas, ["lista", "roteiro", "ofertas", "mais"], "as telas da barra lateral")
+        # 1.134.0 (o dono: "e cade no economia o reposição direto no menu da direita na tela grande?"): a Reposição na barra,
+        # antes do Mais
+        self.assertEqual(telas, ["lista", "roteiro", "ofertas", "reposicao", "mais"], "as telas da barra lateral")
         titulos = dict(re.findall(r"(\w+):'([^']+)'", re.search(r"var TITULOS = \{([^}]*)\}", t).group(1)))
-        na_barra = {titulos[k] for k in telas} | {"Buscar ofertas"}
+        na_barra = {titulos[k] for k in telas if k in titulos} | {"Buscar ofertas"}
         msg = ("no computador, uma tela do Mais que está na barra lateral sai do Mais (PADROES.md, Navegação › Mais): "
                "esconda a linha dela a partir de 1000 px")
-        self.assertFalse(set(chaves) & set(telas), msg)
+        do_mais = [k for k in telas if k in chaves]
+        self.assertEqual(do_mais, ["reposicao"], "da barra, só a Reposição é uma tela do Mais")
+        for k in do_mais:
+            self.assertIn("@media (min-width:1000px){#maisMenu li:has(> #menu-" + k + "){display:none}}", t, msg)
         self.assertFalse(set(nomes) & na_barra, msg)
         clique = re.search(r"\$\('lado'\)\.addEventListener\('click'.*?\n  \}\);", t, re.S).group(0)
-        self.assertNotIn("abrirMais", clique, msg + " (a barra lateral não abre nenhuma tela do Mais)")
+        self.assertEqual(re.findall(r"abrirMais\('([a-z]+)'\)", clique), do_mais, msg + " (a barra lateral abre só as telas do Mais que estão nela)")
 
 
 class AltoDaLista(unittest.TestCase):
