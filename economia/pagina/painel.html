@@ -117,7 +117,7 @@ button.brand.marca,button.side-brand.marca{background:none;border:0;margin:0;lin
 button.brand.marca{padding:0}
 button.side-brand.marca{display:block;width:100%}
 .app-ic{display:inline-block;width:1.15em;height:1.15em;margin-right:.28em;vertical-align:-.2em;overflow:visible;color:var(--ink)}
-h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:clamp(2.2rem,6vw,3rem);line-height:1;letter-spacing:.005em;margin-top:4px;text-wrap:balance}
+h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:34px;line-height:1;letter-spacing:.005em;margin-top:4px;text-wrap:balance}
 
 /* menu fixo embaixo, com a busca no centro */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
@@ -206,7 +206,8 @@ li.deal.achada,li.item.achada{animation:achada 2.2s ease-out}
 .cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
 .cols.even{grid-template-columns:repeat(2,minmax(0,1fr))}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+/* 1.138.0 (a skill padroes-tela: 18 px entre dois blocos, também dentro do cartão; era 14) */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}
 .sec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
 .sec-head h2{font-family:var(--font-display);font-stretch:80%;font-weight:750;letter-spacing:.01em;text-wrap:balance}
 h3{font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)} /* 1.136.0 (a skill padroes-tela, «Proibido» 1): o título pequeno com a medida do .jn-tit, sem maiúsculas */
@@ -520,11 +521,11 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .rc-itens li{display:flex;align-items:baseline;gap:8px;min-width:0}
 .rc-itens .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .rc-itens .pt{flex:1 1 12px;min-width:12px;border-bottom:2px dotted var(--tag-line);transform:translateY(-4px)}
-.rc-itens .v{font-family:var(--font-display);font-weight:600;font-size:18px;white-space:nowrap}
+.rc-itens .v{font-family:var(--font-display);font-weight:600;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rc-itens .mais{font-size:14px;opacity:.75}
 .rc-total{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:14px;padding-top:12px;border-top:2px dashed var(--tag-line)}
-.rc-k{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.1;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
-.rc-v{font-family:var(--font-display);font-weight:700;font-size:clamp(48px,16vw,76px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
+.rc-k{font-family:var(--font-display);font-weight:600;font-size:16px;line-height:1.1;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+.rc-v{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-weight:700;font-size:clamp(48px,16vw,76px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
 .rc-sub{font-size:14px;opacity:.85;margin-top:8px}
 .rc-barras{height:28px;max-width:260px;margin-top:14px;opacity:.75;background:repeating-linear-gradient(90deg,var(--tag-ink) 0 2px,transparent 2px 5px,var(--tag-ink) 5px 6px,transparent 6px 8px,var(--tag-ink) 8px 11px,transparent 11px 13px,var(--tag-ink) 13px 14px,transparent 14px 17px)}
 @media (prefers-reduced-motion:no-preference){.recibo{animation:imprime 1.3s cubic-bezier(.25,.8,.3,1) .1s both}}
@@ -537,7 +538,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .tag::before{content:"";position:absolute;left:76px;top:16px;bottom:16px;border-left:2px dashed var(--tag-line)}
 .tag-hole{position:absolute;left:31px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 5px var(--tag-ring)}
 .tag-eyebrow{font-weight:600;font-size:14px;opacity:.85}
-.tag-valor{font-family:var(--font-display);font-stretch:70%;font-weight:800;font-size:clamp(2.7rem,11vw,4.4rem);line-height:.95;letter-spacing:.005em}
+.tag-valor{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-stretch:70%;font-weight:800;font-size:clamp(2.7rem,11vw,4.4rem);line-height:.95;letter-spacing:.005em}
 .tag-sub{font-size:14px;opacity:.88;max-width:42ch}
 .opps{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .opps-h{padding:16px 14px 8px}
@@ -641,7 +642,7 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .av-prod b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .av-prod small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .av-media{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;color:var(--muted)}
-.av-media b{font-size:26px;font-weight:700;color:var(--ink)}
+.av-media b{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;color:var(--ink)}
 .av-media svg{width:24px;height:24px;flex:none;fill:var(--warn,#e0a100);stroke:none}
 .av-fontes{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
 .av-fontes a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:14px}
@@ -699,7 +700,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .i-foot .rm{padding:0;min-height:0}
 /* o − e o + do tamanho dos outros botões da linha (Comprei hoje) */
 .qtd{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px}
-.qtd .qtd-b{border:0;background:none;flex:1 1 0;min-width:36px;min-height:0;font-size:18px;line-height:1;padding:0;color:var(--accent)}
+.qtd .qtd-b{border:0;background:none;flex:1 1 0;min-width:36px;min-height:0;font-size:20px;line-height:1;padding:0;color:var(--accent)}
 .qtd b{display:flex;align-items:center;justify-content:center}
 .qtd .qtd-b:disabled{color:var(--line);cursor:default}
 .qtd b{min-width:22px;font-size:15px}
@@ -834,7 +835,7 @@ html.selecionando #listaBarra{display:none}
 .i-mini{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 14px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .i-mini .i-prod{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .i-mini-v{display:flex;flex-direction:column;align-items:flex-end;flex:none;max-width:48%;text-align:right}
-.i-mini-v b{font-size:17px;white-space:nowrap}
+.i-mini-v b{font-size:16px;white-space:nowrap}
 .i-mini-v small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .i-mini-v.sem b{font-size:14px;font-weight:500;color:var(--muted)}
 .i-mini .soon-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
@@ -872,7 +873,7 @@ html.selecionando #listaBarra{display:none}
 .lista-form .field{flex:none;width:100%}
 /* 1.26.0: os ícones das listas, seis por linha no celular e todos numa linha no computador */
 .lista-icones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.lista-icones .pick{font-size:22px;padding:0}
+.lista-icones .pick{font-size:23px;padding:0}
 @media (min-width:1000px){.lista-icones{grid-template-columns:repeat(12,minmax(0,1fr))}}
 .listas-acoes{margin:8px 2px 0;font-size:13px;color:var(--muted)}
 .listas-wrap .confirma{margin-top:10px}
@@ -1183,7 +1184,7 @@ li.escolhida{border-color:var(--accent) !important}
 @media (min-width:1000px){.rep-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.rep-lista > .hist-row:nth-child(2){border-top:0}
   .rep-lista > .rep-vez:nth-child(2){border-top:0;padding-top:0}}  /* 1.134.0: nos cartões do Agora, as duas colunas começam alinhadas */
 .rep-dias-val{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;text-align:center}
-.rep-dias-val b{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.1}
+.rep-dias-val b{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.1}
 .rep-dias-val small{color:var(--muted);font-size:14px}
 .rep-dias-grandes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .rep-dias-grandes > .ghost.big.rep-dg{min-height:76px;flex-direction:column;justify-content:center;gap:6px;border-radius:14px}
@@ -1298,7 +1299,7 @@ h1,h2,.brand,.por,.fact .v,.t-ben,.off,.tag-valor,.opp-val strong,.r-val,.people
 .ghost,.copy,.cats button,.pick,.seg button,.hide-btn,.linkbtn,.rm{font-size:14px;font-weight:500}
 .tab{font-size:12px;font-weight:500}
 /* títulos */
-.brand{font-family:var(--font-display);font-size:21px;font-weight:600}
+.brand{font-family:var(--font-display);font-size:20px;font-weight:600}
 h1{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.02}
 /* 1.67.0 (o PADROES.md: o alto das telas): o título da tela com o ícone num quadrado */
 #screenTitle{display:flex;align-items:center;gap:12px}
@@ -1310,19 +1311,19 @@ h3{font-size:14px;font-weight:500}
 .i-prod,.d-prod,.opp-txt b{font-size:16px;font-weight:600}
 .r-name{font-weight:600}
 /* valores */
-.por,.r-val,.opp-val strong{font-family:var(--font-display);font-size:19px;font-weight:600}
+.por,.r-val,.opp-val strong{font-family:var(--font-display);font-size:20px;font-weight:600}
 .por .un{font-size:13px}
-.i-best .por{font-size:28px;font-weight:700}
-.rot-total .por{font-size:40px;font-weight:700;line-height:1}
-.fact .v{font-size:clamp(26px,8vw,40px);font-weight:700;line-height:1}
-.t-ben{font-family:var(--font-display);font-size:25px;font-weight:600;line-height:1.1}
-.ticket.login .t-ben,.ticket.testar .t-ben{font-size:21px}
-.off{font-family:var(--font-display);font-size:17px;font-weight:700}
-.code{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:.04em}
+.i-best .por{font-variant-numeric:tabular-nums;font-size:28px;font-weight:700}
+.rot-total .por{font-variant-numeric:tabular-nums;font-size:40px;font-weight:700;line-height:1}
+.fact .v{font-variant-numeric:tabular-nums;font-size:clamp(26px,8vw,40px);font-weight:700;line-height:1}
+.t-ben{font-family:var(--font-display);font-size:23px;font-weight:600;line-height:1.1}
+.ticket.login .t-ben,.ticket.testar .t-ben{font-size:20px}
+.off{font-family:var(--font-display);font-size:16px;font-weight:700}
+.code{font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:.04em}
 .people .field{font-family:inherit;font-size:16px;font-weight:400;line-height:1.4} /* 1.136.0: o campo de número é um campo como os outros (o #nfce-ger-parc-n do InventarIA) */
 .parada-n{font-family:var(--font-display);font-size:15px}
 .tag-eyebrow{font-size:15px;font-weight:600}
-.tag-valor{font-family:var(--font-display);font-weight:700;font-size:clamp(48px,15vw,76px);line-height:.95}
+.tag-valor{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-weight:700;font-size:clamp(48px,15vw,76px);line-height:.95}
 .tag-sub{font-size:15px}
 /* textos secundários 14px, legendas 13px, selos 12px, avisos 15px */
 .sec-meta,.rhythm,.d-meta,.r-sub,.i-online,.i-tam,.i-avulso,.opp-txt small,.sync,.cat-note,.t-cond,.parada ul,.rot-sub,.set-line,.checks,.foto-itens{font-size:14px}
@@ -1370,7 +1371,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .mais-painel{display:flex;flex-direction:column;gap:18px;min-height:60vh}
 .painel-lead{color:var(--muted);font-size:15px;max-width:64ch}
 .foot{margin:12px 0 0;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
-.foot b{font-family:var(--font-display);font-weight:600;font-size:19px;color:var(--ink)}
+.foot b{font-family:var(--font-display);font-weight:600;font-size:20px;color:var(--ink)}
 .foot b .ia{color:var(--accent)}
 /* Mais: um menu, como no GerencIA e no InventarIA. Cada função na sua linha e na sua tela (Casa, Lojas), depois
    Configurações (em abas) e, por último, Sobre (a página dos outros apps, a do CronologIA, nas cores e fontes daqui) */
@@ -1380,7 +1381,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .menu-row .h-ic{width:38px;height:38px;border-radius:11px}
 .menu-row .h-ic svg{width:21px;height:21px}
 .menu-row .mb,.sb-app .mb{flex:1;min-width:0;display:grid;gap:2px}
-.menu-row b{font-size:17px;font-weight:600;line-height:1.3}
+.menu-row b{font-size:15px;font-weight:600;line-height:1.3}
 .menu-row .mb > span,.sb-app .mb > span{color:var(--muted);font-size:14px;line-height:1.35}
 .menu-row .chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .menu-row:active{background:var(--surface)}
@@ -1392,10 +1393,10 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .sobre-topo{position:relative;overflow:hidden;text-align:center;padding:30px 20px 26px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
 .sb-raio{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;transform:rotate(-8deg);background:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px -12px var(--accent)}
 .sb-raio svg{width:30px;height:30px;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.sb-nome{margin:16px 0 4px;font-family:var(--font-display);font-weight:700;font-size:38px;line-height:1.05;color:var(--ink)}
+.sb-nome{margin:16px 0 4px;font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.05;color:var(--ink)}
 .sb-nome span,.sb-wm span{color:var(--accent)}
 .sb-oque{color:var(--muted);font-size:13px;font-weight:600;line-height:1.4;letter-spacing:.14em;text-transform:uppercase}
-@media (max-width:360px){.sb-oque{font-size:11px;letter-spacing:.06em}}
+@media (max-width:360px){.sb-oque{font-size:12px;letter-spacing:.06em}}
 .sb-lema{margin-top:14px;font-size:16px;font-style:italic}
 .sb-txt{font-size:15px;line-height:1.55}
 .sb-app{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line);-webkit-tap-highlight-color:transparent}
@@ -1433,7 +1434,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .ver-lista{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line)}
 .ver-lista li{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .ver-lista li > div{flex:1;min-width:200px}
-.ver-lista b{display:block;font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.2}
+.ver-lista b{display:block;font-family:var(--font-display);font-weight:600;font-size:16px;line-height:1.2}
 .ver-lista span{font-size:13.5px;color:var(--muted)}
 .ver-lista .conf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 /* Falar: o microfone no alto da tela, à direita */
@@ -1450,7 +1451,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .voz.on .voz-anel{animation:respira 1.6s ease-in-out infinite}
 @keyframes respira{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){.voz-anel{transition:none}.voz.on .voz-anel{animation:none}}
-.voz-estado{font-family:var(--font-display);font-weight:600;font-size:21px;line-height:1.2;margin-top:6px}
+.voz-estado{font-family:var(--font-display);font-weight:600;font-size:20px;line-height:1.2;margin-top:6px}
 .voz-tempo{color:var(--muted);font-variant-numeric:tabular-nums}
 .voz-dica{max-width:36ch;color:var(--muted);font-size:14px;line-height:1.45}
 .ouvido{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:15px;line-height:1.4}
@@ -1500,7 +1501,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .janela{width:100%;max-height:min(86vh,720px);max-height:min(86dvh,720px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
   border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .jn-cab{display:flex;align-items:center;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line)}
-.jn-cab h2{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:25px;line-height:1.1}
+.jn-cab h2{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:23px;line-height:1.1}
 .jn-corpo{overflow:auto;padding:4px 18px 18px}
 .jn-corpo .ver-lista{border-top:0;margin:0}
 .jn-corpo .ver-lista li:last-child{border-bottom:0}
@@ -1529,7 +1530,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Falar é o dele */
 .chat{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;height:min(88vh,760px);height:min(88dvh,760px);background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .chat-cab{display:flex;align-items:center;gap:6px;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line)}
-.chat-cab h2{flex:1;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.1}
+.chat-cab h2{flex:1;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:23px;line-height:1.1}
 /* 1.107.0 (o dono: "no economia acho que o chat e o falar também estão fora do padrão, dos outros apps"): como a Conversa da
    CronologIA e do GerencIA, o ícone no título, o X sem fundo e o microfone da caixa sem o círculo; o Nova conversa só com
    mensagens */
@@ -1642,7 +1643,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .top-lbl{display:none}
 .janela:focus{outline:none}
 .janela button:focus-visible,.janela [role="radio"]:focus-visible,.chat button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.side-brand{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1;padding:4px 10px 18px;color:var(--ink)}
+.side-brand{font-family:var(--font-display);font-weight:700;font-size:23px;line-height:1;padding:4px 10px 18px;color:var(--ink)}
 .side-brand span{color:var(--accent)}
 .side-nav,.side-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .side-link,.side-item{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:none;text-align:left;color:var(--ink);font-weight:500;font-size:15px;cursor:pointer}
@@ -1652,7 +1653,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .side-link[aria-current="page"] svg{stroke:var(--accent)}
 .side-badge{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:11px;background:var(--deal);color:var(--surface);font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .side-h{display:flex;align-items:baseline;justify-content:space-between;padding:22px 10px 8px}
-.side-h span{font-family:var(--font-display);font-weight:600;font-size:17px;color:var(--ink)}
+.side-h span{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--ink)}
 .side-h small{font-size:13px;color:var(--muted)}
 .side-item{min-height:38px;padding:5px 10px;font-weight:400}
 .side-tile{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent);font-family:var(--font-display);font-weight:700;font-size:14px}
@@ -1775,8 +1776,8 @@ input.field,select.field{min-height:var(--altura)}
    antes do título de cada opção e campo; a seta nas abas que não cabem; toda seção fecha e abre pelo cabeçalho */
 .panel.settings .set-row{border-top:0}
 /* 1.123.0 (o dono, com o print das Opções: «Esse espaçamento. Está correto? Exagerado não?»): entre uma opção e outra, 20 px,
-   como no GerencIA (o vão do cartão, 14 px, mais 3 px de cada lado; antes, 42 px) */
-.panel.settings > .set-row{padding-top:3px;padding-bottom:3px}
+   como no GerencIA (o vão do cartão, 18 px desde a 1.138.0, mais 1 px de cada lado; antes, 42 px) */
+.panel.settings > .set-row{padding-top:1px;padding-bottom:1px}
 .panel.settings .opts > li{border-bottom:0}
 .sub-op{padding:0 0 14px 26px}
 .sub-box{padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
@@ -1912,7 +1913,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .g-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
 .g-num{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--surface);min-width:0}
 .g-num span{font-size:13px;color:var(--muted)}
-.g-num b{font-size:18px;overflow-wrap:anywhere}
+.g-num b{font-size:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .g-num.s-ruim b{color:var(--deal)}
 .g-num.s-bom b{color:var(--accent)}
 #grCorpo.lendo,#relCorpo.lendo{opacity:.55;transition:opacity .2s ease .15s}
@@ -1959,7 +1960,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .rel-app{margin:0;font-weight:700;font-size:15px}
 .rel-app>span{color:var(--accent)}
 .rel-app small{font-weight:400;color:var(--muted);font-size:13px}
-.rel-tit{margin:2px 0;font-size:22px}
+.rel-tit{margin:2px 0;font-size:23px}
 .rel-meta{margin:0;color:var(--muted);font-size:13px}
 .rel-lista{list-style:none;margin:0;padding:0}
 .rel-lista li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;align-items:baseline}
@@ -1967,7 +1968,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .rel-lista .m{color:var(--muted)}
 .rel-marca{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
 .rel-marca b span{color:var(--accent)}
-.rel-marca small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:10px}
+.rel-marca small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:12px}
 .rel-raio svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linejoin:round;display:block}
 </style>
 

@@ -28,6 +28,8 @@ TOCA = """() => { window.toca = async (sel, raiz = '#listasWrap') => {
   b.click(); await dorme(120); return t.hidden ? '' : t.textContent.trim(); };
   window.envia = async (nome) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
     document.getElementById('listaNome').value = nome; document.getElementById('listaForm').requestSubmit(); await dorme(120);
+    // 1.138.0: com a máquina ocupada, o aviso pode chegar depois dos 120 ms: espera até 2 s por ele
+    for (let i = 0; i < 19 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);
     return t.hidden ? '' : t.textContent.trim(); };
   return true; }"""
 

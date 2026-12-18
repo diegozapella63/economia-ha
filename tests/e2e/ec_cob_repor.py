@@ -25,7 +25,10 @@ FONTES = {"cronologia": {"tem": True, "itens": [{"nome": "Remédio de Exemplo"}]
                                                   {"nome": "Vela de Exemplo", "dias": 365}, {"nome": "Bucha de Exemplo", "dias": 10}, {"nome": "Tinta de Exemplo", "dias": 500}]}}
 
 AVISO = """() => { window.aviso = async (f, ms = 80) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-  const r = await f(); await dorme(ms); return t.hidden ? '' : t.textContent.trim(); };
+  const r = await f(); await dorme(ms);
+  // 1.138.0: com a máquina ocupada, o aviso pode chegar depois: espera até 2 s por ele
+  for (let i = 0; i < 20 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);
+  return t.hidden ? '' : t.textContent.trim(); };
   window.envia = (campos) => aviso(async () => { Object.entries(campos).forEach(([k, v]) => { document.getElementById(k).value = v; }); document.getElementById('repForm').requestSubmit(); });
   window.fonte = (v) => { const s = document.getElementById('repFonte'); if (![...s.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; s.appendChild(o); }
     s.value = v; s.dispatchEvent(new Event('change')); return [document.getElementById('repNome').value, document.getElementById('repCada').value, document.getElementById('repUn').value]; };

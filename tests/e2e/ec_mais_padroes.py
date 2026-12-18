@@ -85,7 +85,7 @@ async def main():
             await espera(pg, "() => ![...document.querySelectorAll('#grCorpo .g-bloco')].some((b) => b.classList.contains('fechada'))")
             v = await pg.evaluate("""() => { const c = document.querySelector('#grCorpo .g-bloco'), k = [...c.children].filter((e) => e.getClientRects().length);
               return k.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - k[i].getBoundingClientRect().bottom)); }""")
-            check(v and all(x == 14 for x in v), f"dentro do cartão, um vão só, 14 px ({v})")
+            check(v and all(x == 18 for x in v), f"dentro do cartão, um vão só, 18 px ({v})")  # 1.138.0: os 18 px da skill padroes-tela
             # ---- Relatório: 18 px entre os blocos; o Mostrar itens e o Baixar PDF do mesmo tamanho
             for w, lado in ((430, True), (390, False)):
                 await pg.set_viewport_size({"width": w, "height": 844})

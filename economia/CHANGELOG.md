@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.138.0
+
+- Dentro dos cartões, o espaço entre uma parte e outra é o mesmo dos outros apps.
+- Os títulos das janelas, da Conversa e das telas, os preços e as linhas do Mais ficam nos mesmos tamanhos de letra dos outros apps.
+- Os números grandes (o valor da etiqueta, o Cupom de economia, o melhor preço, o total da rota) ficam com os algarismos alinhados.
+
 ## 1.137.0
 
 - Fechar ou abrir um cartão não faz mais a tela pular: o título que você tocou fica no mesmo lugar, também no fim da página.
