@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.136.0
+
+- **Botões de escolha**: a mesma altura, a mesma borda e a mesma letra dos outros apps. O escolhido fica em negrito.
+- **Chaves**: do tamanho das chaves dos outros apps.
+- **Marcar** (os itens da lista, as lojas e os itens da foto): a marca redonda dos apps, no lugar da caixinha do navegador.
+- **Quem mora**: os campos de número sem as setinhas do navegador, do tamanho dos outros campos.
+- **Títulos pequenos** (os grupos, os títulos dos campos, os rótulos dos quadros): sem letras maiúsculas, no tamanho dos outros títulos.
+- Os textos com tamanhos fora da escala do app agora usam a escala.
+
 ## 1.135.1
 
 - **Uso da IA**: o custo da tela **Conversa** agora se chama **Conversa por chat**, também no Uso da IA do CorrerIA («EconomIA: Conversa por chat»).

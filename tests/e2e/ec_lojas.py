@@ -58,6 +58,11 @@ async def main():
             await abre_lojas(pg)
             abas = [t.strip() for t in await pg.locator("#lojasAbas button").all_inner_texts()]
             check(abas == ["Farmácias", "Mercados", "Pet shops", "Online"], f"abas por tipo de loja ({abas})")
+            # 1.136.0 (a skill padroes-tela, «Proibido» 3): a marca de cada loja é a de selecionar dos apps, não a caixinha do navegador:
+            # um círculo de 26 px, marcado cheio
+            mk = await pg.evaluate("""() => { const e = [...document.querySelectorAll('#mp-lojas input[data-rede]')].find((x) => x.getClientRects().length && x.checked), c = getComputedStyle(e);
+              return [c.appearance, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), c.borderTopLeftRadius, c.backgroundColor !== 'rgba(0, 0, 0, 0)']; }""")
+            check(mk == ["none", 26, 26, "50%", True], f"a marca da loja: círculo de 26 px, marcado cheio ({mk})")
             check(await nomes(pg) == ["Droga Raia", "Farmácias Nissei"], f"aba Farmácias ({await nomes(pg)})")
             await pg.click('#lojasAbas [data-loja-aba="mercados"]')
             await pg.wait_for_timeout(300)

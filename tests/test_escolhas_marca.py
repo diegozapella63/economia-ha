@@ -29,9 +29,16 @@ class Escolhas(unittest.TestCase):
         self.assertIn("gap:8px", seg)
 
     def test_cada_botao_com_borda_e_o_marcado_na_cor_do_app(self):
-        # 1.123.0: a borda à vista, como nas escolhas do CorrerIA (a linha mais forte, 81%)
-        self.assertIn("border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink))", regra(".seg button"))
-        self.assertIn("border:1px solid color-mix(in srgb,var(--surface) 81%,var(--ink))", regra(".pick"))
+        # 1.123.0: a borda à vista, como nas escolhas do CorrerIA (a linha mais forte, 81%). 1.136.0 (a skill padroes-tela, Botão
+        # de escolha): a borda de 1.5 px, 500 14px na cor secundária, e o marcado em 600
+        for sel in (".seg button", ".pick"):
+            r = regra(sel)
+            self.assertIn("border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink))", r, sel)
+            self.assertIn("font-weight:500", r, sel)
+            self.assertIn("color:var(--muted)", r, sel)
+        self.assertIn("font-size:14px", regra(".pick"))
+        for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]'):
+            self.assertIn("font-weight:600", regra(sel), sel)
         self.assertNotIn('.pick[aria-pressed="true"] span::before', P, "a marcada sem o ✓ escrito")
         for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]',
                     '.filters button[aria-pressed="true"]'):

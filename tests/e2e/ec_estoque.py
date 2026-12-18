@@ -71,7 +71,15 @@ async def main():
             await pg.select_option("#estoque", "mes")
             await pg.wait_for_timeout(600)
             check(app.config_salva()["cotidiano"]["estoque"] == "mes", "Só o do mês fica guardado")
-            await pg.fill("#pAdultos", "1")
+            # 1.136.0 (a skill padroes-tela, «Proibido» 5): Quem mora é texto com inputmode="numeric" (sem as setas do navegador), com
+            # a medida dos outros campos e o título de campo sem maiúsculas; o que não é número sai ao digitar
+            pa = await pg.evaluate("""() => { const e = document.querySelector('#pAdultos'), c = getComputedStyle(e), l = getComputedStyle(e.closest('label')), h = getComputedStyle(document.querySelector('#v-mais .group > h3'));
+              return [e.type, e.inputMode, c.fontSize, c.fontWeight, c.fontFamily === getComputedStyle(document.body).fontFamily, Math.round(e.getBoundingClientRect().height),
+                      l.fontSize, l.fontWeight, l.textTransform, h.textTransform, h.fontSize]; }""")
+            check(pa == ["text", "numeric", "16px", "400", True, 50, "14px", "500", "none", "none", "14px"], f"Quem mora: o campo de número e o título no padrão ({pa})")
+            await pg.fill("#pAdultos", "")
+            await pg.locator("#pAdultos").press_sequentially("1a")
+            check(await pg.input_value("#pAdultos") == "1", f"só o número fica ({await pg.input_value('#pAdultos')})")
             await pg.locator("#pAdultos").dispatch_event("change")
             await pg.wait_for_timeout(600)
             await pg.click('.tabbar [data-view="lista"]')

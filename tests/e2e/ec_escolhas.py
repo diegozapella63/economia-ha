@@ -20,13 +20,18 @@ MEDE = """(sel) => { const g = document.querySelector(sel), bs = [...g.querySele
   const campo = R(g.parentElement), fil = [...new Set(bs.map((b) => Math.round(R(b).top)))];
   return {alturas: [...new Set(bs.map((b) => Math.round(R(b).height)))], larguras: [...new Set(bs.map((b) => Math.round(R(b).width)))],
     borda: Math.round(campo.right - Math.max(...bs.map((b) => R(b).right))), fileiras: fil.length, n: bs.length,
-    cheio: !!p && getComputedStyle(p).backgroundColor === ac, sem_check: antes === 'none' || antes === 'normal', escolhido: p ? p.textContent.trim() : null}; }"""
+    cheio: !!p && getComputedStyle(p).backgroundColor === ac, sem_check: antes === 'none' || antes === 'normal', escolhido: p ? p.textContent.trim() : null,
+    letra: (() => { const q = bs.find((b) => b !== p), c = q && getComputedStyle(q), m = document.createElement('div'); m.style.color = 'var(--muted)'; document.body.appendChild(m);
+      const mu = getComputedStyle(m).color; m.remove(); return q ? [c.fontSize, c.fontWeight, p ? getComputedStyle(p).fontWeight : '600', ['1px', '1.5px'].includes(c.borderTopWidth), c.color === mu] : null; })()}; }"""
 
 
 def boa(m, n, tag, nome, fileiras=None):
     check(m["alturas"] == [50] and len(m["larguras"]) == 1 and abs(m["borda"]) <= 1 and m["n"] == n and (fileiras is None or m["fileiras"] == fileiras),
           f"{tag} {nome}: {n} botões de 50 px, do mesmo tamanho, até a borda do campo ({m})")
     check(m["cheio"] and m["sem_check"], f"{tag} {nome}: o escolhido cheio na cor do app, sem o ✓ ({m})")
+    # 1.136.0 (a skill padroes-tela, Botão de escolha): 500 14px na cor secundária, 600 o escolhido, borda de 1.5 px (1 px numa
+    # tela de densidade 1, que o Chromium arredonda)
+    check(m["letra"] in (None, ["14px", "500", "600", True, True]), f"{tag} {nome}: a letra e a borda do botão de escolha ({m['letra']})")
 
 
 async def main():

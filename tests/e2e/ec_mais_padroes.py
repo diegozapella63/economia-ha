@@ -98,6 +98,9 @@ async def main():
                   return {cartao: t.classList.contains('panel'), mesma: Math.round(a.width) === Math.round(b.width) && Math.round(a.height) === Math.round(b.height), lado: Math.round(a.top) === Math.round(b.top),
                     pdf: pdf.classList.contains('btn') && pdf.textContent.trim(), ordem: t.firstElementChild === it, chave: it.querySelector('.switch').getBoundingClientRect().right > it.querySelector('.rel-itens-l').getBoundingClientRect().right,
                     vao: Math.round(document.getElementById('relCorpo').getBoundingClientRect().top - t.getBoundingClientRect().bottom)}; }""")
+                # 1.136.0 (a skill padroes-tela, Sim ou não): a chave tem 50×30, como a .switch dos outros apps
+                sw = await pg.evaluate("() => { const r = document.querySelector('.rel-itens .switch').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }")
+                check(sw == [50, 30], f"{w} px · a chave com 50×30 ({sw})")
                 rs = await pg.evaluate("""() => [document.querySelectorAll('#relCorpo .dobra, #relCorpo [aria-expanded]').length, getComputedStyle(document.getElementById('relPdf')).backgroundColor,
                   Math.round(document.getElementById('relPdf').getBoundingClientRect().height)]""")
                 check(rs == [0, "rgb(26, 127, 55)", 50], f"{w} px › o Relatório sem a seta de fechar; o Baixar PDF no verde, com 50 px ({rs})")
