@@ -83,6 +83,9 @@ async def main():
         check(await pg.evaluate("() => document.querySelector('.ss-wrap').tagName") == "DIALOG", "dentro de uma janela modal, a caixa abre como janela modal por cima")
         check((await pg.text_content(".ss-head b")).strip() == "Fruta da Ana", "o título pelo aria-labelledby")
         check(await pg.evaluate(OPCOES) == ["#Doces", "Manga", "Caqui!", "Uva", "Limão"], f"os grupos, a opção desligada e sem a escondida ({await pg.evaluate(OPCOES)})")
+        # 1.138.1: o nome do grupo é um título de campo (500 14px, frase normal), não mais maiúsculas espaçadas de 12px
+        g = await pg.evaluate("() => { const c = getComputedStyle(document.querySelector('.ss-group')); return [c.textTransform, c.fontSize, c.fontWeight, c.letterSpacing]; }")
+        check(g == ["none", "14px", "500", "normal"], f"o nome do grupo sem maiúsculas, em 500 14px ({g})")
         await pg.keyboard.press("ArrowDown")
         check((await pg.evaluate("() => document.activeElement.textContent")).strip() == "Uva", "a seta pula a opção desligada")
         await pg.keyboard.press("Escape")

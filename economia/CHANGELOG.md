@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.138.1
+
+- **Caixas de seleção**: o nome de cada grupo de opções (por exemplo, os grupos de contas e cartões) aparece sem letras maiúsculas, no mesmo tamanho dos títulos dos campos dos outros apps.
+
 ## 1.138.0
 
 - Dentro dos cartões, o espaço entre uma parte e outra é o mesmo dos outros apps.
