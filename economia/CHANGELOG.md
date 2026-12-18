@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.136.1
+
+- Por dentro, saíram os estilos de um filtro de lojas que não existe mais. Nada muda na tela.
+
 ## 1.136.0
 
 - **Botões de escolha**: a mesma altura, a mesma borda e a mesma letra dos outros apps. O escolhido fica em negrito.

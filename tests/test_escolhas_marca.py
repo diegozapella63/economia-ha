@@ -40,8 +40,7 @@ class Escolhas(unittest.TestCase):
         for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]'):
             self.assertIn("font-weight:600", regra(sel), sel)
         self.assertNotIn('.pick[aria-pressed="true"] span::before', P, "a marcada sem o ✓ escrito")
-        for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]',
-                    '.filters button[aria-pressed="true"]'):
+        for sel in ('.seg button[aria-pressed="true"]', '.seg.temas button[aria-checked="true"]', '.pick[aria-pressed="true"]'):
             r = regra(sel)
             self.assertIn("background:var(--accent)", r, sel)
             self.assertIn("color:var(--on-accent)", r, sel)
@@ -51,7 +50,8 @@ class Escolhas(unittest.TestCase):
 
     def test_as_grades_esticam_ate_a_borda(self):
         self.assertIn("repeat(auto-fit,", regra(".picks"))
-        self.assertIn("repeat(auto-fit,", regra(".filters"))
+        # 1.136.1: a fileira de botões de loja (.filters) virou a caixa de seleção #filters na 1.36.0; as regras mortas saíram
+        self.assertNotIn(".filters", P)
 
 
 class Marca(unittest.TestCase):

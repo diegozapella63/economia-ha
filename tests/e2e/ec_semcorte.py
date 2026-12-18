@@ -10,7 +10,7 @@ from playwright.async_api import async_playwright
 from base_e2e import abrir_mais, check, espera, resumo, shot
 from ec_exemplo import abrir
 
-SEL = ".seg > button, .btn, .ghost.big, .pick, .filters > button, .chip"
+SEL = ".seg > button, .btn, .ghost.big, .pick, .chip"
 CORTADOS = """(sel) => [...document.querySelectorAll(sel)].filter(b => b.offsetParent && b.textContent.trim()
   && window.semCorte.corta(b)).map(b => b.textContent.replace(/\\s+/g, ' ').trim())"""
 FILEIRA = """() => { const d = document.createElement('div'); d.className = 'seg'; d.id = 'sc-teste';

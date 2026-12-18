@@ -385,10 +385,6 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .lock{font-size:13px;color:var(--muted);font-weight:600}
 
 /* ofertas */
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr));gap:6px}
-.filters button{display:flex;align-items:center;justify-content:center;min-height:38px;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.2;text-align:center}
-.filters button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.filters .f-sep{grid-column:1/-1;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted);margin:6px 0 0}
 .sh-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:8px}
 .sh-row label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)}
 .sh-row label .chip{margin-left:6px;vertical-align:1px}
@@ -1309,7 +1305,7 @@ h1,h2,.brand,.por,.fact .v,.t-ben,.off,.tag-valor,.opp-val strong,.r-val,.people
 /* botões */
 .btn{font-size:15px;font-weight:600}
 .ghost.big,.rot-op{font-size:15px;font-weight:500}
-.ghost,.copy,.cats button,.filters button,.pick,.seg button,.hide-btn,.linkbtn,.rm{font-size:14px;font-weight:500}
+.ghost,.copy,.cats button,.pick,.seg button,.hide-btn,.linkbtn,.rm{font-size:14px;font-weight:500}
 .tab{font-size:12px;font-weight:500}
 /* títulos */
 .brand{font-family:var(--font-display);font-size:21px;font-weight:600}
@@ -1746,7 +1742,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .chat-aberto .toast{top:auto;bottom:24px;left:calc(50% + var(--side-w) / 2 - 200px)}
 }
 @media (prefers-reduced-motion:no-preference){
-  .btn,.copy,.ghost,.pick,.filters button,.cats button,.tab,.seg button{transition:filter .15s,border-color .15s,color .15s,background .15s}
+  .btn,.copy,.ghost,.pick,.cats button,.tab,.seg button{transition:filter .15s,border-color .15s,color .15s,background .15s}
 }
 .nunca-prod{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .nunca-prod:empty{display:none}
@@ -5652,7 +5648,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.136.0';
+  var VERSAO = '1.136.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -11635,7 +11631,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   if (window.abaNova) window.abaNova.ligar(document);
   // 1.93.0 (o dono: "os textos nunca devem cortar nos botões, em todos os apps"): sem o ícone, a linha de baixo, a letra menor
   // (o semcorte.js, o mesmo em todos os apps)
-  if (window.semCorte) window.semCorte.observar(document, { botoes: '.seg > button, .btn, .ghost.big, .i-actions > .ic-btn, .pick, .filters > button, .chip' });
+  if (window.semCorte) window.semCorte.observar(document, { botoes: '.seg > button, .btn, .ghost.big, .i-actions > .ic-btn, .pick, .chip' });
   if (window.parent !== window && !NOVO) {
     var haVisto = null;
     var abrirCaminho = function(p, vez){
