@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.135.1
+
+- **Uso da IA**: o custo da tela **Conversa** agora se chama **Conversa por chat**, também no Uso da IA do CorrerIA («EconomIA: Conversa por chat»).
+
 ## 1.135.0
 
 - **Barra lateral**: no computador, **Gráficos** e **Relatório** ficam na barra da esquerda, depois da **Reposição**, e saem do **Mais**. No celular, continuam no Mais.

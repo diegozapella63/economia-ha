@@ -78,7 +78,7 @@ class Conversa(Cenario):
         self.assertEqual(S.ia_escolhida("busca"), "conversation.gemini", "a de pesquisar vazia, sem a de conversar: a opção antiga do add-on")
         self.assertEqual(self.conversa("oi")["resposta"], "Oi!")
         self.assertEqual(ha.pedidos_de("/services/conversation/process"), [], "a conversa nunca vai para um assistente que mexe na casa")
-        self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: Conversa")
+        self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: Conversa por chat")
 
     # ----- o que vai para a IA -----
     def test_a_quantidade_de_cada_item(self):
@@ -375,8 +375,8 @@ class Conversa(Cenario):
         self.assertEqual(S.uso_resumo()["hoje"]["tipos"], {"conversa": 2}, "conta como Conversa")
 
     def test_tipo_de_uso(self):
-        self.assertEqual(self.S.tipo_uso("EconomIA: Conversa"), "conversa")
-        self.assertEqual(self.S.tarefa_ia("conversa"), "EconomIA: Conversa", "1.134.1: o nome inteiro, igual no CorrerIA")
+        self.assertEqual(self.S.tipo_uso("EconomIA: Conversa por chat"), "conversa")
+        self.assertEqual(self.S.tarefa_ia("conversa"), "EconomIA: Conversa por chat", "1.134.1: o nome inteiro, igual no CorrerIA")
 
 
 class ConversaPelaAPI(Servidor):

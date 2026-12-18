@@ -1359,7 +1359,7 @@ TAREFAS_IA = {
     "fala": "Ler a lista de compras falada",
     "cupons": "Ler os cupons de desconto de um print",
     "nota": "Ler a nota ou o cupom fiscal da compra",
-    "conversa": "Conversa",
+    "conversa": "Conversa por chat",  # a tela Conversa (o dono: "tudo é conversado por chat")
     "avaliar": "Avaliar um produto pelas avaliações",
     "preco_bom": "Conferir se o preço está bom",
     "sentido": "Reconhecer o mesmo produto nas lojas e ofertas",

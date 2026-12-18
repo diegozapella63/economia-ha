@@ -114,7 +114,7 @@ async def main():
             custo = await pg.evaluate("""() => [document.querySelector('#usoCusto .uso-sec').textContent,
               [...document.querySelectorAll('#usoCusto .uso-tile')].map((t) => [...t.children].map((x) => x.textContent)),
               [...document.querySelectorAll('#usoCusto .uso-custo li')].map((li) => [...li.children].map((x) => x.textContent))]""")
-            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and custo[2] == [["EconomIA: Conversa", "menos de US$ 0,01", "2 mil tokens"]],
+            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and custo[2] == [["EconomIA: Conversa por chat", "menos de US$ 0,01", "2 mil tokens"]],
                   f"o custo: os quadros e a lista do mês ({custo})")
             check("Claude Console" not in nota, "sem a nota do Claude Console: a chave é a do CorrerIA")
             await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=SHOTS + "/ecce-uso.png")
@@ -142,7 +142,7 @@ async def main():
             n = len(PEDIDOS)
             r = chat(app, "e agora?")
             check(r.get("erro") == SAIU, f"a Conversa diz o mesmo ({r})")
-            check(len(PEDIDOS) == n and not [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: Conversa"], "e não chama nenhuma IA")
+            check(len(PEDIDOS) == n and not [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: Conversa por chat"], "e não chama nenhuma IA")
             testes = [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: Testar a IA"]
             check(testes and all("entity_id" not in c for c in testes), "o Verificar de novo testa a busca na web na padrão do Home Assistant")
             # de volta o arquivo; desligar a opção tira os dois

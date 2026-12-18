@@ -237,7 +237,7 @@ async def main():
             check(c[3][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and c[3][1] == ["7 dias", "US$ 0,06"] and c[3][2][0] == "Este mês",
                   f"os quadros: abaixo de 1 centavo, «US$ 0» e «menos de 1 centavo» ({c[3]})")
             # 1.134.1 (o dono: "tem que aparecer App: XXX"): cada linha do custo começa pelo nome do app
-            check(["EconomIA: Conversa", "menos de US$ 0,01", "800 tokens"] in mes and (mes[0] == ["EconomIA: Pesquisar preços da lista na internet", "US$ 0,05", "3 mil tokens"] or HOJE.day == 1)
+            check(["EconomIA: Conversa por chat", "menos de US$ 0,01", "800 tokens"] in mes and (mes[0] == ["EconomIA: Pesquisar preços da lista na internet", "US$ 0,05", "3 mil tokens"] or HOJE.day == 1)
                   and all(x[3:] == ["grid", "1px", "14px", "nowrap", True, True, True] for x in c[6]),
                   f"a lista do mês: o nome à esquerda, o valor à direita, os tokens embaixo, uma linha por tipo ({c[6]})")
             n = u["notas"]

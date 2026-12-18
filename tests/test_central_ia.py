@@ -337,7 +337,7 @@ class PeloCorreria(ComCorreria):
         self.assertEqual(r["resposta"], "Oi, Ana.")
         _, cab, corpo = self.cr.pedidos[-1]
         self.assertEqual((cab["Authorization"], cab["X-App"]), ("Bearer " + S.correria_chave(), "economia"), "a chave do correria.json daqui")
-        self.assertEqual((corpo["ia"], corpo["task_name"], "anexos" in corpo, "structure" in corpo), ("correria.claude", "EconomIA: Conversa", False, False))
+        self.assertEqual((corpo["ia"], corpo["task_name"], "anexos" in corpo, "structure" in corpo), ("correria.claude", "EconomIA: Conversa por chat", False, False))
         self.assertTrue(corpo["instructions"].startswith(S.IA_SO_MATERIAL), "a guarda vale igual, na frente")
         self.assertEqual(self.ha.chamadas_ia, [], "o Home Assistant não é chamado")
         self.cr.responder = lambda c: (200, {"data": "Texto solto."}, {})
@@ -376,7 +376,7 @@ class PeloCorreria(ComCorreria):
         self.ajusta(conversa="correria.claude")
         os.remove(self.arq)
         with self.assertRaises(S.ErroCentral) as e:
-            S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+            S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         self.assertEqual((str(e.exception), e.exception.codigo), (SAIU, "gone"))
         job = S._nova_leitura()
         S.ler_lista(job, [(JPG, "image/jpeg")], "")
@@ -386,7 +386,7 @@ class PeloCorreria(ComCorreria):
         central(self.arq, self.cr.url)
         self.config(correria=False, ia={"conversa": "correria.claude"})
         with self.assertRaisesRegex(S.ErroCentral, "não está mais disponível"):
-            S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+            S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         self.assertEqual((self.ha.chamadas_ia, self.cr.pedidos), ([], []))
         self.assertEqual(S.uso_resumo()["hoje"]["erros"], 3, "conta como erro no Uso da IA")
 
@@ -395,10 +395,10 @@ class PeloCorreria(ComCorreria):
         self.ajusta(conversa="correria.claude")
         self.cr.responder = lambda c: (401, {"erro": "A chave não confere."}, {})
         with self.assertRaisesRegex(S.ErroCentral, "^O CorrerIA não deixou: confira Chaves para os apps no CorrerIA.$"):
-            S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+            S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         self.cr.responder = lambda c: (429, {"erro": "Limite.", "espera": 700}, {})
         with self.assertRaises(S.ErroCota) as e:
-            S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+            S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         self.assertEqual(str(e.exception), "O limite do dia no CorrerIA acabou. Tente de novo em 12 min.", "o limite do dia é uma cota (a busca para)")
         u = S.uso_resumo()["hoje"]
         self.assertEqual((u["chamadas"], u["erros"], u["cota"]), (2, 1, 1), "o limite conta como sem cota")
@@ -421,8 +421,8 @@ class PeloCorreria(ComCorreria):
         S = self.S
         self.ajusta(conversa="correria.claude")
         self.cr.responder = lambda c: (200, {"data": '{"resposta": "Oi."}', "uso": USO}, {})
-        S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
-        S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+        S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
+        S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         c = S.uso_resumo()["ultimas"][0]
         self.assertEqual((c["ia"], c["tokens"], c["custo_usd"], c["resultado"], c["tipo"]), ("correria.claude", 1500, 0.0042, "ok", "conversa"),
                          "os tokens de verdade e o custo")
@@ -433,7 +433,7 @@ class PeloCorreria(ComCorreria):
         # pelo Home Assistant, os tokens continuam estimados e sem custo
         self.ajusta(conversa="ai_task.da_casa")
         self.ha.responde_ia("Conversa", {"resposta": "Oi."})
-        S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+        S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         self.assertNotIn("custo_usd", S.uso_resumo()["ultimas"][0])
         self.assertEqual(S.uso_resumo()["hoje"]["custo_usd"], 0.0084)
         self.assertEqual(S.uso_resumo()["mes"]["custo_tipos"], {"conversa": {"usd": 0.0084, "tokens": 3000}}, "o pedido sem custo fica fora da lista")
@@ -445,15 +445,15 @@ class PeloCorreria(ComCorreria):
         S.hoje_br = lambda: "2026-12-02"
         u = S.uso_resumo()
         self.assertEqual((u["hoje"]["custo_tipos"], u["semana"]["custo_tipos"], u["mes"]["custo_tipos"]), ({}, {}, {}), "vazio")
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 1000, "saida": 200, "custo_usd": 0.004})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 1000, "saida": 200, "custo_usd": 0.004})
         self.assertEqual(S.uso_resumo()["mes"]["custo_tipos"], {"conversa": {"usd": 0.004, "tokens": 1200}}, "um")
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 500, "saida": 100, "custo_usd": 0.002})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 500, "saida": 100, "custo_usd": 0.002})
         S.registra_uso("EconomIA: Ler a lista de uma foto ou mensagem", "correria.gemini", 0, 0, 1, 1, "ok", {"entrada": 3000, "saida": 0, "custo_usd": 0.01})
-        S.registra_uso("EconomIA: Conversa", "ai_task.da_casa", 400, 0, 0, 1, "ok")  # pelo Home Assistant: sem custo
+        S.registra_uso("EconomIA: Conversa por chat", "ai_task.da_casa", 400, 0, 0, 1, "ok")  # pelo Home Assistant: sem custo
         dia = S.ler_json(S.USO_FILE)["dias"]["2026-12-02"]["custo_tipos"]
         self.assertEqual(dia, {"conversa": {"usd": 0.006, "tokens": 1800}, "fotos": {"usd": 0.01, "tokens": 3000}}, "vários, no dia")
         S.hoje_br = lambda: "2026-11-30"  # o mês anterior, dentro dos 7 dias
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 100, "saida": 0, "custo_usd": 0.5})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 100, "saida": 0, "custo_usd": 0.5})
         S.hoje_br = lambda: "2026-12-02"
         u = S.uso_resumo()
         self.assertEqual(u["mes"]["custo_tipos"], {"conversa": {"usd": 0.006, "tokens": 1800}, "fotos": {"usd": 0.01, "tokens": 3000}}, "o mês anterior fora")
@@ -469,20 +469,20 @@ class PeloCorreria(ComCorreria):
         no mês o do último dia deste mês que trouxe um; o de outro mês fica fora; sem nenhum, o mês fica sem ele."""
         S = self.S
         S.hoje_br = lambda: "2026-12-10"
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01})
         self.assertNotIn("precos_de", S.uso_resumo()["mes"], "sem o mês da tabela, nada")
         S.hoje_br = lambda: "2026-11-28"  # o mês anterior
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-10"})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-10"})
         S.hoje_br = lambda: "2026-12-10"
         self.assertNotIn("precos_de", S.uso_resumo()["mes"], "o de novembro não vale em dezembro")
         S.hoje_br = lambda: "2026-12-02"
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-10"})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-10"})
         S.hoje_br = lambda: "2026-12-08"
         S.registra_uso("EconomIA: Ler a lista de uma foto ou mensagem", "correria.gemini", 0, 0, 1, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01, "precos_de": "2026-11"})
         S.hoje_br = lambda: "2026-12-09"
-        S.registra_uso("EconomIA: Conversa", "ai_task.da_casa", 400, 0, 0, 1, "ok")  # pelo Home Assistant: sem o mês
+        S.registra_uso("EconomIA: Conversa por chat", "ai_task.da_casa", 400, 0, 0, 1, "ok")  # pelo Home Assistant: sem o mês
         S.hoje_br = lambda: "2026-12-10"
-        S.registra_uso("EconomIA: Conversa", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01})
+        S.registra_uso("EconomIA: Conversa por chat", "correria.claude", 0, 0, 0, 1, "ok", {"entrada": 10, "saida": 0, "custo_usd": 0.01})
         dias = S.ler_json(S.USO_FILE)["dias"]
         self.assertEqual({k: v.get("precos_de") for k, v in dias.items()},
                          {"2026-11-28": "2026-10", "2026-12-02": "2026-10", "2026-12-08": "2026-11", "2026-12-09": None, "2026-12-10": None},
@@ -493,7 +493,7 @@ class PeloCorreria(ComCorreria):
         # pela central de verdade: o precos_de da resposta chega ao dia
         self.ajusta(conversa="correria.claude")
         self.cr.responder = lambda c: (200, {"data": '{"resposta": "Oi."}', "uso": dict(USO, precos_de="2026-12")}, {})
-        S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+        S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
         self.assertEqual(S.uso_resumo()["mes"]["precos_de"], "2026-12")
 
     def test_sem_o_home_assistant_o_correria_continua(self):
@@ -501,10 +501,10 @@ class PeloCorreria(ComCorreria):
         self.ajusta(conversa="correria.claude")
         S.token_ha = lambda: ""
         self.cr.responder = lambda c: (200, {"data": '{"resposta": "Oi."}'}, {})
-        self.assertEqual(S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa"), {"resposta": "Oi."})
+        self.assertEqual(S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa"), {"resposta": "Oi."})
         self.ajusta(conversa="ai_task.da_casa")
         with self.assertRaisesRegex(S.ErroBusca, "não tem acesso ao Home Assistant"):
-            S.chamar_ai_task("EconomIA: Conversa", "oi", uso="conversa")
+            S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
 
 
 class Rota(ComCorreria):
