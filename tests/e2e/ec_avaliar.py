@@ -66,7 +66,7 @@ async def main():
         api.respostas["GET api/avaliar"] = casa.get_avaliar
         api.respostas["GET api/gostos"] = lambda _r: (200, {"ligados": True, "amados": casa.amados, "odiados": []})
         api.respostas["POST api/gostos"] = casa.post_gosto
-        b, pg = await pagina(p, escuro=False)
+        b, pg = await pagina(p, escuro=False, abertos=True)
         erros = []
         pg.on("pageerror", lambda e: erros.append(str(e)))
         await pg.context.route(URL + "**", api.servir)

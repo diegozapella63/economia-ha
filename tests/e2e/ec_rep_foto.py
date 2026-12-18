@@ -95,12 +95,12 @@ async def tela(p, inv, largura):
         await pg.locator("#repLista .hist-row", has_text="Sabão líquido").screenshot(path=os.path.join(SHOTS, f"ecc-rep-foto-{largura}.png"))
         if largura == 390:
             await pg.screenshot(path=os.path.join(SHOTS, "ecc-rep-foto.png"))
-            # o toque na foto abre o Editar, como o resto da linha
+            # 1.130.1 (fotos em tamanho maior): o toque na foto abre a foto ampliada, que fecha no ×
             await pg.click("#repLista img.rep-foto")
-            await espera(pg, "() => !document.getElementById('janela').hidden")
-            check((await pg.text_content("#jnTitTxt")).strip() == "Editar reposição" and await pg.input_value("#repNome") == LONGO, "o toque na foto abre o Editar")
-            await pg.click("#jnX")
-            await espera(pg, "() => document.getElementById('janela').hidden")
+            await espera(pg, "() => !document.getElementById('fotoLb').hidden")
+            check("api/reposicao/foto?id=c1" in (await pg.get_attribute("#fotoLbImg", "src") or "") and await pg.locator("#janela").is_hidden(), "o toque na foto abre a foto ampliada")
+            await pg.click("#fotoLbX")
+            await espera(pg, "() => document.getElementById('fotoLb').hidden")
             # a foto que não carregou não é pedida de novo ao pintar a lista outra vez
             n = sum("id=c5" in u for u in pedidos)
             await pg.fill("#repBusca", "a")

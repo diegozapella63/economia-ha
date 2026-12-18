@@ -45,7 +45,8 @@ Numa tela de Mais, o **‹ Mais** no alto, o Voltar do celular e arrastar para a
 Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtro de água, a ração, o remédio de todo mês.
 
 - O **+** do meio da barra (no computador, o **Adicionar** do alto) abre a janela da Nova reposição (mesmo com a lista vazia): escreva o item, escolha **A cada** quantos dias, semanas ou meses (de 1 a 365) e toque em **Adicionar**. O tempo começa a contar do dia em que o item entrou. **Adicionar e abrir outro** adiciona e deixa a janela aberta, sem o nome, com o mesmo **A cada**.
-- **Na hora**, o item aparece no cartão **Hora de repor**, no alto do **Agora**: **Pôr na lista** leva para a lista de compras e **Já tenho** só recomeça a contagem. Os dois contam de novo a partir de hoje.
+- **Na hora**, o item aparece no cartão **Hora de repor**, no alto do **Agora**: **Pôr na lista** leva para a lista aberta e **Já tenho** só recomeça a contagem. Os dois contam de novo a partir de hoje. O item que já está na lista aberta mostra **Tirar da lista**, com o **Desfazer** no aviso. Com dois ou mais faltando, **Pôr todos na lista** põe todos de uma vez.
+- **Acabando no InventarIA** (1.133.0): com **Consumíveis do InventarIA** ligado, o cartão logo abaixo mostra os consumíveis que já acabaram ou acabam nos próximos 7 dias, pela data do InventarIA, o mais perto primeiro. Cada um tem **Pôr na lista** (ou **Tirar da lista**, se já está na lista aberta), e **Pôr todos na lista** põe só os que faltam e diz quantos entraram. O que já está no **Hora de repor** aparece só lá.
 - A tela mostra os itens do que volta antes para o que volta depois. Toque num item para mudar o nome ou o **A cada**, na mesma janela (o tempo não recomeça); o **X** apaga.
 - **Um dia a menos, um a mais**: cada linha tem o **−** e o **+**, que mudam o **A cada** de um em um dia (um de semanas ou de meses passa a contar em dias); a linha muda na hora e o app grava sozinho logo depois do último toque, com o **Desfazer**. Nunca fica abaixo de 1 dia. Na tela estreita (menos de 380 pixels), os dois viram o **⋯**, que abre uma janela com o − e o + grandes. Vale também para o item que veio de outro app.
 - **Apagar** (1.125.0): a lixeira vermelha no fim de cada linha tira o item na hora, com o **Desfazer** no aviso.
@@ -225,7 +226,7 @@ Na aba **Roteiro**, ao lado do Agora, o cartão **Preparação** vem primeiro: d
 
 - o total e a economia sobre o preço médio;
 - o que comprar em cada parada, da loja mais perto para a mais longe (com o Routes do Google, na melhor ordem de carro, com os km e o tempo de cada uma e o total de ida e volta), com link para a rota no Maps; sem uma escolha sua, cada item vai no tamanho que compensa mais (a Melhor compra do Agora), com o preço do pacote;
-- o que compensa pedir online (pode desligar);
+- o que compensa pedir online, quando **Online** está marcado em **Onde**;
 - quanto uma parada a mais economizaria. Se for pouco, ele recomenda menos paradas, e dá para comparar as opções com um toque.
 
 O total do Roteiro é o dos produtos: o combustível da ida e volta saiu por enquanto (o preço dos postos continua no cartão **Combustível**). Com o Routes, o Roteiro mostra os km e o tempo, não o custo da viagem: o consumo do carro não está no app.

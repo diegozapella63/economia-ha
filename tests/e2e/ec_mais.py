@@ -141,9 +141,10 @@ async def main():
                 check(nomes == [n for _, n in ABAS], f"{tag}: as abas Integrações, Casa, Dados, Aparência e Opções ({nomes})")
                 # 1.9.0: Integrações na ordem da família (CorrerIA, IA do Home Assistant, Uso da IA, as daqui e os Sensores por último)
                 ints = await pg.evaluate("() => [...document.querySelectorAll('#mp-integracoes > section > .set-head h2')].map((h) => h.id)")
-                check(ints == ["h-correria", "h-ia", "h-memoria", "h-falar", "h-uso", "h-shopee", "h-ali", "h-google", "h-brave", "h-ml", "h-insta", "h-ha", "h-sens"], f"{tag}: Integrações na ordem da família ({ints})")
-                cabe = await pg.evaluate("(s => [s.scrollWidth, s.clientWidth])(document.getElementById('maisAbas'))")
-                check(w < 390 or cabe[0] <= cabe[1] + 1, f"{tag}: as cinco abas cabem, sem rolar para o lado ({cabe})")
+                check(ints == ["h-correria", "h-ia", "h-memoria", "h-falar", "h-uso", "h-shopee", "h-ali", "h-serp", "h-google", "h-brave", "h-ml", "h-insta", "h-ha", "h-sens"], f"{tag}: Integrações na ordem da família ({ints})")
+                # 1.130.2: com os ícones, as cinco abas podem não caber; então rolam para o lado, com a seta de onde há mais (marcaAbas)
+                cabe = await pg.evaluate("(s => [s.scrollWidth, s.clientWidth, s.parentElement.classList.contains('tem-dir') || s.parentElement.classList.contains('tem-esq')])(document.getElementById('maisAbas'))")
+                check(w < 390 or cabe[0] <= cabe[1] + 1 or cabe[2], f"{tag}: as cinco abas cabem ou rolam com a seta ({cabe})")
                 for k, n in ABAS:
                     await pg.click("#aba-" + k)
                     t = await tela(pg)

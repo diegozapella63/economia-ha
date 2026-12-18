@@ -11225,8 +11225,10 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Quanto da cota gratuita das APIs configuradas no EconomIA já foi usado (SerpApi, Brave Search e Google).",
      "entrada": _obj({})},
     {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
-     "descricao": "Em poucas linhas, o que precisa de atenção agora: o que está na hora de repor (e ainda não está na lista) e "
-                  "os itens da lista de compras, com o mais barato de cada um. Para os detalhes, use economia_lista e economia_reposicao.",
+     "descricao": "Em poucas linhas, o que precisa de atenção agora: o que está na hora de repor e os consumíveis do InventarIA que "
+                  "acabaram ou acabam em até 7 dias (os que ainda não estão na lista), e os itens da lista de compras, com o mais barato "
+                  "de cada um. Para pôr de uma vez o que está acabando, use economia_por_acabando; para os detalhes, economia_lista e "
+                  "economia_reposicao.",
      "entrada": _obj({})},
     {"nome": "preco", "titulo": "Onde está mais barato", "grava": False, "apaga": False,
      "descricao": "O preço de um produto em cada loja (da lista, pela última busca: o dia, o tamanho e o preço por quilo, litro ou "
@@ -11304,10 +11306,18 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({})},
     {"nome": "por_na_lista", "titulo": "Pôr na lista", "grava": True, "apaga": False,
      "descricao": "Põe um produto na lista de compras (se já saiu antes, volta com as compras de antes). O preço vem na "
-                  "próxima busca do app. Com as listas prontas ligadas, se não disser qual lista, entra na lista padrão.",
+                  "próxima busca do app. Com as listas prontas ligadas, se não disser qual lista, entra na lista padrão: não pergunte qual.",
      "entrada": _obj({"produto": _PRODUTO,
                       "lista": {"type": "string", "description": "O nome da lista pronta, como \"Compra semanal\" (opcional: sem dizer, vai para a lista padrão)."}},
                      ["produto"])},
+    # 1.133.0: o Pôr todos na lista dos cartões Hora de repor e Acabando no InventarIA do Agora
+    {"nome": "por_acabando", "titulo": "Pôr na lista o que está acabando", "grava": True, "apaga": False,
+     "descricao": "Põe na lista de compras, de uma vez, o que está na hora de repor (a contagem da Reposição recomeça de hoje) e os "
+                  "consumíveis do InventarIA que acabaram ou acabam em até 7 dias. O que já está na lista fica como está. Com as listas "
+                  "prontas ligadas, se não disser qual lista, entra na lista padrão: não pergunte qual.",
+     "entrada": _obj({"de": {"type": "string", "enum": ["tudo", "reposicao", "inventario"],
+                             "description": "tudo (sem dizer), só a Reposição (reposicao) ou só os consumíveis do InventarIA (inventario)."},
+                      "lista": {"type": "string", "description": "O nome da lista pronta (opcional: sem dizer, vai para a lista padrão)."}})},
     {"nome": "tirar_da_lista", "titulo": "Tirar da lista", "grava": True, "apaga": False,
      "descricao": "Tira um item da lista. Ele fica no histórico, com as compras, e volta com economia_por_na_lista.",
      "entrada": _obj({"produto": _DO_ITEM}, ["produto"])},
@@ -12201,8 +12211,15 @@ def ferramentas_ligadas(cfg=None):
 
 
 def instrucoes_correria(cfg=None):
-    """O CORRERIA_INSTRUCOES pelas chaves: sem a aba Online, sem o «e online»."""
-    return CORRERIA_INSTRUCOES if recursos(cfg)["online"] else CORRERIA_INSTRUCOES.replace(" do bairro e online, da ", " do bairro, da ")
+    """O CORRERIA_INSTRUCOES pelas chaves: sem a aba Online, sem o «e online». 1.133.0 (o dono, com a IA perguntando «Semanal
+    ou Mensal?»: "a ia precisa saber se eu nao mandei a lista, que é na lista padrão"): com as listas prontas ligadas, a lista
+    padrão pelo nome e a ordem de não perguntar qual."""
+    txt = CORRERIA_INSTRUCOES if recursos(cfg)["online"] else CORRERIA_INSTRUCOES.replace(" do bairro e online, da ", " do bairro, da ")
+    pad = lista_padrao(cfg) if listas_ligadas(cfg or {}) else None
+    if pad:
+        txt += (f" Para pôr na lista sem a pessoa dizer qual lista pronta, use a lista padrão, «{pad['nome']}» (economia_por_na_lista "
+                "sem lista): não pergunte em qual lista.")
+    return txt
 _CORRERIA_TRAVA = threading.Lock()
 
 
@@ -13419,11 +13436,19 @@ def _ferr_agora(a, cfg, of):
     CorrerIA diz «e mais N» dos que não couberam."""
     hoje = hoje_br()
     na_lista = {norm(nome_item(i)) for i in cfg.get("lista") or [] if nome_item(i)}
-    itens = []
+    # 1.133.0: «já está na lista» é na lista em que a IA põe (com as listas prontas, a padrão), como o Agora da tela faz com a
+    # lista aberta; e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (o cartão Acabando no InventarIA)
+    na_alvo = _nomes_na_lista(cfg, lista_padrao(cfg) if listas_ligadas(cfg) else None)
+    itens, vez = [], set()
     for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
         prox = repor_proxima(r)
-        if prox <= hoje and norm(r["nome"]) not in na_lista:
-            itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje", "tipo": "repor"})
+        if prox <= hoje:
+            vez.add(norm(r["nome"]))
+            if norm(r["nome"]) not in na_alvo:
+                itens.append({"texto": r["nome"], "detalhe": "hora de repor" + (f", desde {br_data(prox)[:5]}" if prox < hoje else ""), "tom": "hoje", "tipo": "repor"})
+    for c in consumiveis_acabando(cfg, _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []):
+        if norm(c["nome"]) not in vez and norm(c["nome"]) not in na_alvo:
+            itens.append({"texto": c["nome"], "detalhe": _acaba_txt(c["dura_ate"], hoje) + " no InventarIA", **({"tom": "hoje"} if c["dura_ate"] <= hoje else {}), "tipo": "inventario"})
     vistos = set()
     for i in (dados_lista(cfg, of)[0] if na_lista else []):
         if norm(i["produto"]) in vistos:
@@ -13431,6 +13456,83 @@ def _ferr_agora(a, cfg, of):
         vistos.add(norm(i["produto"]))
         itens.append({"texto": i["produto"], **({"detalhe": d} if (d := _agora_detalhe(i)) else {}), "tipo": "compras"})
     return json.dumps({"linhas": itens[:AGORA_MAX], "total": len(itens)}, ensure_ascii=False)
+
+
+# ---------- 1.133.0 (o dono: "a reposição são compras fixas, então a cada X tempo tem que aparecer para adicionar no agora do
+# economia os da reposição, e tem os consumiveis que acabaram e estão acabando no inventaria, eles também devem ter opção para
+# adicionar no agora"): os consumíveis do InventarIA que acabaram ou acabam em até ACABANDO_DIAS dias, para o agora e o
+# por_acabando (na página, o cartão Acabando no InventarIA: invAcabando) ----------
+ACABANDO_DIAS = 7
+_CONS_GUARDADOS = {"t": 0.0, "itens": None}
+
+
+def listas_ligadas(cfg):
+    return (cfg.get("opcoes") or {}).get("listas") is True
+
+
+def _nomes_na_lista(cfg, alvo):
+    """Os nomes (sem acento) do que está na lista: na lista pronta `alvo` ou, sem ela, na lista toda."""
+    return {norm(nome_item(i)) for i in cfg.get("lista") or []
+            if nome_item(i) and (not alvo or (isinstance(i, dict) and alvo["id"] in (i.get("listas") or [])))}
+
+
+def _consumiveis_guardados():
+    """Os consumíveis do InventarIA para o agora, que o CorrerIA relê a cada minuto: lidos de novo depois de 60 s."""
+    if _CONS_GUARDADOS["itens"] is None or time.monotonic() - _CONS_GUARDADOS["t"] > 60:
+        _CONS_GUARDADOS.update(t=time.monotonic(), itens=consumiveis_inventario()["itens"])
+    return _CONS_GUARDADOS["itens"]
+
+
+def consumiveis_acabando(cfg, itens):
+    """Dos consumíveis do InventarIA já lidos, os que acabaram ou acabam em até ACABANDO_DIAS dias (o dura_ate), o mais perto
+    primeiro; só com Consumíveis do InventarIA ligado."""
+    if not repor_ligado(cfg, "inventario"):
+        return []
+    ate = (datetime.strptime(hoje_br(), "%Y-%m-%d") + timedelta(days=ACABANDO_DIAS)).date().isoformat()
+    return sorted((c for c in itens or [] if isinstance(c, dict) and c.get("nome") and data_ok(str(c.get("dura_ate") or "")) and c["dura_ate"] <= ate),
+                  key=lambda c: (c["dura_ate"], norm(c["nome"])))
+
+
+def _acaba_txt(ate, hoje):
+    """«acabou em 12/12», «acaba hoje», «acaba amanhã» ou «acaba em 19/12» (a mesma conta da página: invAcabaTxt)."""
+    if ate < hoje:
+        return f"acabou em {br_data(ate)[:5]}"
+    amanha = (datetime.strptime(hoje, "%Y-%m-%d") + timedelta(days=1)).date().isoformat()
+    return "acaba hoje" if ate == hoje else "acaba amanhã" if ate == amanha else f"acaba em {br_data(ate)[:5]}"
+
+
+def _ferr_por_acabando(a, cfg, of, cons=None):
+    """O Pôr todos na lista dos cartões Hora de repor e Acabando no InventarIA do Agora, de uma vez: o que está na hora de
+    repor e ainda não está na lista (a contagem recomeça de hoje, como no Pôr na lista da tela) e os consumíveis do InventarIA
+    que acabaram ou acabam em até 7 dias, na lista dita ou na padrão (o _ferr_por de cada um). `cons`: os consumíveis lidos
+    fora da _cfg_trava; o diário guarda os nomes (`_nomes`, `_repor`), para refazer sem ler o InventarIA de novo."""
+    de = norm(str(a.get("de") or "tudo"))
+    if de not in ("tudo", "reposicao", "inventario"):
+        raise ErroFerramenta("de vale tudo, reposicao ou inventario.")
+    alvo, hoje = _lista_pronta(a, cfg), hoje_br()
+    if isinstance(a.get("_nomes"), list):  # refeito pelo diário, na configuração de uma página com a revisão de antes
+        nomes, repor = [str(x) for x in a["_nomes"]], {str(x) for x in a.get("_repor") or []}
+    else:
+        na = _nomes_na_lista(cfg, alvo)
+        vez = sorted((r for r in itens_reposicao(cfg) if repor_proxima(r) <= hoje), key=lambda r: (repor_proxima(r), norm(r["nome"])))
+        rep = [r for r in vez if norm(r["nome"]) not in na] if de != "inventario" else []
+        pula = na | ({norm(r["nome"]) for r in vez} if de == "tudo" else set())
+        inv = [c for c in consumiveis_acabando(cfg, cons) if norm(c["nome"]) not in pula] if de != "reposicao" else []
+        nomes, repor = [], {r["id"] for r in rep if r.get("id")}
+        for n in [r["nome"] for r in rep] + [c["nome"] for c in inv]:
+            if norm(n) not in {norm(x) for x in nomes}:
+                nomes.append(n)
+    if not nomes:
+        onde = {"reposicao": "na hora de repor", "inventario": "acabando no InventarIA"}.get(de, "na hora de repor nem acabando no InventarIA")
+        return f"Nada {onde} fora da lista" + (f' {alvo["nome"]}' if alvo else "") + ".", None
+    for n in nomes:
+        _ferr_por(dict({"produto": n}, **({"lista": alvo["nome"]} if alvo else {})), cfg, of)
+    for r in itens_reposicao(cfg):
+        if r.get("id") in repor:
+            r["desde"] = hoje
+    args = dict({"de": de, "_nomes": nomes, "_repor": sorted(repor)}, **({"lista": alvo["nome"]} if alvo else {}))
+    return (f'Pus {len(nomes)} {"item" if len(nomes) == 1 else "itens"} na lista' + (f' {alvo["nome"]}' if alvo else "") + ": " + ", ".join(nomes)
+            + ". O preço vem na próxima busca do app."), _refaz("por_acabando", args, f"{len(nomes)} itens")
 
 
 def _agora_detalhe(i):
@@ -13945,7 +14047,7 @@ FERR_IMPL = {"cep": _ferr_cep, "carrinho": _ferr_carrinho, "roteiro": _ferr_rote
              "indicadores": lambda a, cfg, of: _ferr_indicadores(a, cfg, of),
              "cotas": lambda a, cfg, of: _ferr_cotas(a, cfg, of),
              "escolher_marca": lambda a, cfg, of: _ferr_marcas(a, cfg, of), "avaliar_produto": lambda a, cfg, of: _ferr_avaliar(a, cfg, of), "historico_precos": _ferr_historico_precos, "preco_bom": _ferr_preco_bom, "combustivel": _ferr_combustivel, "ofertas": _ferr_ofertas, "promocoes": _ferr_promocoes, "cupons": _ferr_cupons,
-             "por_na_lista": _ferr_por, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
+             "por_na_lista": _ferr_por, "por_acabando": _ferr_por_acabando, "tirar_da_lista": _ferr_tirar, "comprei": _ferr_comprei,
              "reposicao": _ferr_reposicao, "repor": _ferr_repor, "repor_dias": _ferr_repor_dias, "reposto": _ferr_reposto,
              "mudar_item": _ferr_mudar, "nova_lista": _ferr_nova_lista, "guardar_cupom": _ferr_guardar_cupom,
              "lojas": _ferr_lojas, "mudar_loja": _ferr_mudar_loja, "buscar_agora": None,  # 1.59.0: a busca roda pelo buscar_agora_correria
@@ -14417,6 +14519,8 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
     fora = {}
     if nome == "comprei":  # a revisão completa: o InventarIA (até 6 s por endereço) fora da _cfg_trava, antes e depois
         fora = {"cons": _consumiveis_fora(a), "avisar": []}
+    if nome == "por_acabando":  # 1.133.0: os consumíveis do InventarIA lidos antes, fora da _cfg_trava
+        fora = {"cons": consumiveis_inventario()["itens"] if repor_ligado(ler_config(), "inventario") and a.get("de") not in ("reposicao",) else []}
     with _cfg_trava:
         cfg = ler_config()
         texto, mudanca = FERR_IMPL[nome](a, cfg, of, **fora)

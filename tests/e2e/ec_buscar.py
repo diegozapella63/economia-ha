@@ -30,7 +30,7 @@ async def main():
            "opcoes": {"itens_sem_preco": False}}
     with App(cfg, buscar=False, preparar=prepara, ha=ha, servicos=True) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             check("Salve o CEP em Configurações › Casa e toque em Buscar" in await pg.text_content("#bannerTxt"), "sem busca ainda: o exemplo, com o aviso")
@@ -68,16 +68,15 @@ async def main():
             await pg.wait_for_timeout(800)
             det = pg.locator("#wish li.item", has_text="Detergente Ypê neutro")
             check("SEM PREÇO" in (await det.inner_text()).upper(), "item novo sem preço")
-            # 1.36.7: Buscar item, da largura e da altura do botão de baixo (o Comprei hoje)
-            bx = [await det.locator(".i-busca").bounding_box(), await det.locator("[data-comprei]").bounding_box()]
-            check((await det.locator(".i-busca").inner_text()).strip() == "Buscar item" and abs(bx[0]["width"] - bx[1]["width"]) < 1.5 and abs(bx[0]["height"] - bx[1]["height"]) < 1.5,
-                  f"Buscar item como o Comprei hoje ({bx})")
-            check(bx[1]["height"] == 50 and (await det.locator(".i-actions .qtd").bounding_box())["height"] == 50, "a quantidade e o Comprei hoje com os 50 px do app")
-            # 1.103.0 (o dono: "buscar item deve ficar ao lado do comprei e a quantidade acima"): a quantidade na largura toda e,
-            # embaixo, o Buscar item e o Comprei hoje lado a lado; sem o «Veio do Home Assistant»
-            qb = await det.locator(".i-actions .qtd").bounding_box()
-            check(abs(bx[0]["y"] - bx[1]["y"]) < 1 and bx[0]["x"] < bx[1]["x"] and qb["y"] + qb["height"] <= bx[0]["y"]
-                  and abs(qb["width"] - (bx[1]["x"] + bx[1]["width"] - bx[0]["x"])) < 1.5, f"a quantidade em cima, os dois lado a lado ({qb}, {bx})")
+            # 1.130.3: nas Ações, a quantidade e o Comprei hoje lado a lado e, embaixo, o Buscar preço e o Buscar item lado a lado,
+            # da mesma largura e da altura do Comprei hoje
+            bx = [await det.locator(".i-busca").bounding_box(), await det.locator(".i-marca").bounding_box()]
+            cq = [await det.locator(".i-actions .qtd").bounding_box(), await det.locator("[data-comprei]").bounding_box()]
+            check((await det.locator(".i-busca").inner_text()).strip() == "Buscar preço" and (await det.locator(".i-marca").inner_text()).strip() == "Buscar item"
+                  and abs(bx[0]["width"] - bx[1]["width"]) < 1.5 and abs(bx[0]["height"] - cq[1]["height"]) < 1.5, f"Buscar preço e Buscar item como o Comprei hoje ({bx}, {cq})")
+            check(cq[1]["height"] == 50 and cq[0]["height"] == 50, "a quantidade e o Comprei hoje com os 50 px do app")
+            check(abs(cq[0]["y"] - cq[1]["y"]) < 1 and cq[0]["x"] < cq[1]["x"] and abs(bx[0]["y"] - bx[1]["y"]) < 1 and bx[0]["x"] < bx[1]["x"]
+                  and cq[0]["y"] + cq[0]["height"] <= bx[0]["y"], f"a quantidade e o Comprei hoje em cima, os dois botões de busca embaixo ({cq}, {bx})")
             check(await det.locator(".i-best .i-busca").count() == 0 and "Home Assistant" not in await det.inner_text(), "o quadro só com o aviso")
             # cada texto do aviso fica anotado: a busca de um item é rápida e o aviso seguinte pode chegar logo
             await pg.evaluate("""() => { window._avisos = []; const t = document.getElementById('toast');

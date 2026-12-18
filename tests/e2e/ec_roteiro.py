@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, categoria, check, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_mais, categoria, check, pagina, resumo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
 D = lambda n: (HOJE + timedelta(days=n)).isoformat()  # noqa: E731
@@ -54,12 +54,13 @@ async def main():
               const p = r('#rotPrep'), o = r('#roteiro'), m = r('#rotPrep .sec-meta'), g1 = document.querySelector('#rotParadas').parentElement.getBoundingClientRect();
               const h = document.querySelector('#rotParadas').previousElementSibling.getBoundingClientRect(), s = r('#rotParadas');
               return [Math.round(o.top - p.bottom), Math.round(g1.top - m.bottom), Math.round(s.top - h.bottom),
-                !!document.querySelector('#rotPrep #rotOnline'), !!document.querySelector('#roteiro #rotRes'), !!document.querySelector('#roteiro #rotParadas')]; }""")
+                !!document.querySelector('#rotPrep #rotEscopo'), !!document.querySelector('#roteiro #rotRes'), !!document.querySelector('#roteiro #rotParadas')]; }""")
             check(g == [18, 18, 7, True, True, False], f"a Preparação e o Roteiro de compras, com os vãos da família ({g})")
             check(await pg.locator("#v-roteiro .dobrar-linha .dobrar-tudo").is_visible(), "o Abrir tudo dos dois cartões, numa linha fina")
             botoes = [t.strip() for t in await pg.locator("#rotParadas button").all_inner_texts()]
             check(botoes == ["1", "2", "3", "4"] and await pg.get_attribute('#rotParadas [data-v="2"]', "aria-pressed") == "true", "paradas de 1 a 4, 2 marcado")
-            check(await pg.is_checked("#rotOnline"), "Pedir online ligado")
+            # 1.133.0 (o dono: "pode tirar fora essa opção do roteiro"): sem o Pedir online; o online entra com o Online no Onde
+            check(await pg.locator("#rotOnline").count() == 0, "sem a chave Pedir online")
             # 2 paradas + o café online (mais barato com frete grátis)
             check(await total(pg) == "R$ 51,99", f"total do roteiro ({await total(pg)})")
             sub = (await pg.text_content("#rotRes .rot-sub")).replace("\xa0", " ")
@@ -89,10 +90,14 @@ async def main():
             check(await total(pg) == "R$ 44,09" and await paradas(pg) == ["Fort Atacadista", "Amazon"], "Compare: 1 parada no Fort")
             txt_rot1 = await pg.text_content("#rotRes")
             check("Sem preço nas lojas deste roteiro" in txt_rot1 and "Dipirona" in txt_rot1, "avisa o que fica de fora")
-            # sem pedir online: tudo nas lojas
-            await pg.click("#rotOnline")
+            await pg.click('#rotRes [data-rotk="2"]')  # de volta à recomendação
+            # sem o Online no Onde (Configurações › Casa): tudo nas lojas
+            await abrir_mais(pg, "casa")
+            await pg.click('#catsCfg .pick[data-v="online"]')
             await pg.wait_for_timeout(700)
-            check(app.config_salva()["roteiro"]["online"] is False, "Pedir online desligado fica salvo")
+            check("online" not in app.config_salva()["categorias"], f"o Online desmarcado no Onde ({app.config_salva()['categorias']})")
+            await pg.click('.tabbar [data-view="roteiro"]')
+            await pg.wait_for_timeout(500)
             check(await total(pg) == "R$ 56,99" and "Amazon" not in await paradas(pg), f"sem online: o café no Fort ({await total(pg)})")
             check("Sem limite de paradas: 3 lojas, R$ 54,99." in (await pg.text_content("#rotRes")).replace("\xa0", " "), "quanto daria sem limite de paradas")
             await pg.click('#rotParadas [data-v="3"]')

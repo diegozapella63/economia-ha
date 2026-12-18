@@ -40,9 +40,11 @@ async def main():
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(400)
             btn = pg.locator("#cmpBtn")
-            check(await btn.is_visible() and limpo(await btn.inner_text()) == "Comparar", "o botão Comparar ao lado de Completa e Resumida")
-            caixas = [await pg.locator(s).bounding_box() for s in ("#visLista", "#cmpBtn")]
-            check(abs(caixas[0]["y"] - caixas[1]["y"]) < 1 and abs(caixas[0]["height"] - caixas[1]["height"]) < 2, f"na mesma linha, da mesma altura ({caixas})")
+            check(await btn.is_visible() and limpo(await btn.inner_text()) == "Comparar", "o botão Comparar na barra da lista")
+            # 1.130.0: o Ver como (Completa ou Resumida) foi para o alto, como o Agrupar por; o Comparar fica embaixo, na barra da contagem
+            caixas = [await pg.locator(s).bounding_box() for s in ("#visLista", "#cmpBtn", "#listaN")]
+            check(caixas[1]["y"] >= caixas[0]["y"] + caixas[0]["height"] and abs((caixas[1]["y"] + caixas[1]["height"] / 2) - (caixas[2]["y"] + caixas[2]["height"] / 2)) < 2,
+                  f"embaixo do Ver como, na linha da contagem ({caixas})")
             # ----- Voltar do celular sai do Comparar -----
             await btn.click()
             await pg.wait_for_timeout(200)

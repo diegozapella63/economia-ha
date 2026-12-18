@@ -111,7 +111,7 @@ async def main():
         api.respostas["GET api/gostos"] = lambda _r: (200, casa.gostos())
         api.respostas["POST api/marcas/escolher"] = (200, {"ok": True, "produto": VACA})
         api.respostas["POST api/buscar-itens"] = lambda r: (202, {"ok": True, "itens": {json.loads(r.post_data)["itens"][0]: {"estado": "buscando", "msg": ""}}})
-        b, pg = await pagina(p, escuro=False)
+        b, pg = await pagina(p, escuro=False, abertos=True)
         erros = []
         pg.on("pageerror", lambda e: erros.append(str(e)))
         await pg.context.route(URL + "**", api.servir)
@@ -216,19 +216,20 @@ async def main():
         await espera(pg, "() => /Não achei Leite nas lojas com busca no site \\(Mercado Azul, Mercado Verde\\)/.test(document.getElementById('jnCorpo').textContent)", 12000)
         casa.vazio, casa.parecido, casa.sem_inventario = False, True, True
         await pg.click('#jnCorpo [data-marcas="de-novo"]')
-        await espera(pg, "() => /Parecido: as lojas não têm com esse nome/.test(document.getElementById('jnCorpo').textContent)", 6000)
-        check(True, "o não achei e o parecido")
+        # 1.130.1: o parecido sem a frase «Parecido: as lojas não têm com esse nome»; a lista vem como as outras
+        await espera(pg, "() => document.querySelectorAll('#jnCorpo .marca-l').length > 0 && /O InventarIA não está compartilhando/.test(document.getElementById('jnCorpo').textContent)", 6000)
+        check(await pg.locator("#jnCorpo .marca-l").count() > 0 and "Parecido:" not in await pg.text_content("#jnCorpo"), "o não achei e o parecido, sem a frase")
         check("O InventarIA não está compartilhando: ligue em InventarIA › Opções." in await pg.text_content("#jnCorpo")
               and await pg.locator("#jnCorpo [data-gosto]").count() == 0, "sem o InventarIA: o porquê no lugar do amar e do odiar")
         casa.sem_inventario = False
-        # Buscar só o preço: a busca de sempre
+        # 1.130.1: o Buscar preço do cartão busca só o preço, sem a janela (o Buscar item abre sempre o Escolher a marca)
+        await pg.click("#jnX")
+        await espera(pg, "() => document.getElementById('janela').hidden")
         async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
-            await pg.click('#jnCorpo [data-marcas="preco"]')
+            await leite.locator("[data-buscapreco]").first.click()
         check(json.loads((await rq.value).post_data) == {"itens": ["Leite"]} and await pg.evaluate("document.getElementById('janela').hidden"), "só o preço, sem a janela")
-
-        # o item com marca: a busca de sempre, sem a janela
         async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
-            await pg.locator("#wish li.item", has_text="Sabão Brilhex").locator("[data-buscaitem]").first.click()
+            await pg.locator("#wish li.item", has_text="Sabão Brilhex").locator("[data-buscapreco]").first.click()
         check(json.loads((await rq.value).post_data) == {"itens": ["Sabão Brilhex 1 kg"]} and await pg.evaluate("document.getElementById('janela').hidden"),
               "com marca: a busca de sempre")
 
@@ -261,7 +262,7 @@ async def main():
         casa2 = Casa()
         api2.estado = api.estado
         api2.respostas.update({"POST api/marcas": casa2.post_marcas, "GET api/marcas": casa2.get_marcas, "GET api/gostos": lambda _r: (200, casa2.gostos())})
-        b, pg = await pagina(p, largura=1280, altura=800, escuro=True, toque=False)
+        b, pg = await pagina(p, largura=1280, altura=800, escuro=True, toque=False, abertos=True)
         await pg.context.route(URL + "**", api2.servir)
         await pg.context.route(URL + "api/marcas/foto**", lambda r: r.fulfill(body=PNG, content_type="image/png"))
         await pg.goto(URL)

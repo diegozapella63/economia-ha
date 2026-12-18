@@ -77,7 +77,7 @@ async def main():
               T.PRECOS_DIA[k] = d.map((y, i) => [y, 10 + (i % 3), i % 2 ? 'Mercado Azul' : '']); T.DET_ABERTO[k + '|hist'] = true; r.push(T.blocoHistorico(x));
               delete T.PRECOS_DIA[k]; delete T.DET_ABERTO[k + '|hist']; return r; }""", [D(-7), D(-6), D(-5), D(-4), D(-3), D(-2), D(-1), D(0)])
             check(r[:3] == ["na média", "20% acima da média", "20% abaixo da média"], f"contra a média ({r[:3]})")
-            check("hist-graf" in r[3] and "poucos dias" in r[3], "o mesmo dia e o mesmo preço")
+            check("hist-graf" in r[3] and "em 2 dias" in r[3] and "na média" in r[3], "o mesmo dia e o mesmo preço")
             check(" open" in r[4] and "poucos dias" not in r[4] and "(Mercado Azul)" in r[4], "7 dias ou mais, aberto, com e sem a loja")
 
             # -- o Tirar de uma lista de quem está em duas; o Limpar de vários; o Desfazer que junta

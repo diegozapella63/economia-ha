@@ -111,12 +111,12 @@ async def main():
               T.LISTA_ED = null; T.pintaListas(); const r = !!document.querySelector('[data-lnova]'); T.estado.listas = ls; T.pintaListas(); return r; }""")
             check(r is False, "com 20 listas, sem o + Nova")
 
-            # -- apagar a última lista com o Roteiro em Nenhuma e nela: o Roteiro volta a todas
+            # -- 1.132.0: a última lista não se apaga (sempre há uma padrão): sem o Apagar lista, e o da janela de antes avisa
             r = await pg.evaluate("""async () => { const T = ECO_T; T.estado.listas = [{id: 'unica', nome: 'Única'}]; T.estado.lista.forEach((it) => { it.listas = ['unica']; });
               T.ui.listaAtual = 'unica'; T.estado.roteiro.listas = [T.NENHUMA, 'unica']; T.LISTA_ED = null; T.pintaLista();
-              await toca('[data-ldel="unica"]'); const m = await toca('[data-lapagar="unica"]');
-              return [m, JSON.stringify(T.estado.roteiro.listas), T.ui.listaAtual, T.estado.lista.every((it) => !it.listas)]; }""")
-            check(r == ["Lista Única apagada", "[]", "", True], f"apagar a última lista ({r})")
+              const sem = await toca('[data-ldel="unica"]'); T.LISTA_ED = {apagar: 'unica'}; T.pintaListas(); const m = await toca('[data-lapagar="unica"]');
+              return [sem, m, T.estado.listas.length, T.ui.listaAtual, T.estado.lista.every((it) => it.listas && it.listas[0] === 'unica')]; }""")
+            check(r == ['sem [data-ldel="unica"]', "Sempre precisa haver uma lista padrão.", 1, "unica", True], f"a última lista fica ({r})")
 
             # -- o histórico: mais de 99, a procura e o item que não entra
             r = await pg.evaluate("""async () => { const T = ECO_T, h0 = T.estado.historico;
@@ -138,7 +138,8 @@ async def main():
             check(r[0] == "99+", f"mais de 99 no histórico ({r[0]})")
             check(r[1] == 'Com "Item 11":' and r[2] == 'Nada com "zzz" no histórico.', f"a procura no histórico ({r[1:3]})")
             check(r[3][0].startswith("Comprou 2 vezes") and r[3][1].startswith("Comprou 1 vez,"), f"as compras ({r[3]})")
-            check(r[4].endswith("saiu do histórico") and r[5] == "" and r[6] == "Abra uma lista para pôr itens.", f"tirar, o que não existe e sem lista aberta ({r[4:7]})")
+            # 1.132.0: sem lista aberta, o item volta para a lista padrão
+            check(r[4].endswith("saiu do histórico") and r[5] == "" and r[6].startswith('"Item 17" voltou'), f"tirar, o que não existe e sem lista aberta ({r[4:7]})")
             # 1.108.0 (o dono: "Espaçamentos fora do padrão"): sem itens, o quadrinho do Histórico some, e sem a frase de explicação
             check("ficam aqui" not in r[7] and r[8] is True and r[9] is True, f"o histórico vazio: o quadrinho some ({r[7:]})")
 

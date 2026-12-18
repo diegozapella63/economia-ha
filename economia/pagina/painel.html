@@ -335,8 +335,10 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 /* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
 .rep-dur{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
 .rep-dur .pick{min-height:50px}
-.rep-agora-nao{width:100%;min-height:50px;justify-content:center}
-@media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao{width:250px}}
+.rep-agora-nao,.rep-todos{width:100%;min-height:50px;justify-content:center}
+.rep-todos{margin-top:12px}
+.rep-vez .ghost.big[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao,.rep-todos{width:250px}}
 .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .people label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
@@ -981,7 +983,6 @@ li.escolhida{border-color:var(--accent) !important}
 .link{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .rot-ctrl{display:flex;flex-wrap:wrap;gap:18px 20px;align-items:flex-end}
 .rot-ctrl > .group{gap:7px}
-.rot-chaves{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:12px 28px}
 .rot-ctrl > .sub-op{flex:1 1 100%;padding-bottom:0}
 .rot-ctrl > .group{flex:1 1 240px}
 /* 1.109.0 (o dono, com o print da Preparação no computador: "a lista deixa em uma linha exclusiva só para ela abaixo"): a
@@ -2149,7 +2150,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     ],
     "perfil": {"adultos": 2, "criancas": 0, "bebes": 0, "pets": {"cachorro": 0, "gato": 1, "outros": 0}, "restricoes": [], "interesses": ["skincare", "cafe"], "nunca": []},
     "cotidiano": {"mercado": ["sab"], "farmacia": ["qua"], "avisar": "vespera", "estoque": "normal"},
-    "roteiro": {"paradas": 2, "escopo": "tudo", "online": true},
+    "roteiro": {"paradas": 2, "escopo": "tudo"},
     "clubes": ["condor"],
     "cupons_meus": [{"id": "meu-exemplo", "rede": "panvel", "beneficio": "20% em protetor solar", "condicao": "Ativado no app Bem Panvel", "valido_ate": "2026-10-24", "produto": "Protetor solar"}],
     "sync": {"ativo": true, "entidade": "todo.shopping_list", "enviar_novos": true, "enviar_acabando": true},
@@ -2254,6 +2255,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
       <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Hora de repor</h2><span class="chip warn" id="repAgoraN"></span></div>
       <ul class="rep-lista" id="repAgoraLista"></ul>
+      <button type="button" class="ghost big rep-todos" id="repAgoraTodos" hidden><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Pôr todos na lista</button>
+    </section>
+    <!-- 1.133.0 (o dono: "tem os consumiveis que acabaram e estão acabando no inventaria, eles também devem ter opção para
+         adicionar no agora"): os consumíveis do InventarIA que acabaram ou acabam em até 7 dias, com o Pôr na lista -->
+    <section class="panel" id="invAgora" aria-labelledby="h-invagora" hidden>
+      <div class="sec-head"><h2 id="h-invagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/></svg></span>Acabando no InventarIA</h2><span class="chip warn" id="invAgoraN"></span></div>
+      <ul class="rep-lista" id="invAgoraLista"></ul>
+      <button type="button" class="ghost big rep-todos" id="invAgoraTodos" hidden><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Pôr todos na lista</button>
     </section>
     <section class="panel" id="repComprou" aria-labelledby="h-repcomprou" hidden>
       <div class="sec-head"><h2 id="h-repcomprou"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Dura quanto tempo?</h2></div>
@@ -2345,10 +2354,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="group"><h3>Paradas, no máximo</h3><div class="seg" id="rotParadas" role="group" aria-label="Paradas, no máximo"></div></div>
         <div class="group"><h3>O que comprar</h3><div class="seg escolhas" id="rotEscopo" role="group" aria-label="O que comprar"></div></div>
         <div class="group rot-listas" id="rotListasG" hidden><h3>Lista</h3><div class="seg escolhas" id="rotListas" role="group" aria-label="Lista do roteiro"></div></div>
-        <div class="rot-chaves">
-        <label class="set-line" id="rotOnlineRow"><input type="checkbox" class="switch" role="switch" id="rotOnline"><span>Pedir online o que sair mais barato com frete</span></label>
-        <label class="set-line" id="rotInvAcabouRow" hidden><input type="checkbox" class="switch" role="switch" id="rotInvAcabou"><span>Incluir o que acabou no InventarIA</span></label>
-        </div>
       </div>
     </section>
     <section class="panel" aria-labelledby="h-rot" id="roteiro">
@@ -3250,7 +3255,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
-      roteiro: {paradas:Math.min(4, Math.max(1, Math.round(Number(ro.paradas)) || 2)), escopo:ro.escopo === 'acabando' ? 'acabando' : 'tudo', online:ro.online !== false, acabou_inv:ro.acabou_inv === true,
+      roteiro: {paradas:Math.min(4, Math.max(1, Math.round(Number(ro.paradas)) || 2)), escopo:ro.escopo === 'acabando' ? 'acabando' : 'tudo',
+        // 1.133.0 (o dono: "pode tirar fora essa opção do roteiro"; "tirar essa opção daqui"): o Pedir online e o Incluir o que acabou
+        // no InventarIA saíram da Preparação; o online entra sempre que o Online está no Onde, e o que acabou no InventarIA vai pelo Agora
         // 1.70.0 (a ideia combinada: o custo do deslocamento): o carro, desligado de início; o litro vazio usa a média da ANP
         // 1.109.0: o carro saiu do Roteiro (o dono: "Essa parte de combustível no roteiro pode tirar por hora"); o guardado fica
         carro:(function(k){ k = k && typeof k === 'object' ? k : {}; var km = Number(k.km_l), li = Number(k.litro); return {ligado:k.ligado === true, km_l:km >= 3 && km <= 40 ? km : 10, combustivel:['gasolina', 'etanol', 'diesel'].indexOf(k.combustivel) >= 0 ? k.combustivel : 'gasolina', litro:li >= 1 && li <= 20 ? li : null}; })(ro.carro),
@@ -4334,6 +4341,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('cmpBtn').setAttribute('aria-pressed', String(!!CMP));
     if (CMP){ $('cmpN').textContent = n < 2 ? 'Toque nas opções: de 2 a ' + MAX_CMP + '.' : n + ' escolhidas'; $('cmpGo').disabled = n < 2; }
     [].forEach.call($('wish').querySelectorAll('[data-cmp]'), function(el){ if (CMP && CMP.sel[el.dataset.cmp]) el.setAttribute('data-cmp-sel', ''); else el.removeAttribute('data-cmp-sel'); });
+    // 1.133.0: as Outras opções (recolhidas desde a 1.131.1) abrem ao entrar no Comparar, e não só quando a lista se pinta de novo
+    if (CMP) [].forEach.call($('wish').querySelectorAll('details.i-outras:not([open])'), function(d){ d.open = true; });
   }
   function entraComparar(){
     if (CMP || !iaOn()) return;
@@ -4869,6 +4878,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var es = escolhaDe(x.it, p);
       p.forEach(function(y){ conta[G[y.id].cat] = (conta[G[y.id].cat] || 0) + 1; });
       var onde = D.categorias.filter(function(c){ return conta[c.id]; }).map(function(c){ return plural(conta[c.id], c.id); }).join(' e ');
+      // 1.133.0 (o dono: "isso deve ficar dentro do outras opções"): o próximo mais barato da Melhor compra vai para dentro das
+      // Outras opções (que aparecem também só com ele)
+      var proxLinha = !es && dc && dc.prox ? '<p class="i-avulso num">O próximo mais barato: <b>' + brl.format(dc.prox.porUn) + '</b> por ' + esc(dc.un) + ' · ' + esc(dc.prox.rot) + ' por ' + brl.format(dc.prox.total)
+        + ' (' + abreLink(linkCompra(dc.prox.id, dc.prox.obs || x.it.produto, dc.prox.link), 'i-txtlink', esc(G[dc.prox.id].nome)) + ')</p>' : '';
+      var outrasChips = p.length > 1 && !(dc && dc.comum && !es);
       var limpaBtn = '<button type="button" class="i-limpa-preco" data-limpar-preco="' + x.i + '" aria-label="Limpar preços de ' + esc(x.it.produto) + '" title="Limpar preços"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
       return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + fotoItemHtml(x.it.produto) + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
@@ -4876,14 +4890,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
         + (es ? caixaEscolha(x, es, best, dc, limpaBtn) : dc
           ? '<div class="i-best-wrap">' + abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span></span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b)) + limpaBtn + '</div>'
-            + (dc.prox ? '<p class="i-avulso num">O próximo mais barato: <b>' + brl.format(dc.prox.porUn) + '</b> por ' + esc(dc.un) + ' · ' + esc(dc.prox.rot) + ' por ' + brl.format(dc.prox.total)
-                + ' (' + abreLink(linkCompra(dc.prox.id, dc.prox.obs || x.it.produto, dc.prox.link), 'i-txtlink', esc(G[dc.prox.id].nome)) + ')</p>'
+            + (dc.prox ? ''
               : dc.comum ? '<p class="i-avulso num">O comum é <b>' + brl.format(dc.comum) + '</b> por ' + esc(dc.un) + ', em ' + dc.n + ' opções.</p>'
               : '<p class="i-avulso num">Avulso, o mais barato: <b>' + brl.format(best.v / dc.q0) + '</b> por ' + esc(dc.un) + (igualQ(dc.q0, 1) ? '' : ' · ' + esc(medidaTxt(dc.q0, dc.b)) + ' por ' + brl.format(best.v))
                 + ' (' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-txtlink', esc(G[best.id].nome)) + ')</p>')
           : '<div class="i-best-wrap">' + abreLink(linkCompra(best.id, best.obs || x.it.produto, best.link), 'i-best i-link', '<span class="lbl">' + (best.parecido ? 'Parecido' : 'Mais barato') + '</span><span class="por num">' + brl.format(best.v * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(best.v) + '</span>' : '') + '</span><span class="i-store">' + esc(G[best.id].nome) + ' <span class="chip">' + esc(G[best.id].singular) + '</span>' + (best.clube ? ' <span class="chip selo">Clube</span>' : '') + (best.desc ? ' <span class="chip selo">−' + pctTxt(best.desc) + '%</span>' : '') + '</span>' + setaLink(linkCompra(best.id, '', best.link)), cmpAttr(x.it.produto, best.obs || x.it.produto, G[best.id].nome, best.v, q0De(x.it.produto), baseDe(x.it.produto))) + limpaBtn + '</div>'
             )
-        + (p.length > 1 && !(dc && dc.comum && !es) ? '<details class="i-det i-outras" data-det="' + esc(kIt + '|outras') + '"' + (DET_ABERTO[kIt + '|outras'] || CMP ? ' open' : '') + '><summary><svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Outras opções (' + (p.length - 1) + ')</summary><div class="i-tam"><ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul></div></details>' : '')
+        + (outrasChips || proxLinha ? '<details class="i-det i-outras" data-det="' + esc(kIt + '|outras') + '"' + (DET_ABERTO[kIt + '|outras'] || CMP ? ' open' : '') + '><summary><svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Outras opções (' + (outrasChips ? p.length - 1 : 1) + ')</summary><div class="i-tam">' + proxLinha + (!outrasChips ? '' : '<ul class="i-others num">' + p.slice(1).map(function(y){ return '<li' + (ehEscolha(x.it, y.id, null, y.obs) ? ' class="escolhida"' : '') + cmpAttr(x.it.produto, y.obs || x.it.produto, G[y.id].nome, y.v, q0De(x.it.produto), baseDe(x.it.produto)) + '>' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-chip', '<span class="ic-n">' + esc(G[y.id].curto) + '</span><b>' + brl.format(y.v) + '</b>' + (y.online && y.carrinho ? '<small>+ frete</small>' : y.online && y.frete ? '<small>c/ frete</small>' : '') + (y.clube ? '<small>clube</small>' : '') + (y.desc ? '<small>−' + pctTxt(y.desc) + '%</small>' : '')) + '' + botaoEscolher(x.it, y.id, null, y.obs, G[y.id].nome + ' por ' + brl.format(y.v)) + '</li>'; }).join('') + '</ul>') + '</div></details>' : '')
         + blocoAParte(x)
         + dicaClube(p, best)
         + detalhesCompra(x, p, dc, mt)
@@ -7204,27 +7217,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!dc || dc.online || !G[dc.id]) return null;
     return {y:{id:dc.id, v:dc.total, preco:dc.total, frete:0, online:false, obs:dc.como, link:dc.link || ''}, emb:dc.como, total:dc.total, q:1, auto:true};
   }
-  // 1.128.0 (o dono: "ter opção para considerar no acabando ali também o que está no inventaria como 'acabou' nos consumiveis"):
-  // os consumíveis do InventarIA cujo dura_ate já venceu (<= hoje)
-  function invAcabados(){
-    if (!estado.repor.inventario) return [];
-    var hj = hojeSP();
-    return repFontes().inventario.itens.filter(function(c){ return c && c.nome && c.dura_ate && c.dura_ate <= hj; });
-  }
   function itensDoRoteiro(principal){
     var ls = listasOn() && estado.listas.length ? [listaRoteiro()] : [];
-    var comInv = estado.roteiro.escopo === 'acabando' && estado.roteiro.acabou_inv && estado.repor.inventario;
-    var acab = comInv ? invAcabados() : [], acabNomes = acab.map(function(c){ return c.nome; });
     var res = estado.lista.filter(function(it){ return principal ? paraComprar(it) : !ls.length || ls.some(function(id){ return emLista(it, id) && !comprado(it, id); }); }).map(function(it){ var p = precosDe(it.produto), r = ritmo(it.compras), es = escolhaDe(it, p) || compensaDe(it, p, r); return {it:it, r:r, p:es ? [es.y] : p, n:vezesDe(it, es), auto:!!(es && es.auto)}; })
-      .filter(function(x){ return estado.roteiro.escopo !== 'acabando' || (x.r.dias != null && x.r.dias <= 7) || (comInv && !!repParecido(x.it.produto, acabNomes)); });
-    if (comInv && acab.length){
-      var ja = res.map(function(x){ return x.it.produto; });
-      acab.forEach(function(c){
-        if (repParecido(c.nome, ja)) return;
-        ja.push(c.nome);
-        res.push({it:{produto:c.nome, compras:[], origem:'inventario'}, r:{dias:0}, p:precosDe(c.nome), n:1, auto:false});
-      });
-    }
+      .filter(function(x){ return estado.roteiro.escopo !== 'acabando' || (x.r.dias != null && x.r.dias <= 7); });
     return res;
   }
   function avaliaPlano(itens, combo, online){
@@ -7281,7 +7277,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ro = estado.roteiro, itens = itensDoRoteiro(principal), comPreco = itens.filter(function(x){ return x.p.length; });
     var out = {itens:itens, comPreco:comPreco, semPreco:itens.filter(function(x){ return !x.p.length; })};
     if (!comPreco.length) return out;
-    var online = ro.online && estado.categorias.indexOf('online') >= 0;
+    var online = estado.categorias.indexOf('online') >= 0;
     out.porK = planos(comPreco, ro.paradas, online);
     var max = out.porK[out.porK.length - 1].pl;
     // menos paradas quando a parada a mais economiza pouco; 1.70.0: com o carro, o combustível conta (mais paradas podem custar mais)
@@ -7310,11 +7306,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ro = estado.roteiro;
     $('rotParadas').innerHTML = [1, 2, 3, 4].map(function(n){ return '<button type="button" data-v="' + n + '" aria-pressed="' + (ro.paradas === n) + '">' + n + '</button>'; }).join('');
     $('rotEscopo').innerHTML = [['tudo', 'Lista toda', IC_PICK.lista], ['acabando', 'Acabando', IC_PICK.relogio]].map(function(t){ return '<button type="button" data-v="' + t[0] + '" aria-pressed="' + (ro.escopo === t[0]) + '">' + icPick(t[2]) + '<span>' + t[1] + '</span></button>'; }).join('');
-    $('rotOnline').checked = ro.online;
-    $('rotOnlineRow').hidden = estado.categorias.indexOf('online') < 0;
-    $('rotInvAcabou').checked = !!ro.acabou_inv;
-    $('rotInvAcabouRow').hidden = !estado.repor.inventario;
-    if (estado.repor.inventario && !REP_F && MODO === 'addon') carregaRepFontes();
     var ls = listasOn() ? estado.listas : [];
     $('rotListasG').hidden = !ls.length;
     var sel = listaRoteiro();  // 1.25.1: uma lista ou Nenhuma, sem Todas
@@ -7430,13 +7421,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   $('rotParadas').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.paradas = Number(b.dataset.v); rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
   $('rotEscopo').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; estado.roteiro.escopo = b.dataset.v; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
-  $('rotOnline').addEventListener('change', function(){ estado.roteiro.online = this.checked; rotVer = null; salvar(); pintaRoteiro(); pintaHero(); });
-  $('rotInvAcabou').addEventListener('change', function(){
-    estado.roteiro.acabou_inv = this.checked; rotVer = null;
-    salvar(this.checked ? 'Roteiro: o que acabou no InventarIA entra no Acabando' : 'Roteiro: só os da lista no Acabando');
-    if (this.checked && !REP_F && MODO === 'addon') carregaRepFontes();
-    pintaRoteiro(); pintaHero();
-  });
   // a lista do roteiro: uma lista pronta ou Nenhuma (os itens sem lista), uma escolha só (1.23.0); sem Todas (1.25.1).
   // Sem escolha guardada, a lista aberta na Minha lista, ou a primeira
   function idsRoteiro(){ return estado.listas.map(function(l){ return l.id; }).concat(temNenhuma() ? [NENHUMA] : []); }
@@ -7615,16 +7599,98 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     });
     $('repFonte').hidden = !grupos || !!REP_EDIT;  // 1.108.0 (o dono: "Não faz sentido o editar com essa opção escolher outro app"): só na nova
     $('repFonte').innerHTML = '<option value="">Escolher de outro app</option>' + grupos;
-    // Minha lista: o cartão Hora de repor
+    // Minha lista: o cartão Hora de repor. 1.133.0: «na lista» é na lista aberta (com as listas prontas, a selecionada), e o
+    // Pôr na lista do que já está nela vira Tirar da lista (o PADROES.md, «O botão que põe também tira»)
     var vez = todos.filter(repNaHora);
     $('repAgora').hidden = !vez.length;
     $('repAgoraN').textContent = vez.length + (vez.length > 1 ? ' itens' : ' item');
     $('repAgoraLista').innerHTML = vez.map(function(r){
-      var na = itemDaLista(r.nome) >= 0;
-      return '<li class="rep-vez"><div><b>' + esc(r.nome) + '</b><small>' + repCadaTxt(r) + (na ? ' · já está na lista' : '') + '</small></div>'
-        + '<div class="row-form"><button type="button" class="btn" data-rep-por="' + r.id + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Pôr na lista</button>'
+      return '<li class="rep-vez"><div><b>' + esc(r.nome) + '</b><small>' + repCadaTxt(r) + '</small></div>'
+        + '<div class="row-form">' + botaoPorSel('data-rep-por="' + r.id + '"', naListaSel(r.nome))
         + '<button type="button" class="ghost big" data-rep-tenho="' + r.id + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Já tenho</button></div></li>';
     }).join('');
+    $('repAgoraTodos').hidden = vez.filter(function(r){ return !naListaSel(r.nome); }).length < 2;
+    pintaInvAgora(vez);
+  }
+  // ----- 1.133.0 (o dono: "a reposição são compras fixas, então a cada X tempo tem que aparecer para adicionar no agora do
+  // economia os da reposição, e tem os consumiveis que acabaram e estão acabando no inventaria, eles também devem ter opção
+  // para adicionar no agora"): o Pôr na lista dos dois cartões do Agora vai para a lista aberta na tela -----
+  var IC_POR = '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', IC_TIRA = '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  function botaoPorSel(attr, na){
+    return '<button type="button" class="' + (na ? 'ghost big' : 'btn') + '" ' + attr + ' aria-pressed="' + na + '">' + (na ? IC_TIRA + 'Tirar da lista' : IC_POR + 'Pôr na lista') + '</button>';
+  }
+  // está na lista aberta (com as listas prontas, na selecionada, e o comprado nesta rodada não conta)
+  function naListaSel(nome){
+    var i = itemDaLista(nome); if (i < 0) return false;
+    var it = estado.lista[i], a = listaAtual();
+    return !listasOn() || (emLista(it, a) && !comprado(it, a));
+  }
+  // põe na lista aberta: o que já está em outra lista entra também nesta, e o comprado nesta rodada volta a faltar
+  function poeNaSel(nome){
+    var i = itemDaLista(nome), a = listaAtual();
+    if (i < 0) return entraNaLista(nome) ? 'voltou' : 'entrou';
+    var it = estado.lista[i], lo = listaObj(a);
+    if (listasOn() && !emLista(it, a)) it.listas = arr(it.listas).concat([a]);
+    if (lo) lo.comprados = arr(lo.comprados).filter(function(k){ return k !== norm(it.produto); });
+    return 'entrou';
+  }
+  // tira da lista aberta: de uma lista pronta, se ele está em outras também; senão, vai para o histórico
+  function tiraDaSel(nome){
+    var i = itemDaLista(nome), a = listaAtual(), it = estado.lista[i];
+    if (listasOn() && a && arr(it.listas).length > 1) it.listas = it.listas.filter(function(id){ return id !== a; });
+    else vaiProHistorico(estado.lista.splice(i, 1));
+  }
+  // o Pôr na lista ou o Tirar da lista de uma linha, com o Desfazer (que desfaz também o recomeço da Reposição)
+  function porOuTira(nome, aoPor){
+    var na = naListaSel(nome);
+    if (!na && !podePor()){ toast(porBloqueado()); return; }
+    SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
+    var msg;
+    if (na){ tiraDaSel(nome); msg = '"' + nome + '" saiu ' + (listasOn() ? 'de ' + nomeLista(listaAtual()) : 'da lista'); }
+    else {
+      var como = poeNaSel(nome); if (aoPor) aoPor();
+      msg = '"' + nome + '" ' + (como === 'voltou' && !listasOn() ? 'voltou para a lista' : 'entrou ' + (listasOn() ? 'em ' + nomeLista(listaAtual()) : 'na lista'));
+    }
+    salvar(false); toastDesfazer(msg);
+    pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
+  }
+  // o Pôr todos na lista: só os que faltam na lista aberta
+  function porTodos(nomes, aoPor){
+    var faltam = nomes.filter(function(n){ return !naListaSel(n); });
+    if (!faltam.length) return;
+    if (!podePor()){ toast(porBloqueado()); return; }
+    SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
+    faltam.forEach(function(n){ poeNaSel(n); if (aoPor) aoPor(n); });
+    salvar(false);
+    toastDesfazer((faltam.length > 1 ? faltam.length + ' itens entraram ' : '1 item entrou ') + (listasOn() ? 'em ' + nomeLista(listaAtual()) : 'na lista'));
+    pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
+  }
+  // os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (o dura_ate), o mais perto primeiro; os que já estão no
+  // Hora de repor ficam só lá (o consumiveis_acabando do servidor faz a mesma conta, para o agora e o por_acabando do CorrerIA)
+  function invAcabando(vez){
+    if (!estado.repor.inventario) return [];
+    var ate = new Date(utc(hojeSP()) + 7 * 86400000).toISOString().slice(0, 10), ja = {};
+    arr(vez).forEach(function(r){ ja[norm(r.nome)] = true; });
+    var vistos = {};
+    return repFontes().inventario.itens.filter(function(c){
+      var k = c && c.nome ? norm(c.nome) : '';
+      if (!k || ja[k] || vistos[k] || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.dura_ate || '')) || c.dura_ate > ate) return false;
+      vistos[k] = true; return true;
+    }).toSorted(function(a, b){ return a.dura_ate.localeCompare(b.dura_ate) || a.nome.localeCompare(b.nome, 'pt-BR'); });
+  }
+  function invAcabaTxt(ate){
+    var n = diasAte(ate);
+    return n < 0 ? 'Acabou em ' + dataBR(ate) : n === 0 ? 'Acaba hoje' : n === 1 ? 'Acaba amanhã' : 'Acaba em ' + dataBR(ate);
+  }
+  function pintaInvAgora(vez){
+    var cs = invAcabando(vez);
+    $('invAgora').hidden = !cs.length;
+    $('invAgoraN').textContent = cs.length + (cs.length > 1 ? ' itens' : ' item');
+    $('invAgoraLista').innerHTML = cs.map(function(c){
+      return '<li class="rep-vez"><div><b>' + esc(c.nome) + '</b><small>' + invAcabaTxt(c.dura_ate) + '</small></div>'
+        + '<div class="row-form">' + botaoPorSel('data-inv-por="' + esc(c.nome) + '"', naListaSel(c.nome)) + '</div></li>';
+    }).join('');
+    $('invAgoraTodos').hidden = cs.filter(function(c){ return !naListaSel(c.nome); }).length < 2;
   }
   function repDe(id){ return estado.reposicao.filter(function(r){ return r.id === id; })[0]; }
   // 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados
@@ -7790,7 +7856,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function repAvisaInventario(nome, dias){
     if (MODO !== 'addon' || !nome) return;
     var corpo = {nome:nome}; if (dias) corpo.dias = dias;
-    fetch('api/reposicao/comprado', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)}).catch(function(){});
+    fetch('api/reposicao/comprado', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)}).then(function(r){ return r.json(); })
+      .then(function(j){  // 1.133.0: a data nova de lá tira o consumível do Acabando no InventarIA sem esperar a próxima leitura
+        if (!j || !j.dura_ate || !REP_F || !REP_F.inventario) return;
+        arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(nome)) c.dura_ate = j.dura_ate; });
+        pintaReposicao();
+      }).catch(function(){});
   }
   function repComprou(produto){
     var rn = repParecido(produto, estado.reposicao.map(function(r){ return r.nome; }));
@@ -7981,17 +8052,21 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('repAgoraLista').addEventListener('click', function(e){
     var por = e.target.closest('[data-rep-por]'), tenho = e.target.closest('[data-rep-tenho]');
     var r = repDe(por ? por.dataset.repPor : tenho ? tenho.dataset.repTenho : ''); if (!r) return;
-    var msg;
-    if (por){
-      if (itemDaLista(r.nome) >= 0) msg = '"' + r.nome + '" já está na lista';
-      else {
-        if (!podePor()){ toast(porBloqueado()); return; }
-        msg = '"' + r.nome + '" ' + (entraNaLista(r.nome) ? 'voltou para a lista' : 'entrou na lista');
-      }
-    }
+    // 1.133.0: o Pôr na lista recomeça a contagem (o item sai do cartão); o Tirar da lista, não
+    if (por){ porOuTira(r.nome, function(){ r.desde = hojeSP(); }); return; }
     r.desde = hojeSP();
-    salvar(msg || '"' + r.nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, ''));
+    salvar('"' + r.nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, ''));
     pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
+  });
+  $('repAgoraTodos').addEventListener('click', function(){
+    var vez = estado.reposicao.filter(repNaHora);
+    porTodos(vez.map(function(r){ return r.nome; }), function(n){ vez.forEach(function(r){ if (r.nome === n) r.desde = hojeSP(); }); });
+  });
+  $('invAgoraLista').addEventListener('click', function(e){
+    var b = e.target.closest('[data-inv-por]'); if (b) porOuTira(b.dataset.invPor);
+  });
+  $('invAgoraTodos').addEventListener('click', function(){
+    porTodos(invAcabando(estado.reposicao.filter(repNaHora)).map(function(c){ return c.nome; }));
   });
 
   // ===== Lojas =====

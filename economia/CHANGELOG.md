@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.133.0
+
+- **Agora › Acabando no InventarIA**: com **Consumíveis do InventarIA** ligado, um cartão novo mostra o que já acabou ou acaba nos próximos 7 dias. Cada item tem **Pôr na lista**, e **Pôr todos na lista** põe de uma vez o que falta.
+- **Pôr na lista que também tira**: no **Acabando no InventarIA** e no **Hora de repor**, o item que já está na lista aberta mostra **Tirar da lista**. O aviso tem o **Desfazer**.
+- **Hora de repor**: com as listas ligadas, o item conta como na lista só quando está na lista aberta. Com dois ou mais faltando, aparece **Pôr todos na lista**.
+- **Roteiro › Preparação**: saíram as chaves **Incluir o que acabou no InventarIA** e **Pedir online o que sair mais barato com frete**. O online entra no Roteiro quando **Online** está marcado em **Onde**.
+- **Minha lista**: a linha **O próximo mais barato** foi para dentro de **Outras opções**. O **Comparar** abre as **Outras opções** de todos os itens.
+- **CorrerIA**: o pedido sem lista entra na lista padrão, sem a IA perguntar qual. A ferramenta nova **Pôr na lista o que está acabando** põe o que está na hora de repor e o que acaba no InventarIA. O **Agora** do CorrerIA também mostra o que acaba no InventarIA.
+
 ## 1.132.0
 
 - **Lista de compras padrão sempre ativa**:

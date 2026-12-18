@@ -96,6 +96,17 @@ class Transporte(Cenario):
         self.assertEqual(len(pedidos), 3, "o mesmo nome não é pedido de novo")
         self.assertAlmostEqual(math.sqrt(sum(x * x for x in out["Produto 0"])), 1.0, places=5)
 
+    def test_a_espera_pedida_torta(self):
+        """A cobertura: a resposta de erro que não se lê e o Retry-After que não é número: a espera de sempre."""
+
+        class Erro:
+            headers = {"Retry-After": "logo"}
+
+            def read(self, _n):
+                raise OSError("caiu")
+
+        self.assertEqual(self.S.sentido._espera(Erro(), 30), (30.0, {}))
+
     def test_os_erros_do_gemini(self):
         sen = self.S.sentido
         for codigo, msg in ((403, r"recusou a chave \(403\)"), (500, "erro 500")):

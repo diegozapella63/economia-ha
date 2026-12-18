@@ -32,7 +32,7 @@ async def main():
             DESINF.lower(): {"achou": ["Giassi", "Angeloni"], "nada": ["Shopee"], "falhou": ["Condor"], "ia": {"mkts": ["Mercado Livre", "Amazon"], "estado": "ok"}},
             SABAO.lower(): {"achou": ["Condor"], "nada": ["Giassi"], "falhou": [], "ia": {"mkts": [], "estado": "sem_online"}},
             LEITE.lower(): {"achou": ["Giassi", "Angeloni"], "nada": [], "falhou": [], "ia": {"mkts": ["Mercado Livre"], "estado": "falhou"}}}
-        b, pg = await pagina(p, escuro=False)
+        b, pg = await pagina(p, escuro=False, abertos=True)
         erros = []
         pg.on("pageerror", lambda e: erros.append(str(e)))
         await pg.context.route(URL + "**", api.servir)
@@ -44,8 +44,7 @@ async def main():
         check("Mais barato" in best and "9,90" in best, f"o mais barato é o do tamanho certo ({best.strip()[:60]})")
         ap = await d.locator(".i-aparte").text_content()
         check("Shopee" in ap and "38,99" in ap and "tamanho não informado" in ap, f"a Shopee sem tamanho à parte ({ap.strip()})")
-        save = await d.locator(".i-save").text_content()
-        check("0,60" in save, f"a economia só entre os do mesmo tamanho ({save})")
+        check(await d.locator(".i-save").count() == 0, "1.130.0: sem o «economia de …» ao lado do nome")
         proc = await d.locator(".i-procurado").text_content()
         check(proc == "Giassi, Angeloni, Shopee (nada), Condor (sem resposta) · Mercado Livre e Amazon pela IA", f"o procurado ({proc})")
         # 1.129.0 (o dono: "essa info precisa estar retraida, abaixo do similares, algo como > Procurado em"): recolhido,
@@ -63,31 +62,28 @@ async def main():
         s = pg.locator(item(SABAO))
         best = await s.locator(".i-best").first.text_content()
         check("Parecido" in best and "Mais barato" not in best, f"só o parecido: sem o «Mais barato» ({best.strip()[:50]})")
-        check(await s.locator(".i-save").count() == 0, "sem economia")
         proc = await s.locator(".i-procurado").text_content()
         check(proc.endswith("Condor, Giassi (nada) · online pela IA: desligado (Mais › Lojas)"), f"o procurado sem o online ({proc})")
 
         l = pg.locator(item(LEITE))
         ap = await l.locator(".i-aparte").text_content()
         check("Mercado Livre" in ap and "pode ser um kit" in ap, f"o kit à parte ({ap.strip()})")
-        save = await l.locator(".i-save").text_content()
-        check("0,10" in save, f"a economia sem o kit ({save})")
         check((await l.locator(".i-procurado").text_content()).endswith("· a IA não respondeu"), "a IA não respondeu")
 
-        # o Buscar item: os sites acharam e a IA procura no online («Buscando online…»), com os preços dos sites já na tela
+        # o Buscar de novo (1.130.1: o data-buscapreco): os sites acharam e a IA procura no online («Buscando online…»), com os preços dos sites já na tela
         api.respostas["POST api/marcas"] = (200, {"item": DESINF, "generico": False})
         api.respostas["POST api/buscar-itens"] = (202, {"ok": True, "itens": {DESINF: {"estado": "buscando", "msg": ""}}})
         api.respostas["GET api/busca"] = (200, {"rodando": True, "tipo": "itens", "fila": 0, "itens": {DESINF: {"estado": "buscando", "msg": ""}}})
         antes = sum(1 for m, c in api.pedidos if c.startswith("api/estado"))
-        await d.locator("[data-buscaitem]").first.click()
-        await espera(pg, "() => /Buscando…/.test(document.querySelector('" + item(DESINF).replace('"', '\\"') + " [data-buscaitem]').textContent)", 6000)
+        await d.locator("[data-buscapreco]").first.click()
+        await espera(pg, "() => /Buscando…/.test(document.querySelector('" + item(DESINF).replace('"', '\\"') + " [data-buscapreco]').textContent)", 6000)
         api.respostas["GET api/busca"] = (200, {"rodando": True, "tipo": "itens", "fila": 0, "itens": {DESINF: {"estado": "buscando", "msg": "online"}}})
-        await espera(pg, "() => /Buscando online…/.test(document.querySelector('" + item(DESINF).replace('"', '\\"') + " [data-buscaitem]').textContent)", 8000)
+        await espera(pg, "() => /Buscando online…/.test(document.querySelector('" + item(DESINF).replace('"', '\\"') + " [data-buscapreco]').textContent)", 8000)
         await pg.wait_for_timeout(300)
         depois = sum(1 for m, c in api.pedidos if c.startswith("api/estado"))
         check(depois > antes, f"os sites acharam: a página recarrega já ({antes} → {depois})")
         api.respostas["GET api/busca"] = (200, {"rodando": False, "tipo": "itens", "fila": 0, "itens": {DESINF: {"estado": "pronto", "msg": ""}}})
-        await espera(pg, "() => !/Buscando/.test(document.querySelector('" + item(DESINF).replace('"', '\\"') + " [data-buscaitem]').textContent)", 8000)
+        await espera(pg, "() => !/Buscando/.test(document.querySelector('" + item(DESINF).replace('"', '\\"') + " [data-buscapreco]').textContent)", 8000)
         check(not erros, f"sem erro na página ({erros[:1]})")
         await b.close()
     resumo()

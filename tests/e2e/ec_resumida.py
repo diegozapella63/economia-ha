@@ -26,13 +26,13 @@ async def main():
                      {"produto": "Bolacha recheada"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(300)
-            # 1.67.5: na linha da contagem, o modo de ver só com os ícones (o nome no aria-label)
-            vis = [await x.get_attribute("aria-label") for x in await pg.locator("#visLista button").all()]
+            # 1.130.0: o Ver como (Completa ou Resumida) num cartão como o Agrupar por, com o ícone e o nome
+            vis = [(await x.inner_text()).strip() for x in await pg.locator("#visLista [data-vis]").all()]
             check(vis == ["Completa", "Resumida"], f"a escolha: Completa ou Resumida ({vis})")
             check(await pg.get_attribute('#visLista [data-vis="completa"]', "aria-pressed") == "true", "começa na completa")
             check([x[0] for x in await linhas(pg)] == ["cartao"] * 3, "completa: os cartões de sempre")
@@ -40,14 +40,11 @@ async def main():
             arroz = pg.locator("#wish li.item", has_text="Arroz 5 kg")
             check((await arroz.locator(".i-botoes .i-rebusca").inner_text()).strip() == "Buscar de novo", "Buscar de novo nos botões do cartão")
             check(await pg.locator("#wish li.item", has_text="Bolacha").locator(".i-rebusca").count() == 0, "o item sem preço tem o Buscar item")
-            # 1.110.0: o «Arroz 5 kg» é sem marca: o Buscar de novo abre o Escolher a marca; o Buscar só o preço, a busca de sempre
-            async with pg.expect_request(lambda r: "api/marcas" in r.url and r.method == "POST") as rq:
-                await arroz.locator(".i-rebusca").click()
-            check(json.loads((await rq.value).post_data) == {"item": "Arroz 5 kg", "so_generico": True}, "pergunta se o item é sem marca")
-            await espera(pg, "() => document.getElementById('jnTitTxt').textContent === 'Escolher a marca' && !document.getElementById('janela').hidden")
+            # 1.130.1: o Buscar de novo busca só o preço daquele item, direto (o Escolher a marca é o Buscar item do sem preço)
             async with pg.expect_request(lambda r: "api/buscar-itens" in r.url and r.method == "POST") as rq:
-                await pg.click('#jnCorpo [data-marcas="preco"]')
+                await arroz.locator(".i-rebusca").click()
             check(json.loads((await rq.value).post_data) == {"itens": ["Arroz 5 kg"]}, "procura só aquele item")
+            check(await pg.locator("#janela").is_hidden(), "sem abrir o Escolher a marca")
             await espera(pg, "() => !document.getElementById('buscar').disabled", 30000)
             await pg.wait_for_timeout(500)
             # a resumida

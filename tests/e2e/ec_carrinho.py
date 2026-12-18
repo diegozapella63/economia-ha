@@ -61,8 +61,8 @@ async def main():
             check("Só uma simulação" not in jn, f"1.128.0: sem a frase 'Só uma simulação' ({jn})")
             await pg.locator("#janela .janela").screenshot(path=SHOTS + "/ec-carrinho.png")
             await pg.click("#jnX")
-            # 1.128.0: opção ao lado do Pedir online para incluir no Acabando o que acabou no InventarIA
-            check(await pg.locator("#rotInvAcabouRow").is_hidden(), "sem Consumíveis do InventarIA, a opção fica escondida")
+            # 1.133.0 (o dono: "tirar essa opção daqui"; "pode tirar fora essa opção do roteiro"): o Incluir o que acabou no InventarIA
+            # (que foi para o Agora, no Acabando no InventarIA) e o Pedir online saíram da Preparação, também com os consumíveis ligados
             c2 = app.config_salva()
             c2["repor"] = {"cronologia": False, "inventario": True}
             app.api("PUT", "api/config", c2)
@@ -70,10 +70,7 @@ async def main():
             await pg.wait_for_timeout(800)
             await pg.click('.tabbar [data-view="roteiro"]')
             await pg.wait_for_timeout(400)
-            check(await pg.locator("#rotInvAcabouRow").is_visible(), "com Consumíveis do InventarIA, a opção aparece ao lado do Pedir online")
-            await pg.click("#rotInvAcabouRow")
-            await pg.wait_for_timeout(500)
-            check((app.config_salva().get("roteiro") or {}).get("acabou_inv") is True, "a opção fica gravada em roteiro.acabou_inv")
+            check(await pg.locator("#rotInvAcabouRow, #rotOnlineRow, #rotPrep .rot-chaves").count() == 0, "sem as duas chaves na Preparação")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

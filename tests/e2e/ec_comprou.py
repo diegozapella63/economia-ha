@@ -24,7 +24,7 @@ async def main():
         for largura, escuro in ((390, True), (320, False)):
             tag = f"{largura} px {'escuro' if escuro else 'claro'}"
             with App(config(), buscar=False) as app:
-                b, pg = await pagina(p, largura=largura, escuro=escuro)
+                b, pg = await pagina(p, largura=largura, escuro=escuro, abertos=True)
                 await pg.goto(app.url)
                 await pg.wait_for_selector("[data-comprei]")
                 check(await pg.locator("#repComprou").is_hidden(), f"{tag}: sem compra, sem a pergunta")

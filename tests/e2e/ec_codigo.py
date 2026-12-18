@@ -32,7 +32,7 @@ async def main():
            "historico": [{"produto": "Sabão Coral", "compras": [], "saiu": "2026-10-25"}]}  # 1.108.0: o quadrinho do Histórico só com itens
     with App(cfg, buscar=False, preparar=prepara) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')

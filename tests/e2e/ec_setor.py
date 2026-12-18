@@ -7,6 +7,10 @@ from playwright.async_api import async_playwright
 
 from base_e2e import CEP, App, categoria, check, fecha_janela, novo_item, pagina, resumo, shot
 
+# o Comparar tamanhos ou o Online ou na loja (as Outras opções, as Ações, os Similares, o Histórico e o Procurado em têm
+# a chave com «|»)
+DC = 'details.i-det:not([data-det*="|"])'
+
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
     categoria("mercados", [("merc-azul", "Mercado Azul", 0.8), ("merc-sol", "Atacado Sol", 3.0)]),
     categoria("farmacias", [("farm-lua", "Farmácia Lua", 1.0), ("farm-mar", "Drogaria Mar", 1.5)])],
@@ -32,7 +36,7 @@ async def main():
            "lista": [{"produto": "Peito de frango"}, {"produto": "Álcool 70"}, {"produto": "Leite sem lactose"}, {"produto": "Coxa de frango"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
@@ -44,11 +48,11 @@ async def main():
             check("R$ 9,60 por quilo" in best and "Peito de frango 1,5 kg por R$ 14,40 · Atacado Sol" in best and "400 g" not in best, f"Melhor compra por quilo ({best})")
             av = limpo(await frango.locator(".i-avulso").first.inner_text())
             check(av == "O próximo mais barato: R$ 45,00 por quilo · 400 g por R$ 18,00 (Mercado Azul)", f"1.36.8: contra o próximo mais barato, por quilo ({av})")
-            eco = limpo(await frango.locator(".i-save").inner_text())
-            check(eco == "economia de R$ 35,40/kg", f"a economia por quilo ({eco})")
+            check(await frango.locator("details.i-outras .i-avulso").count() == 1, "1.133.0 (o dono: \"isso deve ficar dentro do outras opções\"): o próximo mais barato nas Outras opções")
+            check(await frango.locator(".i-save").count() == 0, "1.130.0: sem o «economia de …» ao lado do nome")
             # 1.36.8: o porquê compara por quilo com o próximo mais barato, sem "Economia de R$ … em relação a comprar o de 400 g" nem "Rende N vezes"
-            await frango.locator("details.i-det").first.evaluate("d => { d.open = true; }")
-            nt = limpo(await frango.locator(".i-tam").first.inner_text())
+            await frango.locator(DC).evaluate("d => { d.open = true; }")
+            nt = limpo(await frango.locator(DC + " .i-tam").first.inner_text())
             check("Sai R$ 9,60/kg, contra R$ 45,00/kg no próximo mais barato (400 g, Mercado Azul)." in nt and "em relação a" not in nt and "Rende" not in nt, f"frango: o porquê ({nt})")
             await frango.screenshot(path=__import__("os").path.join(__import__("base_e2e").SHOTS, "setor-frango.png"))
             # ----- 1.36.0: o pacote de 400 g a R$ 46/kg não é a referência: o comum das 5 opções (R$ 17,98/kg) -----
@@ -57,25 +61,24 @@ async def main():
             check("R$ 9,59 por quilo" in best and "Coxa congelada 1,5 kg por R$ 14,38 · Atacado Sol" in best, f"a mais barata por quilo ({best})")
             av = limpo(await coxa.locator(".i-avulso").first.inner_text())
             check(av == "O próximo mais barato: R$ 15,90 por quilo · Coxa 1 kg por R$ 15,90 (Mercado Azul)", f"1.36.8: contra o próximo mais barato, não o comum ({av})")
-            check(limpo(await coxa.locator(".i-save").inner_text()) == "economia de R$ 6,31/kg" and await coxa.locator(".i-others").count() == 0,
-                  "a economia contra o próximo mais barato, sem os pacotes de 400 g soltos (estão no Comparar tamanhos)")
-            await coxa.locator("details.i-det").first.evaluate("d => { d.open = true; }")
-            det = limpo(await coxa.locator("details.i-det").first.inner_text())
+            check(await coxa.locator(".i-others").count() == 0, "sem os pacotes de 400 g soltos (estão no Comparar tamanhos)")
+            await coxa.locator(DC).evaluate("d => { d.open = true; }")
+            det = limpo(await coxa.locator(DC).inner_text())
             check("MAIS BARATO POR QUILO" in det.upper() and "Sai R$ 9,59/kg, contra R$ 15,90/kg no próximo mais barato (Coxa 1 kg, Mercado Azul)." in det and "o de 400 g" not in det, f"o porquê ({det[:200]})")
             # ----- automático: o álcool fica nas farmácias (onde mais aparece); o galão do atacado não entra -----
             alc = item("Álcool 70")
             t = limpo(await alc.inner_text())
             check("MAIS BARATO" in t.upper() and "Farmácia Lua" in t and "Atacado Sol" not in t and "Galão" not in t, f"álcool: só as farmácias ({t[:200]})")
-            check(await alc.locator("details.i-det:not(.i-proc)").count() == 0, "sem Comparar tamanhos com o galão de outro setor")
+            check(await alc.locator(DC).count() == 0, "sem Comparar tamanhos com o galão de outro setor")
             check("Em 2 farmácias" in await alc.locator(".i-foot").text_content(), "o pé conta só as farmácias")
             leite = item("Leite sem lactose")
             t = limpo(await leite.inner_text())
-            check("Farmácia Lua" not in t and "economia de R$ 0,61" in t and "Em 2 mercados" in await leite.locator(".i-foot").text_content(), f"leite: só os mercados ({t[:200]})")
-            # 1.36.7 + 1.129.0: o produto achado acima do cartão do preço; o Procurado em (com "Em 2 mercados · preços de…")
-            # recolhido antes dos botões
+            # 1.130.0: sem a linha «economia de …» no cartão
+            check("Farmácia Lua" not in t and "R$ 4,98" in t and "economia de" not in t and "Em 2 mercados" in await leite.locator(".i-foot").text_content(), f"leite: só os mercados ({t[:200]})")
+            # 1.129.0: o Procurado em (com "Em 2 mercados · preços de…") recolhido antes dos botões; 1.130.3: sem a linha Produto
             ordem = await leite.evaluate("""li => { const q = s => li.querySelector(s), segue = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
                 return [q('.i-produto') && q('.i-produto').textContent, segue(q('.i-produto'), q('.i-best')), segue(q('.i-proc'), q('.i-botoes')), !!q('.i-proc .i-foot')]; }""")
-            check(ordem == ["Produto: Leite Vale Bom zero lactose 1 L", True, True, True], f"o produto antes do preço e o Procurado em antes dos botões ({ordem})")
+            check(ordem == [None, False, True, True], f"sem a linha Produto e o Procurado em antes dos botões ({ordem})")
             cor = await leite.evaluate("""li => { const b = li.querySelector('[data-comprei]'), c = getComputedStyle(b);
                 return [b.classList.contains('btn'), c.backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || c.backgroundColor !== 'rgba(0, 0, 0, 0)', Math.round(b.getBoundingClientRect().height)]; }""")
             check(cor == [True, True, 50], f"Comprei hoje: o botão cheio, com 50 px ({cor})")

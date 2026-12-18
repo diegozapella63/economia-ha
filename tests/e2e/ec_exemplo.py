@@ -149,7 +149,8 @@ async def main():
             check(ok, f"{clique}: «{texto}» ({await pg.text_content(onde)})")
 
         await avisa("#buscar", "No Home Assistant, este botão busca as ofertas do seu CEP na hora.")
-        await avisa("#wish [data-buscaitem] >> nth=0", "No Home Assistant, este botão procura o preço só deste item.")
+        await pg.locator("#wish details.i-acoes-det >> nth=0").evaluate("d => { d.open = true; }")  # 1.130.1: nas Ações
+        await avisa("#wish [data-buscapreco] >> nth=0", "No Home Assistant, este botão procura o preço só deste item.")
         await novo_item(pg)
         await pg.click("#codBtn")
         await pg.fill("#codNum", "7891000100103")
@@ -182,7 +183,7 @@ async def main():
 
         # ----- Integrações, Opções, Casa e Lojas no exemplo -----
         await abrir_mais(pg, "integracoes")
-        for k, nome in (("sh", "a Shopee com o App ID e a senha"), ("al", "o AliExpress com o App Key e o App Secret"), ("g", "o Google Maps com a chave"),
+        for k, nome in (("sh", "a loja com as chaves dela"), ("al", "a loja com as chaves dela"), ("g", "o Google Maps com a chave"),
                         ("b", "o Brave com a chave"), ("ml", "o Mercado Livre com o seu app"), ("i", "o Instagram com a chave da Meta")):
             check(await pg.text_content(f"#{k}St") == f"No Home Assistant, aqui você liga {nome}.", f"{k}: o que a integração liga no Home Assistant")
             await avisa(f"#{k}Salvar", "Só no Home Assistant")

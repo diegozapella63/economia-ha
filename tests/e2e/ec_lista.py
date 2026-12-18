@@ -44,7 +44,7 @@ async def main():
         {"produto": "Detergemte Ypê", "compras": []}]}
     with App(cfg, preparar=prepara, antes=antes) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1500)
             await pg.click('.tabbar [data-view="lista"]')
@@ -60,7 +60,7 @@ async def main():
             txt = (await carne.inner_text()).replace("\xa0", " ")
             check("R$ 39,90" in txt and "R$ 15,90" not in txt, "carne moída: preço da carne, não da almôndega")
             check("R$ 42,90" in txt, "Angeloni nas outras lojas")
-            check("economia de R$ 3,00" in txt, "economia em relação à segunda loja")
+            check("economia de" not in txt, "1.130.0: sem o «economia de …» ao lado do nome")
             # "ou": vale o mais em conta dos dois lados
             ou = (await (await item(pg, "ou asinha")).locator(".i-best").inner_text()).replace("\xa0", " ")
             check("R$ 18,50" in ou, f"coxinha ou asinha: a asinha ganha ({ou[:40]})")
@@ -99,7 +99,7 @@ async def main():
             await (await item(pg, "Coxinha da asa")).locator(".i-sim").click()
             await pg.wait_for_timeout(1200)
             cox = await item(pg, "Coxinha da asa")
-            check(await cox.locator("details.i-det", has_text="Similares").count() == 0 and await cox.locator(".i-sim").get_attribute("aria-pressed") == "false",
+            check(await cox.locator("details.i-det:not(.i-acoes-det)", has_text="Similares").count() == 0 and await cox.locator(".i-sim").get_attribute("aria-pressed") == "false",
                   "escondidos: o grupo some e volta o Buscar similares")
             it = next(i for i in app.config_salva()["lista"] if i["produto"] == "Coxinha da asa")
             check("similares" not in it and "escolha" not in it, f"config sem similares e sem a escolha do similar ({it})")

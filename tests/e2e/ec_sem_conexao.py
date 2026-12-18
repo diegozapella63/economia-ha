@@ -20,7 +20,7 @@ INGLES = ("Failed to fetch", "NetworkError", "Load failed", "undefined", "[objec
 async def main():
     async with async_playwright() as p:
         for modo, aviso in (("cai", SEM), ("erro", RECUSA)):
-            b, pg, api = await abrir_addon(p, modo)
+            b, pg, api = await abrir_addon(p, modo, abertos=True)
             api.respostas["api/integracoes"] = (200, CHAVES)
             vistos = []
 
@@ -45,7 +45,7 @@ async def main():
             await ve("Buscar", clica("#buscar"), "#buscaMsg", aviso if modo == "erro" else SEM)
             await pg.click('.tabbar [data-view="lista"]')
             # 1.109.0: o erro da busca de um item fica no card dele
-            await ve("Buscar de novo um item", clica("#wish [data-buscaitem] >> nth=0"), "#wish .i-erro", aviso if modo == "erro" else SEM)
+            await ve("Buscar de novo um item", clica("#wish [data-buscapreco] >> nth=0"), "#wish .i-erro", aviso if modo == "erro" else SEM)
 
             async def colar():
                 await novo_item(pg)

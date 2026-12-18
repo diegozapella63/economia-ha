@@ -185,9 +185,11 @@ async def _fill_com_toque(self, valor, **kw):
 _Locator.fill = _fill_com_toque
 
 
-async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=None, toque=True, agrupar="nenhum", sem_csp=False):
+async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=None, toque=True, agrupar="nenhum", sem_csp=False, abertos=False):
     """sem_csp: a página sem a CSP do app (o bypass_csp do Playwright), só para os testes da cobertura (o por_dentro): o
-    window.ECO_T lê o escopo da página com o eval, que o script-src da 1.94.13 recusa. Os outros visuais abrem com a CSP."""
+    window.ECO_T lê o escopo da página com o eval, que o script-src da 1.94.13 recusa. Os outros visuais abrem com a CSP.
+    abertos: as Ações (1.130.1) e as Outras opções (1.131.1) de cada item da lista já abertas, como a pessoa que tocou nelas
+    (o app lembra até sair), para os testes de outras partes do cartão."""
     b = await p.chromium.launch(args=args or [])
     ctx = await b.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=2,
                               color_scheme="dark" if escuro else "light", has_touch=toque, permissions=permissoes or [],
@@ -197,6 +199,9 @@ async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=
     # (Agrupar por Nenhum), a menos que escolham outra coisa (o ec_agrupar passa agrupar=None)
     if agrupar is not None:
         await ctx.add_init_script("try{var k='ofertas-bairro:ui',u=JSON.parse(localStorage.getItem(k))||{};if(!('agrupar' in u)){u.agrupar=%s;localStorage.setItem(k,JSON.stringify(u));}}catch(e){}" % json.dumps(agrupar))
+    if abertos:
+        await ctx.add_init_script("new MutationObserver(function(){document.querySelectorAll('#wish details.i-acoes-det:not([open]),#wish details.i-outras:not([open])')"
+                                  ".forEach(function(d){d.open=true;});}).observe(document,{childList:true,subtree:true});")
     pg = await ctx.new_page()
     # 1.79.2: no celular, o tecladoCalmo só deixa o app pôr o foco num campo depois do toque nele (nada abre o teclado
     # sozinho); o pg.fill dos testes põe o foco sem tocar, então ele toca antes, como a pessoa faz

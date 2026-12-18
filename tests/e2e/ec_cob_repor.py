@@ -100,11 +100,17 @@ async def main():
             r = await pg.evaluate("""async () => { const T = ECO_T, ul = document.getElementById('repAgoraLista'), r = [], id = (n) => T.estado.reposicao.find((x) => x.nome === n).id;
               const toca = (k, v) => aviso(async () => { const b = document.createElement('button'); b.setAttribute(k, v); ul.appendChild(b); b.click(); });
               r.push(await toca('data-rep-por', id('Arroz de Exemplo')), await toca('data-rep-por', 'nao-existe'));
-              T.estado.opcoes.listas = true; T.estado.listas = [{id: 'a', nome: 'A'}]; T.ui.listaAtual = ''; r.push(await toca('data-rep-por', id('Sabão de Exemplo')));
+              T.estado.opcoes.listas = true; T.estado.listas = []; T.ui.listaAtual = ''; r.push(await toca('data-rep-por', id('Sabão de Exemplo')));
               T.estado.opcoes.listas = false; T.estado.listas = []; r.push(await toca('data-rep-por', id('Sabão de Exemplo')), await toca('data-rep-tenho', id('Café de Exemplo')));
+              T.estado.opcoes.listas = true; T.estado.listas = []; T.ui.listaAtual = '';
+              r.push(await aviso(async () => T.porTodos(['Item novo de Exemplo'])), await aviso(async () => T.porTodos([])));
+              T.estado.opcoes.listas = false; T.estado.listas = []; T.pintaLista();
               return r; }""")
-            check(r[0] == '"Arroz de Exemplo" já está na lista' and r[1] == "" and r[2] == "Abra uma lista para pôr itens.", f"já na lista, sumiu, sem lista aberta ({r[:3]})")
-            check(r[3] == '"Sabão de Exemplo" voltou para a lista' and r[4].startswith('"Café de Exemplo" volta'), f"de volta do histórico; o Já tenho ({r[3:]})")
+            # 1.133.0: o que já está na lista tem o Tirar da lista (com o Desfazer), no lugar do aviso «já está na lista»;
+            # 1.132.0: com uma lista, sempre há a padrão aberta, então o «nada entra» é com as listas ligadas e nenhuma criada
+            check(r[0] == '"Arroz de Exemplo" saiu da lista Desfazer' and r[1] == "" and r[2] == "Crie uma lista para pôr itens.", f"tirar da lista, sumiu, sem lista ({r[:3]})")
+            check(r[3] == '"Sabão de Exemplo" voltou para a lista Desfazer' and r[4].startswith('"Café de Exemplo" volta'), f"de volta do histórico; o Já tenho ({r[3:5]})")
+            check(r[5] == "Crie uma lista para pôr itens." and r[6] == "", f"o Pôr todos sem lista e sem nada faltando ({r[5:]})")
 
             # -- as sugestões do nome e o A cada pelo teclado
             r = await pg.evaluate("""() => { const T = ECO_T, f = T.SUG_FONTES.repor, i = document.createElement('input');

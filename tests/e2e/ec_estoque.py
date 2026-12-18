@@ -8,6 +8,8 @@ from playwright.async_api import async_playwright
 
 from base_e2e import CEP, App, abrir_mais, categoria, check, pagina, resumo, shot
 
+DC = 'details.i-det:not([data-det*="|"])'
+
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
     categoria("mercados", [("merc-azul", "Mercado Azul", 0.8), ("merc-sol", "Atacado Sol", 3.0)])],
     "lista": [
@@ -34,13 +36,14 @@ async def main():
             frango = pg.locator("#wish li.item", has_text="Peito de frango").first
             best = limpo(await frango.locator(".i-best").inner_text())
             check("Peito de frango 2 kg por R$ 29,80 · Atacado Sol" in best and "18 kg" not in best, f"2 pessoas, 2 meses de estoque: sem a caixa de 18 kg ({best})")
-            await frango.locator("details.i-det").first.evaluate("d => { d.open = true; }")
-            nt = limpo(await frango.locator(".i-tam").first.inner_text())
+            # o Comparar tamanhos (o details sem «|» no data-det; 1.133.0: as Outras opções vêm antes, com o próximo mais barato)
+            await frango.locator(DC).first.evaluate("d => { d.open = true; }")
+            nt = limpo(await frango.locator(DC).first.locator(".i-tam").first.inner_text())
             check("Sai R$ 14,90/kg, contra R$ 16,90/kg no próximo mais barato (Peito de frango bandeja 1 kg, Mercado Azul)." in nt, f"o próximo depois dele, não a caixa que ficou de fora ({nt})")
             check("Para 2 pessoas, dura uns 18 dias." in nt and "Peito de frango caixa 18 kg sai ainda mais barato, mas duraria uns 5 meses para 2 pessoas, mais do que você costuma guardar." in nt,
                   f"quanto dura, pelo tamanho da casa ({nt})")
             # 1.36.11: a caixa sai do Comparar tamanhos e fica em Desconsiderados (n), recolhido logo abaixo
-            tam = frango.locator("details.i-det:not(.i-fora)").first
+            tam = frango.locator(DC + ":not(.i-fora)").first
             check((await tam.locator("summary").inner_text()).strip().endswith("Comparar tamanhos (4)") and await tam.locator(".tam-list li", has_text="18 kg").count() == 0,
                   "o Comparar tamanhos sem a caixa de 18 kg")
             fora = frango.locator("details.i-fora")

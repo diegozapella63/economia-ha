@@ -129,7 +129,7 @@ errado) ficaram de fora: não proponha de novo.
 
 O que o dono pediu e ainda vale só aqui (entre parênteses, a versão de origem; o detalhe no `HISTORICO.md`):
 
-- A ferramenta `agora` do CorrerIA (leitura, relida a cada minuto) não conta como uso; devolve o que está na hora de repor e cada item da **Agora** (`tipo` repor ou compras, `AGORA_MAX` 8, o `total` conta todos). (1.65.0, 1.97.0)
+- A ferramenta `agora` do CorrerIA (leitura, relida a cada minuto) não conta como uso; devolve o que está na hora de repor, o que acaba no InventarIA em até 7 dias e cada item da **Agora** (`tipo` repor, inventario ou compras, `AGORA_MAX` 8, o `total` conta todos); «na lista» é na lista padrão. (1.65.0, 1.97.0, 1.133.0)
 - Os **odiados** do InventarIA somem de tudo: estado da página, `dados_lista`, Conversa, ferramentas e o «Não traga» da busca (`sem_odiados`); os **amados** ganham o `blocoAmado` no item. Formato vindo do InventarIA 1.178.0: mudar junto. (1.105.0)
 - A exceção: o **Escolher a marca** mostra os odiados no fim, em cinza, e a `escolher_marca` do CorrerIA diz «Vocês não gostam» (a pessoa vê e escolhe). O Amar e o Odiar de lá gravam no InventarIA pelo `POST /api/integracao/gostos` (1.179.3), só o nome, o tipo e o gosto; os `amados` de fora do inventário vêm no `/api/integracao/consumiveis`. O item **sem marca** é o `item_generico` (a regra no `docs/tecnico.md`). (1.110.0)
 - Casamento de produto (1.110.0): o nome do item dentro de outro produto não é o item (`COMPOSTOS`, `_sem_outros`), o Parecido nunca troca o tipo do produto (`palavras_tipo`) e nunca é o Mais barato, e preço sem tamanho ou fora do comum fica em `a_parte`, fora da economia.

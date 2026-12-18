@@ -108,7 +108,8 @@ async def main():
             check(r[3] == "Arroz de Exemplo entrou na fila: começa quando a busca de agora terminar." and r[4] == "fila"
                   and r[5] == "Arroz de Exemplo está na fila: começa quando a busca de agora terminar.", f"outra rodando: na fila ({r[3:6]})")
             check(r[6].startswith("Sem conexão"), f"sem conexão, no item ({r[6]})")
-            check(r[7].startswith("Buscando ofertas. Leva") and r[8].startswith("Buscando mercados (2 de 3)."), f"a busca em andamento ({r[7:]})")
+            # a faixa da busca: a etapa e, com mais de uma, o «2 de 3» ao lado
+            check(r[7] == "Buscando ofertas" and r[8].startswith("Buscando mercados") and r[8].endswith("2 de 3"), f"a busca em andamento ({r[7:]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

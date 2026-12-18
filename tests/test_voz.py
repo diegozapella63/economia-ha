@@ -370,3 +370,28 @@ class FalaSimulada(Cenario):
             self.assertIn("leite integral", S.voz_texto(UM_SEGUNDO)["texto"])
         finally:
             limpa(pasta)
+
+
+class ConexaoCantos(unittest.TestCase):
+    """A cobertura: o ler com espera em que nada chega e o fechar que não consegue avisar nem fechar o socket."""
+
+    def test_ler_sem_nada_e_fechar_com_erro(self):
+        a, b = socket.socketpair()
+        try:
+            c = object.__new__(voz.ConexaoWS)
+            c.s, c.buf = a, bytearray()
+            self.assertIsNone(c.ler(espera=0.05))
+        finally:
+            a.close()
+            b.close()
+
+        class Quebrado:
+            def sendall(self, *_):
+                raise OSError("caiu")
+
+            def close(self):
+                raise OSError("caiu")
+
+        c = object.__new__(voz.ConexaoWS)
+        c.s, c.buf = Quebrado(), bytearray()
+        c.fechar()  # nada sobe

@@ -36,7 +36,13 @@ async def nomes(pg):
 
 
 async def barra(pg):
-    return [limpo(x) for x in await pg.locator("#listasBar .pick").all_inner_texts()]
+    # sem o selo Padrão (1.132.0), que o padrao() confere à parte
+    return [limpo(x) for x in await pg.evaluate("""() => [...document.querySelectorAll('#listasBar .pick')].map((b) => {
+      const c = b.cloneNode(true); c.querySelectorAll('.lista-pad-tag').forEach((t) => t.remove()); return c.innerText; })""")]
+
+
+async def padrao(pg):
+    return [limpo(x) for x in await pg.evaluate("() => [...document.querySelectorAll('#listasBar .pick')].filter((b) => b.querySelector('.lista-pad-tag')).map((b) => b.querySelector('span').innerText)")]
 
 
 async def abre(pg, nome):
@@ -60,7 +66,7 @@ async def main():
            "lista": [{"produto": "Café torrado em grãos"}, {"produto": "Arroz 5 kg"}, {"produto": "Pão de forma"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
@@ -75,7 +81,9 @@ async def main():
             check(app.config_salva().get("opcoes", {}).get("listas") is True, "ligada e guardada")
             await pg.click('.tabbar [data-view="lista"]')
             await pg.wait_for_timeout(300)
-            check(await barra(pg) == ["Nenhuma 3", "Nova lista"], f"a barra: Nenhuma (os de antes, sem Todas) e Nova lista ({await barra(pg)})")
+            # 1.132.0: ligar cria a lista Compras, que é a padrão
+            check(await barra(pg) == ["Nenhuma 3", "Compras 0", "Nova lista"] and await padrao(pg) == ["Compras"],
+                  f"a barra: Nenhuma (os de antes, sem Todas), a Compras padrão e Nova lista ({await barra(pg)}, {await padrao(pg)})")
             # 1.107.0 (o dono: "Botão nova deve estar alinhado com os outros botões"): os botões numa grade, do mesmo tamanho,
             # 50 px; o Nova lista é um deles, com o +. 1.126.0 (o dono: "Deixa o nova lista na cor normal"): de contorno, com a
             # borda e a cor de uma lista não marcada
@@ -88,16 +96,21 @@ async def main():
             ordem = await pg.evaluate("() => [...document.querySelector('#v-lista .hero').children].filter(e => !e.hidden).map(e => e.id || e.className)")
             check(ordem[:2] == ["listasWrap", "recibo-wrap"] and await pg.inner_text("#h-listas") == "Listas"
                   and "panel" in await pg.get_attribute("#listasWrap", "class"), f"o cartão Listas antes do cupom ({ordem})")
-            check(await pg.locator("#listasExtra [data-lmover]").count() == 0, "sem outra lista, nada de Mover itens")
-            # 1.108.0: o Adicionar é a janela Novo item (o + de baixo): sem lista, ela não abre, e o aviso diz o que fazer
+            check(await pg.locator("#listasExtra [data-lmover]").count() == 1, "em Nenhuma, o Mover itens passa para a Compras")
+            # 1.108.0: o Adicionar é a janela Novo item (o + de baixo); 1.132.0: em Nenhuma, ela abre na lista padrão
             check(await pg.locator("#addArea").is_hidden() and await pg.locator(".panel #addArea, .panel #novoItem").count() == 0, "o cartão Itens da lista sem o Adicionar")
             await pg.click("#tabAdd")
             await pg.wait_for_timeout(300)
-            check(await pg.locator("#janela").is_hidden() and "Crie uma lista para pôr itens" in await pg.text_content("#toast"), "sem lista, nada entra")
+            check(await pg.locator("#janela").is_visible() and await pg.input_value("#novoLista") == "compras", "em Nenhuma, o Novo item abre na lista padrão")
+            await fecha_janela(pg)
             await shot(pg, "listas-sem-lista")
-            # criar a Compra semanal: abre nela, vazia
-            await nova(pg, "Compra semanal")
-            check(await barra(pg) == ["Nenhuma 3", "Compra semanal 0", "Nova lista"], f"criada e aberta ({await barra(pg)})")
+            # a Compras vira a Compra semanal pelo Editar; aberta, vazia
+            await abre(pg, "Compras")
+            await pg.click('#listasExtra [data-lren]')
+            await pg.fill("#listaNome", "Compra semanal")
+            await pg.click('#listaForm button.btn[type="submit"]')
+            await pg.wait_for_timeout(400)
+            check(await barra(pg) == ["Nenhuma 3", "Compra semanal 0", "Nova lista"] and await padrao(pg) == ["Compra semanal"], f"renomeada e aberta, ainda a padrão ({await barra(pg)})")
             check(await pg.get_attribute('#listasBar [data-la]:not([data-la=""])', "aria-pressed") == "true", "a lista nova fica aberta")
             check((await pg.inner_text("#wish")).strip() == "Nada em Compra semanal ainda.", f"vazia, sem o «aqui» ({await pg.inner_text('#wish')})")
             await novo_item(pg)
@@ -293,8 +306,14 @@ async def main():
             await pg.click('#jnCorpo [data-lapagar]')
             await pg.wait_for_timeout(400)
             c = app.config_salva()
-            check(await barra(pg) == ["Nenhuma 3", "Compra mensal 1", "Nova lista"] and len(await nomes(pg)) == 3 and [x["nome"] for x in c["listas"]] == ["Compra mensal"]
-                  and c["roteiro"]["listas"] == [], f"apagada: os itens dela vão para Nenhuma, aberta, para passar a outra lista ({await barra(pg)})")
+            # 1.132.0: apagada a padrão, a Compra mensal passa a ser a padrão e fica aberta
+            check(await barra(pg) == ["Nenhuma 3", "Compra mensal 1", "Nova lista"] and await padrao(pg) == ["Compra mensal"] and [x["nome"] for x in c["listas"]] == ["Compra mensal"]
+                  and c["listas"][0].get("padrao") is True and c["roteiro"]["listas"] == [] and "agora é a padrão" in await pg.text_content("#toast"),
+                  f"apagada: a Compra mensal vira a padrão ({await barra(pg)}, {await padrao(pg)})")
+            await abre(pg, "Nenhuma")
+            check(len(await nomes(pg)) == 3, f"os itens dela vão para Nenhuma, para passar a outra lista ({await nomes(pg)})")
+            await abre(pg, "Compra mensal")
+            check(await pg.locator("#listasExtra [data-ldel]").count() == 0 and await pg.locator("#listasExtra [data-lren]").count() == 1, "a última lista não tem o Apagar lista")
             check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "nada passa da largura")
             await b.close()
             b, pg = await pagina(p, 320, 700, escuro=False)

@@ -136,7 +136,7 @@ class Ferramentas(Cenario):
     def test_o_catalogo(self):
         S = self.S
         nomes = [f["nome"] for f in S.FERRAMENTAS_CORRERIA]
-        self.assertEqual(nomes, ["lista", "indicadores", "cotas", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "preco_bom", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
+        self.assertEqual(nomes, ["lista", "indicadores", "cotas", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "preco_bom", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "por_acabando", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
@@ -145,11 +145,23 @@ class Ferramentas(Cenario):
             self.assertRegex(f["nome"], r"^[a-z0-9_]{1,40}$")
             self.assertEqual(f["entrada"]["type"], "object")
             self.assertEqual(set(f) - {"anexo"}, {"nome", "titulo", "descricao", "entrada", "grava", "apaga"})  # 1.50.0: a que recebe a foto leva `anexo`
-        self.assertEqual([f["nome"] for f in S.FERRAMENTAS_CORRERIA if f["grava"]], ["por_na_lista", "tirar_da_lista", "comprei", "repor", "repor_dias", "reposto", "mudar_item", "nova_lista", "guardar_cupom", "mudar_loja", "buscar_agora",
+        self.assertEqual([f["nome"] for f in S.FERRAMENTAS_CORRERIA if f["grava"]], ["por_na_lista", "por_acabando", "tirar_da_lista", "comprei", "repor", "repor_dias", "reposto", "mudar_item", "nova_lista", "guardar_cupom", "mudar_loja", "buscar_agora",
                                                                                  "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
                                                                                  "tirar_da_reposicao", "editar_lista", "fazer_backup"])
         self.assertIn("economia_lista", S.CORRERIA_INSTRUCOES)
         self.assertIn("economia_reposicao", S.CORRERIA_INSTRUCOES)
+
+    def test_1_133_0_sem_a_lista_dita_a_ia_usa_a_padrao(self):
+        """O dono, com a IA perguntando «Semanal ou Mensal?»: "a ia precisa saber se eu nao mandei a lista, que é na lista padrão"."""
+        listas = [{"id": "l1", "nome": "Semanal"}, {"id": "l2", "nome": "Mensal", "padrao": True}]
+        com = self.S.instrucoes_correria({"opcoes": {"listas": True}, "listas": listas})
+        self.assertIn("use a lista padrão, «Mensal»", com)
+        self.assertIn("não pergunte em qual lista", com)
+        self.assertIn("«Semanal»", self.S.instrucoes_correria({"opcoes": {"listas": True}, "listas": listas[:1]}), "sem marcada, a primeira")
+        self.assertNotIn("lista padrão", self.S.instrucoes_correria({"opcoes": {"listas": False}, "listas": listas}), "listas prontas desligadas")
+        self.assertNotIn("lista padrão", self.S.instrucoes_correria({"opcoes": {"listas": True}, "listas": []}), "nenhuma lista")
+        desc = next(f for f in self.S.FERRAMENTAS_CORRERIA if f["nome"] == "por_na_lista")["descricao"]
+        self.assertIn("entra na lista padrão: não pergunte qual", desc)
 
     def test_lista(self):
         t = self.usa("lista")
@@ -732,6 +744,85 @@ class Ferramentas(Cenario):
         self.prepara(lista=[])
         self.assertEqual(json.loads(self.usa("agora")), {"linhas": [], "total": 0})
 
+    # ----- 1.133.0 (o dono: "a reposição são compras fixas, então a cada X tempo tem que aparecer para adicionar no agora do
+    # economia os da reposição, e tem os consumiveis que acabaram e estão acabando no inventaria, eles também devem ter opção
+    # para adicionar no agora") -----
+    CONS = [{"nome": "Pilhas AA", "detalhe": "Casa", "dura_ate": "2026-10-25"}, {"nome": "Pasta térmica", "dura_ate": "2026-11-02"},
+            {"nome": "Fio dental", "dura_ate": "2026-11-03"}, {"nome": "Esponja", "dura_ate": "2026-11-09"}, {"nome": "Sabão em pó", "dura_ate": "2026-11-10"},
+            {"nome": "Sem data"}, {"nome": "Data torta", "dura_ate": "amanhã"}, {"nome": "Vitamina D", "dura_ate": "2026-10-01"}, "torto"]
+
+    def _cons(self, itens=None):
+        self.S._CONS_GUARDADOS.update(t=0.0, itens=None)
+        return unittest.mock.patch.object(self.S, "consumiveis_inventario", return_value={"itens": self.CONS if itens is None else itens, "aviso": ""})
+
+    def test_1_133_0_o_agora_com_o_que_acaba_no_inventaria(self):
+        S = self.S
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[{"produto": "Fio dental"}], repor={"inventario": True})
+        with self._cons() as ler:
+            r = json.loads(self.usa("agora"))
+            self.usa("agora")
+        self.assertEqual(ler.call_count, 1, "o CorrerIA relê o agora a cada minuto: o InventarIA, de 60 em 60 s")
+        self.assertEqual([x for x in r["linhas"] if x["tipo"] != "compras"], [
+            {"texto": "Filtro de água", "detalhe": "hora de repor, desde 30/10", "tom": "hoje", "tipo": "repor"},
+            {"texto": "Vitamina D", "detalhe": "hora de repor", "tom": "hoje", "tipo": "repor"},
+            {"texto": "Pilhas AA", "detalhe": "acabou em 25/10 no InventarIA", "tom": "hoje", "tipo": "inventario"},
+            {"texto": "Pasta térmica", "detalhe": "acaba hoje no InventarIA", "tom": "hoje", "tipo": "inventario"},
+            {"texto": "Esponja", "detalhe": "acaba em 09/11 no InventarIA", "tipo": "inventario"}],
+            "a Vitamina D na hora de repor uma vez só; o Fio dental já está na lista; o Sabão em pó acaba daqui a 8 dias")
+        self.assertEqual(S._acaba_txt("2026-11-03", HOJE), "acaba amanhã")
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[])
+        with self._cons() as ler:
+            self.assertEqual([x["tipo"] for x in json.loads(self.usa("agora"))["linhas"]], ["repor", "repor"], "sem Consumíveis do InventarIA, nada de lá")
+        self.assertFalse(ler.called)
+
+    def test_1_133_0_com_listas_prontas_o_agora_olha_a_padrao(self):
+        """O «já está na lista» do agora é o da lista em que a IA põe: a padrão (como o Agora da tela, com a lista aberta)."""
+        listas = [{"id": "sem", "nome": "Semanal", "padrao": True}, {"id": "mes", "nome": "Mensal"}]
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), opcoes={"listas": True}, listas=listas,
+                     lista=[{"produto": "Vitamina D", "listas": ["mes"]}, {"produto": "Filtro de água", "listas": ["sem"]}])
+        r = json.loads(self.usa("agora"))
+        self.assertEqual([x["texto"] for x in r["linhas"] if x["tipo"] == "repor"], ["Vitamina D"], "na Mensal não é na Semanal, a padrão")
+
+    def test_1_133_0_por_acabando(self):
+        S = self.S
+        listas = [{"id": "sem", "nome": "Semanal", "padrao": True}, {"id": "mes", "nome": "Mensal"}]
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), opcoes={"listas": True}, listas=listas, repor={"inventario": True},
+                     lista=[{"produto": "Fio dental", "listas": ["sem"]}, {"produto": "Esponja", "listas": ["mes"]}],
+                     historico=[{"produto": "Pilhas AA", "compras": ["2026-05-01"], "saiu": "2026-06-01"}])
+        pagina = json.loads(json.dumps(S.ler_config()))
+        with self._cons():
+            txt = self.usa("por_acabando")
+        self.assertEqual(txt, "Pus 5 itens na lista Semanal: Filtro de água, Vitamina D, Pilhas AA, Pasta térmica, Esponja. O preço vem na próxima busca do app.")
+        cfg = S.ler_config()
+        na = {i["produto"]: i.get("listas") for i in cfg["lista"]}
+        self.assertEqual((na["Esponja"], na["Fio dental"], na["Pilhas AA"]), (["mes", "sem"], ["sem"], ["sem"]), "a Esponja da Mensal entra também na Semanal")
+        self.assertEqual(next(i for i in cfg["lista"] if i["produto"] == "Pilhas AA")["compras"], ["2026-05-01"], "volta do histórico com as compras")
+        self.assertEqual({r["nome"]: r["desde"] for r in cfg["reposicao"] if isinstance(r, dict) and r.get("id") in ("aaaa1", "cccc3", "bbbb2")},
+                         {"Filtro de água": HOJE, "Vitamina D": HOJE, "Ração 15 kg": "2026-10-20"}, "a contagem recomeça só do que entrou")
+        with self._cons():
+            self.assertEqual(self.usa("por_acabando"), "Nada na hora de repor nem acabando no InventarIA fora da lista Semanal.")
+            self.assertEqual(self.usa("por_acabando", de="reposicao", lista="mensal"), "Nada na hora de repor fora da lista Mensal.", "a contagem já recomeçou")
+            self.assertEqual(self.usa("por_acabando", de="inventario", lista="Mensal"), "Pus 4 itens na lista Mensal: Vitamina D, Pilhas AA, Pasta térmica, Fio dental. O preço vem na próxima busca do app.")
+            self.assertEqual(self.usa("por_acabando", de="inventario", lista="Mensal"), "Nada acabando no InventarIA fora da lista Mensal.")
+            with self.assertRaisesRegex(S.ErroFerramenta, "de vale tudo, reposicao ou inventario"):
+                self.usa("por_acabando", de="geladeira")
+        # a página com a revisão de antes: o diário refaz com os nomes, sem ler o InventarIA de novo
+        pagina["lista"] = [i for i in pagina["lista"] if i["produto"] != "Esponja"]  # enquanto isso, a pessoa tirou a esponja na tela
+        with self._cons() as ler:
+            for d in [x for x in S.DIARIO if x["rev"] > pagina["rev"]]:
+                S.aplicar_diario(pagina, d)
+        self.assertFalse(ler.called)
+        self.assertEqual(sorted(i["produto"] for i in pagina["lista"] if "sem" in (i.get("listas") or [])),
+                         ["Esponja", "Filtro de água", "Fio dental", "Pasta térmica", "Pilhas AA", "Vitamina D"])
+        self.assertEqual(next(r for r in pagina["reposicao"] if isinstance(r, dict) and r.get("id") == "aaaa1")["desde"], HOJE)
+
+    def test_1_133_0_por_acabando_sem_listas_prontas_e_sem_o_inventaria(self):
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[{"produto": "Vitamina D"}])
+        with self._cons() as ler:
+            self.assertEqual(self.usa("por_acabando"), "Pus 1 item na lista: Filtro de água. O preço vem na próxima busca do app.")
+            self.assertEqual(self.usa("por_acabando", de="inventario"), "Nada acabando no InventarIA fora da lista.")
+        self.assertFalse(ler.called, "sem Consumíveis do InventarIA, o InventarIA nem é lido")
+
     def test_reposicao_os_meses_pelo_calendario(self):
         prox = lambda desde, n, un="mes": self.S.repor_proxima({"desde": desde, "cada": n, "unidade": un})
         self.assertEqual([prox("2026-01-31", 1), prox("2026-08-31", 6), prox("2026-11-15", 2), prox("2026-12-31", 12), prox("2024-01-31", 1)],
@@ -915,6 +1006,40 @@ class Ferramentas(Cenario):
         self.assertEqual(self.arquivo()["tela"], "/api/hassio_ingress/TerceiroToken")
         self.assertTrue(any("não consegui guardar o endereço da tela" in m for m in self.log))
 
+    def test_1_133_0_bordas_das_ferramentas(self):
+        """A cobertura (o CI pede 97% das linhas): os cantos das ferramentas que os outros testes não passam."""
+        S = self.S
+        # o item da lista guardado só como texto (de uma versão antiga): o tirar e o mudar viram o formato de hoje
+        cfg = {"lista": ["Arroz de Exemplo", {"produto": "Feijão de Exemplo"}], "historico": []}
+        texto, mud = S._ferr_tirar({"produto": "Arroz de Exemplo"}, cfg, {})
+        self.assertTrue(texto.startswith("Tirei Arroz de Exemplo da lista.") and mud["tipo"] == "saiu")
+        self.assertEqual([h["produto"] for h in cfg["historico"]], ["Arroz de Exemplo"])
+        cfg = {"lista": ["Arroz de Exemplo"]}
+        S._ferr_mudar({"produto": "Arroz de Exemplo", "quantidade": 2}, cfg, {})
+        self.assertEqual((cfg["lista"][0]["produto"], cfg["lista"][0].get("qtd")), ("Arroz de Exemplo", 2))
+        # a lista nova: sem nome, recusa; a padrão nova tira o selo da de antes
+        cfg = {"opcoes": {"listas": True}, "listas": [{"id": "semanal", "nome": "Semanal", "padrao": True}, "torta"]}
+        with self.assertRaisesRegex(S.ErroFerramenta, "Falta o nome da lista"):
+            S._ferr_nova_lista({"nome": "  "}, cfg, {})
+        S._ferr_nova_lista({"nome": "Churrasco", "padrao": True}, cfg, {})
+        self.assertEqual([x.get("padrao") for x in cfg["listas"] if isinstance(x, dict)], [None, True])
+        # o cupom sem o benefício
+        with self.assertRaisesRegex(S.ErroFerramenta, "Falta o beneficio"):
+            self.usa("guardar_cupom", loja="Giassi", beneficio="  ")
+        # as cotas: o SerpApi com e sem a conta do mês
+        with unittest.mock.patch.object(S, "serpapi_chave", return_value="chave-de-exemplo"), \
+                unittest.mock.patch.object(S, "serpapi_conta", return_value={"mes": 250, "usadas": 10, "restam": 240}):
+            self.assertEqual(json.loads(S._ferr_cotas({}, {}, {}))["apis"][0], {"nome": "SerpApi", "periodo": "mes", "usadas": 10, "limite": 250, "restam": 240, "real": True})
+        with unittest.mock.patch.object(S, "serpapi_chave", return_value="chave-de-exemplo"), unittest.mock.patch.object(S, "serpapi_conta", return_value=None):
+            self.assertIsNone(json.loads(S._ferr_cotas({}, {}, {}))["apis"][0]["limite"])
+        # o que vem torto do arquivo das ofertas fica de fora
+        self.assertEqual(S._parecidos_na_lista("  ", [(0, "Arroz")]), [])
+        torto = {"categorias": ["torta", {"id": "online", "lojas": [{"rede": "ml"}]}]}
+        self.assertEqual(S._lojas_com_lugar({}, torto), {})
+        self.assertEqual(S._ofertas_vivas({}, torto)[0], [])
+        # o tipo da foto pelos primeiros bytes
+        self.assertEqual((S._tipo_foto_bytes(b"\x89PNG\r\n\x1a\n"), S._tipo_foto_bytes(b"GIF89a....")), ("image/png", "image/gif"))
+
 
 class FerramentasPelaAPI(Servidor):
     def chave(self):
@@ -940,7 +1065,7 @@ class FerramentasPelaAPI(Servidor):
         self.assertEqual((st, c["cidade"], c["produtos"], c["buscando"]), (200, "Exemplópolis", [], False))
         # 1.125.0: 40, com o economia_preco_bom (o Esse preço está bom? vai pela IA de pesquisar: com o Usar IA, sem depender do
         # Gemini do CorrerIA)
-        self.assertEqual(len(d["ferramentas"]), 41)  # 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep; 1.110.0: com a escolher_marca; 1.111.0: com a avaliar_produto; 1.112.0: com a indicadores; com a cotas
+        self.assertEqual(len(d["ferramentas"]), 42)  # 1.133.0: com a por_acabando; 1.76.0: com a promocoes; 1.104.0: com o carrinho; 1.108.0: com a repor_dias; 1.109.0: com a cep; 1.110.0: com a escolher_marca; 1.111.0: com a avaliar_produto; 1.112.0: com a indicadores; com a cotas
         self.assertIn("economia_lista", d["instrucoes"])
         st, d = self.ferr("POST", {"nome": "por_na_lista", "argumentos": {"produto": "Pão de forma"}, "pessoa": {"id": "p1", "nome": "Ana"}, "cliente": "Claude"})
         self.assertEqual((st, d), (200, {"texto": "Pus Pão de forma na lista. O preço vem na próxima busca do app."}))

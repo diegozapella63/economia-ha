@@ -26,8 +26,9 @@ async def main():
         # ----- o contorno do foco: o teclado marca «teclado», o mouse «ponteiro» -----
         await pg.keyboard.press("Tab")
         check(await pg.evaluate("document.documentElement.dataset.foco") == "teclado", "o Tab marca o data-foco «teclado»")
-        await pg.click('#lado [data-lado="ofertas"]')
+        await pg.click('#lado [data-lado="lista"]')
         check(await pg.evaluate("document.documentElement.dataset.foco") == "ponteiro", "o clique marca «ponteiro»")
+        # (no Agora: nas Ofertas, com a IA, o Adicionar é o Encarte ou print de preços, desde a 1.128.0)
 
         # ----- o F2: a janela Novo item (1.108.0), com o foco no campo do produto novo -----
         await pg.keyboard.press("F2")

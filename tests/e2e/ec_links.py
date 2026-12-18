@@ -35,7 +35,7 @@ async def main():
            "lista": [{"produto": "Álcool"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
@@ -45,12 +45,13 @@ async def main():
             check(await best.get_attribute("href") == "https://www.americanas.com.br/busca/alcool" and "Procurar" in await best.inner_text(),
                   f"Americanas pela IA: Procurar na busca da Americanas ({await best.get_attribute('href')})")
             hrefs = {(await a.inner_text()).split("R$")[0].strip(): await a.get_attribute("href") for a in await alc.locator(".i-others a").all()}
-            check(hrefs.get("Amazon") == "https://www.amazon.com.br/s?k=%C3%81lcool", f"Amazon pela IA: a busca da Amazon ({hrefs})")
+            # 1.127.0 (SerpApi): o anúncio da Amazon com o ASIN (/dp/…) abre o produto, como o MLB do Mercado Livre
+            check(hrefs.get("Amazon") == "https://www.amazon.com.br/dp/B0ABCDEFGH", f"Amazon pela IA, com o /dp/: o anúncio ({hrefs})")
             check(hrefs.get("Casas Bahia") == "https://www.casasbahia.com.br/alcool/b", "Casas Bahia pela IA: a busca da Casas Bahia")
             check(hrefs.get("Mercado Livre") == "https://produto.mercadolivre.com.br/MLB-1234567890-alcool", "Mercado Livre pela API: o anúncio")
             check(hrefs.get("Mercado Azul") == "https://www.mercadoazul.exemplo/alcool-70/p", "o site da loja: o produto")
             # 1.36.13: o Online ou na loja sem "preço visto … pela busca na web" (o pé do cartão já diz de quando são os preços)
-            det = alc.locator("details.i-det").first
+            det = alc.locator('details.i-det:not([data-det*="|"])')
             await det.evaluate("d => { d.open = true; }")
             t = await det.inner_text()
             check("Online:" in t and "busca na web" not in t and "preço visto" not in t, f"sem o de quando no Online ou na loja ({t[:200]})")

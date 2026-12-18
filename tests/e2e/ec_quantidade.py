@@ -20,7 +20,7 @@ async def main():
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Café torrado em grãos"}, {"produto": "Arroz 5 kg"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
         async with async_playwright() as p:
-            b, pg = await pagina(p)
+            b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="lista"]')
@@ -29,7 +29,7 @@ async def main():
             check(limpo(await cafe.locator(".qtd").inner_text()) == "− 1 +" and await cafe.locator('.qtd [data-d="-1"]').is_disabled(), "começa em 1, sem o −")
             hs = await cafe.evaluate("li => ['.qtd', '[data-comprei]'].map(s => li.querySelector(s).getBoundingClientRect()).map(r => [Math.round(r.width), Math.round(r.height)])")
             check(len({tuple(x) for x in hs}) == 1, f"o − e o + do mesmo tamanho do Comprei hoje ({hs})")
-            check(limpo(await cafe.locator(".i-save").inner_text()) == "economia de R$ 13,90", "economia de 1")
+            check(await cafe.locator(".i-save").count() == 0, "1.130.0: sem o «economia de …» ao lado do nome")
             await cafe.locator('.qtd [data-d="1"]').click()
             await pg.wait_for_timeout(400)
             cafe = pg.locator("#wish li.item", has_text="Café torrado")
@@ -43,7 +43,6 @@ async def main():
             check(limpo(await cafe.locator(".qtd b").inner_text()) == "2", "depois de abrir de novo, continua 2")
             caixa = limpo(await cafe.locator(".i-best .por").inner_text())
             check(caixa == "R$ 163,80 2 × R$ 81,90", f"o preço: o total e 2 × o de um ({caixa})")
-            check(limpo(await cafe.locator(".i-save").inner_text()) == "economia de R$ 27,80", "a economia de 2")
             await cafe.locator(".i-actions").scroll_into_view_if_needed()
             await cafe.screenshot(path=__import__("os").path.join(__import__("base_e2e").SHOTS, "quantidade.png"))
             # o roteiro conta a quantidade: 2 cafés e 1 arroz no Giassi (a parada no Fort economizaria só R$ 2,00)

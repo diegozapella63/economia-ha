@@ -91,7 +91,10 @@ async def tudo(p, inv):
               and await pg.locator("#h-repagora .h-ic svg").count() == 1, "o cartão Hora de repor na Minha lista, com o ícone")
         check((await pg.locator("#repAgoraN").inner_text()).strip().lower() == "2 itens", "a contagem: 2 itens")
         vez = await pg.evaluate(VEZ)
-        check(vez == [["Filtro de água", "A cada 6 meses"], ["Leite integral", "A cada 1 semana · já está na lista"]], f"só o que está na hora, o mais atrasado primeiro ({vez})")
+        check(vez == [["Filtro de água", "A cada 6 meses"], ["Leite integral", "A cada 1 semana"]], f"só o que está na hora, o mais atrasado primeiro ({vez})")
+        # 1.133.0 (o PADROES.md, «O botão que põe também tira»): o que já está na lista tem o Tirar da lista, marcado
+        lt = await pg.evaluate("() => { const b = document.querySelector('[data-rep-por=\"bbbb2\"]'); return [b.textContent.trim(), b.getAttribute('aria-pressed')]; }")
+        check(lt == ["Tirar da lista", "true"] and await pg.locator("#repAgoraTodos").is_hidden(), f"o leite, já na lista: Tirar da lista; um só faltando, sem o Pôr todos ({lt})")
         ordem = await pg.evaluate("() => [...document.querySelectorAll('#v-lista > section')].filter((s) => s.getClientRects().length).map((s) => s.id || s.getAttribute('aria-labelledby') || s.className)")
         check(ordem.index("repAgora") < ordem.index("h-lista"), f"antes dos Itens da lista ({ordem})")
         bt = await pg.evaluate("() => [...document.querySelectorAll('#repAgoraLista .rep-vez:first-child button')].map((x) => { const r = x.getBoundingClientRect(); return [x.textContent.trim(), Math.round(r.width), Math.round(r.height), Math.round(r.top), !!x.querySelector('svg')]; })")

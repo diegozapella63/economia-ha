@@ -73,7 +73,8 @@ async def main():
             check(n["cotidiano"]["estoque"] == "bastante" and n["cotidiano"]["avisar"] == "dia", "o cotidiano")
             check(n["descontos"] == {}, "o desconto sem nada sai")
             ro = n["roteiro"]
-            check(ro["paradas"] == 2 and ro["escopo"] == "acabando" and ro["online"] is False and ro["listas"] == ["semanal"], f"o roteiro ({ro})")
+            # 1.133.0: sem o Pedir online na Preparação, o «online» guardado sai
+            check(ro["paradas"] == 2 and ro["escopo"] == "acabando" and "online" not in ro and "acabou_inv" not in ro and ro["listas"] == ["semanal"], f"o roteiro ({ro})")
             check(ro["carro"] == {"ligado": True, "km_l": 10, "combustivel": "etanol", "litro": 5.5}, f"o carro: o consumo fora de 3 a 40 volta a 10 ({ro['carro']})")
             check(n["cor"] == "verde" and n["cor_dia"] is True and n["usar_ia"] is False and n["sensores"] and n["correria"], "as chaves da casa")
             check(n["opcoes"]["listas"] is True and n["opcoes"]["folhetos"] is False, "as opções")

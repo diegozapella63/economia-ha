@@ -228,7 +228,7 @@ O servidor só aceita conexões do ingress (`172.30.32.2`). Para testar fora do 
   "lista": [{"produto": "Café torrado e moído · 500 g", "compras": ["2026-09-20", "2026-09-30"]}],
   "perfil": {"adultos": 2, "criancas": 0, "bebes": 0, "pets": {"cachorro": 0, "gato": 1, "outros": 0}, "restricoes": [], "interesses": ["skincare", "cafe"], "nunca": ["alcool"]},
   "cotidiano": {"mercado": ["sab"], "farmacia": ["qua"], "avisar": "vespera", "estoque": "pouco|normal|bastante"},
-  "roteiro": {"paradas": 2, "escopo": "tudo|acabando", "online": true},
+  "roteiro": {"paradas": 2, "escopo": "tudo|acabando"},
   "ia": {"busca": "conversation.google_generative_ai", "fotos": "ai_task.google_ai_task"},
   "usar_ia": true,
   "sensores": false,
@@ -530,9 +530,18 @@ O que se compra de tempos em tempos. Tudo na página (a configuração inteira v
 - **A conta**: `repProxima(r)` soma o `cada` ao `desde` (meses pelo calendário: o mesmo dia ou o último do mês); `repNaHora(r)` é
   `diasAte(repProxima(r)) <= 0`, pelo dia de São Paulo (`hojeSP`). `repQuando` escreve "amanhã", "em N dias" (até 60) ou "em DD/MM".
 - **Minha lista**: o cartão `#repAgora` (Hora de repor), antes dos Itens da lista, só com o que está na hora, o mais atrasado
-  primeiro. **Pôr na lista** (`data-rep-por`) usa o `entraNaLista` de sempre (com as listas ligadas e nenhuma aberta, avisa
-  como o Adicionar) e **Já tenho** (`data-rep-tenho`) não mexe na lista; os dois gravam `desde` = hoje. A página repinta ao
-  voltar a ficar à vista e de 10 em 10 minutos (o dia vira com ela aberta).
+  primeiro. **Pôr na lista** (`data-rep-por`, `porOuTira`) põe na lista aberta (`poeNaSel`: `entraNaLista`, ou o id da lista
+  aberta somado ao `listas` do item, ou o item tirado dos `comprados` dela; com as listas ligadas e nenhuma aberta, avisa como
+  o Adicionar) e grava `desde` = hoje; com o item já na lista aberta (`naListaSel`, 1.133.0), o botão é **Tirar da lista**
+  (`aria-pressed`, `tiraDaSel`: só desta lista se ele está em outras; senão, para o histórico), sem mexer no `desde`. Os dois
+  avisam com o **Desfazer** (`SELL_DESFAZ` com a lista, o histórico, as listas e a reposição). **Pôr todos na lista**
+  (`#repAgoraTodos`, `porTodos`, com 2 ou mais faltando). **Já tenho** (`data-rep-tenho`) não mexe na lista e grava `desde`
+  = hoje. A página repinta ao voltar a ficar à vista e de 10 em 10 minutos (o dia vira com ela aberta).
+- **Acabando no InventarIA** (1.133.0, `#invAgora`, `pintaInvAgora`): com `repor.inventario`, os consumíveis de
+  `repFontes().inventario.itens` com `dura_ate` até hoje + 7 dias (`invAcabando`; sem os que estão no Hora de repor, pelo
+  `norm` do nome), o mais perto primeiro, com «Acabou em DD/MM», «Acaba hoje», «Acaba amanhã» ou «Acaba em DD/MM»
+  (`invAcabaTxt`). Cada linha tem o mesmo `botaoPorSel` (`data-inv-por`, `porOuTira`), e o `#invAgoraTodos` põe os que faltam.
+  A compra de um consumível (`repComprou`, `repAvisaInventario`) troca o `dura_ate` do `REP_F` pelo que o InventarIA responde.
 - **Mais › Reposição** (`#mp-reposicao`, `pintaReposicao`): o campo (`data-sug="repor"`: a lista, o histórico e os itens dos
   outros apps), **Escolher de outro app** (`#repFonte`, uma caixa do `selectsheet.js` com um grupo por app; some sem nada para
   escolher), o **A cada** e a lista `#repLista` (tocar edita, `REP_EDIT`, sem mexer no `desde`; o X apaga). O nome mudado à mão
@@ -712,7 +721,7 @@ No `server.py`: `combustivel_cidade()` (a cidade e o estado do CEP, do `_cep` do
 
 ## 1.65.0, o agora
 
-A ferramenta de leitura `agora` do CorrerIA (`_ferr_agora` no server.py) dá ao **Agora** do CorrerIA 1.52.0 o que vale agora, em linhas curtas: `{"linhas": [{"texto", "detalhe"?, "tom"?}], "total"}`. Entram os itens da Reposição cujo `repor_proxima` já chegou e que ainda não estão na lista (pelo `norm` do nome), com o `tom` `hoje` e «desde dd/mm» quando passou, e, depois, cada item da lista de compras (1.97.0; antes, uma linha «Lista de compras» com quantos itens), na ordem dela, pelo `dados_lista`: o `texto` é o produto e o `detalhe` (`_agora_detalhe`) diz quantas unidades (com mais de uma) e o mais barato da última busca («R$ 19,90 · Loja»); o mesmo nome entra uma vez. São até `AGORA_MAX` (8) linhas; o `total` conta todas. O CorrerIA pede a cada minuto, por isso a rota `/api/integracao/ferramentas` não grava o `CORRERIA_USO` para ela.
+A ferramenta de leitura `agora` do CorrerIA (`_ferr_agora` no server.py) dá ao **Agora** do CorrerIA 1.52.0 o que vale agora, em linhas curtas: `{"linhas": [{"texto", "detalhe"?, "tom"?}], "total"}`. Entram os itens da Reposição cujo `repor_proxima` já chegou e que ainda não estão na lista (pelo `norm` do nome), com o `tom` `hoje` e «desde dd/mm» quando passou, e, depois, cada item da lista de compras (1.97.0; antes, uma linha «Lista de compras» com quantos itens), na ordem dela, pelo `dados_lista`: o `texto` é o produto e o `detalhe` (`_agora_detalhe`) diz quantas unidades (com mais de uma) e o mais barato da última busca («R$ 19,90 · Loja»); o mesmo nome entra uma vez. Desde a 1.133.0, «na lista» é na lista padrão (com as listas ligadas, `_nomes_na_lista`), e entram também, depois da Reposição, os consumíveis do InventarIA que acabaram ou acabam em até `ACABANDO_DIAS` (7) dias e ainda não estão na lista padrão (`consumiveis_acabando`, `tipo: "inventario"`, o `detalhe` «acabou em DD/MM no InventarIA», «acaba hoje no InventarIA»…; o InventarIA é lido no máximo a cada 60 s, `_consumiveis_guardados`). A ferramenta `por_acabando` (`_ferr_por_acabando`, `de`: `tudo`, `reposicao` ou `inventario`; `lista` opcional, senão a padrão) põe numa lista pronta o que está na hora de repor (recomeça o `desde`) e o que acaba no InventarIA, como o `por_na_lista`, e entra no `DIARIO` com os nomes (`_refaz`). São até `AGORA_MAX` (8) linhas; o `total` conta todas. O CorrerIA pede a cada minuto, por isso a rota `/api/integracao/ferramentas` não grava o `CORRERIA_USO` para ela.
 
 **1.66.0, a janela da família e os padrões novos** (o dono: "o restaurar backup deve estar dentro de um botão de backups, igual o ver versões"; "começar do zero é começar do zero mesmo, fora as configurações"; "botões de apagar devem ser sempre assim nesse tom vermelho"; "em vez de escrever desligado… colocar o que o recurso faz"; "o correria serve para whatsapp e qualquer agente com MCP"; "se o usar IA tá desativado não faz sentido esse sensor de IA"): a janela `#janela.jn-fundo > .janela` (`abreJanela(tit, icDe, html, aoClicar)`, `corpoJanela`, `fechaJanela(peloVoltar)`; uma entrada `{janela: true}` no histórico, `histJn`, `JN_VOLTA`; o X `#jnX`, o Esc e o toque no fundo fecham). Em Dados, o `.row-form.dois` (`#bkCriar` e `#bkVer`, uma grade de duas colunas iguais; 250 px cada no computador), as listas `htmlBackups`/`htmlVersoes` na janela (`linhaRest`, a data pelo `dataAs`: «28/11/2026 às 15:37»; restaurar fecha a janela) e o `#zeroConf` com o Cancelar e o Apagar tudo (os dois com ícone). No servidor, o `/api/zerar`, o `/api/versoes/restaurar` e o `/api/backup/restaurar` chamam o `_sincronizar_logo()` com a lista do HA ligada (o `enviados` do `sync_ha.json` que sai da Minha lista sai de lá); o `sincronizar_lista` esquece o uid do que o próprio app tirou de lá (antes, na volta seguinte a uma restauração, esses itens eram tidos como apagados no HA e saíam da Minha lista de novo). O `.btn.perigo`/`.ghost.perigo` com o contorno e o texto vermelhos e o `.link.perigo`; as frases das chaves (`usarIATxt`, `sensoresTxt`, `correriaTxt`, `opRep*St`) sem «Ligado»/«Desligado». O `publica_sensor_uso` tira só o `sensor.economia_ia_hoje` com o Usar IA desligado (na lista, a `.sensor-row.so-ia`). Testes: `test_comecar_do_zero_tira_da_lista_do_ha` no `tests/test_sincronizacao.py`, o `test_ligar_sensores_publica_no_ha` e os `ec_dados`, `ec_aparencia`, `ec_correria` e `ec_reposicao`.
 
