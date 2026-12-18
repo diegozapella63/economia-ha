@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.134.1
+
+- **Uso da IA**: saiu a frase «A lista é deste mês…» embaixo do custo. Cada linha do custo começa por «EconomIA:». Cada tipo de pedido diz o que faz, com o mesmo nome aqui e no Uso da IA do CorrerIA: **Pesquisar preços da lista na internet**, **Pesquisar de novo os itens sem preço**, **Ler os encartes das lojas**, **Ler a lista de uma foto ou mensagem**, **Ler a lista de compras falada**, **Ler os cupons de desconto de um print**, **Ler a nota ou o cupom fiscal da compra**, **Achar o site de cada loja**, **Avaliar um produto pelas avaliações**, **Reconhecer o mesmo produto nas lojas e ofertas**, **Conferir se o preço está bom**, **Achar os benefícios do clube de uma loja**, **Conversa** e **Testar a IA**. O folheto, as capas e o encarte do Instagram contam em **Ler os encartes das lojas**.
+- **Configurações › Integrações › IA**: a caixa **Para achar parecidos** agora se chama **Para reconhecer o mesmo produto nas lojas e ofertas**.
+- **Uso da IA**: saiu a parte **Em 7 dias**, com os tipos de pedido.
+- **Uso da IA**: as notas de onde ver o consumo e o saldo ficam numa dobra fechada, **Onde ver o consumo e o saldo**.
+
 ## 1.134.0
 
 - **Agora › Para repor** (antes, **Hora de repor**): o cartão mostra também o que venceu em outros dias e o que vence nos próximos 7 dias, o mais atrasado primeiro. Cada linha diz quando: **Venceu em**, **Hora de repor**, **Repor amanhã** ou **Repor em**.

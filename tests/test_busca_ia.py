@@ -3,6 +3,7 @@ que não gasta IA, depois uma pergunta por categoria, o preço do site valendo m
 resultado anterior, cota (espera e tenta de novo), IA desligada, encarte do site, itens sem preço (busca focada) e a
 busca de poucos itens (buscar_itens). O andamento (BUSCA) é conferido no instante em que a IA é chamada."""
 import os
+import re
 import types
 
 from apoio import CEP, Cenario, categoria, prod
@@ -50,9 +51,9 @@ class Busca(Cenario):
         S, ha = self.S, self.ha
         self.config(raio_km=5, categorias=["mercados", "farmacias"], lista=LISTA, email="davi@exemplo.com.br")
         self.ofertas({"categorias": [categoria("farmacias", [("farm-antiga", "Farmácia Antiga", 1.0)])], "lista": []})
-        ha.responde_ia("EconomIA: mercados", self.foto(pagina_mercados))
-        ha.responde_ia("EconomIA: farmacias", self.foto(Erro(500, "Internal Server Error")))
-        ha.responde_ia("itens sem preço", self.foto({"lista": [{"item": 1, "produto": "Dipirona 500 mg", "precos": [
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), self.foto(pagina_mercados))
+        ha.responde_ia(("Pesquisar preços", "de farmácias e drogarias"), self.foto(Erro(500, "Internal Server Error")))
+        ha.responde_ia("os itens sem preço", self.foto({"lista": [{"item": 1, "produto": "Dipirona 500 mg", "precos": [
             {"rede": "Farmácia Vida", "categoria": "farmacias", "preco": 4.99, "fonte": "https://farmaciavida.com.br/dipirona"}]}]}))
         S.buscar()
         B = S.BUSCA
@@ -61,7 +62,7 @@ class Busca(Cenario):
         self.assertIsNone(B["etapa"])
         self.assertTrue(B["terminou_em"])
         # a ordem: primeiro os sites (sem IA), depois uma pergunta por categoria, por último os itens sem preço
-        self.assertEqual([m["task"] for m in self.momentos], ["EconomIA: mercados", "EconomIA: farmacias", "EconomIA: itens sem preço"])
+        self.assertEqual([m["task"] for m in self.momentos], ["EconomIA: Pesquisar preços da lista na internet", "EconomIA: Pesquisar preços da lista na internet", "EconomIA: Pesquisar de novo os itens sem preço"])
         m0 = self.momentos[0]
         self.assertGreater(m0["vtex"], 0, "a busca direta no site veio antes da IA")
         self.assertEqual((m0["busca"]["rodando"], m0["busca"]["etapa"], m0["busca"]["atual"], m0["busca"]["total"]), (True, "mercados", 1, 2))
@@ -105,8 +106,8 @@ class Busca(Cenario):
     def test_cota_espera_e_tenta_de_novo(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA[:1], opcoes={"itens_sem_preco": False})
-        ha.responde_ia("mercados", Erro(429, "Too Many Requests"), vezes=1)
-        ha.responde_ia("mercados", self.foto(pagina_mercados))
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(429, "Too Many Requests"), vezes=1)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), self.foto(pagina_mercados))
         pausas = []
         S.time = types.SimpleNamespace(time=S.time.time, sleep=lambda s: pausas.append((s, S.BUSCA["etapa"])))
         S.ESPERA_COTA = 60
@@ -122,21 +123,21 @@ class Busca(Cenario):
         self.config(categorias=["mercados", "farmacias"], lista=LISTA[:1])
         anterior = {"categorias": [categoria("mercados", [("merc-x", "Mercado X", 1.0)])], "lista": [], "gerado_em": "2026-10-01T10:00:00"}
         self.ofertas(anterior)
-        ha.responde_ia("mercados", Erro(429, "quota"))
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(429, "quota"))
         S.buscar()
         self.assertIn("A cota da IA acabou", S.BUSCA["erro"])
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: mercados"] * 2, "farmácias nem chega a ser perguntada")
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: Pesquisar preços da lista na internet"] * 2, "farmácias nem chega a ser perguntada")
         self.assertEqual(S.ler_json(S.OFERTAS)["gerado_em"], "2026-10-01T10:00:00", "o resultado anterior fica")
         self.assertFalse(S.BUSCA["rodando"])
 
     def test_ia_sem_busca_na_web_para_tudo(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados", "farmacias"], lista=LISTA[:1])
-        ha.responde_ia("mercados", {"erro": "sem_busca"})
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {"erro": "sem_busca"})
         S.buscar()
         self.assertEqual(S.BUSCA["erro"], S.SEM_BUSCA)
         # 1.36.3: o teste rápido da busca na web confirma antes de parar (aqui ele também falha)
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: mercados", "EconomIA: teste"])
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: Pesquisar preços da lista na internet", "EconomIA: Testar a IA"])
         # 1.36.2: o limite de buscas por resposta acabando no meio não é "sem busca": a IA responde com o que achou
         ins = ha.chamadas_ia[0]["instructions"]
         self.assertIn('Se nenhuma busca na web funcionar (a ferramenta não existe), responda apenas {"erro": "sem_busca"}.', ins)
@@ -147,28 +148,28 @@ class Busca(Cenario):
         outras, e a dessa fica com o resultado anterior, com o aviso."""
         S, ha = self.S, self.ha
         self.config(categorias=["mercados", "farmacias"], lista=LISTA[:1])
-        ha.responde_ia("EconomIA: mercados", {"erro": "sem_busca"})
-        ha.responde_ia("EconomIA: teste", {"busca": True, "exemplo": "Giassi, café por R$ 19,90", "fonte": "https://www.giassi.com.br/cafe"})
-        ha.responde_ia("EconomIA: farmacias", {"lojas": [{"rede": "Farmácia Bem Estar", "distancia_km": 0.6}], "cupons": [], "ofertas": [], "lista": []})
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {"erro": "sem_busca"})
+        ha.responde_ia("Testar a IA", {"busca": True, "exemplo": "Giassi, café por R$ 19,90", "fonte": "https://www.giassi.com.br/cafe"})
+        ha.responde_ia(("Pesquisar preços", "de farmácias e drogarias"), {"lojas": [{"rede": "Farmácia Bem Estar", "distancia_km": 0.6}], "cupons": [], "ofertas": [], "lista": []})
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
         # 1.36.4: com a busca funcionando, pergunta de novo uma vez; sem resposta outra vez, fica o resultado anterior
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia if c["task_name"] != "EconomIA: itens sem preço"],
-                         ["EconomIA: mercados", "EconomIA: teste", "EconomIA: mercados", "EconomIA: farmacias"])
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia if c["task_name"] != "EconomIA: Pesquisar de novo os itens sem preço"],
+                         ["EconomIA: Pesquisar preços da lista na internet", "EconomIA: Testar a IA", "EconomIA: Pesquisar preços da lista na internet", "EconomIA: Pesquisar preços da lista na internet"])
         self.assertIn("Mercados: a IA não trouxe nada da busca na web desta vez", " ".join(S.BUSCA["avisos"]))
 
     def test_ia_diz_que_nao_buscou_e_na_segunda_traz(self):
         """1.36.4: a segunda pergunta trouxe as ofertas: a categoria entra normalmente, sem aviso."""
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA[:1])
-        ha.responde_ia("EconomIA: mercados", {"erro": "sem_busca"}, vezes=1)
-        ha.responde_ia("EconomIA: teste", {"busca": True, "exemplo": "Giassi, café por R$ 19,90", "fonte": "https://www.giassi.com.br/cafe"})
-        ha.responde_ia("EconomIA: mercados", pagina_mercados)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {"erro": "sem_busca"}, vezes=1)
+        ha.responde_ia("Testar a IA", {"busca": True, "exemplo": "Giassi, café por R$ 19,90", "fonte": "https://www.giassi.com.br/cafe"})
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), pagina_mercados)
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
         self.assertFalse(S.BUSCA["avisos"])
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia if c["task_name"] != "EconomIA: itens sem preço"],
-                         ["EconomIA: mercados", "EconomIA: teste", "EconomIA: mercados"])
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia if c["task_name"] != "EconomIA: Pesquisar de novo os itens sem preço"],
+                         ["EconomIA: Pesquisar preços da lista na internet", "EconomIA: Testar a IA", "EconomIA: Pesquisar preços da lista na internet"])
         self.assertIn("Bistek", [r["nome"] for r in S.ler_json(S.OFERTAS)["categorias"][0]["redes"]])
 
     def test_sem_cep(self):
@@ -196,16 +197,16 @@ class Busca(Cenario):
     def test_itens_sem_preco_desligado(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA, opcoes={"itens_sem_preco": False})
-        ha.responde_ia("mercados", pagina_mercados)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), pagina_mercados)
         S.buscar()
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: mercados"])
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: Pesquisar preços da lista na internet"])
         self.assertEqual(S.ler_json(S.OFERTAS)["relatorio"]["sem_preco"], ["Dipirona 500 mg"])
 
     def test_tudo_falhou(self):
         S, ha = self.S, self.ha
         self.lojas.regioes.clear()  # as lojas VTEX não atendem o CEP: nenhum site responde
         self.config(categorias=["mercados"], lista=LISTA)
-        ha.responde_ia("mercados", Erro(500, "boom"))
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(500, "boom"))
         S.buscar()
         self.assertEqual(S.BUSCA["erro"], "Mercados: A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.")
         self.assertIsNone(S.ler_json(S.OFERTAS), "nada gravado")
@@ -234,21 +235,22 @@ class EncarteDoSite(Cenario):
                     lojas={"adicionar": [{"categoria": "mercados", "nome": "Mercado do Bairro, Centro", "site": base + "/mercadobairro/ofertas"}]})
         resp = pagina_mercados(None)
         resp["lojas"].append({"rede": "Bistek Encarte", "distancia_km": 1.0, "site": base + "/bistek/encarte.pdf"})
-        ha.responde_ia("EconomIA: mercados", resp)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), resp)
         anexos = {}
 
         def encarte(corpo):
-            anexos[corpo["task_name"]] = corpo.get("attachments")
+            # 1.134.1: o task_name é um só para todo encarte («EconomIA: Ler os encartes das lojas»); a loja vem nas instruções
+            anexos[re.search(r'da loja "([^"]+)"', corpo["instructions"]).group(1)] = corpo.get("attachments")
             return {"validade": "2099-12-31", "ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98, "tamanho": {"quantidade": 500, "unidade": "g"}}],
                     "lista": [{"item": 2, "base": {"quantidade": 500, "unidade": "g"}, "precos": [{"preco": 15.98}]}]}
-        ha.responde_ia("EconomIA: encarte", encarte)
+        ha.responde_ia("Ler os encartes", encarte)
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
-        self.assertEqual(sorted(anexos), ["EconomIA: encarte Bistek Encarte", "EconomIA: encarte Mercado do Bairro"])
-        tipos = [a["media_content_type"] for a in anexos["EconomIA: encarte Mercado do Bairro"]]
+        self.assertEqual(sorted(anexos), ["Bistek Encarte", "Mercado do Bairro"])
+        tipos = [a["media_content_type"] for a in anexos["Mercado do Bairro"]]
         self.assertEqual(tipos, ["image/jpeg"], "só a imagem grande (o logo e a miniatura ficam de fora)")
-        self.assertEqual([a["media_content_type"] for a in anexos["EconomIA: encarte Bistek Encarte"]], ["application/pdf"])
-        self.assertTrue(anexos["EconomIA: encarte Mercado do Bairro"][0]["media_content_id"].startswith("media-source://media_source/local/economia/encarte-"))
+        self.assertEqual([a["media_content_type"] for a in anexos["Bistek Encarte"]], ["application/pdf"])
+        self.assertTrue(anexos["Mercado do Bairro"][0]["media_content_id"].startswith("media-source://media_source/local/economia/encarte-"))
         self.assertEqual(os.listdir(os.path.join(S.MEDIA, "economia")), [], "as imagens são apagadas depois")
         of = S.ler_json(S.OFERTAS)
         merc = next(c for c in of["categorias"] if c["id"] == "mercados")
@@ -269,12 +271,12 @@ class EncarteDoSite(Cenario):
                     lojas={"adicionar": [{"categoria": "mercados", "nome": "Mercado do Bairro", "site": base + "/mercadobairro/ofertas"}]})
         resp = pagina_mercados(None)
         resp["lojas"].append({"rede": "Bistek Encarte", "distancia_km": 1.0, "site": base + "/bistek/encarte.pdf"})
-        ha.responde_ia("EconomIA: mercados", resp)
-        ha.responde_ia("EconomIA: encarte", {"validade": "2020-01-31", "ofertas": [{"produto": "Café", "preco": 9}]})
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), resp)
+        ha.responde_ia("Ler os encartes", {"validade": "2020-01-31", "ofertas": [{"produto": "Café", "preco": 9}]})
         S.buscar()
         self.assertEqual(S.BUSCA["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Encarte de Mercado do Bairro: "
                                              "o encarte do site é antigo: venceu em 31/01/2020"])
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: mercados", "EconomIA: encarte Mercado do Bairro"],
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: Pesquisar preços da lista na internet", "EconomIA: Ler os encartes das lojas"],
                          "automático desligado: o Bistek Encarte não é lido")
 
 
@@ -300,7 +302,7 @@ class Focada(Cenario):
                        "e online em Amazon com entrega no CEP", "mercados que entregam no CEP", "Assinaturas do morador: Meli+",
                        '"categoria" é "mercados", "online"'):
             self.assertIn(trecho, t)
-        ha.responde_ia("itens sem preço", {"lista": [
+        ha.responde_ia("os itens sem preço", {"lista": [
             {"item": 1, "produto": "Pó lava louça", "base": {"quantidade": 1, "unidade": "kg"}, "precos": [
                 {"rede": "Bistek", "categoria": "mercados", "preco": 39.9, "obs": "Finish 1 kg", "fonte": "https://bistek.com.br/finish"},
                 {"rede": "Amazon", "preco": 35.0, "frete": 0, "prazo_dias": 2, "fonte": "https://amazon.com.br/finish"},
@@ -317,17 +319,17 @@ class Focada(Cenario):
         S, ha = self.S, self.ha
         cfg = self.config()
         self.assertEqual(S.busca_focada(cfg, [], ["mercados"]), [])
-        ha.responde_ia("itens", {"erro": "sem_busca"}, vezes=1)
+        ha.responde_ia("os itens sem preço", {"erro": "sem_busca"}, vezes=1)
         with self.assertRaisesRegex(S.ErroBusca, "não usou a busca na web"):
             S.busca_focada(cfg, ["Leite"], ["mercados"])
-        ha.responde_ia("itens", Erro(429, "quota"), vezes=1)
-        ha.responde_ia("itens", {"lista": []}, vezes=1)
+        ha.responde_ia("os itens sem preço", Erro(429, "quota"), vezes=1)
+        ha.responde_ia("os itens sem preço", {"lista": []}, vezes=1)
         self.assertEqual(S.busca_focada(cfg, ["Leite"], ["mercados"]), [], "cota: espera e tenta de novo uma vez")
         self.assertEqual(len(ha.chamadas_ia), 3)
-        ha.responde_ia("itens", ["lista"], vezes=1)
+        ha.responde_ia("os itens sem preço", ["lista"], vezes=1)
         with self.assertRaises(S.ErroBusca):
             S.busca_focada(cfg, ["Leite"], ["mercados"])
-        ha.responde_ia("itens", {"lista": []})
+        ha.responde_ia("os itens sem preço", {"lista": []})
         S.busca_focada(cfg, [f"Item {i}" for i in range(12)], ["mercados"])
         self.assertIn("8) Item 7", ha.chamadas_ia[-1]["instructions"])
         self.assertNotIn("9) Item 8", ha.chamadas_ia[-1]["instructions"], "até 8 itens por pergunta")
@@ -344,7 +346,7 @@ class BuscarItens(Cenario):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA)
         self.ofertas({"categorias": [], "lista": [{"produto": "Dipirona 500 mg", "precos": {"farm-x": 5.0}}]})
-        ha.responde_ia("itens sem preço", {"lista": [{"item": 1, "produto": "Café Pilão 500 g", "precos": [
+        ha.responde_ia("os itens sem preço", {"lista": [{"item": 1, "produto": "Café Pilão 500 g", "precos": [
             {"rede": "Bistek", "categoria": "mercados", "preco": 18.5}]}]})
         S.buscar_itens(["Coxinha da asa", "Café Pilão 500 g"])
         self.assertIsNone(S.BUSCA["erro"])
@@ -362,7 +364,7 @@ class BuscarItens(Cenario):
         a IA é chamada só para o online desse item."""
         S, ha = self.S, self.ha
         self.config(categorias=["mercados", "online"], lista=LISTA)
-        ha.responde_ia("itens sem preço", {"lista": [{"item": 1, "produto": "Coxinha da asa", "precos": [
+        ha.responde_ia("os itens sem preço", {"lista": [{"item": 1, "produto": "Coxinha da asa", "precos": [
             {"rede": "Mercado Livre", "categoria": "online", "preco": 24.9, "frete": 0, "prazo_dias": 2, "fonte": "https://www.mercadolivre.com.br/coxinha/p/MLB123456789"}]}]})
         S.buscar_itens(["Coxinha da asa"])
         self.assertIsNone(S.BUSCA["erro"])
@@ -380,7 +382,7 @@ class BuscarItens(Cenario):
         self.assertEqual(len(ha.chamadas_ia), 1)
         # a IA falha: o aviso diz que o item ficou só com os sites
         self.config(categorias=["mercados", "online"], lista=LISTA)
-        ha.responde_ia("itens sem preço", Erro(500, "boom"))
+        ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         ha.regras_ia.insert(0, ha.regras_ia.pop())
         S.buscar_itens(["Coxinha da asa"])
         self.assertTrue(S.BUSCA["avisos"][0].startswith("A IA falhou, e Coxinha da asa ficou só com os preços dos sites das lojas"), S.BUSCA["avisos"])
@@ -394,7 +396,7 @@ class BuscarItens(Cenario):
     def test_a_ia_falha_e_os_sites_respondem(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=[{"produto": "Abacaxi pérola"}, {"produto": "Café Pilão 500 g"}])
-        ha.responde_ia("itens", Erro(500, "boom"))
+        ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.buscar_itens(["Abacaxi pérola"])
         self.assertIsNone(S.BUSCA["erro"], "os sites responderam: não é erro da busca")
         self.assertEqual(S.BUSCA["avisos"], ["Não achei preço para Abacaxi pérola nos sites das lojas, e a IA falhou: "
@@ -404,7 +406,7 @@ class BuscarItens(Cenario):
                                              "a IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."])
         lista = {i["produto"]: i for i in S.ler_json(S.OFERTAS)["lista"]}
         self.assertEqual({k: S.valor_total(v) for k, v in lista["Café Pilão 500 g"]["precos"].items()}, {"merc-giassi": 19.9}, "o preço do site fica")
-        ha.responde_ia("itens", Erro(429, "quota"), vezes=2)
+        ha.responde_ia("os itens sem preço", Erro(429, "quota"), vezes=2)
         ha.regras_ia.insert(0, ha.regras_ia.pop())
         S.buscar_itens(["Café Pilão 500 g"])
         self.assertTrue(S.BUSCA["avisos"][0].startswith("A IA falhou, e Café Pilão 500 g ficou só com os preços dos sites das lojas: a cota da IA acabou"),
@@ -413,10 +415,10 @@ class BuscarItens(Cenario):
     def test_nada_achado_e_erros(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=[{"produto": "Abacaxi pérola"}])
-        ha.responde_ia("itens", {"lista": []}, vezes=1)
+        ha.responde_ia("os itens sem preço", {"lista": []}, vezes=1)
         S.buscar_itens(["Abacaxi pérola"])
         self.assertEqual(S.BUSCA["avisos"], ['Não achei preço para Abacaxi pérola. Tente com marca e tamanho, por exemplo "Detergente Ypê 500 ml".'])
-        ha.responde_ia("itens", Erro(500, "boom"))
+        ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.buscar_itens(["Coxinha da asa"])  # os sites acham: o erro da IA não conta
         self.assertIsNone(S.BUSCA["erro"])
         self.lojas.regioes.clear()  # nenhum site responde (e a região guardada por 6 horas sai)
@@ -443,7 +445,7 @@ class BuscaBordas(Cenario):
 
     def test_mapa_que_quebra(self):
         S, ha = self.S, self.ha
-        ha.responde_ia("EconomIA: mercados", pagina_mercados)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), pagina_mercados)
         S.lojas_do_mapa = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("overpass fora"))
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
@@ -452,7 +454,7 @@ class BuscaBordas(Cenario):
 
     def test_folheto_das_lojas_novas(self):
         S, ha = self.S, self.ha
-        ha.responde_ia("EconomIA: mercados", pagina_mercados)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), pagina_mercados)
         S.busca_folhetos = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("kimbino fora"))
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
@@ -478,7 +480,7 @@ class BuscaBordas(Cenario):
         resp = pagina_mercados(None)
         resp["lojas"] += [{"rede": "Loja Erro", "distancia_km": 1.0, "site": "https://erro.com.br/ofertas"},
                           {"rede": "Loja Vazia", "distancia_km": 1.5, "site": "https://vazia.com.br/"}]
-        ha.responde_ia("EconomIA: mercados", resp)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), resp)
 
         def encarte(loja, cfg):
             if loja["nome"] == "Loja Erro":
@@ -496,8 +498,8 @@ class BuscaBordas(Cenario):
     def test_itens_sem_preco_que_falham(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA)
-        ha.responde_ia("EconomIA: mercados", pagina_mercados)
-        ha.responde_ia("itens sem preço", Erro(500, "falhou"))
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), pagina_mercados)
+        ha.responde_ia("os itens sem preço", Erro(500, "falhou"))
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
         self.assertIn("Dipirona 500 mg", S.ler_json(S.OFERTAS)["relatorio"]["sem_preco"])
@@ -505,7 +507,7 @@ class BuscaBordas(Cenario):
 
     def test_resposta_estranha_da_busca_focada(self):
         S, ha = self.S, self.ha
-        ha.responde_ia("itens sem preço", {"lista": ["x", {"item": 1, "precos": ["y", {"rede": "Mercado X", "preco": 5}, {"rede": "Amazon", "preco": 6, "frete": 0}]}]})
+        ha.responde_ia("os itens sem preço", {"lista": ["x", {"item": 1, "precos": ["y", {"rede": "Mercado X", "preco": 5}, {"rede": "Amazon", "preco": 6, "frete": 0}]}]})
         out = S.busca_focada(self.config(categorias=["online"]), ["Leite"], ["online"])
         self.assertEqual([c["id"] for c, _ in out], ["online"], "o preço de loja física fica de fora quando só tem online")
         self.assertEqual(list(out[0][1]["Leite"]["precos"]), ["onli-amazon"])
@@ -545,7 +547,7 @@ class BuscaBordas(Cenario):
         import base64
         S, ha = self.S, self.ha
         self.config(categorias=["mercados"], lista=LISTA[:2], opcoes={"itens_sem_preco": False})
-        ha.responde_ia("encarte Mercado Solaris", {"validade": "2099-01-10", "ofertas": [{"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
+        ha.responde_ia(("Ler os encartes", "Mercado Solaris"), {"validade": "2099-01-10", "ofertas": [{"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
                                                   "lista": [{"item": 2, "base": {"quantidade": 500, "unidade": "g"}, "precos": [{"preco": 15.98}]}]})
         foto = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 64).decode()
 
@@ -554,7 +556,7 @@ class BuscaBordas(Cenario):
             self.espera(lambda: S.LEITURAS[job]["status"] != "lendo", msg="o encarte não terminou")
             self.assertEqual(S.LEITURAS[job]["status"], "pronto")
             return pagina_mercados(corpo)
-        ha.responde_ia("EconomIA: mercados", mercados)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), mercados)
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
         of = S.ler_json(S.OFERTAS)
@@ -567,7 +569,7 @@ class BuscaBordas(Cenario):
 
     def test_erro_inesperado(self):
         S, ha = self.S, self.ha
-        ha.responde_ia("EconomIA: mercados", pagina_mercados)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), pagina_mercados)
         S.juntar_categorias = lambda *a: (_ for _ in ()).throw(RuntimeError("juntar quebrou"))
         S.grava_vocab = lambda: (_ for _ in ()).throw(OSError("disco cheio"))
         S.buscar()
@@ -587,7 +589,7 @@ class BuscaBordas(Cenario):
         S._regioes.clear()
         self.config(raio_km=5, categorias=["mercados"], lista=LISTA[1:2], opcoes={"itens_sem_preco": False},
                     lojas={"adicionar": [{"nome": "Mercado do Bairro, Centro", "categoria": "mercados", "site": "https://bairro.com.br/ofertas"}]})
-        ha.responde_ia("EconomIA: mercados", Erro(500, "falhou"))
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(500, "falhou"))
         resultado = S.resultado_folheto
         S.ler_encarte = lambda loja, cfg: resultado(dict(loja, site=None), {"url": loja["site"], "ate": "2099-01-01"},
                                                     {"ofertas": [{"produto": "Café Pilão Tradicional 500 g", "preco": 15.9}], "lista": []}, cfg)

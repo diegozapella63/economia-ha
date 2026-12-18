@@ -419,7 +419,7 @@ class SitesDasLojas(Base):
         S.grava_segredos({"brave": {"key": "chave-brave"}})
         cfg = self.config()
         lojas = [{"nome": "Mercado Solaris"}, {"nome": "Açougue Boi Dourado", "endereco": "Rua A, 1"}, {"nome": "Mercearia Dona Maria"}]
-        ha.responde_ia("sites das lojas", {"lojas": [{"n": 1, "site": "https://www.instagram.com/boidourado"}, {"n": 2, "site": "https://donamaria.com.br"}]})
+        ha.responde_ia("site de cada loja", {"lojas": [{"n": 1, "site": "https://www.instagram.com/boidourado"}, {"n": 2, "site": "https://donamaria.com.br"}]})
         r = S.sites_por_ia(cfg, lojas)
         self.assertEqual(r, {"mercado solaris": "https://www.solaris.com.br/", "mercearia dona maria": "https://donamaria.com.br"},
                          "Instagram não é site")

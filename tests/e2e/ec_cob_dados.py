@@ -103,9 +103,9 @@ async def main():
                 ultimas: [{tipo: 'ler', ia: 'ai_task.google_ai', resultado: 'cota', segundos: 1.5, tokens: 1200, imagens: 2, quando: new Date().toISOString()},
                           {tipo: 'outro', ia: 'ai_task.outra_ia', segundos: 2, tokens: 10, imagens: 1, quando: '2026-10-01T10:00:00-03:00'}]};
               T.usoDia = ontem; T.pintaUso(); const tx = (id) => document.getElementById(id).textContent.replace(/\\u00a0/g, ' ');
-              const r = [tx('usoTiles'), tx('usoCap'), tx('usoTipos'), tx('usoUlt'), document.getElementById('usoProv').textContent];
+              const r = [tx('usoTiles'), tx('usoCap'), document.getElementById('usoCorpo').textContent, tx('usoUlt'), document.getElementById('usoProv').textContent];
               T.USO = {hoje: {chamadas: 0}, semana: {chamadas: 0}, mes: {chamadas: 0}, dias: [], ultimas: []}; T.usoDia = 'x'; T.pintaUso();
-              r.push(tx('usoUlt'), tx('usoCap'), document.getElementById('usoTipos').hidden);
+              r.push(tx('usoUlt'), tx('usoCap'), !document.getElementById('usoTipos') && document.getElementById('usoProv').hidden);
               T.USO = {}; T.pintaUso(); T.USO = u0; T.IAS = ias0; r.push(T.milTokens(null), T.nomeIA(null)); return r; }""")
             # 1.121.0 (o dono: "quando coloquei as opções DIRETO na ia ele deixou somente aquele informativo lá embaixo, que é o
             # certo … ajustar em todos os apps"): as IAs em uso todas pelo CorrerIA: só a nota do CorrerIA, mesmo com pedidos de
@@ -123,7 +123,8 @@ async def main():
             check(notas == [[central], [central, gemini], None], f"as notas do Uso da IA: só a do CorrerIA; a do Gemini também; nenhuma ({notas})")
             check("2 recusados pelo limite" in r[0] and "1 com erro" in r[0] and "2,5 mi tokens" in r[0], f"os quadros ({r[0]})")
             check("1 pedido" in r[1] and "1 com erro" in r[1] and "1 recusado pelo limite" in r[1], f"o dia escolhido ({r[1]})")
-            check(r[2].index("5") < r[2].index("2"), f"os tipos, o mais usado primeiro ({r[2]})")
+            # 1.134.1 (o dono: "tirar fora esse em 7 dias de todos os apps"): sem o Em 7 dias, mesmo com os tipos da semana
+            check("Em 7 dias" not in r[2], f"sem o Em 7 dias ({r[2][:160]})")
             check("2 imagens" in r[3] and "1 imagem" in r[3] and "outra ia" in r[3], f"as últimas ({r[3]})")
             check("Gemini" in r[4] and "OpenAI" in r[4] and "Claude" in r[4], f"os provedores ({r[4][:120]})")
             check(r[5] == "Nenhum pedido." and r[6].startswith("Hoje: 0 pedidos") and r[7] is True, f"sem pedidos ({r[5:8]})")

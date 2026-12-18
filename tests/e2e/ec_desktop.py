@@ -26,8 +26,8 @@ async def caixa(pg, sel):
 async def main():
     ha = HAFalso()
     solta = threading.Event()
-    ha.responde_ia("EconomIA: mercados", lambda c: (solta.wait(30), {"lojas": []})[1])
-    ha.responde_ia("EconomIA: farmacias", {"lojas": []})
+    ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), lambda c: (solta.wait(30), {"lojas": []})[1])
+    ha.responde_ia(("Pesquisar preços", "de farmácias e drogarias"), {"lojas": []})
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "opcoes": {"itens_sem_preco": False},
            "lista": [{"produto": "Leite integral", "compras": [D(-14), D(-7)]}, {"produto": "Café"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS), ha=ha) as app:

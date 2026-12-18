@@ -366,7 +366,7 @@ class TestarGoogleEBrave(Base):
         S = self.S
         S.grava_segredos({"brave": {"key": "k"}})
         self.lojas.rotas["/brave"] = lambda p: (429, {})
-        self.ha.responde_ia("sites das lojas", lambda c: __import__("ha_falso").Erro(500, "x"))
+        self.ha.responde_ia("site de cada loja", lambda c: __import__("ha_falso").Erro(500, "x"))
         self.assertEqual(S.sites_por_ia(self.config(), [{"nome": "Mercearia Dona Maria"}]), {})
         self.assertTrue(any("sites das lojas (Brave): O Brave pediu para esperar" in str(m) for m in self.log))
         self.assertTrue(any("sites das lojas: A IA do Home Assistant recusou o pedido." in str(m) for m in self.log))

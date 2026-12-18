@@ -45,7 +45,7 @@ async def main():
     ha.estados["stt.home_assistant_cloud"] = estado("stt.home_assistant_cloud", "unknown", friendly_name="Home Assistant Cloud")
     ha.pipelines = {"pipelines": [{"id": "p1", "name": "Casa", "stt_engine": "stt.home_assistant_cloud", "stt_language": "pt-BR"}], "preferred_pipeline": "p1"}
     ha.stt = (200, {"result": "success", "text": "tem cerveja em oferta"})
-    ha.responde_ia("conversa", responde)
+    ha.responde_ia("Conversa", responde)
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "ia": {"conversa": "ai_task.claude", "fotos": "ai_task.claude", "busca": "ai_task.busca"}, "lista": LISTA}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS), ha=ha) as app:
         async with async_playwright() as p:
@@ -190,7 +190,7 @@ async def main():
             check([x["media_content_type"] for x in corpo.get("attachments") or []] == ["image/jpeg", "application/pdf"], "a foto e o PDF foram juntos para a IA")
             check(await pg.locator(".cm.eu .cm-arq").last.text_content() == "encarte.pdf" and await pg.locator("#chatArqs").is_hidden(), "os nomes na pergunta; a caixa limpa")
             c = ha.chamadas_ia[-1]
-            check(c["task_name"] == "EconomIA: conversa" and c.get("entity_id") == "ai_task.claude", "com o PDF, vai para a tarefa de IA Para ler fotos e PDFs")
+            check(c["task_name"] == "EconomIA: Conversa" and c.get("entity_id") == "ai_task.claude", "com o PDF, vai para a tarefa de IA Para ler fotos e PDFs")
             t = c["instructions"]
             check("Tela aberta no app: Agora." in t and "- Café Pilão 500 g; mais barato no Giassi por R$ 19,90" in t and "Picanha kg, no Giassi" in t,
                   "a IA recebe a tela, a lista com os preços e as ofertas")

@@ -153,7 +153,7 @@ class Posts(Base):
                 return {"validade": ate, "ofertas": [{"produto": "Picanha Bovina kg", "preco": 49.9, "unidade": "kg"}],
                         "lista": [{"item": 1, "precos": [{"preco": 49.9}]}, {"item": 9, "precos": [{"preco": 1}]}]}
             return {"validade": None, "ofertas": []}
-        ha.responde_ia("Instagram Solaris", le)
+        ha.responde_ia(("Ler os encartes", "Legenda do post", "Solaris"), le)
         out = S.busca_instagram(cfg, ["mercados"], {})
         self.assertEqual(len(ha.chamadas_ia), 2, "os 2 posts de oferta")
         self.assertIn("Legenda do post: Ofertas de sexta!", ha.chamadas_ia[0]["instructions"])
@@ -181,7 +181,7 @@ class Posts(Base):
         S, ha = self.S, self.ha
         self.chave()
         cfg = self.config(lista=[{"produto": "Picanha"}], lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]})
-        ha.responde_ia("Instagram", {"validade": "2020-01-01", "ofertas": [{"produto": "Picanha", "preco": 40}]})
+        ha.responde_ia(("Ler os encartes", "Legenda do post"), {"validade": "2020-01-01", "ofertas": [{"produto": "Picanha", "preco": 40}]})
         self.assertEqual(S.busca_instagram(cfg, ["mercados"], {}, max_novos=1), [])
         self.assertEqual(len(ha.chamadas_ia), 1, "até max_novos posts novos por busca")
         self.assertIsNone(S.ler_json(S.INSTAGRAM)["lidos"]["1"]["r"], "vencido: não guarda as ofertas")
@@ -234,7 +234,7 @@ class Bordas(Base):
     def test_ia_que_falha_para_a_loja(self):
         S, ha = self.S, self.ha
         self.chave()
-        ha.responde_ia("Instagram Solaris", __import__("ha_falso").Erro(500, "falhou"))
+        ha.responde_ia(("Ler os encartes", "Legenda do post", "Solaris"), __import__("ha_falso").Erro(500, "falhou"))
         cfg = self.config(lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]})
         self.assertEqual(S.busca_instagram(cfg, ["mercados"], {}), [])
         self.assertEqual(len(ha.chamadas_ia), 1, "a IA falhou: não tenta o outro post da mesma loja")

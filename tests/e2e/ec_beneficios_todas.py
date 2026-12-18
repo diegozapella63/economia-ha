@@ -2,6 +2,7 @@
 # uma de cada vez (uma por rede, pelo nome), com o andamento e o Parar; as procuradas nos últimos 60 dias ficam de fora;
 # os benefícios achados ficam recolhidos em cada loja.
 import asyncio
+import re
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -37,21 +38,27 @@ def antes(S):
 
 def responde(corpo):
     time.sleep(0.6)  # dá tempo de tocar em Parar
-    nome = corpo["task_name"].split("clube ", 1)[1]
+    nome = loja_do(corpo)
     clube = CLUBES.get(nome)
     if not clube:
         return {"clube": "", "beneficios": []}
     return {"clube": clube, "custo": "Grátis", "beneficios": [{"titulo": "Preço de clube", "detalhe": "Ofertas para quem é do clube."}]}
 
 
+def loja_do(corpo):
+    """1.134.1: o task_name é um nome só para todos os clubes («EconomIA: Achar os benefícios do clube de uma loja»); a loja
+    vem nas instruções."""
+    return re.search(r"programa de fidelidade\) da loja (.+?)(?: \([^)]*\))?, que atende", corpo["instructions"]).group(1)
+
+
 def pedidos(ha):
-    return [b["task_name"].split("clube ", 1)[1] for _, c, _, b in ha.pedidos_de("ai_task/generate_data") if "clube " in b.get("task_name", "")]
+    return [loja_do(b) for _, c, _, b in ha.pedidos_de("ai_task/generate_data") if "benefícios do clube" in b.get("task_name", "")]
 
 
 async def main():
     ha = HAFalso()
     ha.tarefa_ia("ai_task.busca", "Busca")
-    ha.responde_ia("clube", responde)
+    ha.responde_ia("benefícios do clube", responde)
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["farmacias", "mercados"], "ia": {"busca": "ai_task.busca"}, "lista": [],
            "lojas": {"ignorar": ["merc-fort"]}}
     with App(cfg, buscar=False, antes=antes, ha=ha) as app:

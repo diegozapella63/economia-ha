@@ -26,7 +26,7 @@ class LerLista(Cenario):
     def test_mensagem_colada(self):
         ha = self.ha
         self.config(lista=[{"produto": "Leite integral 1 L"}, {"produto": "Café Pilão 500 g"}])
-        ha.responde_ia("ler lista", {"itens": [{"produto": "leite integral 1 l", "quantidade": "2"}, {"produto": "Detergente Ypê", "obs": "neutro"},
+        ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "leite integral 1 l", "quantidade": "2"}, {"produto": "Detergente Ypê", "obs": "neutro"},
                                                {"produto": "Detergente Ypê"}, {"produto": "x"}, "lixo", {"quantidade": "3"}]})
         r = self.ler({"texto": "Amor, compra 2 leites integrais e detergente Ypê neutro. Bjs"})
         self.assertEqual(r["status"], "pronto")
@@ -34,7 +34,7 @@ class LerLista(Cenario):
                                       {"produto": "Detergente Ypê", "ja_na_lista": False, "obs": "neutro"}],
                          "o nome que já está na lista, sem repetidos e sem lixo")
         corpo = ha.chamadas_ia[-1]
-        self.assertEqual(corpo["task_name"], "EconomIA: ler lista")
+        self.assertEqual(corpo["task_name"], "EconomIA: Ler a lista de uma foto ou mensagem")
         self.assertNotIn("attachments", corpo)
         self.assertIn('"""Amor, compra 2 leites integrais', corpo["instructions"])
         self.assertIn("Itens que já estão na lista: Leite integral 1 L; Café Pilão 500 g", corpo["instructions"])
@@ -51,7 +51,7 @@ class LerLista(Cenario):
             vistos["arquivos"] = sorted(os.listdir(pasta))
             vistos["anexos"] = corpo["attachments"]
             return {"itens": [{"produto": "Arroz 5 kg"}]}
-        ha.responde_ia("ler lista", resp)
+        ha.responde_ia("foto ou mensagem", resp)
         r = self.ler({"imagens": [data_url(PNG), data_url(JPG, "image/jpeg"), "data:text/html;base64,PGI+", "não é imagem",
                                   data_url(b"", "image/png")]})
         self.assertEqual(r["itens"], [{"produto": "Arroz 5 kg", "ja_na_lista": False}])
@@ -65,17 +65,17 @@ class LerLista(Cenario):
     def test_fala_e_erros(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("falar", {"itens": [{"produto": "Leite integral", "quantidade": "dois"}]})
+        ha.responde_ia("lista de compras falada", {"itens": [{"produto": "Leite integral", "quantidade": "dois"}]})
         r = self.ler({"texto": "compra dois leites integrais", "origem": "fala"})
         self.assertEqual(r["itens"], [{"produto": "Leite integral", "ja_na_lista": False, "quantidade": "dois"}])
-        self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: falar")
+        self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: Ler a lista de compras falada")
         self.assertIn("a fala para texto do Home Assistant transcreveu", ha.chamadas_ia[-1]["instructions"])
         self.assertEqual(S.uso_resumo()["hoje"]["tipos"], {"fala": 1})
-        ha.responde_ia("ler lista", Erro(400, "attachments are not supported"), vezes=1)
+        ha.responde_ia("foto ou mensagem", Erro(400, "attachments are not supported"), vezes=1)
         r = self.ler({"imagens": [data_url(PNG)]})
         self.assertEqual((r["status"], r["erro"]), ("erro", "A IA escolhida no Home Assistant não lê imagens. Use uma que leia, como a Anthropic, "
                                                              "ou cole o texto da mensagem."))
-        ha.responde_ia("ler lista", "Não vejo itens.", vezes=1)
+        ha.responde_ia("foto ou mensagem", "Não vejo itens.", vezes=1)
         r = self.ler({"texto": "oi"})
         self.assertEqual(r["status"], "erro")
         self.assertIn("A IA respondeu fora do formato esperado.", r["erro"])
@@ -85,7 +85,7 @@ class LerLista(Cenario):
     def test_guarda_so_as_ultimas_leituras(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("ler lista", {"itens": []})
+        ha.responde_ia("foto ou mensagem", {"itens": []})
         for i in range(25):
             S.LEITURAS[f"0000{i:02d}-x"] = {"status": "pronto", "itens": [], "erro": None}
         r = self.ler({"texto": "nada"})
@@ -112,7 +112,7 @@ class LeituraBordas(Cenario):
     def test_erro_inesperado_ao_ler(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("ler lista", {"itens": [{"produto": "Leite integral"}]})
+        ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "Leite integral"}]})
         S.texto = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("texto quebrou"))
         r = self.espera_job(S.comeca_leitura({"texto": "leite"}))
         self.assertEqual((r["status"], r["erro"]), ("erro", "Erro inesperado ao ler: texto quebrou"))
@@ -121,7 +121,7 @@ class LeituraBordas(Cenario):
     def test_erro_inesperado_no_encarte(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("encarte", {"ofertas": [{"produto": "Café", "preco": 9}]})
+        ha.responde_ia("Ler os encartes", {"ofertas": [{"produto": "Café", "preco": 9}]})
         S.mesclar_resultado = lambda *a, **k: (_ for _ in ()).throw(KeyError("lista"))
         r = self.espera_job(S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Giassi"}))
         self.assertEqual((r["status"], r["erro"]), ("erro", "Erro inesperado ao ler: 'lista'"))
@@ -133,7 +133,7 @@ class LeituraBordas(Cenario):
     def test_guarda_so_os_ultimos_encartes(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("encarte", {"ofertas": []})
+        ha.responde_ia("Ler os encartes", {"ofertas": []})
         for i in range(25):
             S.LEITURAS[f"0000{i:02d}-x"] = {"status": "pronto", "itens": [], "erro": None}
         self.espera_job(S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Giassi"}))
@@ -145,7 +145,7 @@ class LeituraBordas(Cenario):
         leitura que acabou de começar. Agora saem as que chegaram antes."""
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("encarte", {"ofertas": []})
+        ha.responde_ia("Ler os encartes", {"ofertas": []})
         for i in range(20):
             S.LEITURAS[f"2359{i:02d}-aaaaaa"] = {"status": "pronto", "itens": [], "erro": None}
         S.LEITURAS["000001-bbbbbb"] = {"status": "lendo", "itens": [], "erro": None}  # começou depois da meia-noite
@@ -166,7 +166,7 @@ class Cupons(Cenario):
         S, ha = self.S, self.ha
         self.config()
         self.ofertas({"categorias": [categoria("farmacias", [("farm-panvel", "Panvel", 1.0)])]})
-        ha.responde_ia("ler cupons", {"cupons": [
+        ha.responde_ia("cupons de desconto", {"cupons": [
             {"loja": "panvel", "codigo": None, "beneficio": "20% em Colgate", "condicao": "Ativado no app", "valido_ate": "2026-11-30", "produto": "Colgate"},
             {"loja": "Panvel", "beneficio": "20% em Colgate"}, {"loja": "Outra", "beneficio": "R$ 10 acima de R$ 80", "valido_ate": "30/11"},
             {"loja": "Sem benefício"}]})
@@ -186,7 +186,7 @@ class EncarteDoMorador(Cenario):
         self.config(lista=[{"produto": "Café Pilão 500 g"}, {"produto": "Leite"}])
         self.ofertas({"categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0)])],
                       "lista": [{"produto": "Leite", "precos": {"merc-giassi": 4.89}}]})
-        ha.responde_ia("encarte Mercado Solaris", {"validade": "2099-01-10", "ofertas": [
+        ha.responde_ia(("Ler os encartes", "Mercado Solaris"), {"validade": "2099-01-10", "ofertas": [
             {"produto": "Café Pilão 500 g", "preco": 15.98, "tamanho": {"quantidade": 500, "unidade": "g"}, "tags": ["cafe"]},
             {"produto": "Picanha kg", "preco": 59.9, "unidade": "kg", "tipo": "clube", "condicao": "clube"}],
             "lista": [{"item": 1, "base": {"quantidade": 500, "unidade": "g"}, "precos": [{"preco": 15.98}]}]})
@@ -212,7 +212,7 @@ class EncarteDoMorador(Cenario):
     def test_erro_na_leitura(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("encarte", Erro(429, "quota"))
+        ha.responde_ia("Ler os encartes", Erro(429, "quota"))
         job = S.comeca_encarte({"imagens": [data_url(PNG)], "loja": "Giassi"})
         r = self.espera(lambda: S.LEITURAS[job] if S.LEITURAS[job]["status"] != "lendo" else None)
         self.assertEqual(r["status"], "erro")
@@ -248,7 +248,7 @@ class EncarteDoSite(Cenario):
                          "o endereço do Wix com vírgulas não vira pedaços; srcset sem espaço depois da vírgula também separa")
         texto_pag = S.texto_da_pagina(lj.paginas["/mb/ofertas"][1])
         self.assertTrue(texto_pag.startswith("Ofertas & promoções Encarte em PDF"), texto_pag)
-        ha.responde_ia("encarte", {"validade": None, "ofertas": [{"produto": "Arroz Tio João 5 kg", "preco": 24.9, "preco_normal": 29.9}],
+        ha.responde_ia("Ler os encartes", {"validade": None, "ofertas": [{"produto": "Arroz Tio João 5 kg", "preco": 24.9, "preco_normal": 29.9}],
                                    "lista": [{"item": 1, "precos": [{"preco": 24.9}]}]})
         cat, parcial = S.ler_encarte(self.loja("/mb/ofertas"), S.ler_config())
         anexos = ha.chamadas_ia[-1]["attachments"]
@@ -263,7 +263,7 @@ class EncarteDoSite(Cenario):
     def test_pdf_imagem_texto_e_erros(self):
         S, ha, lj = self.S, self.ha, self.lojas
         self.config()
-        ha.responde_ia("encarte", {"ofertas": []})
+        ha.responde_ia("Ler os encartes", {"ofertas": []})
         lj.paginas["/mb/encarte"] = (200, b"%PDF-1.7 tudo", "application/octet-stream")
         S.ler_encarte(self.loja("/mb/encarte"), {})
         self.assertEqual([a["media_content_type"] for a in ha.chamadas_ia[-1]["attachments"]], ["application/pdf"])
@@ -282,7 +282,7 @@ class EncarteDoSite(Cenario):
             S.ler_encarte(self.loja("/mb/nao-existe"), {})
         self.assertEqual(len(ha.chamadas_ia), n, "sem encarte: não gasta IA")
         ha.regras_ia.clear()
-        ha.responde_ia("encarte", {"validade": "2020-01-01", "ofertas": [{"produto": "Café", "preco": 9}]})
+        ha.responde_ia("Ler os encartes", {"validade": "2020-01-01", "ofertas": [{"produto": "Café", "preco": 9}]})
         with self.assertRaisesRegex(S.ErroBusca, "o encarte do site é antigo: venceu em 01/01/2020"):
             S.ler_encarte(self.loja("/mb/encarte"), {})
 
@@ -291,7 +291,7 @@ class EncarteDoSite(Cenario):
         o site precisa deixar, e o servidor das imagens também; um endereço que não é da internet (file:) fica de fora."""
         S, ha, lj = self.S, self.ha, self.lojas
         self.config()
-        ha.responde_ia("encarte", {"ofertas": []})
+        ha.responde_ia("Ler os encartes", {"ofertas": []})
         texto = "<p>" + "Leite integral R$ 4,99. " * 20 + "</p>"
         lj.paginas["/bloq/robots.txt"] = (200, "User-agent: *\nDisallow: /ofertas\n", "text/plain")
         lj.paginas["/bloq/ofertas"] = (200, texto, "text/html")
@@ -317,7 +317,7 @@ class EncarteDoSite(Cenario):
     def test_limites_de_arquivos_e_tamanho(self):
         S, ha, lj = self.S, self.ha, self.lojas
         self.config()
-        ha.responde_ia("encarte", {"ofertas": []})
+        ha.responde_ia("Ler os encartes", {"ofertas": []})
         grande = b"\xff\xd8" + b"\1" * 50000
         imgs = "".join(f'<img src="/mb/p{i}.jpg">' for i in range(8))
         pdfs = "".join(f'<a href="/mb/e{i}.pdf">PDF</a>' for i in range(3))

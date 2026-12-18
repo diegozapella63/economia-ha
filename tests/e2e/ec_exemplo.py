@@ -130,8 +130,9 @@ async def main():
         await abrir_mais(pg, "integracoes")
         await espera(pg, "() => document.getElementById('usoCap').textContent !== ''")
         check(await pg.text_content("#usoCap") == "Hoje: 6 pedidos.", f"o Uso da IA do exemplo ({await pg.text_content('#usoCap')})")
-        check(await pg.text_content("#usoProv") == "Gemini: veja o consumo e o limite no Google AI Studio, em Dashboard › Usage. O saldo fica em Billing.", "o site da IA em uso (Gemini)")
-        check("Busca de ofertas 20" in await pg.text_content("#usoTipos"), "os tipos da semana")
+        check(await pg.text_content("#usoProvNotas") == "Gemini: veja o consumo e o limite no Google AI Studio, em Dashboard › Usage. O saldo fica em Billing.", "o site da IA em uso (Gemini)")
+        # 1.134.1 (o dono: "tirar fora esse em 7 dias de todos os apps")
+        check("Em 7 dias" not in await pg.text_content("#usoCorpo"), "sem o Em 7 dias")
         check(pg.erros == [], f"sem erros na página ({pg.erros})")
         await b.close()
 

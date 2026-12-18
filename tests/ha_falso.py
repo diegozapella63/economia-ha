@@ -3,8 +3,9 @@
 - REST em {base}/api: /states (todo.*, ai_task.*, conversation.*, stt.*, zone.home, sensores), POST/DELETE /states/<id>,
   /services/ai_task/generate_data, /services/conversation/process, /services/todo/get_items e add_item, /stt/<motor>.
 - WebSocket em {ws}: auth_required → auth → auth_ok e o comando assist_pipeline/pipeline/list.
-- Respostas da IA com roteiro: responde_ia(quando, resposta, vezes) — quando é um trecho do task_name (ou uma função
-  que recebe o corpo do pedido); resposta é um dict (data estruturada), um texto (a IA respondeu em texto), Erro(código,
+- Respostas da IA com roteiro: responde_ia(quando, resposta, vezes) — quando é um trecho do task_name, uma tupla (trecho
+  do task_name, trechos das instruções...) ou uma função que recebe o corpo do pedido. 1.134.1: o task_name é um nome
+  claro por tipo (o TAREFAS_IA do servidor), sem a loja, o clube nem a categoria: esses saem das instruções; resposta é um dict (data estruturada), um texto (a IA respondeu em texto), Erro(código,
   corpo) ou uma função que recebe o corpo e devolve um desses.
 - Guarda tudo o que chegou em pedidos (método, caminho, cabeçalhos, corpo) para os testes conferirem.
 
@@ -178,7 +179,13 @@ class HAFalso:
         with self._trava:
             for r in regras:
                 q = r["quando"]
-                bate = q(corpo) if callable(q) else q in str((corpo or {}).get(chave) or "")
+                if callable(q):
+                    bate = q(corpo)
+                elif isinstance(q, tuple):  # 1.134.1: (trecho do nome, trechos das instruções...)
+                    instr = str((corpo or {}).get("instructions") or "")
+                    bate = q[0] in str((corpo or {}).get(chave) or "") and all(t in instr for t in q[1:])
+                else:
+                    bate = q in str((corpo or {}).get(chave) or "")
                 if bate and r["vezes"] != 0:
                     if r["vezes"]:
                         r["vezes"] -= 1

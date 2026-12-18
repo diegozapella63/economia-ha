@@ -215,7 +215,7 @@ class LerFolhetos(Base):
         S, ha = self.S, self.ha
         self.kimbino("solaris", [(1234567, -3, 4)])
         cfg = self.config(lista=[{"produto": "Café Pilão 500 g"}, {"produto": "Leite integral"}])
-        ha.responde_ia("folheto Supermercado Solaris", self.resposta)
+        ha.responde_ia(("Ler os encartes", "Supermercado Solaris", "Extraia as ofertas"), self.resposta)
         loja = {"nome": "Supermercado Solaris", "categoria": "mercados"}
         res, st = S.busca_folhetos(cfg, [loja])
         self.assertEqual(len(ha.chamadas_ia), 1)
@@ -266,14 +266,14 @@ class LerFolhetos(Base):
         S, ha = self.S, self.ha
         self.kimbino("rede", [(3000001, -1, 5), (3000002, -2, 5), (3000003, -3, 5)])
         cfg = self.config(lista=[{"produto": "Café"}])
-        ha.responde_ia("capas de Rede Grande", {"encartes": [{"n": 1, "vale": "nao", "onde": "Curitiba"}, {"n": 2, "vale": "sim"}, {"n": 3, "vale": "talvez"}]})
-        ha.responde_ia("folheto Rede Grande", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}]})
+        ha.responde_ia(("Ler os encartes", "primeira página de", "Rede Grande"), {"encartes": [{"n": 1, "vale": "nao", "onde": "Curitiba"}, {"n": 2, "vale": "sim"}, {"n": 3, "vale": "talvez"}]})
+        ha.responde_ia(("Ler os encartes", "Rede Grande", "Extraia as ofertas"), {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}]})
         res, st = S.busca_folhetos(cfg, [{"nome": "Rede Grande", "categoria": "mercados"}])
         capas = ha.chamadas_ia[0]
-        self.assertEqual(capas["task_name"], "EconomIA: capas de Rede Grande")
+        self.assertEqual(capas["task_name"], "EconomIA: Ler os encartes das lojas")
         self.assertEqual(len(capas["attachments"]), 3)
         self.assertIn("O morador mora em Exemplópolis (SC)", capas["instructions"])
-        self.assertEqual([c["task_name"] for c in ha.chamadas_ia[1:]], ["EconomIA: folheto Rede Grande"], "só o que vale para a cidade")
+        self.assertEqual([c["task_name"] for c in ha.chamadas_ia[1:]], ["EconomIA: Ler os encartes das lojas"], "só o que vale para a cidade")
         self.assertEqual(st["rede grande"]["folhetos"], 3)
         vale = S.ler_json(S.FOLHETOS)["_vale"]
         self.assertEqual({k: v["v"] for k, v in vale.items()}, {"kimbino:3000001": "nao", "kimbino:3000002": "sim", "kimbino:3000003": "nao_sei"})
@@ -382,7 +382,7 @@ class Bordas(Base):
         self.kimbino("rede", [(3000001, -1, 5), (3000002, -2, 5), (3000003, -3, 5)])
         lj.paginas.pop("/kimbicdn.com/0x0/data/3000001/9/1.jpg")
         lj.paginas["/kimbino/rede/ofertas-3000003/"] = (404, "", "text/html")
-        ha.responde_ia("capas de Rede", __import__("ha_falso").Erro(500, "falhou"))
+        ha.responde_ia(("Ler os encartes", "primeira página de", "Rede"), __import__("ha_falso").Erro(500, "falhou"))
         cfg = self.config(lista=[{"produto": "Café"}])
         cache = S.ler_json(S.FOLHETOS)
         cache["itens"] = {}
@@ -412,7 +412,7 @@ class Bordas(Base):
     def test_capas_dizem_que_nenhum_vale(self):
         S, ha = self.S, self.ha
         self.kimbino("rede", [(3000001, -1, 5), (3000002, -2, 5), (3000003, -3, 5)])
-        ha.responde_ia("capas de Rede", {"encartes": [{"n": 1, "vale": "nao"}, {"n": 2, "vale": "nao"}, {"n": 3, "vale": "nao"}]})
+        ha.responde_ia(("Ler os encartes", "primeira página de", "Rede"), {"encartes": [{"n": 1, "vale": "nao"}, {"n": 2, "vale": "nao"}, {"n": 3, "vale": "nao"}]})
         res, st = S.busca_folhetos(self.config(lista=[{"produto": "Café"}]), [{"nome": "Rede", "categoria": "mercados"}])
         self.assertEqual(st["rede"]["erro"], "Os folhetos desta semana não valem para a sua cidade.")
 

@@ -1346,31 +1346,38 @@ SENSOR_USO = "sensor.economia_ia_hoje"
 DIAS_USO = 120
 
 
+# 1.134.1 (o dono: "precisa ser claro o que é, estamos falando de custos"; "pedidos do app é igual escrever banana e
+# mandioca"): o nome de cada pedido à IA. É o task_name que vai para o Home Assistant e para o CorrerIA (o Uso da IA de lá
+# agrupa por ele) e o nome do tipo no Uso da IA daqui (o USO_TIPO do painel é igual). Um nome por tipo, sem loja, clube nem
+# categoria dentro: o folheto, as capas e o post do Instagram também são «Ler os encartes das lojas». Até 40 letras, que o
+# CorrerIA corta o resto; o sentido (os vetores) não vai como task_name: o nome é o que o CorrerIA dá a esse uso.
+TAREFAS_IA = {
+    "busca": "Pesquisar preços da lista na internet",
+    "itens": "Pesquisar de novo os itens sem preço",
+    "encarte": "Ler os encartes das lojas",
+    "fotos": "Ler a lista de uma foto ou mensagem",
+    "fala": "Ler a lista de compras falada",
+    "cupons": "Ler os cupons de desconto de um print",
+    "nota": "Ler a nota ou o cupom fiscal da compra",
+    "conversa": "Conversa",
+    "avaliar": "Avaliar um produto pelas avaliações",
+    "preco_bom": "Conferir se o preço está bom",
+    "sentido": "Reconhecer o mesmo produto nas lojas e ofertas",
+    "clube": "Achar os benefícios do clube de uma loja",
+    "sites": "Achar o site de cada loja",
+    "teste": "Testar a IA",
+}
+
+
+def tarefa_ia(tipo):
+    """O task_name de um tipo de pedido à IA: «EconomIA: » e o nome claro (TAREFAS_IA)."""
+    return "EconomIA: " + TAREFAS_IA[tipo]
+
+
 def tipo_uso(nome):
+    """O tipo de um pedido pelo task_name (o de tarefa_ia); outro nome conta como busca."""
     n = str(nome or "").replace("EconomIA: ", "")
-    if n == "teste":
-        return "teste"
-    if n.startswith("encarte"):
-        return "encarte"
-    if n == "itens sem preço":
-        return "itens"
-    if n == "ler cupons":
-        return "cupons"
-    if n == "ler lista":
-        return "fotos"
-    if n == "falar":
-        return "fala"
-    if n.startswith("clube "):  # 1.24.0: Benefícios do clube
-        return "clube"
-    if n == "conversa":
-        return "conversa"
-    if n == "avaliar":  # 1.111.0: o Avaliar
-        return "avaliar"
-    if n == "sentido":  # 1.116.0: Comparar pelo sentido (os vetores do Gemini)
-        return "sentido"
-    if n == "preço bom":  # 1.118.0: Esse preço está bom? (1.125.0: pela IA de pesquisar na internet)
-        return "preco_bom"
-    return "busca"
+    return next((k for k, v in TAREFAS_IA.items() if v == n), "busca")
 
 
 def registra_uso(nome, entidade, entrada, saida, imagens, segundos, resultado, gasto=None):
@@ -1927,7 +1934,7 @@ def testar_ia(uso):
             return {"ok": False, "msg": "Essa IA não existe mais no Home Assistant."}
         return {"ok": True, "msg": "Pronta para ler fotos."} if t["anexos"] else {"ok": False, "msg": "Essa IA não lê imagens."}
     try:
-        r = chamar_ai_task("EconomIA: teste", f"""Teste rápido do EconomIA ({hoje_br()}). Use a busca na web agora para achar o preço atual de café torrado e moído 500 g em algum supermercado do Brasil.
+        r = chamar_ai_task(tarefa_ia("teste"), f"""Teste rápido do EconomIA ({hoje_br()}). Use a busca na web agora para achar o preço atual de café torrado e moído 500 g em algum supermercado do Brasil.
 Responda somente com um objeto JSON, sem texto antes ou depois: {{"busca": true, "exemplo": "loja e preço que você achou", "fonte": "URL"}}
 Se não conseguir usar a busca na web, responda apenas {{"erro": "sem_busca"}}.""")
     except ErroFormato as e:
@@ -2605,7 +2612,7 @@ def ler_encarte(loja, cfg):
                 dados.append((dado, t))
     if not dados and len(texto_pag) < 200:
         raise ErroBusca("não achei encarte nem ofertas no site")
-    r = chamar_ai_task(f"EconomIA: encarte {loja['nome']}", instrucoes_encarte(loja, texto_pag, len(dados), cfg), uso="fotos",
+    r = chamar_ai_task(tarefa_ia("encarte"), instrucoes_encarte(loja, texto_pag, len(dados), cfg), uso="fotos",
                        arquivos=dados, prefixo="encarte")
     log(f"encarte de {loja['nome']}: {len(dados)} arquivo(s)")
     val = data_ok((r or {}).get("validade")) if isinstance(r, dict) else None
@@ -6137,7 +6144,7 @@ def escolhe_folhetos(loja, a, cands, cache, cfg):
             grupo = capas[i:i + 8]
             BUSCA["etapa"] = f"capas dos folhetos · {loja['nome']}"
             try:
-                r = ia_com_arquivos(f"EconomIA: capas de {loja['nome']}", instrucoes_capas(loja, len(grupo), cidade, uf, cfg),
+                r = ia_com_arquivos(tarefa_ia("encarte"), instrucoes_capas(loja, len(grupo), cidade, uf, cfg),
                                     [(d, t) for _, d, t in grupo])
             except ErroBusca as e:
                 log(f"capas de {loja['nome']}: {e}")
@@ -6270,7 +6277,7 @@ def ler_folheto(loja, f, imgs, cfg):
     for i in range(0, len(dados), 8):
         parte = dados[i:i + 8]
         BUSCA["etapa"] = f"folheto · {loja['nome']}" + (f" ({i // 8 + 1}ª parte)" if len(dados) > 8 else "")
-        r = ia_com_arquivos(f"EconomIA: folheto {loja['nome']}", instrucoes_encarte(dict(loja, site=f["url"]), "", len(parte), cfg), parte)
+        r = ia_com_arquivos(tarefa_ia("encarte"), instrucoes_encarte(dict(loja, site=f["url"]), "", len(parte), cfg), parte)
         r = r if isinstance(r, dict) else {}
         junto["validade"] = junto["validade"] or data_ok(r.get("validade"))
         junto["ofertas"] += [o for o in r.get("ofertas") or [] if isinstance(o, dict)]
@@ -6665,7 +6672,7 @@ def busca_instagram(cfg, cats, ja, ler=True, max_novos=MAX_INSTA_NOVOS):
                 continue
             BUSCA["etapa"] = "Instagram · " + loja["nome"] + " (lendo o encarte)"
             try:
-                r = ia_com_arquivos(f"EconomIA: Instagram {loja['nome']}",
+                r = ia_com_arquivos(tarefa_ia("encarte"),
                                     instrucoes_encarte(dict(loja, site=p["url"]), "Legenda do post: " + p["legenda"], len(dados), cfg), dados)
             except ErroBusca as e:
                 log(f"Instagram de {loja['nome']}: {e}")
@@ -8374,7 +8381,7 @@ def beneficios_clube(dado):
         cidade, uf = cidade_do_cep(cfg.get("cep"), ler_json(FOLHETOS, {}) or {})
     except Exception:  # noqa: BLE001
         cidade, uf = "", ""
-    r = limpa_clube(chamar_ai_task(f"EconomIA: clube {nome}", instrucoes_clube(nome, clube, cidade or "", uf or ""), uso="busca"))
+    r = limpa_clube(chamar_ai_task(tarefa_ia("clube"), instrucoes_clube(nome, clube, cidade or "", uf or ""), uso="busca"))
     todos = ler_json(CLUBES_FILE, {}) or {}
     todos[chave_loja(nome)] = dict(r, loja=nome)
     gravar_json(CLUBES_FILE, todos)
@@ -8686,7 +8693,7 @@ def sites_por_ia(cfg, lojas, forcar=False):
     if falta and ia_ligada(cfg):
         cidade, uf = cidade_do_cep(cfg.get("cep"), ler_json(FOLHETOS, {}) or {})
         try:
-            r = chamar_ai_task("EconomIA: sites das lojas", instrucoes_sites(falta, cidade or "", uf or ""), uso="busca")
+            r = chamar_ai_task(tarefa_ia("sites"), instrucoes_sites(falta, cidade or "", uf or ""), uso="busca")
         except ErroBusca as e:
             log(f"sites das lojas: {e}")
             r = None
@@ -9185,11 +9192,11 @@ def busca_focada(cfg, itens, cats):
     if not itens or not cats:
         return []
     try:
-        r = chamar_ai_task("EconomIA: itens sem preço", instrucoes_focada(cfg, itens, cats))
+        r = chamar_ai_task(tarefa_ia("itens"), instrucoes_focada(cfg, itens, cats))
     except ErroCota:
         log("cota da IA na busca dos itens sem preço: esperando 60 s")
         time.sleep(ESPERA_COTA)
-        r = chamar_ai_task("EconomIA: itens sem preço", instrucoes_focada(cfg, itens, cats))
+        r = chamar_ai_task(tarefa_ia("itens"), instrucoes_focada(cfg, itens, cats))
     if not isinstance(r, dict):
         raise ErroBusca("A IA respondeu fora do formato esperado.")
     if r.get("erro") == "sem_busca":
@@ -9283,13 +9290,13 @@ def buscar():
             log(f"buscando {cat_id}")
             try:
                 try:
-                    cat, parcial = normalizar(cat_id, chamar_ai_task(f"EconomIA: {cat_id}", instrucoes_para(cat_id, cfg_ia)), cfg)
+                    cat, parcial = normalizar(cat_id, chamar_ai_task(tarefa_ia("busca"), instrucoes_para(cat_id, cfg_ia)), cfg)
                 except ErroCota:
                     BUSCA["etapa"] = CATEGORIAS[cat_id]["nome"].lower() + " (a IA pediu uma pausa, tentando de novo em 1 minuto)"
                     log("cota da IA: esperando 60 s")
                     time.sleep(ESPERA_COTA)
                     BUSCA["etapa"] = CATEGORIAS[cat_id]["nome"].lower()
-                    cat, parcial = normalizar(cat_id, chamar_ai_task(f"EconomIA: {cat_id}", instrucoes_para(cat_id, cfg_ia)), cfg)
+                    cat, parcial = normalizar(cat_id, chamar_ai_task(tarefa_ia("busca"), instrucoes_para(cat_id, cfg_ia)), cfg)
             except ErroBusca as e:
                 if isinstance(e, ErroCota):
                     raise
@@ -9303,7 +9310,7 @@ def buscar():
                         raise
                     log(f"{cat_id}: a IA respondeu que não buscou, mas o teste da busca na web passou; pergunto de novo")
                     try:
-                        de_novo = normalizar(cat_id, chamar_ai_task(f"EconomIA: {cat_id}", instrucoes_para(cat_id, cfg_ia)), cfg)
+                        de_novo = normalizar(cat_id, chamar_ai_task(tarefa_ia("busca"), instrucoes_para(cat_id, cfg_ia)), cfg)
                     except ErroCota:
                         raise
                     except ErroBusca:
@@ -10466,12 +10473,12 @@ def ler_lista(job, fotos, texto_msg, tipo="lista", origem="mensagem"):
             of = ler_json(OFERTAS, {}) or {}
             nomes = [r.get("nome") for c in of.get("categorias") or [] if isinstance(c, dict)
                      for r in c.get("redes") or [] if isinstance(r, dict) and r.get("nome")]
-            cupons = ler_cupons(chamar_ai_task("EconomIA: ler cupons", instrucoes_cupons(len(fotos), nomes), uso="fotos",
+            cupons = ler_cupons(chamar_ai_task(tarefa_ia("cupons"), instrucoes_cupons(len(fotos), nomes), uso="fotos",
                                                arquivos=fotos, prefixo=f"lista-{job}"))
             LEITURAS[job].update({"status": "pronto", "cupons": cupons})
             log(f"leitura {job}: {len(cupons)} cupom(ns)")
             return
-        bruto = chamar_ai_task("EconomIA: falar" if origem == "fala" else "EconomIA: ler lista",
+        bruto = chamar_ai_task(tarefa_ia("fala" if origem == "fala" else "fotos"),
                                instrucoes_leitura(texto_msg, len(fotos), cfg, origem), uso="fotos", arquivos=fotos, prefixo=f"lista-{job}")
         atuais = {norm(nome_item(i)): nome_item(i) for i in (cfg.get("lista") or []) if nome_item(i)}
         itens, vistos = [], set()
@@ -10523,7 +10530,7 @@ def comeca_leitura(dado):
 def ler_encarte_fotos(job, fotos, loja):
     try:
         cfg = ler_config()
-        r = chamar_ai_task(f"EconomIA: encarte {loja['nome']}", instrucoes_encarte(loja, "", len(fotos), cfg), uso="fotos",
+        r = chamar_ai_task(tarefa_ia("encarte"), instrucoes_encarte(loja, "", len(fotos), cfg), uso="fotos",
                            arquivos=fotos, prefixo=f"encarte-{job}")
         cat, parcial = normalizar(loja["categoria"], bruto_encarte(loja, r), cfg)
         for l in cat["lojas"]:
@@ -11015,9 +11022,9 @@ def conversar(dado):
     tela = str(dado.get("tela") or "")
     instr = instrucoes_chat(contexto_chat(tela if tela in TELAS_CHAT else "lista", cfg), mensagens, len(arquivos))
     if arquivos:
-        r = ia_com_arquivos("EconomIA: conversa", instr, [(b, t) for b, t, _ in arquivos], uso="conversa-fotos")
+        r = ia_com_arquivos(tarefa_ia("conversa"), instr, [(b, t) for b, t, _ in arquivos], uso="conversa-fotos")
     else:
-        r = chamar_ai_task("EconomIA: conversa", instr, uso="avaliar" if dado.get("web") is True else "conversa")
+        r = chamar_ai_task(tarefa_ia("conversa"), instr, uso="avaliar" if dado.get("web") is True else "conversa")
     resposta = next((r[k] for k in ("resposta", "texto", "mensagem", "answer", "response") if isinstance(r.get(k), str) and r[k].strip()), "")
     acoes = acoes_validas(r.get("acoes") if "acoes" in r else r.get("actions"), cfg)
     if not resposta.strip() and not acoes:
@@ -11121,7 +11128,7 @@ def avaliar_agora(produto, atual=None):
     """Pergunta à IA (com a busca na web) e guarda. Erro: ErroBusca com o porquê."""
     if not ia_ligada():
         raise ErroBusca(IA_DESLIGADA)
-    r = chamar_ai_task("EconomIA: avaliar", instrucoes_avaliar(produto, atual), uso="avaliar")
+    r = chamar_ai_task(tarefa_ia("avaliar"), instrucoes_avaliar(produto, atual), uso="avaliar")
     if isinstance(r, dict) and r.get("erro") == "sem_busca":
         raise ErroBusca(sem_busca())
     if not isinstance(r, dict) or set(r) == {"resposta"}:
@@ -11591,7 +11598,8 @@ def sentido_estado(cfg):
 
 def sentido_modo(cfg):
     """«correria» ou None (as letras). Sem escolha, o CorrerIA quando ele tem a chave e a integração está ligada. 1.125.0 (o
-    dono: "deixa então dentro do card da IA isto"): é o Para achar parecidos do cartão da IA, e vale só com o Usar IA."""
+    dono: "deixa então dentro do card da IA isto"): é o Para reconhecer o mesmo produto nas lojas e ofertas do cartão da IA
+    (1.134.1, antes Para achar parecidos), e vale só com o Usar IA."""
     if (cfg or {}).get("sentido") == "desligado" or not ia_ligada(cfg):
         return None
     return "correria" if correria_ligada(cfg) and os.path.exists(CORRERIA_ARQ) and central_sentido() else None
@@ -11602,9 +11610,9 @@ def _sentido_pedido(ia, lote, f):
     try:
         r = f()
     except sentido.ErroSentido as e:
-        registra_uso("EconomIA: sentido", ia, sum(len(x) for x in lote), 0, 0, time.time() - t0, "cota" if e.codigo == 429 else "erro")
+        registra_uso(tarefa_ia("sentido"), ia, sum(len(x) for x in lote), 0, 0, time.time() - t0, "cota" if e.codigo == 429 else "erro")
         raise
-    registra_uso("EconomIA: sentido", ia, sum(len(x) for x in lote), 0, 0, time.time() - t0, "ok")
+    registra_uso(tarefa_ia("sentido"), ia, sum(len(x) for x in lote), 0, 0, time.time() - t0, "ok")
     return r
 
 
@@ -11764,7 +11772,7 @@ def faixa_web(cfg, produto, tam):
                   '"resumo": "uma frase curta", "fontes": [{"titulo": "nome do site", "url": "endereço da página"}]}, em reais e para '
                   "essa embalagem, com até 4 fontes. " + REGRA_SEM_BUSCA)
     try:
-        dd = chamar_ai_task("EconomIA: preço bom", instrucoes, uso="busca")
+        dd = chamar_ai_task(tarefa_ia("preco_bom"), instrucoes, uso="busca")
     except ErroBusca as e:  # o que houve e o que fazer (a cota, a IA que saiu, o formato); depois de um 429, 10 minutos sem pedir
         _PRECO_BOM["erro"] = str(e)
         if isinstance(e, ErroCota):
@@ -14431,7 +14439,7 @@ def instrucoes_nota(dica="", n=1):
 def ler_nota_correria(fotos, dica=""):
     """A nota de compra pelas fotos [(bruto, mime)] (1.90.0: todas as da mensagem, que podem ser partes da mesma nota)."""
     try:
-        r = chamar_ai_task("EconomIA: ler nota", instrucoes_nota(dica, len(fotos)), uso="fotos", arquivos=fotos, prefixo="nota")
+        r = chamar_ai_task(tarefa_ia("nota"), instrucoes_nota(dica, len(fotos)), uso="fotos", arquivos=fotos, prefixo="nota")
     except ErroMidia as e:
         raise ErroFerramenta(MIDIA_FORA + " Diga isso à pessoa.") from e
     except ErroBusca as e:

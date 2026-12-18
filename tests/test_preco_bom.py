@@ -27,10 +27,10 @@ class Base(Cenario):
 
     def responde(self, resp):
         self.ha.regras_ia.clear()
-        self.ha.responde_ia("preço bom", resp)
+        self.ha.responde_ia("se o preço está bom", resp)
 
     def pedidos(self):
-        return [c for c in self.ha.chamadas_ia if c.get("task_name") == "EconomIA: preço bom"]
+        return [c for c in self.ha.chamadas_ia if c.get("task_name") == "EconomIA: Conferir se o preço está bom"]
 
     def pb(self, produto="Café Vale 500 g", preco=21.9, tam=None):
         return self.S.preco_bom(self.S.ler_config(), produto, preco, tam)
@@ -130,7 +130,7 @@ class PeloCorreria(Base):
         r = self.pb()
         self.assertEqual((r["veredito"], [f["titulo"] for f in r["fontes"]]), ("bom", ["Loja Um", "Loja Dois"]))
         caminho, cab, corpo = self.cr.pedidos[0]
-        self.assertEqual((corpo["ia"], corpo.get("pesquisar"), corpo["task_name"]), ("correria.gemini", True, "EconomIA: preço bom"))
+        self.assertEqual((corpo["ia"], corpo.get("pesquisar"), corpo["task_name"]), ("correria.gemini", True, "EconomIA: Conferir se o preço está bom"))
         self.assertEqual(cab["Authorization"], "Bearer " + S.correria_chave())
         self.assertNotIn(CEP[:5], json.dumps(corpo))
         self.assertEqual(self.pedidos(), [], "o Home Assistant não é chamado")

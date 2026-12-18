@@ -104,28 +104,29 @@ async def main():
             await espera(pg, "() => /Claude pelo CorrerIA/.test(document.getElementById('usoUlt').textContent)")
             linha = await pg.text_content("#usoUlt li")
             check("Claude pelo CorrerIA" in linha and "US$ 0,0042" in linha and "≈ 2 mil tokens" in linha, f"a chamada: o nome, os tokens e o custo ({linha})")
-            notas = [t.strip() for t in await pg.locator("#usoProv .uso-nota").all_inner_texts()]
-            check(notas == ["A lista é deste mês. O CorrerIA estima o custo.",
-                            "Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps."],
-                  f"1.121.0: a nota do custo e a de onde ver o consumo, cada uma no seu parágrafo ({notas})")
+            notas = await pg.evaluate("[...document.querySelectorAll('#usoProv .uso-nota')].map((p) => p.textContent.trim())")
+            # 1.134.1 (o dono: «A lista é deste mês. Estimado com os preços de novembro de 2026. pode tirar fora esse
+            # comentário»): sem a nota embaixo do custo, só a de onde ver o consumo
+            check(notas == ["Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps."],
+                  f"1.134.1: só a nota de onde ver o consumo, sem a do custo ({notas})")
             nota = " ".join(notas)
             # 1.121.0 (o dono: "organizar isso aqui, olha a zona"): o custo pelo CorrerIA em quadros e a lista do mês por tipo
             custo = await pg.evaluate("""() => [document.querySelector('#usoCusto .uso-sec').textContent,
               [...document.querySelectorAll('#usoCusto .uso-tile')].map((t) => [...t.children].map((x) => x.textContent)),
               [...document.querySelectorAll('#usoCusto .uso-custo li')].map((li) => [...li.children].map((x) => x.textContent))]""")
-            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and custo[2] == [["Conversa", "menos de US$ 0,01", "2 mil tokens"]],
+            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and custo[2] == [["EconomIA: Conversa", "menos de US$ 0,01", "2 mil tokens"]],
                   f"o custo: os quadros e a lista do mês ({custo})")
             check("Claude Console" not in nota, "sem a nota do Claude Console: a chave é a do CorrerIA")
             await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=SHOTS + "/ecce-uso.png")
-            # 1.122.0 (o dono: «Pode colocar o mês»): com o precos_de do CorrerIA, a nota do custo diz o mês dos preços
+            # 1.134.1: com o precos_de do CorrerIA (1.122.0), também nenhuma nota do custo nem o mês dos preços
             EXTRA["precos_de"] = "2026-11"
             chat(app, "oi de novo")
             await pg.reload()
             await pg.wait_for_timeout(1000)
             await abrir_mais(pg, "integracoes")
-            await espera(pg, "() => /novembro/.test(document.getElementById('usoProv').textContent)")
-            notas = [t.strip() for t in await pg.locator("#usoProv .uso-nota").all_inner_texts()]
-            check(notas[0] == "A lista é deste mês. O CorrerIA estima o custo com os preços de novembro de 2026.", f"1.122.0: o mês dos preços na nota ({notas[0]})")
+            await espera(pg, "() => document.querySelectorAll('#usoUlt li').length >= 2")
+            prov = await pg.text_content("#usoProv")
+            check("estima o custo" not in prov and "deste mês" not in prov and "novembro" not in prov, f"1.134.1: sem a nota do custo, com o mês ou sem ele ({prov[:160]})")
             EXTRA.clear()
             # o arquivo some: Verificar de novo, a caixa só com o nome e o porquê no alto do cartão
             os.remove(arq)
@@ -141,8 +142,8 @@ async def main():
             n = len(PEDIDOS)
             r = chat(app, "e agora?")
             check(r.get("erro") == SAIU, f"a Conversa diz o mesmo ({r})")
-            check(len(PEDIDOS) == n and not [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: conversa"], "e não chama nenhuma IA")
-            testes = [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: teste"]
+            check(len(PEDIDOS) == n and not [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: Conversa"], "e não chama nenhuma IA")
+            testes = [c for c in ha.chamadas_ia if c.get("task_name") == "EconomIA: Testar a IA"]
             check(testes and all("entity_id" not in c for c in testes), "o Verificar de novo testa a busca na web na padrão do Home Assistant")
             # de volta o arquivo; desligar a opção tira os dois
             central(app)

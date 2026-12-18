@@ -61,7 +61,7 @@ class Ferramentas(Cenario):
         self.assertEqual((f["grava"], f["apaga"], f["anexo"]), (False, False, ["image/jpeg", "image/png", "image/webp"]))
         foto = {"tipo": "image/jpeg", "nome": "lista.jpg", "b64": "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8" + b"x" * 50).decode()}
         antes = json.dumps(S.ler_config().get("lista"), sort_keys=True)
-        self.ha.responde_ia("ler lista", {"itens": [{"produto": "leite integral", "quantidade": "2"}, {"produto": "Sabão em pó", "obs": "o grande"}]})
+        self.ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "leite integral", "quantidade": "2"}, {"produto": "Sabão em pó", "obs": "o grande"}]})
         txt = S.usar_ferramenta("ler_arquivo", {"dica": "a lista da geladeira"}, "CorrerIA", anexo=foto)
         self.assertEqual(txt, "Na foto (lida pela IA do EconomIA) há 2 itens:\n- Leite integral (2) [já está na lista]\n- Sabão em pó (o grande)\n"
                               "Nada foi posto na lista. Mostre à pessoa e use economia_por_na_lista com os que ela quiser.")
@@ -108,7 +108,7 @@ class Ferramentas(Cenario):
         import base64
         S = self.S
         foto = {"tipo": "image/png", "nome": "nota.png", "b64": base64.b64encode(b"\x89PNG" + b"x" * 50).decode()}
-        self.ha.responde_ia("ler nota", {"loja": "Mercado Bom", "data": HOJE, "total": 61.4, "cpf": "000", "itens": [
+        self.ha.responde_ia("nota ou o cupom fiscal", {"loja": "Mercado Bom", "data": HOJE, "total": 61.4, "cpf": "000", "itens": [
             {"produto": "Café Pilão 500 g", "quantidade": 2, "preco": 43}, {"produto": "Biscoito", "quantidade": 1, "preco": 18.4},
             {"produto": "", "preco": 3}, {"produto": "Sacola", "preco": 0}, "lixo"]})
         txt = S.usar_ferramenta("ler_arquivo", {"nota": True, "dica": "a nota do mercado"}, "CorrerIA", anexo=foto)

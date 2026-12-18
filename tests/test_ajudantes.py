@@ -2,6 +2,7 @@
 chamada no uso da IA, preço e data no jeito brasileiro, o @ do Instagram, os blocos de texto de uma página, o tamanho
 das imagens (WebP, PNG, JPEG), os períodos dos folhetos, o robots.txt (o mais específico vale, * e $), o que o teste
 de um site diz quando ele não responde, a distância entre palavras e os tamanhos repetidos."""
+import os
 import struct
 import urllib.error
 
@@ -45,12 +46,43 @@ class FormatoDaIA(Cenario):
             S.extrai_json("[1, 2, 3]")
 
     def test_tipo_de_cada_chamada(self):
+        """1.134.1 (o dono: "precisa ser claro o que é, estamos falando de custos"; "pedidos do app é igual escrever banana e
+        mandioca"): o task_name é «EconomIA: » e o nome claro do tipo (TAREFAS_IA); o tipo_uso faz o caminho de volta."""
         S = self.S
-        casos = {"EconomIA: teste": "teste", "EconomIA: encarte Giassi": "encarte", "EconomIA: itens sem preço": "itens",
-                 "EconomIA: ler cupons": "cupons", "EconomIA: ler lista": "fotos", "EconomIA: falar": "fala",
-                 "EconomIA: mercados": "busca", None: "busca"}
-        self.assertEqual({k: S.tipo_uso(k) for k in casos}, casos)
+        self.assertEqual({k: S.tipo_uso(S.tarefa_ia(k)) for k in S.TAREFAS_IA}, {k: k for k in S.TAREFAS_IA})
+        self.assertEqual(S.tarefa_ia("busca"), "EconomIA: Pesquisar preços da lista na internet")
+        self.assertEqual(S.tarefa_ia("sentido"), "EconomIA: Reconhecer o mesmo produto nas lojas e ofertas", "o mesmo nome do CorrerIA")
+        self.assertEqual([S.tipo_uso(n) for n in (None, "", "EconomIA: mercados", "outra coisa")], ["busca"] * 4, "outro nome conta como busca")
+        nomes = list(S.TAREFAS_IA.values())
+        self.assertEqual(len(set(nomes)), len(nomes), "um nome por tipo")
+        longos = [k for k, v in S.TAREFAS_IA.items() if len(v) > 40 and k != "sentido"]
+        self.assertEqual(longos, [], "até 40 letras: o Uso da IA do CorrerIA corta o resto (o sentido não vai como task_name)")
 
+    def test_toda_chamada_tem_um_nome_claro(self):
+        """1.134.1: todo pedido à IA do servidor usa tarefa_ia(tipo) com um tipo do TAREFAS_IA: nada de nome solto, nem de loja,
+        clube ou categoria dentro do nome (o CorrerIA agrupa o custo pelo nome)."""
+        import re
+        with open(self.S.__file__, encoding="utf-8") as f:
+            fonte = f.read()
+        chamadas = re.findall(r"\b(?:chamar_ai_task|ia_com_arquivos|registra_uso)\(\s*([^,]+?),", fonte)
+        defs = {"nome", "nome, instrucoes"}  # as definições das funções (def chamar_ai_task(nome, ...))
+        soltos = [c for c in chamadas if c.strip() not in defs and not re.fullmatch(r'tarefa_ia\("\w+"( if [^)]*)?\)', c.strip())]
+        self.assertEqual(soltos, [], "chamada à IA sem tarefa_ia")
+        self.assertEqual(sum(c.strip() == "nome" for c in chamadas), 5, "o nome solto só nas definições e nos repasses de ia_com_arquivos e chamar_ai_task")
+        tipos = re.findall(r'tarefa_ia\("(\w+)"', fonte) + re.findall(r'tarefa_ia\("\w+" if [^)]* else "(\w+)"\)', fonte)
+        self.assertGreater(len(tipos), 20)
+        self.assertEqual(set(tipos) - set(self.S.TAREFAS_IA), set(), "tipo sem nome claro")
+        self.assertEqual(set(self.S.TAREFAS_IA) - set(tipos), set(), "nome claro que ninguém usa")
+        for n in self.S.TAREFAS_IA.values():
+            self.assertNotRegex(n, r"\{|Giassi|mercados|farmacias", "sem loja, clube nem categoria")
+
+    def test_cada_tipo_tem_nome_na_tela(self):
+        """1.134.1: o USO_TIPO da página é o TAREFAS_IA do servidor: o Uso da IA daqui e o do CorrerIA dizem o mesmo nome."""
+        import re
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "economia", "pagina", "painel.html"), encoding="utf-8") as f:
+            pagina = f.read()
+        nomes = dict(re.findall(r"(\w+):'([^']+)'", re.search(r"var USO_TIPO = \{([^}]*)\}", pagina).group(1)))
+        self.assertEqual(nomes, self.S.TAREFAS_IA)
 
 class JeitoBrasileiro(Cenario):
     def test_preco_e_data(self):

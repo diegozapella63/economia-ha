@@ -81,8 +81,8 @@ class Privacidade(Cenario):
     def test_fotos_nao_ficam_na_pasta_de_midia(self):
         S, ha = self.S, self.ha
         self.ofertas({"categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0)])]})
-        ha.responde_ia("ler lista", {"itens": [{"produto": "Café"}]})
-        ha.responde_ia("encarte", {"ofertas": [{"produto": "Café", "preco": 9.9}]})
+        ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "Café"}]})
+        ha.responde_ia("Ler os encartes", {"ofertas": [{"produto": "Café", "preco": 9.9}]})
         jpg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 200).decode()
         for job in (S.comeca_leitura({"imagens": [jpg]}), S.comeca_encarte({"imagens": [jpg], "loja": "Giassi"})):
             self.espera(lambda: S.LEITURAS[job]["status"] != "lendo", msg="a leitura não terminou")

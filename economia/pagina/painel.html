@@ -457,15 +457,13 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .uso-cap{margin:0;font-size:14px;color:var(--muted);padding:8px 0 10px;min-height:1.5em}
 .uso-cap b{color:var(--ink);font-weight:600}
 /* 1.121.0 (o dono: "organizar isso aqui, olha a zona"; "gostei, pode seguir assim no uso da ia para todos os apps"): o Uso da
-   IA como o do CorrerIA. O .uso é um bloco (o vão de cada parte é o dela, não o do cartão): o título de cada parte (Em 7 dias,
-   Custo pelo CorrerIA) com 16 px em cima e 8 embaixo; os tipos em etiquetas na linha (como o CorrerIA, no lugar da grade);
-   o custo em quadros como os de cima e a lista do mês em linhas; as notas a 10 px (4 entre duas); os Últimos pedidos no fim */
+   IA como o do CorrerIA. O .uso é um bloco (o vão de cada parte é o dela, não o do cartão): o título de cada parte (Custo pelo
+   CorrerIA) com 16 px em cima e 8 embaixo; o custo em quadros como os de cima e a lista do mês em linhas; as notas a 10 px
+   (4 entre duas); os Últimos pedidos no fim. 1.134.1 (o dono: "agora que tem o agrupar que mostra token e número de pedidos,
+   isso aqui me pareceu desnecessário, não acha? tirar fora esse em 7 dias de todos os apps"): sem o Em 7 dias e as etiquetas */
 .uso{display:block;min-width:0}
 .uso-sec{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-weight:600}
 .uso-sec .t-ic{width:16px;height:16px;margin:0;vertical-align:0}
-.uso-tipos{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
-.uso-tipos li{padding:3px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;color:var(--muted)}
-.uso-tipos b{color:var(--ink);font-weight:600}
 .uso-sec + .uso-tiles{padding-top:0}
 .uso-tile.din .v{font-size:20px;white-space:nowrap}
 .uso-custo{list-style:none;margin:0;padding:0}
@@ -476,6 +474,11 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .uso-nota{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
 .uso-nota + .uso-nota{margin-top:4px}
 .uso > .uso-ult{margin-top:10px}
+/* 1.134.1 (o dono: "coloca isso dentro de uma sessão de informação retrátil para não aparecer sempre sem necessidade"): as
+   notas numa dobra como a dos Últimos pedidos, logo em cima dela, uma embaixo da outra */
+.uso > .uso-onde + .uso-ult{margin-top:0}
+.uso-onde .uso-nota:first-child{margin-top:4px}
+.uso-onde[open]{padding-bottom:6px}
 /* 1.121.0 (o dono: "esse ultimas chamadas está fora do padrão do correria"; "quem usou deve estar no mesmo padrão de como
    criar outra chave … revisar em todos os apps"): os Últimos pedidos e os «Como…» das chaves como o .uso-ult do CorrerIA:
    a seta (gira ao abrir) e o ícone na cor do app, o título em 600; o texto do resumo a um vão só (o do cartão, 14 px) do
@@ -2605,10 +2608,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <select class="field" id="iaBusca" aria-label="IA para pesquisar na internet"></select>
       </div>
       <!-- 1.125.0 (o dono: "entendido, deixa então dentro do card da IA isto"): o Achar as ofertas certas (os vetores do
-           Gemini pelo CorrerIA; o Claude não tem) virou o Para achar parecidos, com o Usar IA -->
+           Gemini pelo CorrerIA; o Claude não tem) virou o Para achar parecidos, com o Usar IA. 1.134.1 (o dono: "acha
+           parecidos o quê? não entendi"): Para reconhecer o mesmo produto nas lojas e ofertas, o nome do CorrerIA -->
       <div class="set-row">
-        <div><h3 class="set-t"><label for="iaSentido">Para achar parecidos</label></h3><p class="ia-st" id="sentSt">Acerta qual oferta é de cada item: «ovo» não traz «Ovomaltine».</p></div>
-        <select class="field" id="iaSentido" aria-label="IA para achar parecidos"><option value="correria">Gemini pelo CorrerIA</option><option value="desligado">Nenhuma</option></select>
+        <div><h3 class="set-t"><label for="iaSentido">Para reconhecer o mesmo produto nas lojas e ofertas</label></h3><p class="ia-st" id="sentSt">Acerta qual oferta é de cada item: «ovo» não traz «Ovomaltine».</p></div>
+        <select class="field" id="iaSentido" aria-label="IA para reconhecer o mesmo produto nas lojas e ofertas"><option value="correria">Gemini pelo CorrerIA</option><option value="desligado">Nenhuma</option></select>
       </div>
       <div class="row-form"><button type="button" class="ghost big" id="iaTestar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>Verificar de novo</button></div>
       </div>
@@ -2642,16 +2646,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="set-head"><h2 id="h-uso"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Uso da IA</h2><p class="sec-meta">Quantas vezes o app usou a IA, dia a dia.</p></div>
       <!-- 1.121.0 (o dono, com o print do Uso da IA do CorrerIA: "organizar isso aqui, olha a zona"; "gostei, pode seguir assim
            no uso da ia para todos os apps"): como o cardUso do CorrerIA, cada parte com o título dela e o seu vão (o .uso é um
-           bloco, sem o vão do cartão): os quadros, as barras com o dia embaixo, Em 7 dias com os tipos em etiquetas, o Custo pelo
-           CorrerIA (só com custo), as notas e, por último, os Últimos pedidos -->
+           bloco, sem o vão do cartão): os quadros, as barras com o dia embaixo, o Custo pelo CorrerIA (só com custo), as notas
+           numa dobra e, por último, os Últimos pedidos. 1.134.1: sem o Em 7 dias (o dono: "tirar fora esse em 7 dias de todos os
+           apps") -->
       <div class="uso" id="usoCorpo">
       <div class="uso-tiles" id="usoTiles"></div>
       <div class="uso-chart" id="usoChart" role="group" aria-label="Pedidos à IA nos últimos 7 dias"></div>
       <p class="uso-cap num" id="usoCap" aria-live="polite"></p>
-      <div class="uso-sec" id="usoTiposT" hidden><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Em 7 dias</div>
-      <ul class="uso-tipos num" id="usoTipos" aria-label="Nos últimos 7 dias" hidden></ul>
       <div id="usoCusto" hidden></div>
-      <div id="usoProv" hidden></div>
+      <!-- 1.134.1 (o dono: "coloca isso dentro de uma sessão de informação retrátil para não aparecer sempre sem necessidade"):
+           as notas de onde ver numa dobra fechada de início; aberta ou fechada, só a sessão lembra (a dobra não é refeita) -->
+      <details class="uso-ult uso-onde" id="usoProv" hidden><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Onde ver o consumo e o saldo</summary><div id="usoProvNotas"></div></details>
       <!-- 1.121.0 (o dono: "esse ultimas chamadas está fora do padrão do correria, alem disso deixa ele lá no final, abaixo do
            ultimo texto informativo"): os Últimos pedidos por último no cartão, com a seta (gira ao abrir) e o relógio -->
       <details class="uso-ult"><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Últimos pedidos</summary><ul class="num" id="usoUlt"></ul></details>
@@ -2715,7 +2720,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </details>
     </section>
     <!-- 1.125.0 (o dono, sobre o cartão separado: "pode ajustar então"): o Achar as ofertas certas foi para o cartão da IA
-         (o Para achar parecidos) e o Esse preço está bom? usa a IA de pesquisar na internet; os dois cartões saíram -->
+         (o Para reconhecer o mesmo produto) e o Esse preço está bom? usa a IA de pesquisar na internet; os dois cartões saíram -->
     <section class="panel settings" aria-labelledby="h-brave">
       <div class="set-head"><h2 id="h-brave"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Brave Search (opcional)</h2><p class="sec-meta">Acha o site das lojas que o mapa não traz. A chave é grátis e fica em <a class="site" href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">api-dashboard.search.brave.com</a>.</p></div>
       <p class="ia-st" id="bSt"></p>
@@ -9011,7 +9016,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('usarIA').addEventListener('change', function(){
     estado.usar_ia = this.checked;
     var sv = salvar(this.checked ? 'IA ligada' : 'IA desligada');
-    if (sv && sv.then) sv.then(recarregaGemini);  // 1.125.0: o Para achar parecidos e o Esse preço está bom? valem com o Usar IA
+    if (sv && sv.then) sv.then(recarregaGemini);  // 1.125.0: o Para reconhecer o mesmo produto e o Esse preço está bom? valem com o Usar IA
     pintaAjustes(); carregaVoz(); carregaMemoria(); pintaLista(); pintaLado(); pintaLojas(); pintaIntegSt(); pintaOfertasTela();
     if (this.checked){ carregaIAs(); carregaUso(); }
   });
@@ -9030,7 +9035,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     estado.correria = this.checked;
     if (CORRERIA_ST) CORRERIA_ST.ligada = this.checked;
     // 1.119.0: o Claude e o Gemini do CorrerIA vêm e vão nas caixas das IAs
-    // 1.121.0: o Gemini pelo CorrerIA do Para achar parecidos (1.125.0) depende desta
+    // 1.121.0: o Gemini pelo CorrerIA do Para reconhecer o mesmo produto (1.125.0) depende desta
     salvar(this.checked ? 'CorrerIA ligado' : 'CorrerIA desligado').then(function(){ if (estado.usar_ia) carregaIAs(); recarregaGemini(); }); pintaCorreria();
   });
   $('sensores').addEventListener('change', function(){
@@ -9087,7 +9092,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function carregaShopee(forcar){
     if (MODO === 'addon' && !forcar && Date.now() - INTEG_EM < 3000){ pintaIntegSt(); return; }
     INTEG_EM = Date.now();
-    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); alSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); spSt('No Home Assistant, aqui você liga a Amazon e o Google Shopping com a chave do SerpApi.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você escolhe a IA para achar parecidos.'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
+    if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); alSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); spSt('No Home Assistant, aqui você liga a Amazon e o Google Shopping com a chave do SerpApi.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você escolhe a IA para reconhecer o mesmo produto nas lojas e ofertas.'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       var sh = j.shopee || {}, g = j.google || {}, ig = j.instagram || {}, br = j.brave || {};
       INTEG = j;
@@ -9405,7 +9410,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // 1.125.0 (o dono: "pode ajustar então"): a IA de pesquisar na internet, com o Usar IA; o cartão e a chave saíram. PB_ON
   // (o botão nas ofertas) vem do servidor (o preco_bom.modo do api/integracoes)
   var PB_ON = false, PB = {}, PB_PEDE = {};
-  // ligar ou desligar o Usar IA ou o Usar com o CorrerIA muda o Para achar parecidos e o botão do preço: lê de novo só eles
+  // ligar ou desligar o Usar IA ou o Usar com o CorrerIA muda o Para reconhecer o mesmo produto e o botão do preço: lê de novo só eles
   function recarregaGemini(){
     if (MODO !== 'addon') return;
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ pintaSentido(j); pintaPrecoBom(j); }).catch(function(){});
@@ -9432,7 +9437,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<div class="pb" aria-live="polite"><p class="pb-t"><span class="' + cls + '">' + esc({bom:'Bom', normal:'Normal', caro:'Caro'}[r.veredito] || '') + '</span> ' + esc(r.texto) + '</p>'
       + (fontes ? '<p class="hint">Fontes: ' + fontes + '</p>' : '') + '</div>';
   }
-  // ----- 1.116.0: Comparar pelo sentido (o Gemini pelo CorrerIA; 1.121.0: a chave da família; 1.125.0: o Para achar parecidos
+  // ----- 1.116.0: Comparar pelo sentido (o Gemini pelo CorrerIA; 1.121.0: a chave da família; 1.125.0: o Para reconhecer o mesmo produto
   // do cartão da IA). Sem a central do CorrerIA, a caixa fica no Nenhuma, sem toque, e a frase diz o que fazer -----
   var SENT_TXT = 'Acerta qual oferta é de cada item: «ovo» não traz «Ovomaltine».';
   function sentSt(msg, ok){ var el = $('sentSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg || SENT_TXT; }
@@ -9455,7 +9460,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sentido:v})})
       .then(function(r){ return r.json(); }).then(function(j){
         estado.sentido = v; pintaSentido(j); pintaPrecoBom(j);
-        toast('IA para achar parecidos: ' + el.options[el.selectedIndex].text);
+        toast('IA para reconhecer o mesmo produto nas lojas e ofertas: ' + el.options[el.selectedIndex].text);
         if (v === 'correria' && ((j.sentido || {}).correria || {}).ok) testaSentido();
       }).catch(function(){ el.value = antes; sentSt('Sem conexão com o Home Assistant.', false); });
   });
@@ -9871,7 +9876,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 
   // ----- uso da IA -----
   var USO = null, usoDia = null;
-  var USO_TIPO = {busca:'Busca de ofertas', itens:'Itens sem preço', encarte:'Encartes', fotos:'Fotos e mensagens', cupons:'Cupons por print', fala:'Falar', conversa:'Conversa', avaliar:'Avaliação', sentido:'Achar parecidos', preco_bom:'Esse preço está bom?', clube:'Benefícios do clube', teste:'Testes'};
+  // 1.134.1 (o dono: "tudo que chama a IA precisa ter um nome claro do que é"; "precisa indicar corretamente em todos os
+  // cenários e apps com uso de IA"): cada tipo do tipo_uso do servidor com o nome do que é e de onde vem; o sites e o nota
+  // eram contados como busca
+  // 1.134.1 (o dono: "precisa ser claro o que é, estamos falando de custos"): os mesmos nomes do TAREFAS_IA do servidor,
+  // que vão como task_name para o CorrerIA
+  var USO_TIPO = {busca:'Pesquisar preços da lista na internet', itens:'Pesquisar de novo os itens sem preço', encarte:'Ler os encartes das lojas', fotos:'Ler a lista de uma foto ou mensagem', fala:'Ler a lista de compras falada', cupons:'Ler os cupons de desconto de um print', nota:'Ler a nota ou o cupom fiscal da compra', conversa:'Conversa', avaliar:'Avaliar um produto pelas avaliações', preco_bom:'Conferir se o preço está bom', sentido:'Reconhecer o mesmo produto nas lojas e ofertas', clube:'Achar os benefícios do clube de uma loja', sites:'Achar o site de cada loja', teste:'Testar a IA'};
   var USO_RES = {ok:'', cota:'recusado pelo limite', formato:'resposta que não deu para ler', erro:'erro'};  // 1.121.0: o do CorrerIA
   var DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function usoExemplo(){
@@ -9929,10 +9939,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var sel = dias.filter(function(d){ return d.dia === usoDia; })[0] || {chamadas:0, erros:0, cota:0, dia:hoje};
     $('usoCap').innerHTML = (sel.dia === hoje ? 'Hoje' : esc(DIA_SEM[new Date(utc(sel.dia)).getUTCDay()] + ', ' + dataBR(sel.dia))) + ': <b>' + sel.chamadas + (sel.chamadas === 1 ? ' pedido' : ' pedidos') + '</b>'
       + (sel.erros ? ', ' + sel.erros + ' com erro' : '') + (sel.cota ? ', ' + sel.cota + (sel.cota > 1 ? ' recusados' : ' recusado') + ' pelo limite' : '') + '.';
-    var tipos = u.semana.tipos || {};
-    $('usoTipos').innerHTML = Object.keys(tipos).sort(function(a, b){ return tipos[b] - tipos[a]; })
-      .map(function(k){ return '<li>' + esc(USO_TIPO[k] || k) + ' <b>' + tipos[k] + '</b></li>'; }).join('');
-    $('usoTipos').hidden = $('usoTiposT').hidden = !Object.keys(tipos).length;  // 1.121.0: com o título Em 7 dias
     var custo = custoUso(u);
     $('usoCusto').innerHTML = custo; $('usoCusto').hidden = !custo;
     var ult = arr(u.ultimas);
@@ -9941,7 +9947,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       return '<li><b>' + esc(USO_TIPO[c.tipo] || c.tipo) + '</b><span>' + esc(nomeIA(c.ia)) + '</span>' + (res ? '<span class="r-erro">' + esc(res) + '</span>' : '')
         + '<span class="t">' + String(c.segundos).replace('.', ',') + ' s · ≈ ' + milTokens(c.tokens) + ' tokens' + (c.imagens ? ' · ' + c.imagens + (c.imagens > 1 ? ' imagens' : ' imagem') : '') + (c.custo_usd > 0 ? ' · ' + usd(c.custo_usd) : '') + ' · ' + esc(quandoCurto(c.quando)) + '</span></li>';
     }).join('') : '<li>Nenhum pedido.</li>';  // 1.121.0: sem o «ainda», como o CorrerIA
-    var sumUlt = document.querySelector('.uso-ult summary');
+    var sumUlt = document.querySelector('.uso-ult:not(.uso-onde) summary');
     if (sumUlt) sumUlt.lastChild.textContent = 'Últimos pedidos' + (ult.length ? ' (' + ult.length + ')' : '');
     // 1.121.0 (o dono: "quando coloquei as opções DIRETO na ia ele deixou somente aquele informativo lá embaixo, que é o
     // certo … ajustar em todos os apps"): as IAs em uso são as de cada uso, como o ia_escolhida do servidor (a de fotos e a
@@ -9960,24 +9966,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     };
     // 1.119.0: o Claude e o Gemini pelo CorrerIA usam a chave de lá: o consumo e o limite de cada app ficam no CorrerIA
     var central = ids.some(ehCentral) ? ['Claude e Gemini pelo CorrerIA: o consumo e o custo ficam no Uso da IA do CorrerIA; o limite de cada app, em Chaves para os apps.'] : [];
-    // 1.121.0 (T5): sem a nota que não diz onde; sem nota, o lugar some. Cada nota no seu parágrafo, como no CorrerIA (a do
-    // custo primeiro, logo depois da lista do mês)
-    var notas = (custo && /uso-custo/.test(custo) ? ['A lista é deste mês. O CorrerIA estima o custo' + mesDosPrecos(u.mes && u.mes.precos_de) + '.'] : [])
-      .concat(central, provedoresIA(ids).map(function(k){ return NOTAS[k]; }));
-    $('usoProv').innerHTML = notas.map(function(t){ return '<p class="uso-nota">' + t + '</p>'; }).join('');
+    // 1.121.0 (T5): sem a nota que não diz onde; sem nota, o lugar some. Cada nota no seu parágrafo, como no CorrerIA.
+    // 1.134.1 (o dono: «A lista é deste mês. Estimado com os preços de novembro de 2026. pode tirar fora esse comentário»):
+    // sem a nota embaixo do custo
+    var notas = central.concat(provedoresIA(ids).map(function(k){ return NOTAS[k]; }));
+    $('usoProvNotas').innerHTML = notas.map(function(t){ return '<p class="uso-nota">' + t + '</p>'; }).join('');
     $('usoProv').hidden = !notas.length;
   }
   // 1.121.0 (o dono: "organizar isso aqui, olha a zona"): o custo dos pedidos pelo CorrerIA em três quadros, como os de cima,
   // e a lista do mês por tipo, como o custoUso do CorrerIA; sem custo, nada. Abaixo de US$ 0,01, o quadro diz «US$ 0» e
   // «menos de 1 centavo»
   function usdCurto(n){ return n > 0 && n < 0.01 ? 'menos de US$ 0,01' : 'US$ ' + (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); }
-  // 1.122.0 (o dono: «Pode colocar o mês»): «com os preços de novembro de 2026», o mês da tabela de preços do CorrerIA
-  // (o precos_de do mês, que o CorrerIA 1.141.0 manda); sem ele, nada
-  function mesDosPrecos(p){
-    var MES_LONGO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    var m = /^(\d{4})-(\d{2})$/.exec(String(p || '')), nome = m && MES_LONGO[Number(m[2]) - 1];
-    return nome ? ' com os preços de ' + nome + ' de ' + m[1] : '';
-  }
   function custoUso(u){
     var v = [u.hoje, u.semana, u.mes].map(function(t){ return Number((t && t.custo_usd) || 0); });
     if (!v.some(function(n){ return n > 0; })) return '';
@@ -9989,7 +9988,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<div class="uso-sec"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-4"/></svg>Custo pelo CorrerIA</div>'
       + '<div class="uso-tiles">' + quadro('Hoje', v[0]) + quadro('7 dias', v[1]) + quadro('Este mês', v[2]) + '</div>'
       + (tipos.length ? '<ul class="uso-custo num" aria-label="Custo neste mês">' + tipos.map(function(k){
-        return '<li><b>' + esc(USO_TIPO[k] || k) + '</b><span class="v">' + usdCurto(Number(ct[k].usd)) + '</span><span class="t">' + milTokens(ct[k].tokens) + ' tokens</span></li>';
+        // 1.134.1 (o dono: "eu sei que são só os do app, mas tem que aparecer App: XXX"): cada linha com o nome do app
+        return '<li><b>' + esc('EconomIA: ' + (USO_TIPO[k] || k)) + '</b><span class="v">' + usdCurto(Number(ct[k].usd)) + '</span><span class="t">' + milTokens(ct[k].tokens) + ' tokens</span></li>';
       }).join('') + '</ul>' : '');
   }
   $('usoChart').addEventListener('click', function(e){ var b = e.target.closest('button[data-dia]'); if (b){ usoDia = b.dataset.dia; pintaUso(); } });

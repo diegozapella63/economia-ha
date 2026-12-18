@@ -29,7 +29,7 @@ def antes(S):
 async def main():
     ha = HAFalso()
     ha.tarefa_ia("ai_task.busca", "Busca")
-    ha.responde_ia("preço bom", responde)
+    ha.responde_ia("se o preço está bom", responde)
     with App({"cep": CEP, "categorias": ["mercados"], "lista": []}, buscar=False, antes=antes, ha=ha) as app:
         async with async_playwright() as p:
             b, pg = await pagina(p)

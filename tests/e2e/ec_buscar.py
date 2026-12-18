@@ -25,7 +25,7 @@ async def main():
         solta.wait(30)
         return {"lojas": [{"rede": "Giassi", "distancia_km": 1.0}, {"rede": "Bistek", "distancia_km": 2.0}],
                 "lista": [{"item": 1, "precos": [{"rede": "Giassi", "preco": 25.0}]}, {"item": 2, "precos": [{"rede": "Bistek", "preco": 8.9}]}]}
-    ha.responde_ia("EconomIA: mercados", mercados, vezes=1)
+    ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), mercados, vezes=1)
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Coxinha da asa"}, {"produto": "Abacaxi pérola"}],
            "opcoes": {"itens_sem_preco": False}}
     with App(cfg, buscar=False, preparar=prepara, ha=ha, servicos=True) as app:
@@ -55,7 +55,7 @@ async def main():
             check("R$ 8,90" in await item(pg, "Abacaxi") and "Bistek" in await item(pg, "Abacaxi"), "o abacaxi pela IA")
             await pg.locator("#wish").screenshot(path=SHOTS + "/ecb-lista.png")
             # cota da IA: a mensagem fica, o resultado anterior também
-            ha.responde_ia("EconomIA: mercados", Erro(429, "Too Many Requests"))
+            ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(429, "Too Many Requests"))
             await pg.click("#buscar")
             await espera(pg, "() => document.getElementById('buscaMsg').classList.contains('err')", 20000)
             erro = await pg.text_content("#buscaMsg")
@@ -63,7 +63,7 @@ async def main():
             check("R$ 8,90" in await item(pg, "Abacaxi"), "o resultado anterior continua")
             # Buscar item
             ha.regras_ia.clear()
-            ha.responde_ia("itens sem preço", {"lista": [{"item": 1, "precos": [{"rede": "Bistek", "categoria": "mercados", "preco": 2.49}]}]})
+            ha.responde_ia("os itens sem preço", {"lista": [{"item": 1, "precos": [{"rede": "Bistek", "categoria": "mercados", "preco": 2.49}]}]})
             await adicionar(pg, "Detergente Ypê neutro")
             await pg.wait_for_timeout(800)
             det = pg.locator("#wish li.item", has_text="Detergente Ypê neutro")

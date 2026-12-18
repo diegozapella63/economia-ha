@@ -57,7 +57,7 @@ class Conversa(Cenario):
         ha.tarefa_ia("ai_task.busca", "Busca")
         ha.tarefa_ia("ai_task.velha", "Velha")
         ha.agente("conversation.gemini", "Gemini")
-        ha.responde_ia("conversa", {"resposta": "Oi!", "acoes": []})
+        ha.responde_ia("Conversa", {"resposta": "Oi!", "acoes": []})
         self.prepara()
         self.assertEqual(S.ia_da_conversa(), "", "sem escolha: a tarefa de IA preferida do HA")
         self.conversa("oi")
@@ -78,7 +78,7 @@ class Conversa(Cenario):
         self.assertEqual(S.ia_escolhida("busca"), "conversation.gemini", "a de pesquisar vazia, sem a de conversar: a opção antiga do add-on")
         self.assertEqual(self.conversa("oi")["resposta"], "Oi!")
         self.assertEqual(ha.pedidos_de("/services/conversation/process"), [], "a conversa nunca vai para um assistente que mexe na casa")
-        self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: conversa")
+        self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: Conversa")
 
     # ----- o que vai para a IA -----
     def test_a_quantidade_de_cada_item(self):
@@ -212,7 +212,7 @@ class Conversa(Cenario):
         S, ha = self.S, self.ha
         ha.tarefa_ia("ai_task.fotos", "Fotos")
         ha.tarefa_ia("ai_task.busca", "Busca")
-        ha.responde_ia("conversa", {"resposta": "É uma nota de R$ 45,00.", "acoes": [{"tipo": "por_na_lista", "produto": "Detergente 500 ml"}]})
+        ha.responde_ia("Conversa", {"resposta": "É uma nota de R$ 45,00.", "acoes": [{"tipo": "por_na_lista", "produto": "Detergente 500 ml"}]})
         self.prepara(ia={"fotos": "ai_task.fotos", "busca": "ai_task.busca"})
         jpg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\1" * 60).decode()
         r = S.conversar({"mensagens": [{"de": "eu", "texto": "quanto deu?"}], "tela": "lista", "anexos": [{"nome": "nota.jpg", "b64": jpg}]})
@@ -248,7 +248,7 @@ class Conversa(Cenario):
 
     def test_as_instrucoes_e_a_conversa(self):
         S, ha = self.S, self.ha
-        ha.responde_ia("conversa", {"resposta": "Certo.", "acoes": []})
+        ha.responde_ia("Conversa", {"resposta": "Certo.", "acoes": []})
         self.prepara()
         msgs = [{"de": "eu" if i % 2 == 0 else "ia", "texto": f"mensagem {i}"} for i in range(15)]
         msgs.append({"de": "eu", "texto": "  e agora?\n\n  com   espaços  " + "x" * 3000})
@@ -275,7 +275,7 @@ class Conversa(Cenario):
     # ----- a resposta -----
     def test_acoes_conferidas_com_a_lista(self):
         S, ha = self.S, self.ha
-        ha.responde_ia("conversa", {"resposta": "Feito o plano.", "acoes": [
+        ha.responde_ia("Conversa", {"resposta": "Feito o plano.", "acoes": [
             {"tipo": "por_na_lista", "produto": "  Pão   de forma "},
             {"tipo": "por_na_lista", "produto": "leite integral"},          # já está na lista
             {"tipo": "tirar_da_lista", "produto": "Detergente Ypê 500 ml"},
@@ -311,17 +311,17 @@ class Conversa(Cenario):
     def test_resposta_em_texto_solto_e_em_bloco(self):
         S, ha = self.S, self.ha
         self.prepara()
-        ha.responde_ia("conversa", "O café está mais barato no Giassi.", vezes=1)
+        ha.responde_ia("Conversa", "O café está mais barato no Giassi.", vezes=1)
         self.assertEqual(self.conversa("e o café?"), {"resposta": "O café está mais barato no Giassi.", "acoes": []})
-        ha.responde_ia("conversa", "Use a {chave} certa, não sei de JSON", vezes=1)
+        ha.responde_ia("Conversa", "Use a {chave} certa, não sei de JSON", vezes=1)
         self.assertEqual(self.conversa("oi")["resposta"], "Use a {chave} certa, não sei de JSON")
-        ha.responde_ia("conversa", 'Claro!\n```json\n{"resposta": "No bloco.", "acoes": [{"tipo": "abrir", "tela": "roteiro"}]}\n```', vezes=1)
+        ha.responde_ia("Conversa", 'Claro!\n```json\n{"resposta": "No bloco.", "acoes": [{"tipo": "abrir", "tela": "roteiro"}]}\n```', vezes=1)
         self.assertEqual(self.conversa("oi"), {"resposta": "No bloco.", "acoes": [{"tipo": "abrir", "tela": "roteiro"}]})
-        ha.responde_ia("conversa", {"texto": "Com outra chave.", "actions": [{"tipo": "abrir", "tela": "mais"}]}, vezes=1)
+        ha.responde_ia("Conversa", {"texto": "Com outra chave.", "actions": [{"tipo": "abrir", "tela": "mais"}]}, vezes=1)
         self.assertEqual(self.conversa("oi"), {"resposta": "Com outra chave.", "acoes": [{"tipo": "abrir", "tela": "mais"}]})
-        ha.responde_ia("conversa", {"resposta": "", "acoes": [{"tipo": "abrir", "tela": "ofertas"}]}, vezes=1)
+        ha.responde_ia("Conversa", {"resposta": "", "acoes": [{"tipo": "abrir", "tela": "ofertas"}]}, vezes=1)
         self.assertEqual(self.conversa("abre as ofertas")["acoes"], [{"tipo": "abrir", "tela": "ofertas"}], "só a ação, sem texto, vale")
-        ha.responde_ia("conversa", {"resposta": "   ", "acoes": []}, vezes=1)
+        ha.responde_ia("Conversa", {"resposta": "   ", "acoes": []}, vezes=1)
         with self.assertRaisesRegex(S.ErroBusca, "A IA não respondeu"):
             self.conversa("oi")
         u = S.uso_resumo()["hoje"]
@@ -340,10 +340,10 @@ class Conversa(Cenario):
             with self.assertRaisesRegex(S.ErroBusca, "Escreva a sua pergunta"):
                 S.conversar(dado)
         self.assertEqual(ha.chamadas_ia, [])
-        ha.responde_ia("conversa", Erro(429, "quota"), vezes=1)
+        ha.responde_ia("Conversa", Erro(429, "quota"), vezes=1)
         with self.assertRaises(S.ErroCota):
             self.conversa("oi")
-        ha.responde_ia("conversa", Erro(500, "Internal Server Error"), vezes=1)
+        ha.responde_ia("Conversa", Erro(500, "Internal Server Error"), vezes=1)
         with self.assertRaisesRegex(S.ErroBusca, r"^A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.$"):
             self.conversa("oi")
         ultimas = S.uso_resumo()["ultimas"]
@@ -353,7 +353,7 @@ class Conversa(Cenario):
         S, ha = self.S, self.ha
         ha.tarefa_ia("ai_task.fotos", "Fotos")
         ha.tarefa_ia("ai_task.busca", "Busca")
-        ha.responde_ia("conversa", {"resposta": "Vale a pena.", "acoes": []})
+        ha.responde_ia("Conversa", {"resposta": "Vale a pena.", "acoes": []})
         self.prepara(ia={"fotos": "ai_task.fotos", "busca": "ai_task.busca"})
         self.assertEqual(S.ia_da_conversa(web=True), "ai_task.busca", "avaliar: a IA de busca primeiro (tem a busca na web)")
         r = S.conversar({"mensagens": [{"de": "eu", "texto": "Vale a pena? Picanha kg, R$ 59,90 no Giassi."}], "tela": "ofertas", "web": True})
@@ -375,8 +375,8 @@ class Conversa(Cenario):
         self.assertEqual(S.uso_resumo()["hoje"]["tipos"], {"conversa": 2}, "conta como Conversa")
 
     def test_tipo_de_uso(self):
-        self.assertEqual(self.S.tipo_uso("EconomIA: conversa"), "conversa")
-        self.assertEqual(self.S.tipo_uso("conversa"), "conversa")
+        self.assertEqual(self.S.tipo_uso("EconomIA: Conversa"), "conversa")
+        self.assertEqual(self.S.tarefa_ia("conversa"), "EconomIA: Conversa", "1.134.1: o nome inteiro, igual no CorrerIA")
 
 
 class ConversaPelaAPI(Servidor):
@@ -384,7 +384,7 @@ class ConversaPelaAPI(Servidor):
 
     def test_rota(self):
         ha = self.ha
-        ha.responde_ia("conversa", {"resposta": "Tem picanha em oferta.", "acoes": [{"tipo": "por_na_lista", "produto": "Picanha kg"}]})
+        ha.responde_ia("Conversa", {"resposta": "Tem picanha em oferta.", "acoes": [{"tipo": "por_na_lista", "produto": "Picanha kg"}]})
         self.config(lista=[{"produto": "Café Pilão 500 g"}])
         st, d = self.pede("POST", "/api/chat", {"mensagens": [{"de": "eu", "texto": "tem churrasco?"}], "tela": "ofertas"})
         self.assertEqual((st, d), (200, {"resposta": "Tem picanha em oferta.", "acoes": [{"tipo": "por_na_lista", "produto": "Picanha kg"}]}))

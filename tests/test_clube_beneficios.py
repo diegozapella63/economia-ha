@@ -10,7 +10,7 @@ class Beneficios(Cenario):
     def test_procura_confere_e_guarda(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("clube Fort Atacadista", {"clube": "Clube Mais", "custo": "Grátis", "como_entrar": "CPF no caixa ou o app",
+        ha.responde_ia(("benefícios do clube", "da loja Fort Atacadista"), {"clube": "Clube Mais", "custo": "Grátis", "como_entrar": "CPF no caixa ou o app",
                                                  "beneficios": [{"titulo": "Preço de clube", "detalhe": "Até 30% menos em produtos marcados."},
                                                                 {"titulo": "", "detalhe": "sem título: sai"}, "lixo",
                                                                 {"titulo": "Cupons no app", "detalhe": "x" * 400}],
@@ -29,10 +29,10 @@ class Beneficios(Cenario):
     def test_sem_clube_e_respostas_estranhas(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("clube Mercadinho", {"clube": None})
+        ha.responde_ia(("benefícios do clube", "da loja Mercadinho"), {"clube": None})
         r = S.beneficios_clube({"nome": "Mercadinho"})
         self.assertEqual((r["clube"], r["beneficios"]), (None, []))
-        ha.responde_ia("clube Outra", {"clube": "Vantagens", "beneficios": [], "fonte": "não é endereço"})
+        ha.responde_ia(("benefícios do clube", "da loja Outra"), {"clube": "Vantagens", "beneficios": [], "fonte": "não é endereço"})
         self.assertIsNone(S.beneficios_clube({"nome": "Outra"})["fonte"])
         with self.assertRaises(S.ErroBusca):
             S.beneficios_clube({"nome": ""})
@@ -44,7 +44,7 @@ class Beneficios(Cenario):
         # ou procurada há mais de 60 dias; uma vez cada rede, até o máximo; online fica de fora
         S, ha = self.S, self.ha
         cfg = self.config()
-        ha.responde_ia("clube", {"clube": "Clube Teste", "beneficios": [{"titulo": "Desconto", "detalhe": "10%"}]})
+        ha.responde_ia("benefícios do clube", {"clube": "Clube Teste", "beneficios": [{"titulo": "Desconto", "detalhe": "10%"}]})
         velho = (S.datetime.now(S.timezone.utc) - S.timedelta(days=90)).isoformat(timespec="seconds")
         S.gravar_json(S.CLUBES_FILE, {S.chave_loja("Farmácia Lua"): {"clube": None, "beneficios": [], "em": S.agora()},
                                       S.chave_loja("Atacado Sol"): {"clube": "Velho", "beneficios": [], "em": velho}})

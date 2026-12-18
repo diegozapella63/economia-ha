@@ -121,7 +121,7 @@ class Buscar(Servidor):
         def devagar(corpo):
             solta.wait(15)
             return {"lojas": [{"rede": "Bistek", "distancia_km": 1.5}], "lista": [{"item": 2, "precos": [{"rede": "Bistek", "preco": 8.9}]}]}
-        ha.responde_ia("EconomIA: mercados", devagar)
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), devagar)
         st, d = self.pede("POST", "/api/buscar")
         self.assertEqual((st, d), (202, {"ok": True, "fila": False}))
         b = self.espera("/api/busca", lambda b: b.get("etapa") == "mercados")
@@ -148,7 +148,7 @@ class Buscar(Servidor):
         st, d = self.pede("POST", "/api/buscar-itens", {"itens": ["Não está na lista", 3]})
         self.assertEqual((st, d), (400, {"erro": "Esse item não está na lista."}))
         n = len(ha.chamadas_ia)
-        ha.responde_ia("itens sem preço", {"lista": [{"item": 1, "precos": [{"rede": "Bistek", "categoria": "mercados", "preco": 18.5}]}]})
+        ha.responde_ia("os itens sem preço", {"lista": [{"item": 1, "precos": [{"rede": "Bistek", "categoria": "mercados", "preco": 18.5}]}]})
         st, d = self.pede("POST", "/api/buscar-itens", {"itens": ["café pilão 500 G", "Café Pilão 500 g"]})
         self.assertEqual(st, 202)
         b = self.espera("/api/busca", lambda b: not b["rodando"])
@@ -166,7 +166,7 @@ class Buscar(Servidor):
         st, d = self.pede("POST", "/api/voz", bruto=b"\0" * 32000)
         self.assertEqual((st, d["erro"]), (400, self.S.IA_DESLIGADA))
         self.config(lista=[{"produto": "Abacaxi"}], opcoes={"itens_sem_preco": False})
-        self.ha.regras_ia.insert(0, {"quando": "mercados", "resp": Erro(429, "quota"), "vezes": 2})
+        self.ha.regras_ia.insert(0, {"quando": ("Pesquisar preços", "de supermercados, hipermercados"), "resp": Erro(429, "quota"), "vezes": 2})
         self.pede("POST", "/api/buscar")
         b = self.espera("/api/busca", lambda b: not b["rodando"])
         self.assertIn("A cota da IA acabou", b["erro"])
@@ -202,7 +202,7 @@ class LerComIA(Servidor):
         self.config(lista=[{"produto": "Leite integral"}])
         st, d = self.pede("POST", "/api/ler-lista", {"texto": "   "})
         self.assertEqual((st, d), (400, {"erro": "Escolha uma foto ou cole o texto da mensagem."}))
-        ha.responde_ia("ler lista", {"itens": [{"produto": "leite integral"}, {"produto": "Pão francês", "quantidade": "6"}]})
+        ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "leite integral"}, {"produto": "Pão francês", "quantidade": "6"}]})
         st, d = self.pede("POST", "/api/ler-lista", {"texto": "leite integral e 6 pães", "imagens": [PNG]})
         self.assertEqual(st, 202)
         job = d["id"]
@@ -218,7 +218,7 @@ class LerComIA(Servidor):
         self.config(lista=[{"produto": "Café Pilão 500 g"}])
         st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG]})
         self.assertEqual((st, d), (400, {"erro": "Escolha as fotos do encarte e diga de qual loja é."}))
-        ha.responde_ia("encarte Mercado Solaris", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}],
+        ha.responde_ia(("Ler os encartes", "Mercado Solaris"), {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}],
                                                   "lista": [{"item": 1, "precos": [{"preco": 15.98}]}]})
         st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG], "loja": "Mercado Solaris", "categoria": "mercados"})
         self.assertEqual(st, 202)
@@ -242,7 +242,7 @@ class IasEListas(Servidor):
         self.config()
         st, d = self.pede("GET", "/api/ias")
         self.assertEqual(d, {"tarefas": [{"id": "ai_task.claude", "nome": "Claude", "anexos": True}], "agentes": [{"id": "conversation.gemini", "nome": "Gemini"}]})
-        ha.responde_ia("teste", {"busca": True, "exemplo": "Giassi R$ 19,90", "fonte": "https://giassi.com.br/cafe"})
+        ha.responde_ia("Testar a IA", {"busca": True, "exemplo": "Giassi R$ 19,90", "fonte": "https://giassi.com.br/cafe"})
         st, d = self.pede("POST", "/api/testar-ia", {"uso": "busca"})
         self.assertEqual(d, {"ok": True, "msg": "Pronta para buscar ofertas. Exemplo: Giassi R$ 19,90"})
         self.config(ia={"fotos": "ai_task.claude"})

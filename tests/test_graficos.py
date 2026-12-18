@@ -329,7 +329,7 @@ class Servidor(Cenario):
         self.config(lista=[{"produto": "Café Serra Azul"}], correria=True)
         S.usar_ferramenta("comprei", {"produto": "Café Serra Azul", "preco_pago": 12.5, "loja": "Mercado Lua"}, "CorrerIA")
         self.assertEqual(S.ler_json(S.GASTOS)["dias"][hoje], [{"loja": "Mercado Lua", "total": 12.5, "fonte": "item", "produto": "Café Serra Azul"}])
-        self.ha.responde_ia("ler nota", {"loja": "Mercado Lua", "data": hoje, "total": 48.3, "itens": [{"produto": "Café Serra Azul", "preco": 12.5}]})
+        self.ha.responde_ia("nota ou o cupom fiscal", {"loja": "Mercado Lua", "data": hoje, "total": 48.3, "itens": [{"produto": "Café Serra Azul", "preco": 12.5}]})
         t = S.ler_nota_correria([(b"\xff\xd8\xff", "image/jpeg")])
         self.assertIn("O total entrou no gasto do EconomIA (Mais › Gráficos); os itens, não.", t)
         self.assertIn({"loja": "Mercado Lua", "total": 48.3, "fonte": "nota"}, S.ler_json(S.GASTOS)["dias"][hoje])

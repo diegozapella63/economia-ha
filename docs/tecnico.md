@@ -164,7 +164,7 @@ que gravar com a revisão velha junta pelo `aplicar_diario`. O último uso fica 
 
 **1.51.0, Memória da IA**: o CorrerIA 1.28.0 grava em `share/correria/lembrancas.json` as frases que a casa pediu para a IA lembrar (`{lembrancas: [frases]}`); com a opção CorrerIA ligada aqui, `lembrancas_da_casa()` as põe logo depois da guarda `IA_SO_MATERIAL` em toda chamada do `chamar_ai_task` (relido uma vez por minuto; `ECONOMIA_LEMBRANCAS` troca o arquivo nos testes). Só leitura; nada sai do Home Assistant.
 
-**1.62.0, `ler_arquivo` com `nota: true`**: a foto de uma nota ou cupom de compra (`ler_nota_correria`, `instrucoes_nota`, a chamada «EconomIA: ler nota»): a loja, a data, o total e o preço de cada item, com os que estão na lista (`nome_parecido`); nada fica guardado e a foto sai da pasta de mídia; sem CPF, nome, endereço ou cartão.
+**1.62.0, `ler_arquivo` com `nota: true`**: a foto de uma nota ou cupom de compra (`ler_nota_correria`, `instrucoes_nota`, a chamada «EconomIA: ler nota»; na 1.134.1, `tarefa_ia("nota")`): a loja, a data, o total e o preço de cada item, com os que estão na lista (`nome_parecido`); nada fica guardado e a foto sai da pasta de mídia; sem CPF, nome, endereço ou cartão.
 
 **1.50.0, `ler_arquivo`**: ferramenta de leitura com `anexo: [image/jpeg, image/png, image/webp]` (o CorrerIA 1.24.0 manda a foto da conversa em `anexo`, fora dos argumentos; `usar_ferramenta(..., anexo=)`, `ler_arquivo_correria`): roda o `ler_lista` da página numa leitura só dela (`LEITURAS["correria-…"]`, apagada no fim), com os mesmos limites (até 6 MB), e devolve os itens em texto, marcando os que já estão na lista; nada é gravado. O pedido da rota aceita 12 MB.
 
@@ -1438,7 +1438,17 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
   (`touch-action: none`) e `.ghost.big.ord-voltar`.
 - Uso da IA: o `central_ia.py` do OdisseIA 0.60.2 passa o `precos_de` (`20AA-MM`) do `uso` do CorrerIA 1.141.0; o
   `registra_uso` guarda no dia (`dias[d].precos_de`) e o `uso_resumo` põe em `mes.precos_de` o do último dia deste mês
-  que trouxe um. A nota do custo usa o `mesDosPrecos(p)` («com os preços de novembro de 2026»; sem o mês, nada).
+  que trouxe um. A nota do custo usava o `mesDosPrecos(p)` («com os preços de novembro de 2026»; sem o mês, nada); na
+  1.134.1 a nota saiu do `pintaUso` (o `#usoProv` só com as notas de onde ver o consumo) e o `mesDosPrecos` com ela. O
+  `mes.precos_de` continua no `uso_resumo`. Também na 1.134.1: no `custoUso`, cada linha da lista do custo começa por
+  «EconomIA: ». O task_name de cada pedido à IA é `tarefa_ia(tipo)`: «EconomIA: » e o nome claro do `TAREFAS_IA` (um
+  por tipo, sem loja, clube nem categoria: o folheto, as capas e o post do Instagram são «Ler os encartes das lojas»; a
+  busca de cada categoria é uma só). O CorrerIA agrupa o custo por esse nome. O `tipo_uso` faz o caminho de volta (outro
+  nome conta como `busca`), e o `USO_TIPO` da página é igual ao `TAREFAS_IA` (`test_cada_tipo_tem_nome_na_tela`). O
+  `test_toda_chamada_tem_um_nome_claro` lê o server.py: todo `chamar_ai_task`, `ia_com_arquivos` e `registra_uso` usa
+  `tarefa_ia` com um tipo do mapa. Nos testes, o `responde_ia` do `ha_falso` aceita uma tupla (trecho do nome, trechos
+  das instruções), para separar a categoria, a loja e o clube. A caixa **Para achar parecidos** virou **Para
+  reconhecer o mesmo produto nas lojas e ofertas** (o nome do CorrerIA), com o aviso e a frase fora do Home Assistant.
 - Testes: `tests/test_ordem_cartoes.py`, `tests/e2e/ec_ordem_cartoes.py` (com `PRINTS_REVISAO=<pasta>`, copia os prints
   da janela a 390 e 1280 px), `test_central_ia` e `ec_central`.
 
@@ -1454,7 +1464,7 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
   `REGRA_SEM_BUSCA`); o `ErroBusca` vira o `_PRECO_BOM["erro"]` (o `ErroCota` espera 600 s); as fontes passam pelo
   `url_ok`, sem repetir, até 4. `preco_bom_modo(cfg)` é «ia» com o Usar IA; `preco_bom_estado` dá `{modo, erro}`. O PUT
   `/api/integracoes` não grava mais o `preco_bom`; o `gemini_migrar` só migra o `sentido`.
-- Achar parecidos: `sentido_modo` é None também sem o Usar IA. Na página, o `#iaSentido` (Gemini pelo CorrerIA ou Nenhuma)
+- Achar parecidos (na 1.134.1, Reconhecer o mesmo produto nas lojas e ofertas): `sentido_modo` é None também sem o Usar IA. Na página, o `#iaSentido` (Gemini pelo CorrerIA ou Nenhuma)
   e o `#sentSt` no `#iaDet`; `pintaSentido(j)` (sem a central, `disabled` e o motivo), `sentSt(msg, ok)` (sem texto, o
   `SENT_TXT`), o `change` grava `{sentido}` e testa (`testaSentido`); o Verificar de novo também. Saíram o `#iaGemini`, os
   cartões `h-sentido` e `h-precobom`, o `pintaGemini`, o `mudaGemini`, o `#sentOn` e o `#pbOn`. O `pintaPrecoBom` só liga o

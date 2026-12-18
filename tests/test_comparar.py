@@ -118,7 +118,7 @@ class Comparar(Cenario):
     def test_a_ia_so_quando_faltam_precos(self):
         S, ha = self.S, self.ha
         self.config(categorias=["mercados", "online"])
-        ha.responde_ia("itens sem preço", {"lista": [{"item": 1, "produto": "Geleia de jabuticaba artesanal 300 g", "precos": [
+        ha.responde_ia("os itens sem preço", {"lista": [{"item": 1, "produto": "Geleia de jabuticaba artesanal 300 g", "precos": [
             {"rede": "Empório Bom", "categoria": "mercados", "preco": 19.0, "fonte": "https://emporio.com.br/geleia"},
             {"rede": "Amazon", "preco": 22.0, "frete": 5, "fonte": "https://amazon.com.br/geleia"}]}]})
         S.comparar_oferta("o-raro")
@@ -151,7 +151,7 @@ class Comparar(Cenario):
         # 1.108.0 (o dono: "Tira fora esse texto inútil"): sem preço em outras lojas, nenhum aviso
         self.assertEqual(S.BUSCA["avisos"], [])
         self.config(categorias=["mercados"])
-        ha.responde_ia("itens", Erro(500, "boom"))
+        ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.comparar_oferta("o-raro")
         self.assertIsNone(S.BUSCA["erro"], "a comparação fica com o que os sites acharam")
         self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: a IA falhou: "

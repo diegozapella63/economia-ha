@@ -27,11 +27,11 @@ async def main():
     ha.tarefa_ia("ai_task.claude", "Claude")
     ha.estados["stt.home_assistant_cloud"] = estado("stt.home_assistant_cloud", "unknown", friendly_name="Home Assistant Cloud")
     ha.pipelines = {"pipelines": [{"id": "p1", "name": "Casa", "stt_engine": "stt.home_assistant_cloud", "stt_language": "pt-BR"}], "preferred_pipeline": "p1"}
-    ha.responde_ia("ler lista", ler_lista)
-    ha.responde_ia("falar", {"itens": [{"produto": "Café 500 g", "quantidade": "2"}, {"produto": "Detergente"}]})
-    ha.responde_ia("encarte Mercado Solaris", {"validade": None, "ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}, {"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
+    ha.responde_ia("foto ou mensagem", ler_lista)
+    ha.responde_ia("lista de compras falada", {"itens": [{"produto": "Café 500 g", "quantidade": "2"}, {"produto": "Detergente"}]})
+    ha.responde_ia(("Ler os encartes", "Mercado Solaris"), {"validade": None, "ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.98}, {"produto": "Picanha kg", "preco": 59.9, "unidade": "kg"}],
                                               "lista": [{"item": 2, "precos": [{"preco": 15.98}]}]})
-    ha.responde_ia("ler cupons", {"cupons": [{"loja": "Panvel", "beneficio": "20% em Colgate", "condicao": "Ativado no app", "valido_ate": "2099-01-31"},
+    ha.responde_ia("cupons de desconto", {"cupons": [{"loja": "Panvel", "beneficio": "20% em Colgate", "condicao": "Ativado no app", "valido_ate": "2099-01-31"},
                                              {"loja": "Loja Desconhecida", "codigo": "X10", "beneficio": "R$ 10 acima de R$ 80"}]})
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "ia": {"fotos": "ai_task.claude"},
            "lista": [{"produto": "Leite integral"}, {"produto": "Café Pilão 500 g"}]}
@@ -139,7 +139,7 @@ async def main():
             stt = ha.pedidos_de("/api/stt/")[-1]
             check(stt[1] == "/api/stt/stt.home_assistant_cloud" and len(stt[3]) >= 16000 * 2 * 1 and "sample_rate=16000" in stt[2]["X-Speech-Content"],
                   f"o áudio PCM vai para a fala para texto do assistente preferido ({len(stt[3])} bytes)")
-            check(ha.chamadas_ia[-1]["task_name"] == "EconomIA: falar" and "leite integral e café" in ha.chamadas_ia[-1]["instructions"], "a IA separa os itens da fala")
+            check(ha.chamadas_ia[-1]["task_name"] == "EconomIA: Ler a lista de compras falada" and "leite integral e café" in ha.chamadas_ia[-1]["instructions"], "a IA separa os itens da fala")
             await pg.locator("#fotoBox").screenshot(path=SHOTS + "/ecia-falar.png")
             await fecha_janela(pg)
             # ----- encarte ou print de preços (Ofertas) -----

@@ -43,7 +43,7 @@ class Limpeza(Cenario):
         self.assertIsNone(S._qtd_avaliacoes(True))
         self.assertIsNone(S._qtd_avaliacoes(-3))
         self.assertIsNone(S._qtd_avaliacoes("nenhuma"))
-        self.assertEqual(S.tipo_uso("EconomIA: avaliar"), "avaliar")
+        self.assertEqual(S.tipo_uso("EconomIA: Avaliar um produto pelas avaliações"), "avaliar")
 
 
 class Avaliar(Cenario):
@@ -53,7 +53,7 @@ class Avaliar(Cenario):
     def test_guarda_30_dias_e_de_novo(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("avaliar", RESP)
+        ha.responde_ia("Avaliar um produto", RESP)
         self.assertEqual(S.estado_avaliacao(LEITE)["estado"], "novo")
         st, d = S.pedir_avaliacao(LEITE)
         self.assertEqual((st, d["estado"]), (202, "buscando"))
@@ -63,7 +63,7 @@ class Avaliar(Cenario):
         instr = ha.chamadas_ia[0]["instructions"]
         for trecho in (LEITE, "Reclame Aqui", "Mercado Livre", "Amazon", "link", "sem_busca", "Vale a pena"):
             self.assertIn(trecho, instr)
-        self.assertEqual(ha.chamadas_ia[0]["task_name"], "EconomIA: avaliar")
+        self.assertEqual(ha.chamadas_ia[0]["task_name"], "EconomIA: Avaliar um produto pelas avaliações")
         self.assertIn("avaliar", json.dumps(S.uso_resumo(), ensure_ascii=False), "conta no Uso da IA")
         # guardada: sem chamar a IA de novo
         self.assertEqual(S.pedir_avaliacao(LEITE)[0], 200)
@@ -83,7 +83,7 @@ class Avaliar(Cenario):
     def test_contra_o_item_de_agora(self):
         S, ha = self.S, self.ha
         self.config()
-        ha.responde_ia("avaliar", RESP)
+        ha.responde_ia("Avaliar um produto", RESP)
         self.assertEqual(S.pedir_avaliacao(SERRA, LEITE)[0], 202)
         d = self.pronta(SERRA, LEITE)
         self.assertEqual((d["veredito"]["comparado"], d["atual"]), ("melhor", LEITE))
@@ -99,23 +99,23 @@ class Avaliar(Cenario):
         S, ha = self.S, self.ha
         self.config()
         self.assertEqual(S.pedir_avaliacao(" x "), (400, {"erro": "Mande o produto."}))
-        ha.responde_ia("avaliar", {"nada": True}, vezes=1)
+        ha.responde_ia("Avaliar um produto", {"nada": True}, vezes=1)
         S.pedir_avaliacao(LEITE)
         d = self.pronta(LEITE)
         self.assertTrue(d["nada"])
         self.assertEqual(S.NAO_ACHEI_AVALIACAO, "Não achei avaliações desse produto.")
         # a IA sem a busca na web
-        ha.responde_ia("avaliar", {"erro": "sem_busca"}, vezes=1)
+        ha.responde_ia("Avaliar um produto", {"erro": "sem_busca"}, vezes=1)
         S.pedir_avaliacao(SERRA)
         d = self.pronta(SERRA)
         self.assertEqual(d["estado"], "erro")
         self.assertIn("A IA escolhida não usou a busca na web", d["msg"])
         # texto solto, sem o JSON
-        ha.responde_ia("avaliar", "Achei que é bom.", vezes=1)
+        ha.responde_ia("Avaliar um produto", "Achei que é bom.", vezes=1)
         S.pedir_avaliacao(SERRA, de_novo=True)
         self.espera(lambda: S.estado_avaliacao(SERRA).get("msg") == "A IA não respondeu do jeito esperado. Tente de novo.")
         # a IA falhou depois de uma guardada: fica a guardada, com o porquê
-        ha.responde_ia("avaliar", Erro(500, "falhou"), vezes=1)
+        ha.responde_ia("Avaliar um produto", Erro(500, "falhou"), vezes=1)
         S.pedir_avaliacao(LEITE, de_novo=True)
         d = self.espera(lambda: S.estado_avaliacao(LEITE).get("erro") and S.estado_avaliacao(LEITE))
         self.assertEqual(d["estado"], "pronto")
@@ -123,7 +123,7 @@ class Avaliar(Cenario):
         orig = S.limpa_avaliacao
         S.limpa_avaliacao = lambda *a: 1 / 0
         try:
-            ha.responde_ia("avaliar", RESP, vezes=1)
+            ha.responde_ia("Avaliar um produto", RESP, vezes=1)
             S.pedir_avaliacao("Sabão Brilhex 1 kg")
             d = self.pronta("Sabão Brilhex 1 kg")
             self.assertEqual((d["estado"], d["msg"]), ("erro", "A avaliação falhou. Tente de novo."))
@@ -153,7 +153,7 @@ class Ferramenta(Cenario):
     def test_economia_avaliar_produto(self):
         S, ha = self.S, self.ha
         cfg = self.config()
-        ha.responde_ia("avaliar", RESP)
+        ha.responde_ia("Avaliar um produto", RESP)
         d = json.loads(S._ferr_avaliar({"produto": SERRA, "comparar_com": LEITE}, cfg, {}))
         self.assertEqual((d["produto"], d["atual"], d["veredito"]["comparado"], d["media"]), (SERRA, LEITE, "melhor", 4.6))
         self.assertNotIn("nada", d)
@@ -161,10 +161,10 @@ class Ferramenta(Cenario):
         self.assertEqual(len(ha.chamadas_ia), 1, "a guardada")
         S._ferr_avaliar({"produto": SERRA, "comparar_com": SERRA, "de_novo": True}, cfg, {})
         self.assertEqual(len(ha.chamadas_ia), 2)
-        ha.responde_ia("avaliar", {"nada": True}, vezes=1)
+        ha.responde_ia("Avaliar um produto", {"nada": True}, vezes=1)
         ha.regras_ia.insert(0, ha.regras_ia.pop())
         self.assertEqual(S._ferr_avaliar({"produto": LEITE}, cfg, {}), "Não achei avaliações desse produto.")
-        ha.responde_ia("avaliar", Erro(500, "falhou"), vezes=1)
+        ha.responde_ia("Avaliar um produto", Erro(500, "falhou"), vezes=1)
         ha.regras_ia.insert(0, ha.regras_ia.pop())
         with self.assertRaises(S.ErroFerramenta):
             S._ferr_avaliar({"produto": "Café Serra Azul 500 g"}, cfg, {})
@@ -180,7 +180,7 @@ class Ferramenta(Cenario):
 class Rotas(Servidor):
     def test_rotas(self):
         self.config()
-        self.ha.responde_ia("avaliar", RESP)
+        self.ha.responde_ia("Avaliar um produto", RESP)
         self.assertEqual(self.pede("GET", "/api/avaliar?produto=x"), (200, {"erro": "Mande o produto."}))
         self.assertEqual(self.pede("GET", "/api/avaliar?produto=" + LEITE.replace(" ", "%20"))[1]["estado"], "novo")
         st, d = self.pede("POST", "/api/avaliar", {"produto": LEITE, "atual": SERRA})

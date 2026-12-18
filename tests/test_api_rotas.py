@@ -263,7 +263,7 @@ class Config(Rotas):
 
     def test_beneficios_do_clube_pela_rota(self):
         """1.24.0: POST /api/clube/beneficios; o que a IA achou vai para a página em /api/estado (clubes)."""
-        self.ha.responde_ia("clube Giassi", {"clube": "Clube Giassi", "beneficios": [{"titulo": "Preço de clube", "detalhe": "Nos produtos marcados."}]})
+        self.ha.responde_ia(("benefícios do clube", "da loja Giassi"), {"clube": "Clube Giassi", "beneficios": [{"titulo": "Preço de clube", "detalhe": "Nos produtos marcados."}]})
         st, d = self.pede("POST", "/api/clube/beneficios", {"nome": "Giassi"})
         self.assertEqual((st, d["clube"]), (200, "Clube Giassi"))
         self.assertEqual(self.pede("GET", "/api/estado")[1]["clubes"][self.S.chave_loja("Giassi")]["beneficios"][0]["titulo"], "Preço de clube")
@@ -434,7 +434,7 @@ class HomeAssistant(Rotas):
         self.assertIn("Erro na sincronização: 'uid'", self.log)
 
     def test_testar_ia(self):
-        self.ha.responde_ia("teste", {"busca": True, "fonte": "https://x.com/y"})
+        self.ha.responde_ia("Testar a IA", {"busca": True, "fonte": "https://x.com/y"})
         self.assertEqual(self.pede("POST", "/api/testar-ia", {"uso": "busca"})[1], {"ok": True, "msg": "Pronta para buscar ofertas."})
         self.assertEqual(self.pede("POST", "/api/testar-ia", {"uso": "fotos"})[1], {"ok": False, "msg": "Nenhuma tarefa de IA no Home Assistant."})
         self.S.testar_ia = lambda uso: (_ for _ in ()).throw(self.S.ErroBusca("sem HA"))
@@ -460,7 +460,7 @@ class HomeAssistant(Rotas):
 
 class Leituras(Rotas):
     def test_ler_lista(self):
-        self.ha.responde_ia("ler lista", {"itens": [{"produto": "Ovos"}]})
+        self.ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "Ovos"}]})
         self.assertEqual(self.pede("POST", "/api/ler-lista", {"texto": ""}), (400, {"erro": "Escolha uma foto ou cole o texto da mensagem."}))
         st, d = self.pede("POST", "/api/ler-lista", {"texto": "ovos"})
         self.assertEqual(st, 202)
@@ -471,7 +471,7 @@ class Leituras(Rotas):
         self.assertEqual(self.so_tamanho("POST", "/api/ler-lista", 16 * 1024 * 1024 + 1)[0], 413)
 
     def test_ler_encarte(self):
-        self.ha.responde_ia("encarte Solaris", {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.9}]})
+        self.ha.responde_ia(("Ler os encartes", "Solaris"), {"ofertas": [{"produto": "Café Pilão 500 g", "preco": 15.9}]})
         self.assertEqual(self.pede("POST", "/api/ler-encarte", {"imagens": [PNG]})[0], 400)
         st, d = self.pede("POST", "/api/ler-encarte", {"imagens": [PNG], "loja": "Solaris", "categoria": "farmacias"})
         r = self.espera_leitura(d["id"])

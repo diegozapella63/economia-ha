@@ -125,7 +125,7 @@ class SemResposta(Base):
         from ha_falso import Erro
         self.config(lista=LISTA)
         S.VTEX_TESTE = "http://127.0.0.1:9"
-        ha.responde_ia("itens sem preço", Erro(500, "boom"))
+        ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.buscar_itens(["Café Sol 500 g"])
         self.assertTrue(S.BUSCA["erro"].startswith(S.NAO_RESPONDERAM + " (a IA: "), S.BUSCA["erro"])
 

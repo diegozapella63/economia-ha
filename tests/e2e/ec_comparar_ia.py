@@ -29,7 +29,7 @@ def limpo(s):
 async def main():
     ha = HAFalso()
     ha.tarefa_ia("ai_task.busca", "Busca")
-    ha.responde_ia("conversa", responde)
+    ha.responde_ia("Conversa", responde)
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "ia": {"busca": "ai_task.busca"},
            "lista": [{"produto": "Peito de frango"}, {"produto": "Filé de peito de frango"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS), ha=ha) as app:

@@ -125,7 +125,7 @@ class TipoDoProduto(Cenario):
         self.lojas.catalogo["giassi"] = [prod("Limpador Cremoso Serra Azul Louças 1 kg", 86.90, sec), prod("Lava Louças em Pó Doce Lar 1 kg", 39.90, sec)]
         self.lojas.catalogo["angeloni"] = []
         self.config(categorias=["mercados"], lista=[{"produto": self.ITEM}])
-        ha.responde_ia("itens sem preço", {"lista": []})
+        ha.responde_ia("os itens sem preço", {"lista": []})
         S.buscar_itens([self.ITEM])
         it = S.ler_json(S.OFERTAS)["lista"][0]
         self.assertEqual({k: S.valor_total(v) for k, v in it["precos"].items()}, {"merc-giassi": 39.9}, "o limpador cremoso não é lava-louças em pó")
@@ -157,7 +157,7 @@ class Online(Cenario):
             visto["msg"] = S.BUSCA_ITENS.get(S.norm(self.ITEM), {}).get("msg")
             return {"lista": [{"item": 1, "produto": self.ITEM, "precos": [
                 {"rede": "Mercado Livre", "categoria": "online", "preco": 4.10, "frete": 0, "fonte": "https://www.mercadolivre.com.br/leite/p/MLB123456789"}]}]}
-        ha.responde_ia("itens sem preço", ia)
+        ha.responde_ia("os itens sem preço", ia)
         S.pedir_busca("itens", [self.ITEM])
         self.espera(lambda: S.BUSCA_ITENS[S.norm(self.ITEM)]["estado"] == "pronto", 20)
         self.assertEqual(len(ha.chamadas_ia), 1)
@@ -178,7 +178,7 @@ class Online(Cenario):
         self.assertEqual(S.ler_json(S.PROCURADOS)[S.norm(self.ITEM)]["ia"]["estado"], "desligada")
         self.assertEqual(ha.chamadas_ia, [])
         self.config(categorias=["mercados", "online"], lista=[{"produto": self.ITEM}])
-        ha.responde_ia("itens sem preço", Erro(500, "falhou"))
+        ha.responde_ia("os itens sem preço", Erro(500, "falhou"))
         S.buscar_itens([self.ITEM])
         self.assertEqual(S.ler_json(S.PROCURADOS)[S.norm(self.ITEM)]["ia"]["estado"], "falhou")
 
