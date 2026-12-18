@@ -52,18 +52,21 @@ class MaisNoComputador(unittest.TestCase):
         telas = re.findall(r"link\('([a-z]+)'", lado)
         # 1.134.0 (o dono: "e cade no economia o reposição direto no menu da direita na tela grande?"): a Reposição na barra,
         # antes do Mais
-        self.assertEqual(telas, ["lista", "roteiro", "ofertas", "reposicao", "mais"], "as telas da barra lateral")
+        # 1.135.0 (o dono: "gráficos e relatório deve aparecer no menu da esquerda"): os Gráficos e o Relatório também
+        self.assertEqual(telas, ["lista", "roteiro", "ofertas", "reposicao", "graficos", "relatorio", "mais"], "as telas da barra lateral")
         titulos = dict(re.findall(r"(\w+):'([^']+)'", re.search(r"var TITULOS = \{([^}]*)\}", t).group(1)))
         na_barra = {titulos[k] for k in telas if k in titulos} | {"Buscar ofertas"}
         msg = ("no computador, uma tela do Mais que está na barra lateral sai do Mais (PADROES.md, Navegação › Mais): "
                "esconda a linha dela a partir de 1000 px")
         do_mais = [k for k in telas if k in chaves]
-        self.assertEqual(do_mais, ["reposicao"], "da barra, só a Reposição é uma tela do Mais")
-        for k in do_mais:
-            self.assertIn("@media (min-width:1000px){#maisMenu li:has(> #menu-" + k + "){display:none}}", t, msg)
+        self.assertEqual(do_mais, ["reposicao", "graficos", "relatorio"], "da barra, as telas do Mais: Reposição, Gráficos e Relatório")
+        esconde = re.search(r"@media \(min-width:1000px\)\{(#maisMenu li:has\(> #menu-[a-z]+\)(?:,#maisMenu li:has\(> #menu-[a-z]+\))*)\{display:none\}\}", t)
+        self.assertTrue(esconde, msg)
+        self.assertEqual(re.findall(r"#menu-([a-z]+)", esconde.group(1)), do_mais, msg)
         self.assertFalse(set(nomes) & na_barra, msg)
         clique = re.search(r"\$\('lado'\)\.addEventListener\('click'.*?\n  \}\);", t, re.S).group(0)
-        self.assertEqual(re.findall(r"abrirMais\('([a-z]+)'\)", clique), do_mais, msg + " (a barra lateral abre só as telas do Mais que estão nela)")
+        self.assertIn("if (LADO_MAIS.indexOf(b.dataset.lado) >= 0){ abrirMais(b.dataset.lado); return; }", clique, msg + " (a barra lateral abre as telas do Mais que estão nela)")
+        self.assertEqual(re.findall(r"'([a-z]+)'", re.search(r"var LADO_MAIS = \[([^\]]*)\]", t).group(1)), do_mais)
 
 
 class AltoDaLista(unittest.TestCase):

@@ -143,6 +143,7 @@ async def sem_listas(p, inv):
         check({r["id"]: r["desde"] for r in app.config_salva()["reposicao"]}["aaaa1"] == dia(0), "e a contagem recomeça")
         await pg.click('#views button[data-view="mais"]')
         check(await pg.locator("#menu-reposicao").is_visible() and await pg.locator("#lado").is_hidden(), "no celular, a Reposição continua no Mais, sem a barra lateral")
+        check(await pg.locator("#menu-graficos").is_visible() and await pg.locator("#menu-relatorio").is_visible(), "no celular, os Gráficos e o Relatório também (1.135.0)")
         check(not pg.erros, f"sem erros na página {pg.erros}")
         await b.close()
 
@@ -192,7 +193,7 @@ async def com_listas(p, inv):
         await pg.locator("#invAgora").screenshot(path=f"{SHOTS}/ec-agora-acabando-pc.png")
         # a Reposição na barra lateral: antes do Mais, com o ícone, marcada quando aberta; no Mais, ela some
         nav = await pg.evaluate("() => [...document.querySelectorAll('#lado .side-nav .side-link')].map((b) => [b.querySelector('span').textContent.trim(), !!b.querySelector('svg path'), b.getAttribute('aria-current') || ''])")
-        check([n[0] for n in nav] == ["Agora", "Roteiro", "Ofertas", "Reposição", "Mais"] and all(n[1] for n in nav), f"a barra: Agora, Roteiro, Ofertas, Reposição e Mais ({nav})")
+        check([n[0] for n in nav] == ["Agora", "Roteiro", "Ofertas", "Reposição", "Gráficos", "Relatório", "Mais"] and all(n[1] for n in nav), f"a barra: Agora, Roteiro, Ofertas, Reposição, Gráficos, Relatório e Mais ({nav})")
         await pg.click('#lado [data-lado="reposicao"]')
         await espera(pg, "() => !document.getElementById('mp-reposicao').hidden")
         nav = await pg.evaluate("() => [...document.querySelectorAll('#lado .side-link[aria-current=\"page\"]')].map((b) => b.dataset.lado)")
@@ -203,6 +204,15 @@ async def com_listas(p, inv):
         check(await pg.locator("#menu-reposicao").is_hidden() and await pg.locator("#menu-lojas").is_visible(), "no computador, o Mais não repete a Reposição da barra")
         nav = await pg.evaluate("() => [...document.querySelectorAll('#lado .side-link[aria-current=\"page\"]')].map((b) => b.dataset.lado)")
         check(nav == ["mais"], f"no menu do Mais, o Mais marcado ({nav})")
+        # 1.135.0 (o dono: "gráficos e relatório deve aparecer no menu da esquerda"): os Gráficos e o Relatório na barra, fora do Mais
+        mais = await pg.evaluate("() => [...document.querySelectorAll('#maisMenu .menu-row')].filter((b) => b.offsetParent).map((b) => b.dataset.mais)")
+        check(mais == ["lojas", "combustivel", "config", "sobre"], f"no computador, o Mais sem as telas da barra ({mais})")
+        for k, nome in (("graficos", "Gráficos"), ("relatorio", "Relatório")):
+            await pg.click(f'#lado [data-lado="{k}"]')
+            await espera(pg, f"() => !document.getElementById('mp-{k}').hidden")
+            nav = await pg.evaluate("() => [...document.querySelectorAll('#lado .side-link[aria-current=\"page\"]')].map((b) => b.dataset.lado)")
+            check(nav == [k] and (await pg.locator("#screenTitle").inner_text()).strip() == nome, f"abre {nome}, marcado (e o Mais, não) ({nav})")
+            check(await pg.get_attribute(f'#lado [data-lado="{k}"]', "data-caminho") == f"/{k}", f"{nome}: a aba nova pelo botão do meio")
         check(not pg.erros, f"sem erros na página {pg.erros}")
         await b.close()
 

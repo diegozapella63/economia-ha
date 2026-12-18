@@ -97,9 +97,9 @@ async def main():
                 check(await pg.get_attribute(aba_mais, "aria-current") == "page", f"{tag}: Mais marcado embaixo (ou na barra lateral)")
                 # ----- o menu: uma linha por função, Configurações e Sobre por último -----
                 linhas = await pg.evaluate(LINHAS_JS)
-                # 1.134.0: no computador, a Reposição fica na barra lateral e sai do Mais
-                check([(x["k"], x["t"], x["s"]) for x in linhas] == [x for x in LINHAS if not (pc and x[0] == "reposicao")],
-                      f"{tag}: Lojas, Reposição (no celular), Combustíveis, Gráficos, Relatório, Configurações e Sobre, cada uma com a sua linha ({linhas})")
+                # 1.134.0: no computador, a Reposição fica na barra lateral e sai do Mais; 1.135.0: os Gráficos e o Relatório também
+                check([(x["k"], x["t"], x["s"]) for x in linhas] == [x for x in LINHAS if not (pc and x[0] in ("reposicao", "graficos", "relatorio"))],
+                      f"{tag}: Lojas, Reposição, Gráficos e Relatório (no celular), Combustíveis, Configurações e Sobre, cada uma com a sua linha ({linhas})")
                 check(all(x["ic"] and x["chev"] for x in linhas), f"{tag}: cada linha com o ícone no quadradinho e a seta")
                 check(all(abs(x["x"]) <= 1 and abs(x["w"]) <= 1 and x["h"] >= 60 for x in linhas), f"{tag}: as linhas na largura do menu, todas alinhadas")
                 check(all(a["fim"] <= c["y"] + 1 for a, c in zip(linhas, linhas[1:])), f"{tag}: uma embaixo da outra, sem encostar")

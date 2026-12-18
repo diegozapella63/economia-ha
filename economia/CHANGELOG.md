@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.135.0
+
+- **Barra lateral**: no computador, **Gráficos** e **Relatório** ficam na barra da esquerda, depois da **Reposição**, e saem do **Mais**. No celular, continuam no Mais.
+
 ## 1.134.2
 
 - Correção nos testes de tela da dobra **Onde ver o consumo e o saldo**, no **Uso da IA**. Nada muda para quem usa.
