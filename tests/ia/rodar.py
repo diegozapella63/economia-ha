@@ -54,7 +54,9 @@ def montar_casa():
     """O server.py numa pasta temporária, sem internet, com a casa de teste. Devolve (S, pasta)."""
     from apoio import CEP, categoria, servidor
     S, pasta, _ = servidor()
-    hoje = date.today()
+    # 1.139.1: o «hoje» do servidor (o hoje_br, UTC−3), não o do computador: depois das 21h de Brasília, com o relógio em UTC
+    # (o GitHub, ou o TZ que o Windows não entende), o date.today() já era amanhã e a picanha «de ontem» ainda valia
+    hoje = date.fromisoformat(S.hoje_br())
     ontem, semana = (hoje - timedelta(days=1)).isoformat(), (hoje + timedelta(days=6)).isoformat()
     S.pedir_busca = lambda *a, **k: "agora"  # nenhuma busca de verdade: as lojas não são consultadas
     S.combustivel_estado = lambda **k: {"cidade": "", "produtos": [], "buscando": False, "erro": "Os Postos de combustível estão desligados."}

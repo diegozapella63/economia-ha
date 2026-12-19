@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.139.1
+
+- Por dentro: um teste das perguntas da IA que falhava à noite (depois das 21h) agora conta o dia como o app. Nada muda no app.
+
 ## 1.139.0
 
 - **Cor das pessoas**: no **Quem recebe** (Configurações › Opções › Lojas), cada pessoa aparece na cor que tem na CronologIA, com o pontinho no botão e, escolhida, o fundo clarinho nessa cor. Quem não está na CronologIA fica como antes.
