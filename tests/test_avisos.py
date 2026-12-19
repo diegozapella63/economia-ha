@@ -4,6 +4,7 @@ opção de a cada quanto tempo vai rodar e quem vai avisar que tem lojas novas")
 benefícios a cada, sozinhos no laço do servidor, e o aviso no celular de quem foi escolhido (avisos.py, como no GerencIA).
 O Home Assistant, o mapa e a IA são de mentira; pessoas, aparelhos e lojas inventados (Ana, Beto, Mercado Exemplo)."""
 import json
+import os
 import types
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -303,6 +304,17 @@ class Celular(Base):
         S.AVISOS = self.A.Avisos(ha_falso([], falha=("mobile_app_pixel_8",)), ws_falso, self.log.append)
         with self.assertRaisesRegex(S.ErroBusca, "não entregou"):
             S.testar_aviso("u-ana")
+
+    def test_pessoas_com_a_cor_da_cronologia(self):
+        """1.139.0: a `cor` de cada pessoa vem do `pessoas` do integracao.json da CronologIA, achada pelo nome (o inteiro ou,
+        senão, o primeiro nome que só uma tem); sem achar, sem cor."""
+        S = self.S
+        self.cfg()
+        os.makedirs(os.path.dirname(S.CRONOLOGIA_ARQ), exist_ok=True)
+        with open(S.CRONOLOGIA_ARQ, "w", encoding="utf-8") as f:
+            json.dump({"app": "cronologia", "pessoas": [{"nome": "Ana Souza", "pet": False, "cor": "rosa"}, {"nome": "Rex", "pet": True, "cor": "ouro"}]}, f)
+        self.addCleanup(os.remove, S.CRONOLOGIA_ARQ)
+        self.assertEqual([p.get("cor") for p in S.pessoas_aviso("u-ana")], ["rosa", None])
 
     def test_fora_do_home_assistant(self):
         S = self.S

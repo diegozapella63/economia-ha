@@ -360,6 +360,10 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
    cartões do Agora (o PADROES.md: «Todos» na largura toda do cartão) */
 @media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao{width:250px}}
 .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+/* 1.139.0 (o PADROES.md, «O tema prevalece»): a pessoa com a cor da CronologIA: o pontinho de 10 px e, marcada, o fundo com
+   18% da cor e a borda na cor, não na cor do app */
+.pick > .pdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.pick.pcor[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:var(--c);color:var(--ink)}
 .people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .people label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted);min-width:0}
 .people .field{width:100%}
@@ -5752,7 +5756,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.138.1';
+  var VERSAO = '1.139.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8443,8 +8447,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     else if (!P || !P.pessoas) h += '<p class="sec-meta">' + esc((P && P.erro) || 'Não consegui ver as pessoas da casa.') + '</p>';
     else if (!P.pessoas.length) h += '<p class="sec-meta">Nenhuma pessoa da casa no Home Assistant.</p>';
     else {
+      // 1.139.0 (o dono: "também termos cores para as pessoas e pets e os botões se entenderem nessas cores em todos os apps"):
+      // a pessoa com a cor da CronologIA (p.cor, achada pelo nome no servidor) tem o pontinho no lugar do ícone e, marcada, o
+      // fundo clarinho e a borda na cor (.pick.pcor); sem cor, como antes
       h += '<div class="picks quem" role="group" aria-label="Quem recebe" data-quem="' + k + '">' + P.pessoas.map(function(p){
-        return '<button type="button" class="pick" data-v="' + esc(p.id) + '" aria-pressed="' + (para.indexOf(p.id) >= 0) + '">' + IC_PESSOA + '<span>' + esc(p.nome) + '</span>' + (p.celular ? '' : '<small>sem celular</small>') + '</button>';
+        var c = CORES.filter(function(x){ return x.id === p.cor; })[0];
+        return '<button type="button" class="pick' + (c ? ' pcor" style="--c:' + c.sw : '') + '" data-v="' + esc(p.id) + '" aria-pressed="' + (para.indexOf(p.id) >= 0) + '">' + (c ? '<span class="pdot" aria-hidden="true"></span>' : IC_PESSOA) + '<span>' + esc(p.nome) + '</span>' + (p.celular ? '' : '<small>sem celular</small>') + '</button>';
       }).join('') + '</div>';
       var sem = P.pessoas.filter(function(p){ return para.indexOf(p.id) >= 0 && !p.celular; }).map(function(p){ return p.nome; });
       if (sem.length) h += '<p class="sec-meta">Sem celular para ' + esc(sem.join(' e ')) + ': ligue o celular à pessoa no Home Assistant.</p>';

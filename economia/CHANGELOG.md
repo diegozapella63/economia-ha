@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.139.0
+
+- **Cor das pessoas**: no **Quem recebe** (Configurações › Opções › Lojas), cada pessoa aparece na cor que tem na CronologIA, com o pontinho no botão e, escolhida, o fundo clarinho nessa cor. Quem não está na CronologIA fica como antes.
+
 ## 1.138.1
 
 - **Caixas de seleção**: o nome de cada grupo de opções (por exemplo, os grupos de contas e cartões) aparece sem letras maiúsculas, no mesmo tamanho dos títulos dos campos dos outros apps.

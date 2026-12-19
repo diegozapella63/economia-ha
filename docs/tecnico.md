@@ -1482,3 +1482,17 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
   (`test_a_de_pesquisar_pelo_correria_so_quando_ele_pesquisa`, `test_a_pesquisa_vai_com_o_pesquisar`), `test_sentido.py`,
   `test_recursos.py`; `e2e/ec_preco_bom.py`, `ec_sentido.py`, `ec_integracoes.py`, `ec_mais.py`, `ec_avisos.py` e
   `ec_rep_foto.py` (duas colunas, o Apagar e a foto na opção).
+
+## 1.139.0, a cor das pessoas no Quem recebe
+
+- O dono: "igual fizemos nas cores dos comodos, também termos cores para as pessoas e pets e os botões se entenderem nessas
+  cores em todos os apps". A cor mora na CronologIA, no `pessoas` (`[{nome, pet, cor}]`) do
+  `share/cronologia/integracao.json` (`CRONOLOGIA_ARQ`; `OFERTAS_CRONOLOGIA` nos testes). O `economia/app/pessoas_cor.py`
+  (o mesmo arquivo nos apps em Python da família) lê o campo (`ler`, de novo quando o arquivo muda; só os com nome e uma
+  das 12 cores) e acha a pessoa pelo nome (`cor_de`: o inteiro sem acento nem maiúsculas; senão, o primeiro nome que só
+  uma tem). O `pessoas_aviso` põe a `cor` em cada pessoa achada.
+- Na página, o `quemRecebe` troca o `IC_PESSOA` pelo `.pdot` (10 px, `--c` com o `sw` do `CORES`) e põe o `.pcor`: marcada,
+  o fundo com 18% da cor e a borda na cor, não na cor do app (o PADROES.md, «O tema prevalece»). Sem cor, como antes.
+- Testes: `tests/test_pessoas_cor.py`, `test_pessoas_com_a_cor_da_cronologia` no `tests/test_avisos.py` e
+  `tests/e2e/ec_pessoas_cor.py` (o pontinho, o fundo marcado na cor, a sem cor na cor do app, a régua contra a pessoa sem
+  cor, a cor do app igual, 390 e 1280 px, escuro e claro).

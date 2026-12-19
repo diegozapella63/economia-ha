@@ -111,6 +111,8 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
   desligadas em Online; 1.79.0: os `novos` e o `tela` (o `X-Ingress-Path`, o `/data/tela.txt`) no arquivo.
 - `test_api_rotas.py`: cada rota no mesmo processo, com os casos de sucesso e de erro (corpo inválido ou grande, IA
   desligada, HA fora, busca ou teste já rodando) e o acesso só pelo ingress.
+- `test_pessoas_cor.py` (1.139.0): o `pessoas_cor.py` (o mesmo nos outros apps): o `pessoas` da CronologIA, lido de novo
+  quando o arquivo muda, e a pessoa achada pelo nome.
 
 ## Visuais
 
@@ -193,5 +195,7 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
   (o Restaurar, o Cancelar, o backup que não restaura e a versão que volta).
 - `e2e/ec_textareas.py`: os campos que aumentam puxando o canto (o `textareas.js`) dentro do Shadow DOM (e o que
   cresce sozinho, de fora), sem como guardar (a navegação privada) e sem o `ResizeObserver`: a página segue sem erro.
+- `e2e/ec_pessoas_cor.py` (1.139.0): no Quem recebe, a pessoa com a cor da CronologIA com o pontinho e, marcada, o fundo
+  e a borda na cor; a sem cor como antes; a régua; a cor do app igual; 390 e 1280 px, escuro e claro.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.

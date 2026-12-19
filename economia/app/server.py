@@ -92,6 +92,7 @@ import zipfile
 import anp
 import avisos
 import central_ia
+import pessoas_cor
 import graficos
 import memoria_ia
 import seguranca
@@ -153,6 +154,8 @@ MAX_FOTOS_BODY = 16 * 1024 * 1024
 # fotos ficam um instante na pasta de mídia do HA, para a IA ler, e são apagadas em seguida
 MEDIA = os.environ.get("OFERTAS_MEDIA", "/media")
 SHARE = os.environ.get("OFERTAS_SHARE", "/share/economia")  # a pasta que os outros apps da casa leem (o CorrerIA)
+# 1.139.0: as cores das pessoas e dos pets moram na CronologIA (o `pessoas` do integracao.json de lá)
+CRONOLOGIA_ARQ = os.environ.get("OFERTAS_CRONOLOGIA", "/share/cronologia/integracao.json")
 CORRERIA_ARQ = os.path.join(SHARE, "correria.json")
 CORRERIA_CHAVE = os.path.join(DATA, "correria.key")
 TELA_ARQ = os.path.join(DATA, "tela.txt")  # 1.79.0: o endereço da tela no navegador (o X-Ingress-Path), para o CorrerIA
@@ -8574,8 +8577,9 @@ def pessoas_aviso(user_id=None):
     """Quem pode receber o aviso: [{"id", "nome", "celular": tem celular, "eu": é quem está usando o app}]."""
     if not token_ha():
         raise ErroBusca("Fora do Home Assistant não dá para avisar no celular.")
-    return [{"id": p["id"], "nome": p["nome"], "celular": bool(p["celulares"]), "eu": bool(user_id) and p["user_id"] == user_id}
-            for p in AVISOS.pessoas(forcar=True)]
+    cores = pessoas_cor.ler(CRONOLOGIA_ARQ)  # 1.139.0: a cor de cada pessoa, a da CronologIA achada pelo nome; sem achar, sem cor
+    return [dict({"id": p["id"], "nome": p["nome"], "celular": bool(p["celulares"]), "eu": bool(user_id) and p["user_id"] == user_id},
+                 **({"cor": c} if (c := pessoas_cor.cor_de(p["nome"], cores)) else {})) for p in AVISOS.pessoas(forcar=True)]
 
 
 def testar_aviso(user_id, tipo="lojas"):
