@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.140.0
+
+- **Cartões fechados**: todos com a mesma altura, a mesma dos outros apps, com o título no meio.
+- **Botões de escolha no celular**: quando quatro ou mais opções não cabem numa linha, elas vão para duas colunas, com o ícone e a letra de sempre. Antes, a letra diminuía e o ícone sumia.
+- Sem o «(opcional)» nos campos e nos títulos de Configurações › Integrações.
+
 ## 1.139.1
 
 - Por dentro: um teste das perguntas da IA que falhava à noite (depois das 21h) agora conta o dia como o app. Nada muda no app.

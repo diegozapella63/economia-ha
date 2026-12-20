@@ -263,7 +263,9 @@ ordem, cada um com o ícone, o título, a seta e uma frase do que faz embaixo do
   contagem com o **Selecionar**, a do **Abrir tudo** sozinha, a do mês) tem 40 px e fica com 8 px em cima e embaixo: os
   botões dela já têm o respiro. Dentro de um cartão (o dono: "cade os padroes de espaçamento? tem mais casos assim?"): 18 px
   dos lados; o respiro de cima até o que se vê é igual ao de baixo (20 px nos cartões com cabeçalho), também com o cartão
-  fechado; o título de cada campo ou grupo fica a 7–8 px do que vem embaixo (o dono: "arrumar espaçamento desse cara que
+  fechado; fechado, todo cartão com título tem a mesma altura nos 8 apps (o dono: "os cards devem ter uma altura padrão em
+  TODOS os APPS"): 78 px por dentro (20 + o quadrado de 38 + 20), com o título no meio, também com a linha de baixo do
+  título; o título de cada campo ou grupo fica a 7–8 px do que vem embaixo (o dono: "arrumar espaçamento desse cara que
   parece que está errado entre o label e os botões"); 18 px entre um campo e outro e antes do botão de baixo. Nenhum vão
   avulso: o vão vem da classe do papel, nunca de um `style="margin…px"` na marcação (o dono: "botoes fora do padrão com
   esppamento desnecessário").

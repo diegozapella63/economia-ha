@@ -1817,6 +1817,11 @@ input.field,select.field{min-height:var(--altura)}
 .panel.dobra > .set-head > h2::after,.panel.dobra > .sec-head::after{content:"";flex:none;width:20px;height:20px;margin-left:auto;background:var(--muted);transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/20px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/20px no-repeat}
 .panel.dobra > .sec-head > h2{flex:1}
 .panel.dobra.fechada > .set-head > h2::after,.panel.dobra.fechada > .sec-head::after{transform:rotate(-90deg)}
+/* 1.140.0 (o dono, com os prints da CronologIA: "Cards fora do tamanho padrão, revisar todos os apps, os cards devem ter uma altura padrão em TODOS os APPS"): fechado, todo cartão com título tem a mesma altura nos 8 apps, 78 px por dentro, com o título no meio */
+.panel.dobra.fechada{padding-top:0!important;padding-bottom:0!important}
+.panel.dobra.fechada > .set-head,.panel.dobra.fechada > .sec-head{box-sizing:border-box;min-height:78px;margin-top:0!important;margin-bottom:0!important;padding-top:8px!important;padding-bottom:8px!important}
+.panel.dobra.fechada > .set-head{justify-content:center}
+.panel.dobra.fechada > .sec-head{align-items:center}
 .panel.dobra.fechada > :not(.set-head):not(.sec-head),.panel.dobra.fechada > .set-head > :not(h2){display:none!important}
 /* 1.98.0 (o dono, com o print das Configurações fechadas: "e esses exageros de espaçamento no economia? não é o padrão dos
    apps"; o PADROES.md: "Fechada, a seção fica só com o cabeçalho, com o mesmo respiro em cima e embaixo dele"): o título do
@@ -2546,11 +2551,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <select class="field" id="novaLojaCat" name="novaLojaCat" aria-label="Tipo de loja"></select></div>
         <div class="jn-campo"><span class="jn-tit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>CEP e endereço</span>
           <div class="loja-end"><!-- 1.109.0: o CEP preenche o endereço (a BrasilAPI); a pessoa completa o número -->
-            <input class="field mono" id="novaLojaCep" name="novaLojaCep" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="CEP" aria-label="CEP da loja (opcional)">
-            <input class="field" id="novaLojaEnd" name="novaLojaEnd" type="text" maxlength="160" autocomplete="off" placeholder="Endereço (opcional)" aria-label="Endereço da loja">
+            <input class="field mono" id="novaLojaCep" name="novaLojaCep" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="CEP" aria-label="CEP da loja">
+            <input class="field" id="novaLojaEnd" name="novaLojaEnd" type="text" maxlength="160" autocomplete="off" placeholder="Endereço" aria-label="Endereço da loja">
           </div></div>
         <div class="jn-campo"><label class="jn-tit" for="novaLojaSite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Site de ofertas</label>
-          <input class="field" id="novaLojaSite" name="novaLojaSite" type="url" inputmode="url" placeholder="Site de ofertas (opcional), ex.: mercadosalles.com.br/ofertas" aria-label="Site de ofertas da loja"></div>
+          <input class="field" id="novaLojaSite" name="novaLojaSite" type="url" inputmode="url" placeholder="Site de ofertas, ex.: mercadosalles.com.br/ofertas" aria-label="Site de ofertas da loja"></div>
         <p class="hint" id="lojaMsg" aria-live="polite"></p>
         <div class="row-form jn-acoes"><button type="button" class="ghost big outro" id="lojaOutro">Adicionar e abrir outro</button><button class="btn" type="submit" id="lojaSalvar">Adicionar</button></div>
       </form></div>
@@ -2721,7 +2726,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form"><button type="button" class="btn" id="spSalvar">Salvar e testar</button><button type="button" class="ghost big" id="spTestar">Testar</button><button type="button" class="ghost big perigo" id="spApagar" hidden>Apagar</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-google">
-      <div class="set-head"><h2 id="h-google"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Google Places (opcional)</h2><p class="sec-meta">Acha as lojas pequenas que o <a class="site" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> não tem. A chave da Places API (New) fica em <a class="site" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">console.cloud.google.com</a>.</p></div>
+      <div class="set-head"><h2 id="h-google"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Google Places</h2><p class="sec-meta">Acha as lojas pequenas que o <a class="site" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> não tem. A chave da Places API (New) fica em <a class="site" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">console.cloud.google.com</a>.</p></div>
       <p class="ia-st" id="gSt"></p>
       <p class="ia-st erro" id="gRotasSt" hidden></p>
       <div id="gCota" hidden></div>
@@ -2741,14 +2746,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <!-- 1.125.0 (o dono, sobre o cartão separado: "pode ajustar então"): o Achar as ofertas certas foi para o cartão da IA
          (o Para reconhecer o mesmo produto) e o Esse preço está bom? usa a IA de pesquisar na internet; os dois cartões saíram -->
     <section class="panel settings" aria-labelledby="h-brave">
-      <div class="set-head"><h2 id="h-brave"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Brave Search (opcional)</h2><p class="sec-meta">Acha o site das lojas que o mapa não traz. A chave é grátis e fica em <a class="site" href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">api-dashboard.search.brave.com</a>.</p></div>
+      <div class="set-head"><h2 id="h-brave"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Brave Search</h2><p class="sec-meta">Acha o site das lojas que o mapa não traz. A chave é grátis e fica em <a class="site" href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">api-dashboard.search.brave.com</a>.</p></div>
       <p class="ia-st" id="bSt"></p>
       <div id="bCota" hidden></div>
       <div class="sh-row"><label for="bKey"><span>Chave <span class="chip selo" id="bKeyOk" hidden>Guardada</span></span><input class="field" id="bKey" type="password" autocomplete="off" spellcheck="false"></label></div>
       <div class="row-form"><button type="button" class="btn" id="bSalvar">Salvar e testar</button><button type="button" class="ghost big" id="bTestar">Testar</button><button type="button" class="ghost big perigo" id="bApagar" hidden>Apagar</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-ml">
-      <div class="set-head"><h2 id="h-ml"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5l8-8h7v7l-8 8z"/><circle cx="15" cy="9" r="1.4"/></svg></span>Mercado Livre: categorias (opcional)</h2><p class="sec-meta">Acerta mais qual produto é o item da lista: carne moída não é hambúrguer. Grátis, com um app seu de desenvolvedor.</p></div>
+      <div class="set-head"><h2 id="h-ml"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5l8-8h7v7l-8 8z"/><circle cx="15" cy="9" r="1.4"/></svg></span>Mercado Livre: categorias</h2><p class="sec-meta">Acerta mais qual produto é o item da lista: carne moída não é hambúrguer. Grátis, com um app seu de desenvolvedor.</p></div>
       <p class="ia-st" id="mlSt"></p>
       <div class="sh-row">
         <label for="mlApp">App ID<input class="field" id="mlApp" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
@@ -2772,7 +2777,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </details>
     </section>
     <section class="panel settings" aria-labelledby="h-insta">
-      <div class="set-head"><h2 id="h-insta"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.9"/></svg></span>Instagram (opcional)</h2><p class="sec-meta">Lê os encartes que as lojas postam no Instagram. Você precisa de uma conta profissional do Instagram ligada a uma página do Facebook. A chave de acesso fica em <a class="site" href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener noreferrer">developers.facebook.com</a> › Explorador da Graph API.</p></div>
+      <div class="set-head"><h2 id="h-insta"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.9"/></svg></span>Instagram</h2><p class="sec-meta">Lê os encartes que as lojas postam no Instagram. Você precisa de uma conta profissional do Instagram ligada a uma página do Facebook. A chave de acesso fica em <a class="site" href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener noreferrer">developers.facebook.com</a> › Explorador da Graph API.</p></div>
       <p class="ia-st" id="iSt"></p>
       <div class="sh-row"><label for="iKey"><span>Chave de acesso <span class="chip selo" id="iKeyOk" hidden>Guardada</span></span><input class="field" id="iKey" type="password" autocomplete="off" spellcheck="false"></label></div>
       <div class="row-form"><button type="button" class="btn" id="iSalvar">Salvar e testar</button><button type="button" class="ghost big" id="iTestar">Testar</button><button type="button" class="ghost big perigo" id="iApagar" hidden>Apagar</button></div>
@@ -4881,6 +4886,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         até 80%;
      3. se ainda não cabe, os botões da fileira perdem o ícone, todos juntos (ficam iguais);
      4. e, se nem assim, a palavra quebra: nunca o «…» nem a letra comida pela borda.
+   Antes disso, as duas colunas (o dono, com os prints do Caixa, do Novo benefício e do Relatório: "sem icones que é o
+   padrão e fontes fora do padrão, parecem menores, deveria separar em duas linhas os botões"; "Textos se comendo
+   tudo"): uma grade de 4 ou mais escolhas com 3 ou mais numa linha em que um nome não cabe (no celular, até 600 px,
+   também o nome colado na borda, com menos de 6 px de cada lado) passa a 2 colunas (.sc-duas; a última sozinha ocupa a
+   linha toda), com o ícone, a letra e a altura de sempre. Com 3 escolhas não: ficariam 2 e 1, de tamanhos diferentes. Só
+   numa grade (display grid) ou num grupo de escolhas (role radiogroup ou group), só de botões; as abas ficam como estão.
    Quando a largura muda (a tela girou, o zoom), confere tudo do começo: o botão que voltou a caber volta ao de sempre.
    Quando a tela muda (o app desenhou de novo), só sobe: o botão novo de uma fileira ajudada fica igual aos outros, e a
    fileira que ainda corta passa ao passo seguinte. Assim nada fica indo e voltando.
@@ -4901,7 +4912,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var MIN = 0.8, PASSO = 0.05;
   var CLASSES = ["sc-sem-ic", "sc-quebra", "sc-parte"];
   var LINHA_MEDIA = "(min-width: 1000px)", LINHA_MAX = 8;
+  var FOLGA = 6; // as duas colunas: o mínimo de cada lado entre o nome e a borda
   var CSS = ".sc-linha { grid-template-columns: repeat(var(--sc-n), minmax(0, 1fr)) !important; }\n"
+    + ".sc-duas { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; height: auto !important; }\n"
+    + ".sc-duas > * { grid-column: auto !important; min-height: var(--sc-h, 0) !important; }\n"
+    + ".sc-duas > :last-child:nth-child(odd) { grid-column: 1 / -1 !important; }\n"
     + ".sc-sem-ic > svg, .sc-sem-ic > .ic { display: none !important; }\n"
     + ".sc-quebra { white-space: normal !important; height: auto !important; text-overflow: clip !important; line-height: 1.15 !important; }\n"
     + ".sc-quebra * { white-space: normal !important; text-overflow: clip !important; }\n"
@@ -5022,6 +5037,39 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return false;
   }
 
+  // ------------------------------------------------------------------ as duas colunas
+  // o nome fica colado na borda? (o que está dentro do botão, com o ícone, mais a folga dos dois lados não cabe)
+  function apertado(b) {
+    if (!b.getClientRects().length || !b.ownerDocument || !b.ownerDocument.createRange) return false;
+    var r = b.ownerDocument.createRange();
+    r.selectNodeContents(b);
+    var w = r.getBoundingClientRect().width;
+    return w > 0 && w + 2 * FOLGA > b.getBoundingClientRect().width + 0.5;
+  }
+  function tirarDuas(p) { p.classList.remove("sc-duas"); p.style.removeProperty("--sc-h"); }
+  // a fileira pode ir para duas colunas: 3 ou mais botões numa linha só, numa grade ou num grupo de escolhas, só de botões
+  function podeDuas(p, f) {
+    if (f.length < 4 || !p.classList || p.classList.contains("sc-linha") || p.hasAttribute("data-sc-grade")) return false;
+    var papel = p.getAttribute("role") || "";
+    if (papel === "tablist") return false;
+    var d = getComputedStyle(p).display;
+    if (!(d === "grid" || d === "inline-grid" || ((d === "flex" || d === "inline-flex") && (papel === "radiogroup" || papel === "group")))) return false;
+    var vis = Array.prototype.filter.call(p.children, function (c) { return c.getClientRects().length; });
+    if (vis.length !== f.length || vis.some(function (c) { return f.indexOf(c) < 0; })) return false;
+    var t0 = Math.round(f[0].getBoundingClientRect().top), juntos = 0;
+    f.forEach(function (b) { if (Math.abs(Math.round(b.getBoundingClientRect().top) - t0) <= 1) juntos++; });
+    return juntos >= 3;
+  }
+  function duas(p, f) {
+    if (p.classList && p.classList.contains("sc-duas")) return true;
+    var cel = window.innerWidth <= 600;
+    if (!podeDuas(p, f) || !f.some(function (b) { return corta(b) || (cel && apertado(b)); })) return false;
+    var h = Math.round(f[0].getBoundingClientRect().height);
+    if (h >= 30) p.style.setProperty("--sc-h", h + "px");
+    p.classList.add("sc-duas");
+    return true;
+  }
+
   // a fileira sobe de passo até nenhum botão cortar (ou até o último): a linha de baixo, a letra até 80%, sem o ícone e a
   // palavra que quebra
   function subir(f, n, k) {
@@ -5072,7 +5120,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (tudo === undefined) tudo = true;
     var est = estDe(raiz);
     estilo(raiz, est);
-    if (tudo) Array.prototype.forEach.call(raiz.querySelectorAll(".sc-linha"), tirarLinha);
+    if (tudo) {
+      Array.prototype.forEach.call(raiz.querySelectorAll(".sc-linha"), tirarLinha);
+      Array.prototype.forEach.call(raiz.querySelectorAll(".sc-duas"), tirarDuas);
+    }
     var fileiras = new Map(); // os botões com o mesmo pai
     Array.prototype.forEach.call(raiz.querySelectorAll(est.botoes), function (b) {
       if (b.closest("[data-sc-fora]") || !temTexto(b)) return limpar(b);
@@ -5090,9 +5141,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         if (e && e.k < k) k = e.k;
       });
       if (!n && linha(p, f)) return;
+      var emDuas = !n && duas(p, f);
       if (n) subir(f, n, k);
       else if (algum(f)) subir(f, 1, 1);
-      else return;
+      else {
+        if (emDuas) ajudadas++;
+        return;
+      }
       ajudadas++;
     });
     if (est.mo) est.mo.takeRecords(); // o que mudou aqui não pede outra conferida
@@ -5756,7 +5811,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.139.1';
+  var VERSAO = '1.140.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
