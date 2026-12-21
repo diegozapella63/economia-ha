@@ -96,6 +96,33 @@ class TestGravar(Rotas):
         with open(self.arq, encoding="utf-8") as f:
             self.assertEqual(json.load(f), {"a": 1}, "o de antes fica inteiro")
 
+    def test_o_windows_que_nega_a_troca_tenta_de_novo(self):
+        """1.142.0: o arquivo aberto por outro programa (no Windows, o os.replace dá PermissionError): tenta de novo até
+        1 s; negando sempre, o erro sobe e o de antes fica inteiro."""
+        S, real = self.S, os.replace
+        S.gravar_json(self.arq, {"a": 1})
+        vezes = []
+
+        def nega_duas(a, b):
+            vezes.append(1)
+            if len(vezes) <= 2:
+                raise PermissionError(13, "Acesso negado")
+            return real(a, b)
+        with mock.patch.object(S.os, "replace", side_effect=nega_duas), mock.patch.object(S.time, "sleep") as dorme:
+            S.gravar_json(self.arq, {"a": 2})
+        self.assertEqual(len(vezes), 3)
+        self.assertEqual(dorme.call_count, 2)
+        with open(self.arq, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"a": 2}, "gravou na terceira")
+        with mock.patch.object(S.os, "replace", side_effect=PermissionError(13, "Acesso negado")) as troca, \
+                mock.patch.object(S.time, "sleep"):
+            with self.assertRaises(PermissionError):
+                S.gravar_json(self.arq, {"a": 3})
+        self.assertEqual(troca.call_count, 20, "desiste depois de 20 vezes")
+        self.assertEqual(os.listdir(self.dir_r), ["x.json"], "nenhum .tmp sobra")
+        with open(self.arq, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"a": 2})
+
     def test_uma_trava_por_arquivo(self):
         S = self.S
         a = S._trava_do_arquivo(self.arq)

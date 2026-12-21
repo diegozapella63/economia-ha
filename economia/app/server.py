@@ -308,11 +308,24 @@ def _gravar_bytes(path, dado, modo=None):
                 f.write(dado)
                 f.flush()
                 os.fsync(f.fileno())
-            os.replace(tmp, path)
+            _trocar(tmp, path)
         except BaseException:
             _sem_temporario(tmp)
             raise
     _firmar_pasta(os.path.dirname(path) or ".")
+
+
+def _trocar(tmp, path, vezes=20):
+    """1.142.0: o os.replace, de novo por até 1 s se o Windows negar (o arquivo aberto por outro programa, como o teste que
+    lê o config.json ou o antivírus): a gravação da tela falhava com «Sem conexão com o Home Assistant». No Linux do Home
+    Assistant a troca não esbarra em arquivo aberto."""
+    for k in range(vezes):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:
+            if k == vezes - 1:
+                raise
+            time.sleep(0.05)
 
 
 def gravar_json(path, dado, modo=None):

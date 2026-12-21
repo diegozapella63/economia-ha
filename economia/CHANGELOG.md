@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.142.0
+
+- A gravação das escolhas tenta de novo quando o arquivo está ocupado por outro programa, em vez de avisar «Sem conexão com o Home Assistant».
+
 ## 1.141.0
 
 - **Uso da IA** (Configurações › Integrações): no computador, o cartão ocupa a largura toda. O histórico fica à esquerda, e os **Últimos pedidos** à direita, já abertos.
