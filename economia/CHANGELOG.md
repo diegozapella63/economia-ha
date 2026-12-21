@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.141.0
+
+- **Uso da IA** (Configurações › Integrações): no computador, o cartão ocupa a largura toda. O histórico fica à esquerda, e os **Últimos pedidos** à direita, já abertos.
+
 ## 1.140.0
 
 - **Cartões fechados**: todos com a mesma altura, a mesma dos outros apps, com o título no meio.

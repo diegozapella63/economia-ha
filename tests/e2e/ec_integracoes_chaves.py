@@ -15,14 +15,14 @@ HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
 # 1.121.0: os Últimos pedidos: o de antes (a nota), o de depois (nenhum), o resumo (como o .uso-ult do CorrerIA), a seta e
 # o relógio, e o título
 ULT = """(() => { const d = document.querySelector('section[aria-labelledby="h-uso"] details.uso-ult:not(.uso-onde)'), s = d.querySelector('summary'), c = getComputedStyle(s), i = s.querySelectorAll('svg');
-  return [d.previousElementSibling.id, d.nextElementSibling, c.display, c.listStyleType, c.fontWeight, i.length, i[0].innerHTML.includes('m9 18 6-6-6-6') && i[1].innerHTML.includes('M12 7v5l3 2'),
+  return [d.parentElement.previousElementSibling.lastElementChild.id, d.nextElementSibling, c.display, c.listStyleType, c.fontWeight, i.length, i[0].innerHTML.includes('m9 18 6-6-6-6') && i[1].innerHTML.includes('M12 7v5l3 2'),
           s.textContent.trim()]; })()"""
 # 1.121.0 (o dono: "organizar isso aqui, olha a zona"; "gostei, pode seguir assim no uso da ia para todos os apps"): as
 # partes do Uso da IA na ordem do CorrerIA e as distâncias entre elas (16 acima do título, 10 antes da dobra das notas, 4
 # entre duas notas, os Últimos pedidos logo embaixo da dobra); o custo em quadros e a lista do mês em linhas. 1.134.1: sem o
 # Em 7 dias; as notas na dobra Onde ver o consumo e o saldo
 PARTES = """(() => { const c = document.getElementById('usoCorpo'), r = (e) => e.getBoundingClientRect(), $ = (s) => c.querySelector(s);
-  const ordem = [...c.children].filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.id || e.className);
+  const ordem = [...c.querySelectorAll(':scope > .uso-hist > *, :scope > .uso-cons > *')].filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.id || e.className);
   const notas = [...c.querySelectorAll('#usoProv .uso-nota')], sec = $('#usoCusto .uso-sec'), ult = $('details.uso-ult:not(.uso-onde)');
   const gap = (a, b) => Math.round(r(b).top - r(a).bottom);
   const tiles = [...c.querySelectorAll('#usoCusto .uso-tile')].map((t) => [...t.children].map((x) => x.textContent));
@@ -258,6 +258,18 @@ async def main():
             links = await pg.evaluate("[...document.querySelectorAll('#usoProv a')].map(a => a.getAttribute('href'))")
             check("https://platform.claude.com/usage" in links and "https://platform.claude.com/settings/billing" in links and "https://platform.openai.com/usage" in links
                   and not any("console.cloud.google.com" in h for h in links), f"com o link de cada um, sem o Cloud Console ({links})")
+            # 1.141.0 (o dono: "Uso da IA nas configurações deixar em uma linha só ela inteira separando histórico e consultas em
+            # 2 colunas"): no celular, um embaixo do outro; no computador, o cartão na largura toda e os dois lado a lado
+            LAY = """() => { const c = document.querySelector('section[aria-labelledby="h-uso"]'), g = c.parentElement.getBoundingClientRect(), b = c.getBoundingClientRect();
+              const h = c.querySelector('.uso-hist').getBoundingClientRect(), u = c.querySelector('.uso-cons').getBoundingClientRect();
+              return [Math.round(b.width - g.width), Math.round(u.left - h.right), Math.round(h.top - u.top), Math.abs(h.width - u.width) <= 1]; }"""
+            cel = await pg.evaluate(LAY)
+            check(cel[2] < 0, f"no celular, os Últimos pedidos embaixo do histórico ({cel})")
+            await pg.set_viewport_size({"width": 1280, "height": 900})
+            await pg.wait_for_timeout(300)
+            pc = await pg.evaluate(LAY)
+            check(pc == [0, 18, 0, True], f"no computador, o Uso da IA na largura toda, o histórico e os Últimos pedidos lado a lado ({pc})")
+            await pg.set_viewport_size({"width": 390, "height": 844})
             await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=SHOTS + "/ecic-uso.png")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()

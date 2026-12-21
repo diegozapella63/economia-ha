@@ -491,10 +491,11 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .uso-custo li .t{grid-column:1 / -1;font-size:13px}
 .uso-nota{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
 .uso-nota + .uso-nota{margin-top:4px}
-.uso > .uso-ult{margin-top:10px}
+.uso-hist > .uso-ult, .uso-cons > .uso-ult{margin-top:10px}
 /* 1.134.1 (o dono: "coloca isso dentro de uma sessão de informação retrátil para não aparecer sempre sem necessidade"): as
    notas numa dobra como a dos Últimos pedidos, logo em cima dela, uma embaixo da outra */
-.uso > .uso-onde + .uso-ult{margin-top:0}
+.uso-hist:has(> .uso-onde:not([hidden])) + .uso-cons > .uso-ult{margin-top:0}
+.uso-hist > .uso-onde:last-child{margin-bottom:0}
 .uso-onde .uso-nota:first-child{margin-top:4px}
 .uso-onde[open]{padding-bottom:6px}
 /* 1.121.0 (o dono: "esse ultimas chamadas está fora do padrão do correria"; "quem usou deve estar no mesmo padrão de como
@@ -1717,6 +1718,12 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .mais-painel.cfg-pares > *{margin-top:0;margin-bottom:0}
   .mais-painel.cfg-pares > .fechada{align-self:start}
   .mais-painel.cfg-pares.mos-um > *{grid-column:1 / -1}
+  /* 1.141.0 (o dono: "Uso da IA … em uma linha só ela inteira separando histórico e consultas em 2 colunas"): o Uso da IA na
+     largura toda; dentro, o histórico à esquerda e os Últimos pedidos à direita, com o vão de 18 px das colunas */
+  .mais-painel.cfg-pares > section:has(> #usoCorpo){grid-column:1 / -1}
+  .uso{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .uso-hist, .uso-cons{min-width:0}
+  .uso-cons > .uso-ult, .uso-hist:has(> .uso-onde:not([hidden])) + .uso-cons > .uso-ult{margin-top:-6px}
   /* no cartão de meia largura, o Criar backup e o Ver backups até 280 px cada, sem sair dele, e o Baixar à direita da linha */
   #mp-dados.cfg-pares .row-form.dois{grid-template-columns:repeat(2,minmax(0,280px))}
   #mp-dados.cfg-pares .row-form.dois > *{width:auto}
@@ -2673,7 +2680,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
            bloco, sem o vão do cartão): os quadros, as barras com o dia embaixo, o Custo pelo CorrerIA (só com custo), as notas
            numa dobra e, por último, os Últimos pedidos. 1.134.1: sem o Em 7 dias (o dono: "tirar fora esse em 7 dias de todos os
            apps") -->
-      <div class="uso" id="usoCorpo">
+      <!-- 1.141.0 (o dono: "Uso da IA nas configurações deixar em uma linha só ela inteira separando histórico e consultas em 2
+           colunas para melhor organização, vale para todos os apps"): o histórico (.uso-hist) e os Últimos pedidos (.uso-cons);
+           no computador, o cartão na largura toda e os dois lado a lado -->
+      <div class="uso" id="usoCorpo"><div class="uso-hist">
       <div class="uso-tiles" id="usoTiles"></div>
       <div class="uso-chart" id="usoChart" role="group" aria-label="Pedidos à IA nos últimos 7 dias"></div>
       <p class="uso-cap num" id="usoCap" aria-live="polite"></p>
@@ -2683,7 +2693,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <details class="uso-ult uso-onde" id="usoProv" hidden><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Onde ver o consumo e o saldo</summary><div id="usoProvNotas"></div></details>
       <!-- 1.121.0 (o dono: "esse ultimas chamadas está fora do padrão do correria, alem disso deixa ele lá no final, abaixo do
            ultimo texto informativo"): os Últimos pedidos por último no cartão, com a seta (gira ao abrir) e o relógio -->
-      <details class="uso-ult"><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Últimos pedidos</summary><ul class="num" id="usoUlt"></ul></details>
+      </div><div class="uso-cons"><details class="uso-ult"><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Últimos pedidos</summary><ul class="num" id="usoUlt"></ul></details></div>
       </div>
     </section>
     <!-- 1.125.0 (o dono: "esse ligado perdido lá embaixo e em amarelo, esses caras devem ficar no padrão acima da chave,
@@ -5811,7 +5821,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.140.0';
+  var VERSAO = '1.141.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -12235,6 +12245,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '<span class="t">' + String(c.segundos).replace('.', ',') + ' s · ≈ ' + milTokens(c.tokens) + ' tokens' + (c.imagens ? ' · ' + c.imagens + (c.imagens > 1 ? ' imagens' : ' imagem') : '') + (c.custo_usd > 0 ? ' · ' + usd(c.custo_usd) : '') + ' · ' + esc(quandoCurto(c.quando)) + '</span></li>';
     }).join('') : '<li>Nenhum pedido.</li>';  // 1.121.0: sem o «ainda», como o CorrerIA
     var sumUlt = document.querySelector('.uso-ult:not(.uso-onde) summary');
+    // 1.141.0: no computador, os Últimos pedidos (a coluna da direita) abertos de início; depois, como a pessoa deixou
+    if (sumUlt && !sumUlt.parentNode.getAttribute('data-ini')) { sumUlt.parentNode.setAttribute('data-ini', '1'); if (window.matchMedia && matchMedia('(min-width: 1000px)').matches) sumUlt.parentNode.open = true; }
     if (sumUlt) sumUlt.lastChild.textContent = 'Últimos pedidos' + (ult.length ? ' (' + ult.length + ')' : '');
     // 1.121.0 (o dono: "quando coloquei as opções DIRETO na ia ele deixou somente aquele informativo lá embaixo, que é o
     // certo … ajustar em todos os apps"): as IAs em uso são as de cada uso, como o ia_escolhida do servidor (a de fotos e a
