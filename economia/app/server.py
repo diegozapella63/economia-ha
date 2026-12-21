@@ -2133,7 +2133,7 @@ Restrições: {', '.join(restr) or 'nenhuma'}. Interesses, que devem vir primeir
 Lista de compras: {'; '.join(lista) or 'vazia'}.
 {TAMANHOS_TXT} Em "tamanhos", informe também o frete e o prazo de cada opção.
 
-Regras: em "fonte", use o link da página do produto. {PAGINA_PRODUTO} Só lojas oficiais ou vendedores bem avaliados. Marque "importado": true quando o envio for internacional. Não inclua remédios que exigem receita. Informe frete e prazo de entrega para este CEP. Em kits, informe "unidades". Até 15 ofertas, priorizando os itens da lista e os interesses.
+Regras: em "fonte", use o link da página do produto. {PAGINA_PRODUTO} Só lojas oficiais ou vendedores bem avaliados. Marque "importado": true quando o envio for internacional. Não inclua remédios que exigem receita. Informe frete e prazo de entrega para este CEP. Só lojas que entregam neste CEP: supermercado de outra cidade ou de outro estado fica de fora. Em "rede", só o nome da loja; o vendedor vai em "vendedor". Em kits, informe "unidades". Até 15 ofertas, priorizando os itens da lista e os interesses.
 
 Responda somente com um objeto JSON, sem texto antes ou depois, neste formato:
 {{
@@ -2194,7 +2194,43 @@ Responda somente com um objeto JSON, sem texto antes ou depois, neste formato:
   "lista": [{{"item": 1, "produto": "texto exato do item da lista", "base": {{"quantidade": 1, "unidade": "L", "rotulo": null}}, "precos": [{{"rede": "...", "preco": 9.9, "preco_clube": 8.9, "fonte": "URL"}}], "tamanhos": [{{"rede": "...", "embalagem": "Galão 5 L", "quantidade": 5, "unidade": "L", "preco": 39.9, "fonte": "URL"}}]}}]
 }}
 
-Regras: em "lojas", inclua também mercadinhos e lojas independentes do raio, mesmo sem preços encontrados, com o site ou a página de ofertas quando houver. Em "fonte" das ofertas e dos preços, o link da página do produto na loja; só sem ela, a página onde viu o preço. Até 15 ofertas, priorizando os interesses e os maiores descontos. Nos preços da lista, "preco" é o preço para todo mundo; se a loja tiver preço de clube (cadastro por CPF ou app), informe também "preco_clube", senão null. "tipo" é "promo", "clube" (preço para membros) ou "atacado" (preço por quantidade). "oficial" é true só se o cupom estiver no site ou app da própria loja. Etiquetas permitidas em "tags": {', '.join(sorted(TAGS))}.{extra}"""
+Regras: em "lojas", inclua também mercadinhos e lojas independentes do raio, mesmo sem preços encontrados, com o site ou a página de ofertas quando houver. Cada loja com o endereço e a distância de verdade; a que você não localizar no raio fica de fora. Em "fonte" das ofertas e dos preços, o link da página do produto na loja; só sem ela, a página onde viu o preço. Até 15 ofertas, priorizando os interesses e os maiores descontos. Nos preços da lista, "preco" é o preço para todo mundo; se a loja tiver preço de clube (cadastro por CPF ou app), informe também "preco_clube", senão null. "tipo" é "promo", "clube" (preço para membros) ou "atacado" (preço por quantidade). "oficial" é true só se o cupom estiver no site ou app da própria loja. Etiquetas permitidas em "tags": {', '.join(sorted(TAGS))}.{extra}"""
+
+
+# 1.143.0 (o dono: "pq encontrou duas amazon e uma com 'outro vendedr'?"): o que a IA põe depois do nome da loja
+# («(outro vendedor)», «(online)», «- vendido por…») não é outra loja
+_SUFIXO_LOJA = re.compile(r"\s*(?:[\(\[][^)\]]*[\)\]]|[-–—|·]\s*(?:vendido|vendedor|loja oficial|online|site|app|marketplace|parceir)[^-–—|·]*)\s*$", re.I)
+_ENDERECO_VAZIO = re.compile(r"^(?:n[aã]o (?:informad[oa]|dispon[ií]vel|encontrad[oa]|identificad[oa])|desconhecid[oa]|sem endere[cç]o|n/?a|null|none|-+|\?+)$", re.I)
+_PALAVRA_GENERICA = {"supermercado", "supermercados", "mercado", "mercados", "farmacia", "farmacias", "drogaria", "drogarias",
+                     "petshop", "shop", "loja", "lojas", "store", "online", "atacado", "atacadista", "hiper", "super", "center", "brasil"}
+
+
+def nome_da_loja(nome):
+    """O nome da loja sem o que vem depois dele (o vendedor, «online»); o nome sozinho, se não sobrar nada."""
+    n = str(nome or "").strip()
+    for _ in range(3):
+        m = _SUFIXO_LOJA.sub("", n).strip()
+        if not m or m == n:
+            break
+        n = m
+    return n or str(nome or "").strip()
+
+
+def endereco_de_verdade(e):
+    t = " ".join(str(e or "").split())
+    return len(t) >= 6 and not _ENDERECO_VAZIO.match(t)
+
+
+def site_da_loja(nome, url):
+    """O site é da loja quando uma palavra do nome (de 4 letras ou mais, sem as genéricas) está no endereço dele (o domínio ou
+    o caminho, como a página da loja no site de um shopping)."""
+    u = urllib.parse.urlsplit(url)
+    host = re.sub(r"[^a-z0-9]", "", norm(u.netloc + u.path))
+    palavras = [p for p in re.split(r"[^a-z0-9]+", norm(nome)) if len(p) >= 4 and p not in _PALAVRA_GENERICA]
+    if not palavras:
+        return True  # só palavras genéricas: não dá para conferir
+    junto = "".join(p for p in re.split(r"[^a-z0-9]+", norm(nome)) if p)
+    return any(p in host for p in palavras) or (len(junto) >= 6 and junto[:10] in host)
 
 
 def e_marketplace(nome):
@@ -2217,18 +2253,34 @@ def normalizar(cat_id, bruto, cfg):
         raise ErroBusca(sem_busca())
     pre = cat_id[:4] + "-"
     redes = {}
+    # 1.143.0: as lojas que a casa já conhece (o mapa, as mantidas e as indicadas) entram mesmo sem endereço na resposta
+    lojas_cfg = cfg.get("lojas") or {}
+    conhecidas = [norm(x.get("nome") if isinstance(x, dict) else x) for x in ((cfg.get("_mapa") or {}).get(cat_id) or [])]
+    conhecidas += [norm(x) for x in lojas_cfg.get("manter") or [] if isinstance(x, str)]
+    conhecidas += [norm(a.get("nome")) for a in lojas_cfg.get("adicionar") or [] if isinstance(a, dict) and a.get("nome")]
+    conhecidas += [norm(x.get("nome")) for x in todas_diretas().values() if isinstance(x, dict) and x.get("nome")]
+    conhecidas = [c for c in conhecidas if len(c) >= 3]
+
+    def conhecida(nome):
+        n = norm(nome)
+        return any(c in n or n in c for c in conhecidas)
+    try:
+        raio_limite = max(float(cfg.get("raio_km") or 2), 1.0) * 2 + 1
+    except (TypeError, ValueError):
+        raio_limite = 5.0
     visto = {"em": agora(), "via": bruto.get("_via") if bruto.get("_via") in ("site", "api", "encarte") else "web"}
 
     def rede_id(nome):
         nome = texto(nome, 60)
         if not nome:
             return None
+        nome = nome_da_loja(nome)  # 1.143.0: «Amazon (outro vendedor)» é a Amazon
         nome = nome_direta(nome)
         rid = pre + slug(nome, 30)
         redes.setdefault(rid, nome)
         return rid
 
-    lojas = {}
+    lojas, barradas = {}, set()
     for l in bruto.get("lojas") or []:
         if not isinstance(l, dict):
             continue
@@ -2236,6 +2288,17 @@ def normalizar(cat_id, bruto, cfg):
         if not rid:
             continue
         d = numero(l.get("distancia_km"))
+        # 1.143.0 (o dono, com um pet shop de endereço «não informado» e o site de outro lugar: "sugerindo coisas pro meu CEP
+        # muito loucas"): a loja do bairro sem endereço nem distância, ou longe demais, não entra; o site que não é dela sai
+        if cat_id != "online" and visto["via"] == "web" and not conhecida(redes[rid]):  # o que veio do site da loja vale
+            if not endereco_de_verdade(l.get("endereco")) and d is None:
+                barradas.add(rid)
+                continue
+            if d is not None and d > raio_limite:
+                barradas.add(rid)
+                continue
+        if url_ok(l.get("site")) and not site_da_loja(redes[rid], l["site"]):
+            l = dict(l, site=None)
         atual = lojas.get(rid)
         if atual and atual.get("distancia_km") is not None and (d is None or d >= atual["distancia_km"]):
             continue
@@ -2410,6 +2473,22 @@ def normalizar(cat_id, bruto, cfg):
             if fonte_ok(t.get("fonte")):
                 tam["fonte"] = fonte_ok(t.get("fonte"))
             ent["tamanhos"].append(tam)
+    # 1.143.0: a loja do bairro que a resposta não localiza (sem endereço, longe, ou fora do mapa da casa) sai com as ofertas e
+    # os preços dela; as do mapa, as mantidas, as indicadas e as de busca direta ficam
+    if cat_id != "online" and visto["via"] == "web":
+        com_mapa = bool((cfg.get("_mapa") or {}).get(cat_id))
+        fora = {rid for rid, nome in redes.items() if rid not in lojas and not conhecida(nome) and (rid in barradas or com_mapa)}
+        if fora:
+            descartes["loja que não é do raio"] = len(fora)
+            cupons[:] = [c for c in cupons if c["rede"] not in fora]
+            ofertas[:] = [o for o in ofertas if o["rede"] not in fora]
+            for v in lista.values():
+                v["precos"] = {r: x for r, x in v["precos"].items() if r not in fora}
+                v["tamanhos"] = [t for t in v["tamanhos"] if t["rede"] not in fora]
+                if v.get("similares"):
+                    v["similares"] = [x for x in v["similares"] if x["rede"] not in fora]
+            for rid in fora:
+                redes.pop(rid, None)
     lista = {k: v for k, v in lista.items() if v["precos"] or v["tamanhos"]}
 
     # só as redes que ficaram com loja, cupom, oferta ou preço; cada uma precisa de uma loja

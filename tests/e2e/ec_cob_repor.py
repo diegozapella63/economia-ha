@@ -30,8 +30,12 @@ AVISO = """() => { window.aviso = async (f, ms = 80) => { const t = document.get
   for (let i = 0; i < 20 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);
   return t.hidden ? '' : t.textContent.trim(); };
   window.envia = (campos) => aviso(async () => { Object.entries(campos).forEach(([k, v]) => { document.getElementById(k).value = v; }); document.getElementById('repForm').requestSubmit(); });
-  window.fonte = (v) => { const s = document.getElementById('repFonte'); if (![...s.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; s.appendChild(o); }
-    s.value = v; s.dispatchEvent(new Event('change')); return [document.getElementById('repNome').value, document.getElementById('repCada').value, document.getElementById('repUn').value]; };
+  // 1.143.0: o escolhido vira uma linha; o fonte() limpa as linhas antes, como uma Nova reposição limpa, e devolve o nome dela
+  window.limpaVarios = () => { let b; while ((b = document.querySelector('#repVarios [data-rep-tira]'))) b.click(); };
+  window.varios = () => [...document.querySelectorAll('#repVarios .rep-vario-n')].map((x) => x.textContent);
+  window.fonte = (v) => { if (ECO_T.REP_EDIT === null || ECO_T.REP_EDIT === undefined) { limpaVarios(); document.getElementById('repNome').value = ''; }
+    const s = document.getElementById('repFonte'); if (![...s.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; s.appendChild(o); }
+    s.value = v; s.dispatchEvent(new Event('change')); return [varios()[0] || document.getElementById('repNome').value, document.getElementById('repCada').value, document.getElementById('repUn').value]; };
   return true; }"""
 
 
@@ -64,7 +68,7 @@ async def main():
             check(r[5] is None and r[6] is True, "o Agora não")
 
             # -- o item de outro app: a duração vira o A cada
-            r = await pg.evaluate("""() => { const T = ECO_T; T.abreRep(null); const r = [fonte('sem-barra')];
+            r = await pg.evaluate("""() => { const T = ECO_T; T.estado.reposicao = T.estado.reposicao.filter((x) => x.nome !== 'Filtro de Exemplo'); T.abreRep(null); const r = [fonte('sem-barra')];
               ['cronologia|Remédio de Exemplo', 'inventario|Filtro de Exemplo', 'inventario|Pilha de Exemplo', 'inventario|Vela de Exemplo', 'inventario|Bucha de Exemplo',
                'inventario|Tinta de Exemplo'].forEach((v) => r.push(fonte(v)));
               const n = document.getElementById('repNome'); n.value = 'Tinta mudada'; n.dispatchEvent(new Event('input', {bubbles: true})); r.push(T.REP_ORIGEM);
@@ -76,7 +80,7 @@ async def main():
             check(r[7] == "", f"o nome mudado à mão deixa de ser do outro app ({r[7]})")
 
             # -- o Salvar
-            r = await pg.evaluate("""async () => { const T = ECO_T, r = [];
+            r = await pg.evaluate("""async () => { const T = ECO_T, r = []; limpaVarios();
               r.push(await envia({repNome: '  ', repCada: '30'}), await envia({repNome: 'Leite de Exemplo', repCada: '0'}), await envia({repNome: 'café de exemplo', repCada: '3'}));
               const rp = T.estado.reposicao; T.estado.reposicao = Array.from({length: 200}, (_, i) => ({id: 'x' + i, nome: 'Item ' + i, cada: 1, unidade: 'mes', desde: '2026-01-01'}));
               r.push(await envia({repNome: 'Leite de Exemplo', repCada: '3'})); T.estado.reposicao = rp;
@@ -90,6 +94,32 @@ async def main():
             check(r[3] == "A reposição chegou a 200 itens." and r[4].startswith('"Remédio de Exemplo" volta') and r[5] == ["cronologia", "dia"], f"cheia; novo de outro app ({r[3:6]})")
             check(r[6] == "Salvo" and r[7] == "inventario", f"editar com a origem de outro app ({r[6:8]})")
             check(r[8] == "Salvo" and r[9] is True and r[10] == "semana", f"editar sem a origem ({r[8:]})")
+
+            # -- 1.143.0 (o dono: "cada vez que eu inserir ali do escolher de outro app deve criar uma linha nova de item"): vários
+            # de uma vez, com o mesmo A cada; o repetido fica de fora; o X; o Adicionar e abrir outro; todos já na reposição
+            r = await pg.evaluate("""async () => { const T = ECO_T, r = [], s = document.getElementById('repFonte');
+              const escolhe = (v) => aviso(async () => { if (![...s.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; s.appendChild(o); } s.value = v; s.dispatchEvent(new Event('change')); });
+              T.estado.reposicao = T.estado.reposicao.filter((x) => !/^(Pilha|Vela|Bucha|Tinta) de Exemplo$/.test(x.nome));
+              T.abreRep(null); document.getElementById('repNome').value = '';
+              await escolhe('inventario|Pilha de Exemplo'); await escolhe('inventario|Vela de Exemplo');
+              r.push(varios(), document.getElementById('repCada').value, document.getElementById('repUn').value, document.getElementById('repNome').placeholder);
+              r.push(await escolhe('inventario|Vela de Exemplo'), await escolhe('cronologia|Café de Exemplo'), varios().length);
+              await escolhe('inventario|Bucha de Exemplo'); document.querySelector('#repVarios [data-rep-tira="2"]').click(); r.push(varios());
+              r.push(await envia({repNome: 'Café de Exemplo'}));
+              const p = T.estado.reposicao.find((x) => x.nome === 'Pilha de Exemplo'), v = T.estado.reposicao.find((x) => x.nome === 'Vela de Exemplo');
+              r.push(p && [p.cada, p.unidade, p.origem], v && [v.cada, v.unidade, v.origem]);
+              T.abreRep(null); await escolhe('inventario|Bucha de Exemplo'); document.getElementById('repNome').value = 'Sabonete de Exemplo';
+              r.push(await aviso(async () => document.getElementById('repOutro').click()), varios().length, document.getElementById('janela').hidden);
+              await escolhe('inventario|Tinta de Exemplo'); T.estado.reposicao.push({id: 'zz', nome: 'Tinta de Exemplo', cada: 1, unidade: 'mes', desde: '2026-01-01'});
+              r.push(await envia({repNome: ''}), await envia({repNome: '', repCada: '0'}));
+              T.fechaJanela();
+              return r; }""")
+            check(r[0] == ["Pilha de Exemplo", "Vela de Exemplo"] and r[1:3] == ["2", "semana"] and r[3] == "Mais um item (opcional)", f"duas linhas; o A cada do primeiro ({r[:4]})")
+            check(r[4] == '"Vela de Exemplo" já está aqui' and r[5] == '"Café de Exemplo" já está na reposição' and r[6] == 2, f"a repetida não entra ({r[4:7]})")
+            check(r[7] == ["Pilha de Exemplo", "Vela de Exemplo"], f"o X tira a linha ({r[7]})")
+            check(r[8] == "2 itens adicionados (1 já estava na reposição)" and r[9] == [2, "semana", "inventario"] and r[10] == [2, "semana", "inventario"], f"os dois com o mesmo A cada ({r[8:11]})")
+            check(r[11] == "2 itens adicionados. Pode adicionar o próximo." and r[12] == 0 and r[13] is False, f"o Adicionar e abrir outro ({r[11:14]})")
+            check(r[14] == "Esses itens já estão na reposição." and r[15] == "A cada quanto? De 1 a 365.", f"todos já na reposição; o A cada fora ({r[14:]})")
 
             # -- a lista da Reposição: tirar um que sumiu, editar
             r = await pg.evaluate("""async () => { const T = ECO_T, ul = document.getElementById('repLista');

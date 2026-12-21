@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.143.0
+
+- **Lojas achadas pela busca com IA**: o vendedor ou o «online» depois do nome não criam outra loja: «Amazon (outro vendedor)» é a Amazon.
+- A loja perto de casa sem endereço, ou bem mais longe que a distância escolhida, fica de fora, junto com as ofertas dela. Com o mapa ligado, também fica de fora a loja que não está nele. As do mapa, as mantidas e as que você indicou continuam.
+- O site que não é da loja não aparece na linha dela.
+- Nas lojas online, só as que entregam no seu CEP.
+- **Nova reposição**: cada item escolhido em **Escolher de outro app** vira uma linha, com o X para tirar. O **Adicionar** grava todos com o mesmo **A cada**.
+
 ## 1.142.0
 
 - A gravação das escolhas tenta de novo quando o arquivo está ocupado por outro programa, em vez de avisar «Sem conexão com o Home Assistant».

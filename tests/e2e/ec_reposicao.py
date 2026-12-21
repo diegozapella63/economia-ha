@@ -291,7 +291,20 @@ async def tudo(p, inv):
               and ops == ["Escolher de outro app", "Vitamina D · 1 cápsula", "Antialérgico", "Pasta térmica · Informática", "Pilhas AA"], f"a janela do app, com os remédios e os consumíveis ({grupos} {ops})")
         await pg.screenshot(path=f"{SHOTS}/ec-reposicao-escolher-390.png")
         await tocar(pg, ".ss-opt >> nth=1")
-        check(await pg.input_value("#repNome") == "Vitamina D" and await pg.input_value("#repFonte") == "", "escolher põe o nome no campo")
+        # 1.143.0 (o dono: "cada vez que eu inserir ali do escolher de outro app deve criar uma linha nova de item"): cada
+        # escolhido vira uma linha em cima do campo; o repetido não; o X tira
+        linhas = "() => [...document.querySelectorAll('#repVarios .rep-vario-n')].map((x) => x.textContent)"
+        check(await pg.evaluate(linhas) == ["Vitamina D"] and await pg.input_value("#repNome") == "" and await pg.input_value("#repFonte") == "", "escolher cria a linha")
+        await tocar(pg, "#repFonte")
+        await tocar(pg, ".ss-opt >> nth=2")
+        await tocar(pg, "#repFonte")
+        await tocar(pg, ".ss-opt >> nth=1")
+        check(await pg.evaluate(linhas) == ["Vitamina D", "Antialérgico"], "a segunda linha; a repetida não entra")
+        alt = await pg.evaluate("() => [...document.querySelectorAll('#repVarios .rep-vario')].map((x) => Math.round(x.getBoundingClientRect().height))")
+        check(alt == [50, 50], f"as linhas na altura dos campos ({alt})")
+        await pg.screenshot(path=f"{SHOTS}/ec-reposicao-varios-390.png")
+        await pg.click('#repVarios [data-rep-tira="1"]')
+        check(await pg.evaluate(linhas) == ["Vitamina D"], "o X tira a linha")
         await pg.fill("#repCada", "2")
         await tocar(pg, "#repUn")
         await tocar(pg, ".ss-opt >> nth=2")
@@ -314,13 +327,15 @@ async def tudo(p, inv):
         ops = [t.strip() for t in await pg.locator(".ss-wrap.in .ss-opt").all_inner_texts()]
         check("Vitamina D · 1 cápsula" not in ops and len(ops) == 4, f"o que já está na reposição sai da escolha ({ops})")
         await tocar(pg, ".ss-opt >> nth=3")
-        check(await pg.input_value("#repNome") == "Pilhas AA", "um consumível do InventarIA")
+        check(await pg.evaluate(linhas) == ["Pilhas AA"], "um consumível do InventarIA")
         check((await pg.input_value("#repCada"), await pg.input_value("#repUn")) == ("6", "mes"), "1.46.3: o A cada já vem com a duração estimada do InventarIA (180 dias = 6 meses)")
         await pg.fill("#repNome", "Pilhas AAA")
         await pg.click("#repSalvar")
         await pg.wait_for_timeout(500)
-        pil = [r for r in app.config_salva()["reposicao"] if r["nome"] == "Pilhas AAA"][0]
-        check("origem" not in pil, f"o nome mudado à mão deixa de ser o do outro app ({pil})")
+        salvos = {r["nome"]: r for r in app.config_salva()["reposicao"]}
+        pil = salvos["Pilhas AAA"]
+        check("origem" not in pil and salvos["Pilhas AA"].get("origem") == "inventario", f"1.143.0: a linha e o escrito vão juntos; o escrito sem o app ({pil})")
+        check((salvos["Pilhas AA"]["cada"], salvos["Pilhas AA"]["unidade"], pil["cada"], pil["unidade"]) == (6, "mes", 6, "mes"), "os dois com o mesmo A cada")
         # ---- editar e apagar
         await pg.click(f'#repLista [data-rep="{vit["id"]}"]')
         await espera(pg, JANELA)

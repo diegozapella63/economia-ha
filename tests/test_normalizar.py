@@ -33,8 +33,8 @@ class Lojas(Base):
         self.assertEqual([(l["distancia_km"], l["endereco"]) for l in cat["lojas"]], [(1.0, "Perto")])
 
     def test_fontes_e_site(self):
-        cat, _ = self.n({"lojas": [{"rede": "A", "fontes": ["Site", "Inventada", "Encarte"], "site": "https://a.com.br/ofertas"},
-                                   {"rede": "B", "site": "a.com.br"}]})
+        cat, _ = self.n({"lojas": [{"rede": "A", "fontes": ["Site", "Inventada", "Encarte"], "site": "https://a.com.br/ofertas", "distancia_km": 1},
+                                   {"rede": "B", "site": "a.com.br", "distancia_km": 1}]})
         a, b = cat["lojas"]
         self.assertEqual((a["fontes"], a["site"]), (["Site", "Encarte"], "https://a.com.br/ofertas"))
         self.assertEqual((b["fontes"], "site" in b), (["Site"], False), "sem fontes: Site; site sem https fica de fora")
@@ -44,12 +44,49 @@ class Lojas(Base):
         self.assertEqual(cat["redes"], [{"id": "merc-giassi", "nome": "Giassi", "curto": "Giassi"}])
 
     def test_lojas_da_mais_perto_para_a_mais_longe(self):
-        cat, _ = self.n({"lojas": [{"rede": "C"}, {"rede": "A", "distancia_km": 3}, {"rede": "B", "distancia_km": 1}]})
+        cat, _ = self.n({"lojas": [{"rede": "C", "endereco": "Rua das Flores, 10"}, {"rede": "A", "distancia_km": 3}, {"rede": "B", "distancia_km": 1}]})
         self.assertEqual([l["rede"] for l in cat["lojas"]], ["merc-b", "merc-a", "merc-c"])
 
     def test_clube_nas_fontes_vira_conta(self):
-        cat, _ = self.n({"lojas": [{"rede": "Bistek", "fontes": ["Clube"]}, {"rede": "Giassi"}]})
+        cat, _ = self.n({"lojas": [{"rede": "Bistek", "fontes": ["Clube"], "distancia_km": 1}, {"rede": "Giassi"}]})
         self.assertEqual(cat["contas"], [{"rede": "merc-bistek", "libera": "Preços e cupons do clube da loja", "status": "pendente"}])
+
+    def test_1_143_o_que_vem_depois_do_nome(self):
+        """1.143.0 (o dono: "pq encontrou duas amazon e uma com 'outro vendedr'?"): o vendedor e o «online» não fazem outra loja."""
+        cat, _ = self.n({"ofertas": [{"rede": r, "produto": "Arroz", "preco_oferta": 20, "frete": 0} for r in
+                                     ("Amazon", "Amazon (outro vendedor)", "Amazon - vendido por Loja Exemplo", "Mercado Exemplo (online)")]}, cat="online")
+        self.assertEqual([r["nome"] for r in cat["redes"]], ["Amazon", "Mercado Exemplo"])
+        self.assertEqual(self.S.nome_da_loja("(online)"), "(online)", "sem nada além disso, fica como veio")
+        self.assertEqual(self.S.nome_da_loja("Drogaria Exemplo - Centro"), "Drogaria Exemplo - Centro", "o bairro fica")
+
+    def test_1_143_loja_do_bairro_sem_endereco_ou_longe(self):
+        """1.143.0 (o dono: "sugerindo coisas pro meu CEP muito loucas"): a loja sem endereço nem distância, ou bem mais longe que o
+        raio, sai com as ofertas dela; a do mapa, a mantida e a indicada ficam. O site que não é da loja sai."""
+        S = self.S
+        bruto = {"lojas": [{"rede": "Pet Exemplo", "endereco": "não informado", "site": "https://conselho.org.br"},
+                           {"rede": "Pet Longe", "distancia_km": 40, "endereco": "Rua Longe, 1"},
+                           {"rede": "Pet Perto", "distancia_km": 1.2, "endereco": "Rua Perto, 2", "site": "https://conselho.org.br"},
+                           {"rede": "Pet do Mapa", "endereco": "—"},
+                           {"rede": "Pet Certo", "distancia_km": 0.8, "site": "https://www.petcerto.com.br/ofertas"}],
+                 "ofertas": [{"rede": r, "produto": "Ração", "preco_oferta": 50} for r in ("Pet Exemplo", "Pet Longe", "Pet Perto", "Pet Sem Loja")]}
+        cfg = {"lista": [], "raio_km": 3, "_mapa": {"petshops": [{"nome": "Pet do Mapa", "distancia_km": 1}]}, "lojas": {"manter": [], "adicionar": []}}
+        cat, _ = S.normalizar("petshops", bruto, cfg)
+        self.assertEqual(sorted(l["rede"] for l in cat["lojas"]), ["pets-pet-certo", "pets-pet-do-mapa", "pets-pet-perto"])
+        self.assertEqual(sorted(o["rede"] for o in cat["ofertas"]), ["pets-pet-perto"], "as ofertas das que saíram saem junto")
+        lojas = {l["rede"]: l for l in cat["lojas"]}
+        self.assertNotIn("site", lojas["pets-pet-perto"], "o site de outro lugar sai")
+        self.assertEqual(lojas["pets-pet-certo"]["site"], "https://www.petcerto.com.br/ofertas")
+        # sem o mapa, a loja só de oferta continua (não há como conferir); a sem endereço, não
+        cat, _ = S.normalizar("petshops", bruto, dict(cfg, _mapa={}))
+        self.assertIn("pets-pet-sem-loja", [l["rede"] for l in cat["lojas"]])
+        self.assertNotIn("pets-pet-exemplo", [l["rede"] for l in cat["lojas"]])
+        # o que veio do site da loja (via site) vale como veio
+        cat, _ = S.normalizar("petshops", dict(bruto, _via="site"), cfg)
+        self.assertIn("pets-pet-exemplo", [l["rede"] for l in cat["lojas"]])
+        self.assertTrue(S.site_da_loja("Supermercado Exemplo", "https://www.superexemplo.com.br"))
+        self.assertTrue(S.site_da_loja("Mercado", "https://qualquer.com.br"), "só palavras genéricas: não dá para conferir")
+        self.assertFalse(S.endereco_de_verdade("Não informado"))
+        self.assertTrue(S.endereco_de_verdade("Rua XV de Novembro, 100"))
 
     def test_rede_so_de_oferta_ganha_uma_loja(self):
         cat, _ = self.n({"ofertas": [{"rede": "Mercado X", "produto": "Arroz", "preco_oferta": 20}]})

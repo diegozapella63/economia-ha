@@ -1109,6 +1109,11 @@ li.escolhida{border-color:var(--accent) !important}
 #rotEscopo,#rotListas{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 1.123.0: dois por linha, o nome inteiro */
 .seg > button .pick-ic,.seg.escolhas > button .pick-ic,.seg.escolhas > button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rep-form .field{width:100%;box-sizing:border-box}
+/* 1.143.0 (o dono: "cada vez que eu inserir ali do escolher de outro app deve criar uma linha nova de item"): os itens escolhidos,
+   um por linha, com o X; todos vão com o mesmo A cada */
+.rep-varios{display:grid;gap:8px;margin-bottom:8px}
+.rep-vario{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 8px 0 14px}
+.rep-vario-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rep-cada{display:flex;align-items:center;gap:8px}
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
@@ -2505,6 +2510,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
       <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
         <div class="jn-campo"><label class="jn-tit" for="repNome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
+          <div class="rep-varios" id="repVarios" hidden></div>
           <input class="field" id="repNome" data-sug="repor" aria-required="true" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" enterkeyhint="done">
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
@@ -7989,6 +7995,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('repComprouNao').addEventListener('click', function(){ REP_COMP = null; pintaRepComprou(); });
   function repEditar(r){
     REP_EDIT = r ? r.id : null; REP_ORIGEM = r && r.origem ? r.origem : '';
+    REP_VARIOS = []; pintaVarios();
     $('repNome').value = r ? r.nome : ''; $('repCada').value = r ? r.cada : 30; $('repUn').value = r ? r.unidade : 'dia';
     // 1.87.3 (o dono: "os botões verdes de gravar, devem mostrar Adicionar, se de fato estou adicionando, se não deve mostrar
     // SALVAR"): a Nova reposição com o Adicionar; a que já existe, com o Salvar
@@ -8054,9 +8061,37 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return estado.lista.map(function(i){ return i.produto; }).concat(ordemHist().map(function(x){ return x.produto; }))
       .concat(f.cronologia.itens.concat(f.inventario.itens).map(function(i){ return i.nome; })).filter(function(v){ return v && !tem[norm(v)]; });
   };
+  // 1.143.0 (o dono: "cada vez que eu inserir ali do escolher de outro app deve criar uma linha nova de item para adicionar lá
+  // em cima para eu poder selecionar varios itens que eu queira com aquele tempo de reposição ali"): na Nova reposição, cada
+  // escolhido vira uma linha em cima do campo (o X tira); o Adicionar grava todos, e o que estiver escrito, com o mesmo A cada
+  var REP_VARIOS = [];
+  function pintaVarios(){
+    var box = $('repVarios');
+    box.hidden = !REP_VARIOS.length;
+    box.dataset.sujo = REP_VARIOS.map(function(x){ return x.nome; }).join('|');
+    box.innerHTML = REP_VARIOS.map(function(x, i){
+      return '<div class="field rep-vario"><span class="rep-vario-n">' + esc(x.nome) + '</span><button type="button" class="hist-mais hist-tirar" data-rep-tira="' + i
+        + '" aria-label="Tirar ' + esc(x.nome) + '" title="Tirar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>';
+    }).join('');
+    $('repNome').placeholder = REP_VARIOS.length ? 'Mais um item (opcional)' : 'Ex.: Filtro de água, Ração 15 kg';
+  }
+  $('repVarios').addEventListener('click', function(e){
+    var b = e.target.closest('[data-rep-tira]');
+    if (!b) return;
+    REP_VARIOS.splice(Number(b.dataset.repTira), 1); pintaVarios();
+    try { $('repNome').focus({preventScroll:true}); } catch(er){ /* sem foco */ }
+  });
   $('repFonte').addEventListener('change', function(){
     var v = this.value, i = v.indexOf('|'); if (i < 0) return;
-    $('repNome').value = v.slice(i + 1); REP_ORIGEM = v.slice(0, i);
+    if (!REP_EDIT){
+      var nomeV = v.slice(i + 1), origemV = v.slice(0, i), antes = REP_VARIOS.length;
+      var jaNa = estado.reposicao.some(function(r){ return norm(r.nome) === norm(nomeV); });
+      if (jaNa) toast('"' + nomeV + '" já está na reposição');
+      else if (REP_VARIOS.some(function(x){ return norm(x.nome) === norm(nomeV); })) toast('"' + nomeV + '" já está aqui');
+      else { REP_VARIOS.push({nome: nomeV.slice(0, 120), origem: origemV}); pintaVarios(); }
+      if (antes || jaNa){ this.value = ''; return; }  // o A cada vem do primeiro escolhido; os outros vão com ele
+      REP_ORIGEM = origemV;
+    } else { $('repNome').value = v.slice(i + 1); REP_ORIGEM = v.slice(0, i); }
     if (REP_ORIGEM === 'cronologia' && !REP_EDIT){ $('repCada').value = 30; $('repUn').value = 'dia'; }
     // 1.46.3: um consumível do InventarIA com a duração estimada: o A cada já vem com ela (7 dias = 1 semana, 30 = 1 mês)
     var nomeF = v.slice(i + 1), src = REP_ORIGEM === 'inventario' && !REP_EDIT ? repFontes().inventario.itens.filter(function(x){ return x.nome === nomeF; })[0] : null;
@@ -8080,6 +8115,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     e.preventDefault();
     var outro = REP_OUTRO && !REP_EDIT; REP_OUTRO = false;
     var nome = $('repNome').value.replace(/\s+/g, ' ').trim().slice(0, 120), n = Math.round(Number(String($('repCada').value).replace(',', '.'))), un = $('repUn').value;
+    if (!REP_EDIT && REP_VARIOS.length){ salvarVarios(nome, n, un, outro); return; }
     if (!nome){ toast('Escreva o item.'); recusar($('repNome')); return; }
     if (!(n >= 1 && n <= 365)){ toast('A cada quanto? De 1 a 365.'); recusar($('repCada')); return; }
     var igual = estado.reposicao.filter(function(r){ return norm(r.nome) === norm(nome) && r.id !== REP_EDIT; })[0];
@@ -8109,6 +8145,36 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     fechaJanela();
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
+  // 1.143.0: os vários da Nova reposição de uma vez (os que já estão na reposição ficam de fora, com o aviso)
+  function salvarVarios(escrito, n, un, outro){
+    if (!(n >= 1 && n <= 365)){ toast('A cada quanto? De 1 a 365.'); recusar($('repCada')); return; }
+    var todos = REP_VARIOS.slice();
+    if (escrito && !todos.some(function(x){ return norm(x.nome) === norm(escrito); })) todos.push({nome: escrito, origem: ''});
+    var novos = [], repetidos = [], f = repFontes();
+    todos.forEach(function(x){
+      if (estado.reposicao.some(function(r){ return norm(r.nome) === norm(x.nome); })){ repetidos.push(x.nome); return; }
+      if (estado.reposicao.length >= 200) return;
+      var r = {id:'r' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36) + novos.length, nome:x.nome, cada:n, unidade:REP_UN[un] ? un : 'dia', desde:hojeSP()};
+      if (x.origem) r.origem = x.origem;
+      var fi = x.origem === 'inventario' ? f.inventario.itens.filter(function(i){ return i && i.foto && norm(i.nome) === norm(x.nome); })[0] : null;
+      if (fi) r.foto = String(fi.foto);
+      estado.reposicao.push(r); novos.push(r);
+    });
+    if (!novos.length){ toast(repetidos.length ? 'Esses itens já estão na reposição.' : 'A reposição chegou a 200 itens.'); return; }
+    var msg = novos.length === 1 ? '"' + novos[0].nome + '" volta ' + repQuando(novos[0]).replace(/<[^>]+>/g, '') : novos.length + ' itens adicionados';
+    if (repetidos.length) msg += ' (' + repetidos.length + (repetidos.length === 1 ? ' já estava' : ' já estavam') + ' na reposição)';
+    if (outro && JN){
+      var cada = $('repCada').value;
+      repEditar(null); REP_ORIGEM = '';
+      $('repCada').value = cada; $('repUn').value = un; pintaCada();
+      JN.foto = fotoJn();
+      OUTRO_AVISO = true;
+      salvar(msg + '. Pode adicionar o próximo.');
+      return;
+    }
+    fechaJanela();
+    salvar(msg);
+  }
   $('repLista').addEventListener('error', function(e){
     var im = e.target;
     if (im && im.classList && im.classList.contains('rep-foto')){ REP_FOTO_FALHOU[im.dataset.foto] = true; im.remove(); }
@@ -9609,7 +9675,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function depoisDaJanela(fn){ JN_DEPOIS = fn; setTimeout(function(){ if (JN_DEPOIS === fn && !JN_VOLTA){ JN_DEPOIS = null; fn(); } }, 0); }
   function fotoJn(){
     if (JN && JN.fotoDe) return JN.fotoDe();  // 1.108.0: o Novo item conta só o Item, o Onde comprar e a Lista
-    return JSON.stringify([].map.call($('jnCorpo').querySelectorAll('input, textarea, select'), function(x){ return x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value; }));
+    return JSON.stringify([].map.call($('jnCorpo').querySelectorAll('input, textarea, select, [data-sujo]'), function(x){ return x.dataset && x.dataset.sujo != null ? x.dataset.sujo : x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value; }));  // 1.143.0: e as linhas da Nova reposição
   }
   function mudouJn(){ return !!(JN && JN.foto && fotoJn() !== JN.foto); }
   function sairAberto(){ return !$('sairJn').hidden; }

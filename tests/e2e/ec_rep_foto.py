@@ -153,7 +153,7 @@ async def computador(p, inv):
               f"{tag} a foto do consumível na opção; a que não carrega sai ({ops})")
         await pg.locator(".ss-wrap.in .ss-sheet").screenshot(path=os.path.join(SHOTS, "ecc-rep-escolher-foto.png"))
         await pg.locator(".ss-wrap.in .ss-opt", has_text="Sabão").click()
-        check(await pg.input_value("#repNome") == LONGO, f"{tag} escolher põe o nome")
+        check(await pg.evaluate("() => [...document.querySelectorAll('#repVarios .rep-vario-n')].map((x) => x.textContent)") == [LONGO], f"{tag} escolher cria a linha do item (1.143.0)")
         await pg.click("#repSalvar")
         await espera(pg, "() => document.getElementById('janela').hidden")
         await pg.wait_for_timeout(500)
