@@ -116,6 +116,9 @@ async def main():
                 check((await pg.locator("#por-que h2").inner_text()).strip() == "Por que CorrerIA?" and await pg.text_content("#por-que .sb-txt") == POR_QUE,
                       f"{tag}: Por que CorrerIA?")
                 check((await pg.locator("#os-apps h2").inner_text()).strip() == "Os apps", f"{tag}: Os apps")
+                # 1.144.0: os cartões do Sobre não dobram, como nos outros apps (sem a seta nem o Abrir tudo)
+                await pg.locator("#os-apps .sec-head").click()
+                check(await pg.locator("#mp-sobre [aria-expanded], #mp-sobre .dobra").count() == 0 and await pg.locator("#os-apps .sb-app").first.is_visible(), f"{tag}: os cartões do Sobre não fecham")
                 linhas = await pg.evaluate("[...document.querySelectorAll('#os-apps .sb-app')].map(a => [a.querySelector('.sb-wm').textContent, a.getAttribute('href'), a.querySelector('.mb > span').textContent])")
                 check([tuple(x) for x in linhas] == [(n, f"{GH}/{r}", t) for n, r, t in APPS], f"{tag}: os oito apps, na ordem, cada um com a sua linha e o GitHub ({linhas})")
                 wms = await pg.evaluate("[...document.querySelectorAll('#os-apps .sb-wm')].map(w => w.innerHTML)")

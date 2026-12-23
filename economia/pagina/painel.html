@@ -160,6 +160,8 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;line-hei
 .set-head h2{font-family:var(--font-display);font-stretch:80%;font-weight:750}
 .set-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 0;border-top:1px solid var(--line)}
 .set-row > div:first-child{flex:1 1 240px;min-width:0}
+/* 1.144.0 (a revisão final, a 1000 px): a chave fica no fim da linha também no cartão estreito; ela caía para baixo do texto */
+.set-row:has(> .switch) > div:first-child{flex:1 1 calc(100% - 70px)}  /* 70: a chave (50), o vão (16) e a folga; o que vem depois da chave (as Lojas da Busca direta) segue na linha de baixo */
 .set-row > select.field{flex:1 1 280px;width:100%;max-width:420px;text-overflow:ellipsis}
 .set-t{font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink)}
 /* 1.80.0 (o PADROES.md, «Escolhas em botões»; o dono: "esse jeito sem borda não fica bom"; "Em todo lugar"): a barra de
@@ -286,14 +288,14 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 #mp-dados .btn.perigo{background:transparent;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal);font-weight:500}
 #mp-dados .opts li{flex-wrap:wrap}
 /* 1.69.0 (o PADROES.md; o dono: "em nova linha mas à direita, gostei, faz assim"): no computador, à direita, com 280 px */
-@media (min-width:1000px){#mp-dados .row-form{justify-content:flex-end}#mp-dados .row-form > .btn,#mp-dados .row-form > .ghost.big,#mp-dados .opts .ghost.big{flex:none;width:280px}}
+@media (min-width:1000px){#mp-dados .row-form{justify-content:flex-end}#mp-dados .row-form > .btn,#mp-dados .row-form > .ghost.big,#mp-dados .opts .ghost.big{flex:none;width:280px;max-width:100%}}
 /* as outras telas de Mais (1.19.0): os botões de uma linha só de botões na largura do cartão no celular (dois lado a lado
    dividem a linha), com 250 px no computador, como os de Dados; as linhas com um campo (CEP, Nunca mostrar) ficam como estão */
 /* 1.22.0: em todas as telas (antes só em Mais), como em todos os apps da família: Encarte ou print de preços, Abrir rota no
    Maps, Ler com IA e Fechar, Preencher o perfil e Importar lista, Mover e Cancelar… */
 .row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){flex:1 1 calc(50% - 4px);min-width:fit-content;white-space:nowrap;min-height:50px;
   justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;text-align:center} /* sem caber os dois, um embaixo do outro */
-@media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes):not(.larga){justify-content:flex-end}.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes):not(.larga) > :is(.btn, .ghost.big){flex:none;width:280px}}
+@media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes):not(.larga){justify-content:flex-end}.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes):not(.larga) > :is(.btn, .ghost.big){flex:none;width:280px;max-width:100%}} /* 1.144.0: o max-width; a 1000 px, o Verificar de novo saía da caixa */
 /* 1.125.0 (o dono: "botão testar no meu celular deixar na largura completa"): o .larga fica na largura do cartão também no
    computador, como nos outros apps */
 /* 1.98.0 (o PADROES.md: "Numa janela, o botão do pé fica na largura da janela, também no computador"; o dono, com o print da
@@ -319,7 +321,13 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .track input:disabled,.foto-itens input[type=checkbox]:disabled{opacity:.45;cursor:default}
 .track input:focus-visible,.foto-itens input[type=checkbox]:focus-visible,.set-line > input[type=checkbox]:not(.switch):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .group{display:flex;flex-direction:column;gap:7px}  /* 1.123.0 (o PADROES.md, «Espaçamentos»): o título do campo a 7 px (era 8 na Casa) */
-.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:8px}
+/* 1.144.0 (a revisão final): duas por linha a partir de 258 px (no cartão de meia largura a 1000 px eram uma embaixo da outra) e três
+   só a partir de 466; os dias (Nunca, 7, 15 e 30), dois a dois ou os quatro numa linha. Com o data-sc-grade (a função picks), o
+   semcorte.js não põe todas numa linha só: ali ele deixava o nome colado na borda («Vegetariano», «Nunca») */
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(125px,min(40%,150px))),1fr));gap:8px}
+.op-campo{container-type:inline-size}
+.op-campo > .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container (min-width:390px){.op-campo > .picks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .picks.dias{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .picks.quem{grid-template-columns:repeat(2,minmax(0,1fr))}
 .picks.quem .pick{flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.2}
@@ -334,8 +342,6 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .op-campo > .picks + .sub-op{margin-top:14px}
 .op-campo > .sub-op{padding-bottom:0}
 .aviso-op{padding-bottom:0}
-.aviso-op .set-row{flex-wrap:nowrap}
-.aviso-op .set-row > div:first-child{flex:1 1 0}
 .aviso-op .sub-box{display:grid;gap:18px}
 .aviso-op .sub-box > .set-row{padding:0}
 .aviso-quem{display:grid}
@@ -1116,7 +1122,7 @@ li.escolhida{border-color:var(--accent) !important}
    50 px, do mesmo tamanho, numa grade até a borda do campo; a escolhida cheia na cor do app, sem o ✓ */
 .seg.escolhas,.jn-campo > .seg.escolhas{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr));gap:8px;width:100%}
 .seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center}
-.seg.escolhas > button span{min-width:0;overflow-wrap:anywhere}
+.seg.escolhas > button span{min-width:0} /* 1.144.0: sem o overflow-wrap:anywhere, que partia a palavra («Automá-tico») onde cabia noutra linha; em último caso, o semcorte.js quebra */
 #rotEscopo,#rotListas{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 1.123.0: dois por linha, o nome inteiro */
 .seg > button .pick-ic,.seg.escolhas > button .pick-ic,.seg.escolhas > button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rep-form .field{width:100%;box-sizing:border-box}
@@ -1708,13 +1714,20 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .top-acts .mic-top .top-lbl{display:inline}
   .top-acts .btn,.top-acts .ghost.big{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px}
   .top-acts .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  @container (max-width:440px){
-    .top-acts .mic-top{width:44px;padding:0;border-radius:50%;justify-content:center}
-    .top-acts .mic-top .top-lbl{display:none}
+  /* 1.144.0 (a revisão final: de 1000 a 1100 px, o Adicionar caía sozinho para a segunda linha): sem lugar para os quatro
+     nomes, o Conversar e o Falar ficam só com o ícone; mais estreito, o Buscar ofertas também */
+  @container (max-width:499px){
+    .top-acts .mic-top:not(.busca-top){width:44px;padding:0;border-radius:50%;justify-content:center}
+    .top-acts .mic-top:not(.busca-top) .top-lbl{display:none}
   }
+  @container (max-width:389px){
+    .top-acts .busca-top{width:44px;padding:0;border-radius:50%;justify-content:center}
+    .top-acts .busca-top .top-lbl{display:none}
+  }
+  .cab-topo:not(:has(.eb-sep)){min-height:0}  /* sem o Olá, a linha dele não empurra o título para baixo dos botões */
   /* 1.69.0 (o PADROES.md, «Tela grande»): no computador também, cada seção é um cartão */
   /* a auditoria UX de 9/12 (o PADROES.md, «Espaçamentos»): 18 px entre os cartões, também no computador (era 36) */
-  .cols,.cols.even{column-gap:40px;row-gap:18px}
+  .cols,.cols.even{gap:18px}  /* 1.144.0: 18 também entre as colunas da Casa (eram 40), como nas outras abas */
   .col{gap:18px}
   .mais-painel{gap:18px}
   /* 1.102.0 (o dono: "amei a ideia de duas colunas nas config. faz em TODOS os apps na config."; "deixar os cards sempre
@@ -4114,7 +4127,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     pintaOfertasTela(); pintaPerfil();
   }
   $('deals').addEventListener('click', acaoOferta);
-  $('deals').addEventListener('toggle', function(e){ var d = e.target; if (d && d.dataset && d.dataset.cmpdet) CMP_ABERTO[d.dataset.cmpdet] = d.open; }, true);
+  aoAbrir($('deals'), function(d, abriu){ if (d.dataset.cmpdet) CMP_ABERTO[d.dataset.cmpdet] = abriu; });
   $('deals').addEventListener('submit', function(e){
     var f = e.target.closest('.termo-form'); if (!f) return;
     e.preventDefault();
@@ -4125,7 +4138,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     pintaOfertasTela(); pintaPerfil();
   });
   $('dealsInat').addEventListener('click', acaoOferta);
-  $('dealsInat').addEventListener('toggle', function(e){ if (e.target.dataset && e.target.dataset.inat === 'ofertas') OCULTAS_ABERTO = e.target.open; }, true);
+  aoAbrir($('dealsInat'), function(d, abriu){ if (d.dataset.inat === 'ofertas') OCULTAS_ABERTO = abriu; });
 
   function meusCupons(cat){
     return estado.cupons_meus.filter(function(k){ return G[k.rede] && (!cat || G[k.rede].cat === cat) && (!k.valido_ate || diasAte(k.valido_ate) >= 0); })
@@ -4149,7 +4162,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + venc.map(function(c, i){ return tiquete(c, lista.length + i); }).join('') + '</div></details>' : '';
     $('tickets').innerHTML = lista.length ? lista.map(tiquete).join('') : '<p class="empty">' + (OF_BUSCA ? 'Nenhum cupom com “' + esc($('ofBusca').value.trim()) + '”.' : venc.length ? 'Nenhum cupom válido agora.' : 'Nenhum cupom das lojas que você acompanha.') + '</p>';
   }
-  $('ticketsInat').addEventListener('toggle', function(e){ if (e.target.dataset && e.target.dataset.inat === 'cupons') VENCIDOS_ABERTO = e.target.open; }, true);
+  aoAbrir($('ticketsInat'), function(d, abriu){ if (d.dataset.inat === 'cupons') VENCIDOS_ABERTO = abriu; });
   document.addEventListener('click', function(e){
     var b = e.target.closest('.copy'); if (!b) return;
     function volta(){ setTimeout(function(){ b.textContent = 'Copiar'; }, 1600); }
@@ -4586,6 +4599,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     [].forEach.call($('wish').querySelectorAll('[data-cmp]'), function(el){ if (CMP && CMP.sel[el.dataset.cmp]) el.setAttribute('data-cmp-sel', ''); else el.removeAttribute('data-cmp-sel'); });
     // 1.133.0: as Outras opções (recolhidas desde a 1.131.1) abrem ao entrar no Comparar, e não só quando a lista se pinta de novo
     if (CMP) [].forEach.call($('wish').querySelectorAll('details.i-outras:not([open])'), function(d){ d.open = true; });
+    // 1.144.0: ao sair, fecham as que a pessoa não tinha aberto
+    else [].forEach.call($('wish').querySelectorAll('details.i-outras[open]'), function(d){ if (!DET_ABERTO[d.dataset.det]) d.open = false; });
   }
   function entraComparar(){
     if (CMP || !iaOn()) return;
@@ -5338,10 +5353,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var rot = listaAtual() ? 'Mover para a lista' : 'Pôr na lista';
     var bt = function(campo, v, nome, ic){ return '<button type="button" data-selcampo="' + campo + '" data-v="' + esc(v) + '" aria-pressed="' + (alt[campo] === v) + '">' + icPick(ic) + '<span>' + esc(nome) + '</span></button>'; };
     return '<div class="jn-form sel-alt">'
-      + '<div class="jn-campo"><div class="jn-tit">' + IC_ONDE + 'Onde comprar</div><div class="seg escolhas" role="group" aria-label="Onde comprar">'
+      + '<div class="jn-campo"><div class="jn-tit">' + IC_ONDE + 'Onde comprar</div><div class="seg escolhas" data-sc-grade role="group" aria-label="Onde comprar">'  // 1.144.0: até 3 por linha
         + bt('setor', '', 'Manter', IC_IGUAL) + bt('setor', 'auto', 'Automático', T_IC.zap)
         + Object.keys(SETORES).map(function(s){ return bt('setor', s, SETORES[s], IC_PICK[s]); }).join('') + '</div></div>'
-      + (listasOn() && outras.length ? '<div class="jn-campo"><div class="jn-tit">' + IC_L.lista + rot + '</div><div class="seg escolhas" role="group" aria-label="' + rot + '">'
+      + (listasOn() && outras.length ? '<div class="jn-campo"><div class="jn-tit">' + IC_L.lista + rot + '</div><div class="seg escolhas" data-sc-grade role="group" aria-label="' + rot + '">'
         + bt('lista', '', 'Manter', IC_IGUAL) + outras.map(function(l){ return bt('lista', l.id, l.nome, IC_PICK.lista); }).join('') + '</div></div>' : '')
       + '<div class="row-form jn-acoes"><button type="button" class="ghost big perigo" id="selRemover">' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover')
       + '</button><button type="button" class="btn" id="selSalvar"' + (alt.setor || alt.lista ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button></div></div>';
@@ -5489,7 +5504,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     lo.comprados = arr(lo.comprados).filter(function(k){ return k !== norm(it.produto); });
     salvar('Desmarcado: ' + it.produto); tudo();
   });
-  $('wishComprados').addEventListener('toggle', function(e){ if (e.target.dataset && e.target.dataset.inat === 'comprados') COMPRADOS_ABERTO = e.target.open; }, true);
+  aoAbrir($('wishComprados'), function(d, abriu){ if (d.dataset.inat === 'comprados') COMPRADOS_ABERTO = abriu; });
   $('listaAgrupar').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-agrupar-dobra')) ui.agruparFechado = !ui.agruparFechado;
@@ -5577,9 +5592,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + (mt && mt.nFora ? '<details class="i-det i-fora" data-det="' + esc(k + '|fora') + '"' + (DET_ABERTO[k + '|fora'] ? ' open' : '') + '><summary><svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Desconsiderados (' + mt.nFora + ')</summary>'
         + '<div class="i-tam"><p class="i-sub">' + esc(mt.foraTxt) + '</p><ul class="tam-list num">' + mt.fora + '</ul></div></details>' : '');
   }
-  $('wish').addEventListener('toggle', function(e){
-    var d = e.target; if (d && d.classList && d.classList.contains('i-det')) DET_ABERTO[d.dataset.det] = d.open;
-  }, true);
+  aoAbrir($('wish'), function(d, abriu){ if (d.classList.contains('i-det')) DET_ABERTO[d.dataset.det] = abriu; });
   // Comparar: o toque numa opção marca ou desmarca (e não abre o link nem escolhe)
   $('wish').addEventListener('click', function(e){
     if (!CMP) return;
@@ -8994,11 +9007,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     e.preventDefault();
     if (salvaSite(f.dataset.siteForm, f.dataset.cat, f.querySelector('input').value)){ siteAberto = null; tudo(); }
   });
-  $('lojasCats').addEventListener('toggle', function(e){
-    var d = e.target; if (d && d.classList && d.classList.contains('inativas')) INAT_ABERTO[d.dataset.inat] = d.open;
-    if (d && d.dataset && d.dataset.fonte) FONTE_ABERTA[d.dataset.fonte] = d.open;
-    if (d && d.dataset && d.dataset.clubeDet) CLUBE_ABERTO[d.dataset.clubeDet] = d.open;
-  }, true);
+  aoAbrir($('lojasCats'), function(d, abriu){
+    if (d.classList.contains('inativas')) INAT_ABERTO[d.dataset.inat] = abriu;
+    if (d.dataset.fonte) FONTE_ABERTA[d.dataset.fonte] = abriu;
+    if (d.dataset.clubeDet) CLUBE_ABERTO[d.dataset.clubeDet] = abriu;
+  });
   $('lojasAbas').addEventListener('click', function(e){
     var b = e.target.closest('[data-loja-aba]'); if (!b) return;
     ui.lojasAba = b.dataset.lojaAba; salvarUI();
@@ -9203,6 +9216,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // ===== Perfil =====
   function picksCada(lista){ return lista.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca', ic:k ? IC_PICK.cal : IC_PICK.nunca}; }); }
   function picks(el, itens, sel){
+    $(el).setAttribute('data-sc-grade', '');  // 1.144.0: as colunas são as do CSS da .picks
     $(el).innerHTML = itens.map(function(x){ return '<button type="button" class="pick" data-v="' + x.id + '" aria-pressed="' + (sel.indexOf(x.id) >= 0) + '">'
       + icPick(x.ic) + '<span>' + esc(x.nome) + '</span></button>'; }).join('');
   }
@@ -11246,6 +11260,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       for (var i = 0; i < B_PAL.length; i++) if (B_PAL[i][0].test(t)){ b.insertAdjacentHTML('afterbegin', '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + T_IC[B_PAL[i][1]] + '</svg>'); return; }
     });
   }
+  // 1.144.0: o que a pessoa abre ou fecha num <details>, pelo toque no título (o clique vem antes de ele mudar). O evento toggle
+  // dispara também no que já nasce aberto (as Inativas no Procurar das Lojas, as Outras opções no Comparar) e guardava aquilo
+  // como escolha dela: ficava aberto depois
+  function aoAbrir(raiz, fn){
+    raiz.addEventListener('click', function(e){
+      var s = e.target.closest('summary'), d = s && s.parentElement;
+      if (d && d.tagName === 'DETAILS' && !e.defaultPrevented) fn(d, !d.open);
+    });
+  }
   var FECHADAS_KEY = 'economia.fechadas';
   function fechadas(){ try { return JSON.parse(localStorage.getItem(FECHADAS_KEY) || '[]'); } catch(e){ return []; } }
   function chaveSecao(p){ var h = p.querySelector('h2'); return (h && h.id) || p.getAttribute('aria-labelledby') || ''; }
@@ -11254,7 +11277,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
       var cab = p.firstElementChild;
       if (!cab || !(cab.classList.contains('set-head') || cab.classList.contains('sec-head'))) return;
-      if (p.id === 'dadosAviso' || p.closest('#relCorpo')) return;  // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
+      if (p.id === 'dadosAviso' || p.closest('#relCorpo, #mp-sobre')) return;  // 1.144.0: nem os do Sobre (o PADROES.md: a página é a mesma nos apps)
+       // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
       var k = chaveSecao(p); if (!k) return;
       var alvo = cab.classList.contains('set-head') ? cab.querySelector('h2') : cab;
       p.classList.add('dobra'); p.classList.toggle('fechada', f.indexOf(k) >= 0);

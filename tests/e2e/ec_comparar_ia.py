@@ -46,14 +46,23 @@ async def main():
             check(caixas[1]["y"] >= caixas[0]["y"] + caixas[0]["height"] and abs((caixas[1]["y"] + caixas[1]["height"] / 2) - (caixas[2]["y"] + caixas[2]["height"] / 2)) < 2,
                   f"embaixo do Ver como, na linha da contagem ({caixas})")
             # ----- Voltar do celular sai do Comparar -----
+            outras = "[...document.querySelectorAll('#wish details.i-outras')].map((d) => d.open)"
+            check(await pg.evaluate(outras) == [False, False] or await pg.evaluate(outras) == [False], "as Outras opções começam fechadas")
             await btn.click()
             await pg.wait_for_timeout(200)
+            check(all(await pg.evaluate(outras)), "no Comparar, abrem")
             check(await pg.locator("#cmpBar").is_visible() and limpo(await pg.locator("#cmpN").inner_text()) == "Toque nas opções: de 2 a 6.", "a barra do Comparar")
             check(await pg.locator("#cmpGo").is_disabled(), "Comparar só com 2 ou mais")
             await pg.go_back()
             await pg.wait_for_timeout(400)
             check(not await pg.locator("#cmpBar").is_visible() and await btn.get_attribute("aria-pressed") == "false", "o Voltar do celular sai do Comparar")
             check(await pg.locator("#wish").is_visible(), "e fica na Minha lista")
+            # 1.144.0: o que o Comparar abriu não fica como aberto pela pessoa
+            check(not any(await pg.evaluate(outras)), "as Outras opções voltam fechadas")
+            await pg.click('.tabbar [data-view="ofertas"]')
+            await pg.click('.tabbar [data-view="lista"]')
+            await pg.wait_for_timeout(300)
+            check(not any(await pg.evaluate(outras)), "também depois de sair da tela e voltar")
             # ----- marcar de dois itens: a melhor compra do frango e o filé -----
             await btn.click()
             await pg.wait_for_timeout(200)

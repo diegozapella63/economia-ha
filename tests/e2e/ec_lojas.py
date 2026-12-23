@@ -116,6 +116,21 @@ async def main():
                 await pg.wait_for_timeout(800)
             check(await inat.locator("li.row").count() == n0 and await pg.locator("#mp-lojas .group h3", has_text="Mercados sem localização").count() == 1,
                   "marcadas de novo, voltam ao grupo delas")
+            # 1.144.0: as Inativas que o Procurar mostra abertas não ficam guardadas como abertas pela pessoa
+            await inat.locator(":scope > summary").click()
+            await pg.fill("#lojaBusca", "a")
+            await pg.wait_for_timeout(300)
+            check(await inat.count() == 1 and await inat.evaluate("d => d.open"), "procurando, as Inativas aparecem abertas")
+            await pg.fill("#lojaBusca", "")
+            await pg.wait_for_timeout(300)
+            check(not await inat.evaluate("d => d.open") and await pg.evaluate("document.querySelectorAll('#mp-lojas details.inativas').length") == 1, "e, sem a busca, voltam fechadas")
+            await pg.click('#lojasAbas [data-loja-aba="farmacias"]')
+            await pg.click('#lojasAbas [data-loja-aba="online"]')
+            check(not await inat.evaluate("d => d.open"), "também depois de ir a outra aba")
+            await inat.locator(":scope > summary").click()
+            await pg.click('#lojasAbas [data-loja-aba="farmacias"]')
+            await pg.click('#lojasAbas [data-loja-aba="online"]')
+            check(await inat.evaluate("d => d.open"), "as que a pessoa abre continuam abertas")
             # procurar pelo nome: vale em todas as abas
             await pg.fill("#lojaBusca", "nis")
             await pg.wait_for_timeout(400)
