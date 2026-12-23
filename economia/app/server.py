@@ -13726,13 +13726,14 @@ def dados_graficos(cfg=None, of=None, hoje=None):
     itens, _ = dados_lista(cfg, of)
     na_lista = {norm(i["produto"]) for i in itens}
     hora = sum(1 for r in itens_reposicao(cfg) if repor_proxima(r) <= hoje and norm(r["nome"]) not in na_lista)
+    vez = sum(1 for r in itens_reposicao(cfg) if repor_no_agora(r, hoje))  # 1.144.0: os do Para repor do Agora, para o Relatório
     lista = [{"produto": i["produto"], **({"loja": i["mais_barato"]["loja"], "preco": i["mais_barato"]["preco"]} if i.get("mais_barato") else {})}
              for i in itens]
     pagos, precos = ler_json(PAGOS, {}) or {}, ler_json(PRECOS_DIA, {}) or {}
     comb = (ler_json(COMB_MES, {}) or {}) if postos_on(cfg) else None
     return graficos.dados(pagos if isinstance(pagos, dict) else {}, precos if isinstance(precos, dict) else {}, gastos_ler(hoje), itens_reposicao(cfg),
                           {k: sorted(v) for k, v in compras.items()}, hoje, comb=comb if comb is None or isinstance(comb, dict) else {},
-                          lista=lista, hora_de_repor=hora, tipo_da_loja=tipo_da_loja(cfg, of))
+                          lista=lista, hora_de_repor=hora, tipo_da_loja=tipo_da_loja(cfg, of), para_repor=vez)
 
 
 # 1.115.0 (o dono, na rodada de melhorias: «pode fazer o 1, 2, 3, 4, 5, 6»; o 4, mais dados para o CorrerIA): o gasto de cada

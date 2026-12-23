@@ -188,6 +188,34 @@ async def main():
         check(await foco() == "tSemLista", "numa busca sem a lista embaixo, a seta para baixo fica no campo")
         await pg.evaluate("() => { for (const id of ['tQ2', 'tRes', 'tDepois', 'tSemLista']) document.getElementById(id)?.remove(); }")
 
+        # ----- 1.144.0 (a revisão final, nos 8 apps; o dono: "quando eu escrevo tipo balança e aperto para seta para baixo,
+        # deveria navegar entre os itens"): em toda tela com o Procurar, a seta anda na lista de verdade -----
+        QUAL = "(sel) => { const a = document.activeElement, l = [...document.querySelectorAll(sel)].filter((x) => x.getClientRects().length); return [l.indexOf(a.closest(sel)), l.length]; }"
+        for nome, menu, campo, linha, texto in (
+                ("Ofertas", '[data-lado="ofertas"]', "#ofBusca", "#deals > li", "a"), ("Reposição", '[data-lado="reposicao"]', "#repBusca", "#repLista li", "filtro"),
+                ("Lojas", "lojas", "#lojaBusca", "#lojasCats li.row", "pet"),  # (os Combustíveis no ec_combustivel e as marcas no ec_marcas, com servidor)
+                ("barra lateral", '[data-lado="lista"]', "#ladoBuscaIn", "#ladoItens .side-item", "a")):
+            if menu.startswith("["):
+                await pg.click("#lado " + menu)
+            else:
+                await abrir_mais(pg, menu, computador=True)
+            await pg.fill(campo, texto)
+            await pg.keyboard.press("ArrowDown")
+            i, n = await pg.evaluate(QUAL, linha)
+            check(i == 0 and n > 0, f"{nome}: escrever e apertar a seta para baixo vai ao primeiro resultado ({i} de {n})")
+            await pg.keyboard.press("ArrowDown")
+            check((await pg.evaluate(QUAL, linha))[0] == min(1, n - 1), f"{nome}: a seta desce para o próximo item ({n})")
+            await pg.keyboard.press("Home")
+            await pg.keyboard.press("ArrowUp")
+            check(await foco() == campo[1:], f"{nome}: para cima no primeiro, volta ao campo")
+            await pg.fill(campo, "")
+        # nas Ofertas, os cupons vêm depois das ofertas, na mesma caminhada, no Copiar (e não no link da fonte)
+        await pg.click('#lado [data-lado="ofertas"]')
+        await pg.focus("#ofBusca")
+        await pg.keyboard.press("ArrowDown")
+        await pg.keyboard.press("End")
+        check(await pg.evaluate("() => { const a = document.activeElement; return !!a.closest('#tickets .stub') && a.tagName === 'BUTTON'; }"), f"Ofertas: o End vai ao botão do último cupom ({await foco()})")
+
         # ----- 1.121.0 (o dono: "se eu aperto f3 ele abre o conversa, mas quando aperto f3 de novo ele não fecha a conversa,
         # ajustar, para todos os apps"): o F3 abre a Conversa e, com ela aberta, fecha pelo mesmo caminho do X -----
         await pg.evaluate("() => document.activeElement && document.activeElement.blur()")

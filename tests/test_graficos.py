@@ -63,7 +63,7 @@ COMPRAS = {"cafe": ["2026-10-01", "2026-10-20", "2026-11-08"], "sabao em po": ["
 
 def tudo(**kw):
     a = dict(pagos=pagos(), precos_dia=precos(), gastos=gastos(), rep_itens=REP, compras=COMPRAS, hoje=HOJE, comb=comb(),
-             lista=[{"produto": "Café Serra Azul", "loja": "Mercado Sol", "preco": 18.5}, {"produto": "Vela Flor"}], hora_de_repor=2)
+             lista=[{"produto": "Café Serra Azul", "loja": "Mercado Sol", "preco": 18.5}, {"produto": "Vela Flor"}], hora_de_repor=2, para_repor=3)
     a.update(kw)
     return G.dados(**a)
 
@@ -72,7 +72,7 @@ class Contas(Cenario):
     def test_meses_e_numeros(self):
         self.assertEqual(G.meses_ate("2026-01-15", 3), ["2025-11", "2025-12", "2026-01"])
         self.assertEqual((G.rot_mes("2026-03"), G.nome_mes("2026-03")), ("mar", "março"))
-        self.assertEqual((G.brl(1234.5), G.brl(-3, 0), G.compacto(2500), G.compacto(3000), G.compacto(-12)), ("R$ 1.234,50", "−R$ 3", "2,5 mil", "3 mil", "−12"))
+        self.assertEqual((G.brl(1234.5), G.brl(-3, 0), G.compacto(2500), G.compacto(3000), G.compacto(-12)), ("R$\u00a01.234,50", "−R$\u00a03", "2,5 mil", "3 mil", "−12"))
         self.assertEqual((G.curto(3.5), G.curto(180), G.curto(1500), G.curto(-0.5)), ("3,50", "180", "1,5 mil", "−0,50"))
         self.assertEqual((G.num("x"), G.num(float("nan")), G.num("2")), (None, None, 2.0))
         self.assertEqual(G.passo(0), 1)
@@ -87,16 +87,16 @@ class Contas(Cenario):
         self.assertEqual((ms["2026-09"]["outras"], ms["2026-07"]["outras"]), (50, 20), "o resto e a compra sem loja, em Outras")
         self.assertNotIn("2025-01", ms, "só os 12 meses")
         self.assertEqual((g["dias"], g["atual"], g["media"], g["pct"], g["sinal"]), (6, 95.2, 136.83, 32, "ruim"))
-        self.assertEqual(G.texto_gasto(g), "Em novembro, R$ 180: 32% acima da média dos meses antes. Neste mês, R$ 95 até agora")
+        self.assertEqual(G.texto_gasto(g), "Em novembro, R$\u00a0180: 32% acima da média dos meses antes. Neste mês, R$\u00a095 até agora")
         menos = gastos()
         menos["dias"]["2026-11-05"][0]["total"] = 100
         g = G.gasto(menos, HOJE)
         self.assertEqual((g["pct"], g["sinal"]), (-27, "bom"))
         igual = {"dias": {"2026-10-05": [{"loja": "A", "total": 100}], "2026-11-05": [{"loja": "A", "total": 100}]}}
         g = G.gasto(igual, HOJE)
-        self.assertEqual((g["pct"], g["sinal"], G.texto_gasto(g)), (0, "neutro", "Em novembro, R$ 100: na média dos meses antes"))
+        self.assertEqual((g["pct"], g["sinal"], G.texto_gasto(g)), (0, "neutro", "Em novembro, R$\u00a0100: na média dos meses antes"))
         g = G.gasto({"dias": {"2026-12-01": [{"loja": "A", "total": 40}]}}, HOJE)
-        self.assertEqual((g["sinal"], G.texto_gasto(g)), ("neutro", "Neste mês, R$ 40 até agora"))
+        self.assertEqual((g["sinal"], G.texto_gasto(g)), ("neutro", "Neste mês, R$\u00a040 até agora"))
         self.assertEqual(G.texto_gasto(G.gasto({}, HOJE)), "Nenhum gasto anotado neste mês")
 
     def test_o_pago_contra_o_preco_das_lojas(self):
@@ -115,10 +115,10 @@ class Contas(Cenario):
     def test_pago_acima_do_menor(self):
         p = G.pago_acima(G.comparacoes(pagos(), precos()), HOJE)
         self.assertEqual((p["n"], p["no_menor"], p["acima"], p["pct"], p["sinal"]), (4, 1, 5.5, 25, "ruim"))
-        self.assertEqual(G.texto_pago(p), "Nos últimos 3 meses, 1 de 4 compras saíram no menor preço achado; nas outras, você pagou R$ 5,50 a mais (mais em Arroz Doce Lar e Café Serra Azul)")
+        self.assertEqual(G.texto_pago(p), "Nos últimos 3 meses, 1 de 4 compras saíram no menor preço achado; nas outras, você pagou R$\u00a05,50 a mais (mais em Arroz Doce Lar e Café Serra Azul)")
         bom = [{"data": "2026-12-0%d" % k, "mes": "2026-12", "item": "Café", "pago": 10.0, "menor": 10.0, "media": None} for k in range(1, 4)]
         p = G.pago_acima(bom + [dict(bom[0], pago=10.5)], HOJE)
-        self.assertEqual((p["sinal"], G.texto_pago(p)), ("bom", "Nos últimos 3 meses, 3 de 4 compras saíram no menor preço achado; nas outras, você pagou R$ 0,50 a mais"))
+        self.assertEqual((p["sinal"], G.texto_pago(p)), ("bom", "Nos últimos 3 meses, 3 de 4 compras saíram no menor preço achado; nas outras, você pagou R$\u00a00,50 a mais"))
         p = G.pago_acima(bom[:1], HOJE)
         self.assertEqual((p["sinal"], G.texto_pago(p)), ("neutro", "Nos últimos 3 meses, 1 de 1 compra saiu no menor preço achado"))
         p = G.pago_acima(bom[:2] + [dict(bom[0], pago=12.0), dict(bom[0], pago=12.0, item="Arroz")], HOJE)
@@ -128,13 +128,13 @@ class Contas(Cenario):
     def test_economia_de_verdade(self):
         e = G.economia(G.comparacoes(pagos(), precos()), HOJE)
         self.assertEqual((e["n"], e["n90"], e["v90"], e["total"], e["sinal"]), (3, 3, 2.0, 2.0, "bom"))
-        self.assertEqual(G.texto_economia(e), "Nos últimos 3 meses, você economizou R$ 2,00 comprando abaixo da média das lojas")
+        self.assertEqual(G.texto_economia(e), "Nos últimos 3 meses, você economizou R$\u00a02,00 comprando abaixo da média das lojas")
         velho = [{"data": "2026-01-10", "mes": "2026-01", "item": "Café", "pago": 9.0, "menor": 9.0, "media": 12.0}]
         e = G.economia(G.comparacoes(pagos(), precos()) + velho, HOJE)
-        self.assertEqual(G.texto_economia(e), "Nos últimos 3 meses, você economizou R$ 2,00 comprando abaixo da média das lojas; em 12 meses, R$ 5,00")
+        self.assertEqual(G.texto_economia(e), "Nos últimos 3 meses, você economizou R$\u00a02,00 comprando abaixo da média das lojas; em 12 meses, R$\u00a05,00")
         caro = [{"data": "2026-12-0%d" % k, "mes": "2026-12", "item": "Café", "pago": 12.0, "menor": 10.0, "media": 11.0} for k in (1, 2)]
         e = G.economia(caro, HOJE)
-        self.assertEqual((e["sinal"], G.texto_economia(e)), ("ruim", "Nos últimos 3 meses, você pagou R$ 2,00 acima da média das lojas: compare antes de comprar"))
+        self.assertEqual((e["sinal"], G.texto_economia(e)), ("ruim", "Nos últimos 3 meses, você pagou R$\u00a02,00 acima da média das lojas: compare antes de comprar"))
         self.assertEqual(G.texto_economia(G.economia([], HOJE)), "Nenhuma compra com o preço pago e a média das lojas nos últimos 3 meses")
         self.assertEqual(G.economia([dict(caro[0], pago=11.0), dict(caro[1], pago=11.0)], HOJE)["sinal"], "neutro")
 
@@ -159,16 +159,16 @@ class Contas(Cenario):
     def test_combustivel_do_mes(self):
         c = G.combustivel(comb(), HOJE)
         self.assertEqual((c["n"], c["pct"], c["ref"], c["sinal"], c["razao"]), (2, 4.0, "2026-09", "ruim", 0.68))
-        self.assertEqual(G.texto_combustivel(c), "A gasolina está R$ 6,29, 4% mais cara que em setembro. O etanol custa 68% dela: abasteça com etanol")
+        self.assertEqual(G.texto_combustivel(c), "A gasolina está R$\u00a06,29, 4% mais cara que em setembro. O etanol custa 68% dela: abasteça com etanol")
         s = comb()
         s["meses"]["2026-12"] = {"gasolina": [6.0, 3], "etanol": [4.6, 2]}
         c = G.combustivel(s, HOJE)
-        self.assertEqual((c["sinal"], G.texto_combustivel(c)), ("neutro", "A gasolina está R$ 6,00, quase o mesmo de setembro. O etanol custa 77% dela: abasteça com gasolina"))
+        self.assertEqual((c["sinal"], G.texto_combustivel(c)), ("neutro", "A gasolina está R$\u00a06,00, quase o mesmo de setembro. O etanol custa 77% dela: abasteça com gasolina"))
         s["meses"]["2026-12"] = {"gasolina": [5.5, 3]}
         c = G.combustivel(s, HOJE)
-        self.assertEqual((c["sinal"], G.texto_combustivel(c)), ("bom", "A gasolina está R$ 5,50, 9,1% mais barata que em setembro"))
+        self.assertEqual((c["sinal"], G.texto_combustivel(c)), ("bom", "A gasolina está R$\u00a05,50, 9,1% mais barata que em setembro"))
         c = G.combustivel({"meses": {"2026-12": {"gasolina": [6.1, 3]}}}, HOJE)
-        self.assertEqual((c["pct"], G.texto_combustivel(c)), (None, "A gasolina está R$ 6,10"))
+        self.assertEqual((c["pct"], G.texto_combustivel(c)), (None, "A gasolina está R$\u00a06,10"))
         self.assertEqual(G.texto_combustivel(G.combustivel({}, HOJE)), "")
 
 
@@ -177,11 +177,14 @@ class Desenhos(Cenario):
         d = tudo()
         self.assertEqual([b["id"] for b in d["blocos"]], ["pago_acima", "economia", "gasto", "reposicao", "combustivel"])
         self.assertTrue(all(b["texto"] and not b["vazio"] and b["desenho"] for b in d["blocos"]))
-        self.assertEqual([n for n, _, _ in d["resumo"]], ["Gasto no mês", "Pago a mais (3 meses)", "Economia (3 meses)", "Hora de repor", "Gasolina"])
-        self.assertEqual(G.dados({}, {}, {}, [], {}, HOJE, hora_de_repor=1)["resumo"][3][1], "1 item")
+        # 1.144.0 (a revisão final): o Para repor com o nome e a conta do Agora, e cada número com o ícone do gráfico dele
+        self.assertEqual([(n, ic, sub) for n, _, _, ic, sub in d["resumo"]], [("Gasto no mês", "seta", ""), ("Pago a mais", "cesta", "em 3 meses"), ("Economia", "porco", "em 3 meses"),
+                                                                            ("Para repor", "repor", ""), ("Gasolina", "bomba", "")])
+        self.assertEqual(d["resumo"][3][1], "3 itens")
+        self.assertEqual(G.dados({}, {}, {}, [], {}, HOJE, hora_de_repor=4, para_repor=1)["resumo"][3][1], "1 item")
         sem = tudo(comb=None)
         self.assertNotIn("combustivel", [b["id"] for b in sem["blocos"]], "Postos desligados: o gráfico some")
-        self.assertNotIn("Gasolina", [n for n, _, _ in sem["resumo"]])
+        self.assertNotIn("Gasolina", [x[0] for x in sem["resumo"]])
 
     def test_ainda_juntando_dados(self):
         d = G.dados({}, {}, {}, [], {}, HOJE, comb={})
@@ -189,7 +192,7 @@ class Desenhos(Cenario):
         self.assertTrue(all(not b["texto"] for b in d["blocos"]))
         t = G.para_tela(d)
         self.assertEqual({b["svg"] for b in t["blocos"]}, {""}, "nada de gráfico vazio ou falso")
-        self.assertEqual([x["valor"] for x in t["resumo"]], ["R$ 0", "—", "—", "0 itens"])
+        self.assertEqual([x["valor"] for x in t["resumo"]], ["R$\u00a00", "—", "—", "0 itens"])
 
     def test_o_svg(self):
         d = tudo(gastos={"dias": {"2026-11-01": [{"loja": "<b>Loja & Cia", "total": 10}], "2026-12-01": [{"loja": "<b>Loja & Cia", "total": 12}]}})
@@ -208,6 +211,27 @@ class Desenhos(Cenario):
         self.assertAlmostEqual(neg[2], pos[2] + pos[4], 3, "o negativo desce do zero, onde o positivo começa")
         self.assertGreater([x for x in f if x[0] == "txt" and x[3] == "−1"][0][2], neg[2] + neg[4], "o número embaixo da barra que desce")
 
+    def test_o_numero_ao_lado_e_o_da_linha(self):
+        """1.144.0 (a revisão final): com o maior valor em 7, as linhas eram 0, 2,5, 5 e 7,5 e os números ao lado, 0, 2, 5 e 8."""
+        self.assertEqual([G.no_eixo(v) for v in (0, 2.5, 7.5, 250, 1000, 2500, -0.5, 1250)], ["0", "2,5", "7,5", "250", "1 mil", "2,5 mil", "−0,5", "1,25 mil"])
+
+        def eixo(g):
+            fs = g["formas"]
+            ys = [f[2] for f in fs if f[0] == "lin"]
+            ts = [f[3] for f in fs if f[0] == "txt" and f[6] == "direita"]
+            self.assertEqual(len(ys), len(ts))
+            valor = lambda t: float(t.replace(" mil", "").replace(".", "").replace(",", ".").replace("−", "-")) * (1000 if "mil" in t else 1)  # noqa: E731
+            vs = [valor(t) for t in ts]
+            for y, v in zip(ys, vs):  # o lugar da linha, de volta ao valor
+                self.assertAlmostEqual(vs[0] + (vs[-1] - vs[0]) * (ys[0] - y) / (ys[0] - ys[-1]), v, 6, f"{ts}")
+            self.assertEqual(len(set(ts)), len(ts), f"nenhum número repetido ({ts})")
+            return ts
+        self.assertEqual(eixo(G.barras(["a"], [[(7, "bom")]])), ["0", "2,5", "5", "7,5"])
+        self.assertEqual(eixo(G.barras(["a"], [[(1, "bom")]])), ["0", "0,5", "1"])
+        for v in (0.4, 1.3, 2, 3.7, 6, 12, 74, 230, 700, 999, 1500, 7100, 23000, 130000):
+            eixo(G.barras(["a", "b"], [[(v, "bom")], [(-v / 3, "ruim")]]))
+            eixo(G.linhas(["a", "b"], [([6.0, 6.0 + v / 100], "a")]))
+
     def test_o_pdf(self):
         d = tudo()
         b = G.gerar_pdf(d, cor="#0D7356", itens=True, quando="14/12/2026")
@@ -219,6 +243,16 @@ class Desenhos(Cenario):
             self.assertIn(t, texto)
         self.assertGreater(len(pgs), 1)
         self.assertIn(f"página 1 de {len(pgs)}", pgs[0])
+        self.assertIn("R$ 6,29", texto, "numa linha só, o espaço comum")
+        self.assertTrue({"Pago a mais", "Economia", "em 3 meses", "Para repor"} <= set(pgs[0]), "o nome de cada número inteiro, sem as reticências")
+        quadros, era = [], G.pdf.Documento.icone_quadro
+        G.pdf.Documento.icone_quadro = lambda doc, x, y, lado, svg, cor, fundo: (quadros.append((svg, cor)), era(doc, x, y, lado, svg, cor, fundo))
+        try:
+            G.gerar_pdf(d)
+        finally:
+            G.pdf.Documento.icone_quadro = era
+        self.assertEqual([q[0] for q in quadros[:5]], [G.ICONES[k] for k in ("seta", "cesta", "porco", "repor", "bomba")], "1.144.0: cada número com o ícone")
+        self.assertEqual(quadros[1][1], G.pdf.cor_rgb(G.PDF_COR["ruim"]), "o ruim em vermelho")
         sem = [t for p in ler_pdf(G.gerar_pdf(d)) for t in p]
         self.assertNotIn("Itens", sem, "sem o Mostrar itens: o cabeçalho, os números e os gráficos")
         vazio = [t for p in ler_pdf(G.gerar_pdf(G.dados({}, {}, {}, [], {}, HOJE), itens=True)) for t in p]
@@ -376,11 +410,14 @@ class Servidor(Cenario):
         self.config(lista=[{"produto": "Café Serra Azul", "compras": ["2026-10-01", "2026-10-20"]}, "Vela Flor"],
                     historico=[{"produto": "Café Serra Azul", "compras": ["2026-11-08", "x"]}, "x"],
                     reposicao=[{"id": "r1", "nome": "Café Serra Azul", "cada": 30, "unidade": "dia", "desde": "2026-01-01"},
-                               {"id": "r2", "nome": "Sabão Brilhex", "cada": 30, "unidade": "dia", "desde": "2026-01-01"}])
+                               {"id": "r2", "nome": "Sabão Brilhex", "cada": 30, "unidade": "dia", "desde": "2026-01-01"},
+                               {"id": "r3", "nome": "Vela", "cada": 30, "unidade": "dia", "desde": G._menos(hoje, 25)},
+                               {"id": "r4", "nome": "Pilha", "cada": 30, "unidade": "dia", "desde": hoje}])
         S.gravar_json(S.COMB_MES, comb())
         d = S.dados_graficos(hoje=hoje)
         self.assertEqual(d["reposicao"]["itens"][0]["compras"], 3, "as compras da lista e do histórico")
         self.assertEqual(d["hora_de_repor"], 1, "o Sabão: o Café está na lista")
+        self.assertEqual((d["para_repor"], d["resumo"][3][:2]), (3, ("Para repor", "3 itens")), "1.144.0: a conta do Agora: o vencido, na lista ou não, e o que vence em 7 dias")
         self.assertEqual([i["produto"] for i in d["lista"]], ["Café Serra Azul", "Vela Flor"])
         self.assertIn("combustivel", [b["id"] for b in d["blocos"]])
         self.config(lista=[], postos=False)

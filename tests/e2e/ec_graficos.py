@@ -31,7 +31,7 @@ COMPRAS = {"cafe": ["2026-10-01", "2026-10-20", "2026-11-08"], "sabao em po": ["
            "detergente": ["2026-11-01", "2026-11-15", "2026-11-28"]}
 COMB = {"cidade": "Exemplópolis", "meses": {"2026-09": {"gasolina": [6.05, 10], "etanol": [4.10, 8]}, "2026-12": {"gasolina": [6.29, 12], "etanol": [4.30, 9]}}}
 LISTA = [{"produto": "Café Serra Azul", "loja": "Mercado Sol", "preco": 18.5}, {"produto": "Vela Flor"}]
-CHEIO = json.loads(json.dumps(G.para_tela(G.dados(PAGOS, PRECOS, GASTOS, REP, COMPRAS, HOJE, comb=COMB, lista=LISTA, hora_de_repor=2))))
+CHEIO = json.loads(json.dumps(G.para_tela(G.dados(PAGOS, PRECOS, GASTOS, REP, COMPRAS, HOJE, comb=COMB, lista=LISTA, hora_de_repor=2, para_repor=3))))
 VAZIO = json.loads(json.dumps(G.para_tela(G.dados({}, {}, {}, [], {}, HOJE, comb=None, lista=[]))))
 IDS = ["pago_acima", "economia", "gasto", "reposicao", "combustivel"]
 
@@ -80,8 +80,11 @@ async def main():
                                             "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
         check(cab == ["EconomIA · compras", "Relatório", "2 itens na lista · 14/12/2026"] and await pg.locator("#relCorpo .rel-ic svg").count() == 1,
               f"o cartão do app, com o ícone ({cab})")
-        nums = await pg.eval_on_selector_all("#relCorpo .g-num", "els => els.map(e => e.querySelector('span').textContent + '=' + e.querySelector('b').textContent)")
-        check(nums == ["Gasto no mês=R$ 95", "Pago a mais (3 meses)=R$ 5,50", "Economia (3 meses)=R$ 2,00", "Hora de repor=2 itens", "Gasolina=R$ 6,29"], f"os números ({nums})")
+        nums = await pg.eval_on_selector_all("#relCorpo .g-num", "els => els.map(e => e.querySelector('.k').textContent + '=' + e.querySelector('.v').textContent + (e.querySelector('.s') ? ' ' + e.querySelector('.s').textContent : ''))")
+        # 1.144.0 (a revisão final): o R$ com o espaço que não quebra, o Para repor com o nome e a conta do Agora e o ícone de cada número
+        check(nums == ["Gasto no mês=R$\u00a095", "Pago a mais=R$\u00a05,50 em 3 meses", "Economia=R$\u00a02,00 em 3 meses", "Para repor=3 itens", "Gasolina=R$\u00a06,29"], f"os números ({nums})")
+        ics = await pg.eval_on_selector_all("#relCorpo .g-num .fact-ic", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), e.querySelectorAll('svg > *').length > 0]; })")
+        check(ics == [[30, 30, True]] * 5, f"o ícone de 30 px em cada número ({ics})")
         check([x["id"] for x in await blocos(pg, "#relCorpo")] == IDS, "os mesmos gráficos")
         check(await pg.locator("#relCorpo .rel-marca").count() == 1 and "CorrerIA Code" in await pg.text_content("#relCorpo .rel-marca"), "a marca da CorrerIA Code no fim")
         href = await pg.get_attribute("#relPdf", "href")
@@ -125,6 +128,43 @@ async def main():
         await abrir_mais(pg, "graficos")
         await espera(pg, "() => !document.getElementById('grCorpo').hasAttribute('aria-busy')")
         check(await pg.locator("#grCorpo .g-bloco").count() == 5, "o que já estava à vista fica")
+        await b.close()
+
+        # 1.144.0 (a revisão final: a tela dizia «Tente de novo» e não havia onde tocar): sem conexão, a frase da família e o botão;
+        # com a conexão de volta, carrega sozinho
+        b, pg = await pagina(p, escuro=True)
+        fora = {"on": True}
+        await pg.context.route(URL + "**", api.servir)
+        await pg.context.route("**/api/graficos", lambda r: r.abort() if fora["on"] else r.fallback())
+        api.respostas["GET api/graficos"] = lambda _r: (200, CHEIO)
+        await pg.goto(URL)
+        await espera(pg, "() => !!document.querySelector('.tabbar [data-view=\"mais\"]')")
+        for tela, corpo in (("graficos", "#grCorpo"), ("relatorio", "#relCorpo")):
+            await abrir_mais(pg, tela)
+            await espera(pg, f"() => !!document.querySelector('{corpo} [data-gr-tenta]')")
+            t = " ".join((await pg.inner_text(corpo)).split())
+            check(t.startswith("Sem conexão com o Home Assistant. Tentar de novo") and "0 itens" not in t, f"{tela} sem conexão: a frase e o botão ({t[:90]})")
+            cx = await pg.locator(corpo + " [data-gr-tenta]").bounding_box()
+            check(cx and cx["height"] >= 49.5, f"o botão com 50 px ({cx})")
+        await shot(pg, "relatorio-sem-conexao")
+        await pg.click("#relCorpo [data-gr-tenta]")
+        await espera(pg, "() => !!document.querySelector('#relCorpo [data-gr-tenta]')")
+        fora["on"] = False
+        await pg.click("#relCorpo [data-gr-tenta]")
+        await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length === 5")
+        check(True, "o Tentar de novo carrega")
+        fora["on"] = True
+        await pg.reload()
+        await espera(pg, "() => !!document.querySelector('#relCorpo [data-gr-tenta]')")
+        fora["on"] = False
+        await pg.wait_for_function("() => document.querySelectorAll('#relCorpo .g-bloco').length === 5", timeout=9000)
+        check(True, "com a conexão de volta, carrega sozinho")
+        fora["on"] = True
+        api.respostas["GET api/graficos"] = lambda _r: (500, {"erro": "fora"})
+        fora["on"] = False
+        await pg.reload()
+        await espera(pg, "() => !!document.querySelector('#relCorpo [data-gr-tenta]')")
+        check((await pg.inner_text("#relCorpo .hint")).strip() == "Não consegui abrir agora.", "o erro do app não vira falta de conexão")
         await b.close()
 
         # escuro e no computador

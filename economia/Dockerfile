@@ -1,5 +1,7 @@
-ARG BUILD_FROM
-FROM $BUILD_FROM
+# a base diz aqui de onde partir (1.144.0): o Home Assistant aposentou o build.yaml
+# https://developers.home-assistant.io/docs/apps/dockerfile
+ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
+FROM ${BUILD_FROM}
 
 RUN apk add --no-cache python3
 

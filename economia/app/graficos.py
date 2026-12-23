@@ -45,13 +45,22 @@ def fmt_num(x, casas=2):
 
 
 def brl(x, casas=2):
-    return ("−" if x < 0 else "") + "R$ " + fmt_num(abs(x), casas)
+    """1.144.0 (a revisão final: o «R$» ficava sozinho no fim da linha): com o espaço que não quebra."""
+    return ("−" if x < 0 else "") + "R$\u00a0" + fmt_num(abs(x), casas)
 
 
 def compacto(v):
     a = abs(v)
     t = (fmt_num(a / 1000, 1 if a % 1000 else 0) + " mil").replace(",0 mil", " mil") if a >= 1000 else fmt_num(a, 0)
     return ("−" if v < 0 else "") + t
+
+
+def no_eixo(v):
+    """1.144.0 (a revisão final: com o maior valor em 7, as linhas eram 0, 2,5, 5 e 7,5 e os números ao lado, 0, 2, 5 e 8): o número
+    ao lado da linha é o valor dela, com as casas que ele tem."""
+    a, mil = (abs(v) / 1000, " mil") if abs(v) >= 1000 else (abs(v), "")
+    casas = next((c for c in (0, 1) if abs(a - round(a, c)) < 1e-6), 2)
+    return ("−" if v < 0 else "") + fmt_num(a, casas) + mil
 
 
 def curto(v):
@@ -328,7 +337,7 @@ def passo(x):
     return (1 if f <= 1 else 2 if f <= 2 else 2.5 if f <= 2.5 else 5 if f <= 5 else 10) * p
 
 
-def barras(rotulos, pilhas, H=170, fmt=compacto, topo=None, destaque=None):
+def barras(rotulos, pilhas, H=170, fmt=no_eixo, topo=None, destaque=None):
     """Barras empilhadas por mês. pilhas: [[(valor, cor)], ...] de baixo para cima (o valor negativo desce do zero); topo: o
     texto em cima de cada barra (embaixo, na que desce); destaque: o índice do mês de agora."""
     pl, pr, pt, pb = 34, 6, 16, 20
@@ -373,7 +382,7 @@ def linhas(rotulos, series, H=170, fmt=lambda v: fmt_num(v, 2)):
     n = max(1, len(rotulos))
     vs = [v for vals, _ in series for v in vals if v is not None]
     lo, hi = (min(vs), max(vs)) if vs else (0, 1)
-    st = passo((hi - lo) / 3 or max(hi, 1) / 10)
+    st = math.ceil(round(passo((hi - lo) / 3 or max(hi, 1) / 10) * 100, 6)) / 100  # 1.144.0: em centavos inteiros, os do número ao lado
     lo, hi = math.floor(lo / st) * st, math.ceil(hi / st) * st
     if hi == lo:
         hi = lo + st
@@ -526,7 +535,7 @@ def blocos(d):
         "id": "pago_acima", "titulo": "Pago acima do menor preço", "ic": "cesta", "pergunta": "Você está pagando o menor preço que o app acha?",
         "sinal": p["sinal"], "texto": texto_pago(p) if p["total"] >= 2 else "",
         "vazio": "" if p["total"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 compras com o preço pago (diga quanto pagou ao CorrerIA ou mande a nota).",
-        "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["acima"], "ruim")] for x in ms], fmt=compacto,
+        "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["acima"], "ruim")] for x in ms],
                           topo=[(curto(x["acima"]) if x["acima"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1),
         "legenda": [("ruim", "Pago a mais")],
         "nota": "O que você pagou contra o menor preço do mesmo tamanho que o app achou no dia (ou até 7 dias antes)."})
@@ -559,7 +568,7 @@ def blocos(d):
         "vazio": "" if r["itens"] else "Ainda juntando dados: o gráfico aparece quando um item da Reposição tiver 2 compras.",
         "desenho": pares(r["itens"]) if r["itens"] else None,
         "legenda": [("a", "Intervalo real"), ("ruim", "Acaba antes"), ("txt", "Planejado")],
-        "nota": "O intervalo médio entre as últimas compras (até 6) contra o da Reposição. Vermelho: acaba antes de 3/4 do previsto."})
+        "nota": "O intervalo médio entre as últimas compras (até 6) contra o da Reposição. Em vermelho, o que acaba bem antes do que você marcou."})
     c = d.get("combustivel")
     if c is not None:
         ms = c["meses"]
@@ -573,33 +582,36 @@ def blocos(d):
     return out
 
 
-def dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb=None, lista=None, hora_de_repor=0, tipo_da_loja=None):
+def dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb=None, lista=None, hora_de_repor=0, tipo_da_loja=None, para_repor=0):
     """Tudo o que a tela, o relatório, o PDF e o CorrerIA mostram. comb: None com os Postos desligados (o gráfico some);
-    lista: os itens da lista com o mais barato (o Mostrar itens); tipo_da_loja: o tipo de cada loja dos gastos (gasto)."""
+    lista: os itens da lista com o mais barato (o Mostrar itens); tipo_da_loja: o tipo de cada loja dos gastos (gasto);
+    para_repor: quantos o Para repor do Agora mostra; hora_de_repor: os que já estão na hora e fora da lista (o sensor e o
+    indicador do CorrerIA)."""
     comps = comparacoes(pagos, precos_dia)
     d = {"em": hoje, "pago": pago_acima(comps, hoje), "economia": economia(comps, hoje), "gasto": gasto(gastos, hoje, tipo_da_loja),
          "reposicao": reposicao(rep_itens, compras), "combustivel": combustivel(comb, hoje) if comb is not None else None,
-         "lista": lista or [], "hora_de_repor": hora_de_repor}
+         "lista": lista or [], "hora_de_repor": hora_de_repor, "para_repor": para_repor}
     d["blocos"] = blocos(d)
     d["resumo"] = resumo(d)
     return d
 
 
 def resumo(d):
-    """Os números do alto: [(nome, valor, sinal)]."""
+    """Os números do alto: [(nome, valor, sinal, ícone, a linha pequena)]. 1.144.0: cada um com o ícone do assunto (o do gráfico dele), na tela e no
+    PDF, e o Para repor com o nome e a conta do Agora (antes, «Hora de repor», com outra conta no mesmo dia)."""
     g, p, e, r = d["gasto"], d["pago"], d["economia"], d["reposicao"]
-    out = [("Gasto no mês", brl(g["atual"], 0), "neutro"),
-           ("Pago a mais (3 meses)", brl(p["acima"]) if p["n"] else "—", p["sinal"]),
-           ("Economia (3 meses)", brl(e["v90"]) if e["n90"] else "—", e["sinal"]),
-           ("Hora de repor", f"{d['hora_de_repor']} {'item' if d['hora_de_repor'] == 1 else 'itens'}", "neutro")]
+    out = [("Gasto no mês", brl(g["atual"], 0), "neutro", "seta", ""),
+           ("Pago a mais", brl(p["acima"]) if p["n"] else "—", p["sinal"], "cesta", "em 3 meses"),
+           ("Economia", brl(e["v90"]) if e["n90"] else "—", e["sinal"], "porco", "em 3 meses"),
+           ("Para repor", f"{d['para_repor']} {'item' if d['para_repor'] == 1 else 'itens'}", "neutro", "repor", "")]
     if d.get("combustivel") and d["combustivel"]["gasolina"]:
-        out.append(("Gasolina", brl(d["combustivel"]["gasolina"]), d["combustivel"]["sinal"]))
+        out.append(("Gasolina", brl(d["combustivel"]["gasolina"]), d["combustivel"]["sinal"], "bomba", ""))
     return out
 
 
 def para_tela(d):
     """O que a página recebe: os números, os blocos com o SVG pronto e os itens."""
-    return {"em": d["em"], "resumo": [{"nome": n, "valor": v, "sinal": s} for n, v, s in d["resumo"]],
+    return {"em": d["em"], "resumo": [{"nome": n, "valor": v, "sinal": s, "ic": ic, "sub": sub} for n, v, s, ic, sub in d["resumo"]],
             "blocos": [{k: b[k] for k in ("id", "titulo", "ic", "pergunta", "sinal", "texto", "vazio", "legenda", "nota")}
                        | {"svg": svg(b["desenho"], b["titulo"]) if b["desenho"] and not b["vazio"] else ""} for b in d["blocos"]],
             "itens": d["lista"]}
@@ -771,8 +783,11 @@ def gerar_pdf(d, cor="#0D7356", itens=False, quando=""):
     doc = pdf.Documento("Relatório · EconomIA", autor="EconomIA")
     COR = pdf.cor_rgb(cor)
 
-    def tom(a):
-        return tuple(1 - a * (1 - c) for c in COR)
+    def tom(a, c=COR):
+        return tuple(1 - a * (1 - x) for x in c)
+
+    def reto(t):  # numa linha só, o espaço comum (a largura do que não quebra é outra no pdf.py)
+        return str(t).replace("\u00a0", " ")
 
     M = 36
     W_ = doc.largura_pagina - 2 * M
@@ -783,13 +798,17 @@ def gerar_pdf(d, cor="#0D7356", itens=False, quando=""):
     rs = d["resumo"]
     por = min(len(rs), 5)
     larg = (W_ - 8 * (por - 1)) / por
-    for k, (n, v, s) in enumerate(rs[:5]):
+    for k, (n, v, s, ic, sub) in enumerate(rs[:5]):
         x = M + k * (larg + 8)
-        doc.retangulo(x, y, larg, 54, borda=PDF_LIN, raio=8)
-        doc.texto(x + 10, y + 18, pdf.cortar(n, larg - 20, 8), 8, False, PDF_MUT)
-        doc.texto(x + 10, y + 41, pdf.cortar(v, larg - 20, 14, True), 14, True,
+        doc.retangulo(x, y, larg, 64, borda=PDF_LIN, raio=8)
+        cor_ic = pdf.cor_rgb(PDF_COR["ruim"]) if s == "ruim" else COR
+        doc.icone_quadro(x + 9, y + 8, 17, ICONES[ic], cor_ic, tom(0.14, cor_ic))
+        doc.texto(x + 31, y + 20, pdf.cortar(n, larg - 36, 8), 8, False, PDF_TXT)
+        doc.texto(x + 10, y + 43, pdf.cortar(reto(v), larg - 20, 14, True), 14, True,
                   pdf.cor_rgb(PDF_COR["ruim"]) if s == "ruim" else pdf.cor_rgb(PDF_COR["bom"]) if s == "bom" else PDF_TXT)
-    y += 54 + 22
+        if sub:
+            doc.texto(x + 10, y + 55, sub, 7.5, False, PDF_MUT)
+    y += 64 + 22
     esc = 1.0
 
     def alto(b):
@@ -845,6 +864,6 @@ def gerar_pdf(d, cor="#0D7356", itens=False, quando=""):
                 y = 40
             doc.texto(M + 4, y, pdf.cortar(i.get("produto", ""), W_ * 0.5, 9), 9, False, PDF_TXT)
             doc.texto(M + W_ * 0.55, y, pdf.cortar(i.get("loja") or "—", W_ * 0.3, 9), 9, False, PDF_MUT)
-            doc.texto(DIR - 4, y, brl(i["preco"]) if num(i.get("preco")) else "sem preço", 9, False, PDF_TXT, "direita")
+            doc.texto(DIR - 4, y, reto(brl(i["preco"])) if num(i.get("preco")) else "sem preço", 9, False, PDF_TXT, "direita")
     _pe(doc, M, DIR, COR)
     return doc.bytes()

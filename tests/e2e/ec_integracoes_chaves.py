@@ -234,10 +234,10 @@ async def main():
             mes = [x[:3] for x in c[6]]
             check(c[0] == "Custo pelo CorrerIA" and c[1] == 16 and c[2] and c[4] == "20px" and c[5] == "nowrap",
                   f"o custo: o título com o ícone, 16 acima; os valores de 20 px numa linha ({c[:3]} {c[4:6]})")
-            check(c[3][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and c[3][1] == ["7 dias", "US$ 0,06"] and c[3][2][0] == "Este mês",
+            check(c[3][0] == ["Hoje", "US$\u00a00", "menos de 1 centavo"] and c[3][1] == ["7 dias", "US$\u00a00,06"] and c[3][2][0] == "Este mês",
                   f"os quadros: abaixo de 1 centavo, «US$ 0» e «menos de 1 centavo» ({c[3]})")
             # 1.134.1 (o dono: "tem que aparecer App: XXX"): cada linha do custo começa pelo nome do app
-            check(["EconomIA: Conversa por chat", "menos de US$ 0,01", "800 tokens"] in mes and (mes[0] == ["EconomIA: Pesquisar preços da lista na internet", "US$ 0,05", "3 mil tokens"] or HOJE.day == 1)
+            check(["EconomIA: Conversa por chat", "menos de US$\u00a00,01", "800 tokens"] in mes and (mes[0] == ["EconomIA: Pesquisar preços da lista na internet", "US$\u00a00,05", "3 mil tokens"] or HOJE.day == 1)
                   and all(x[3:] == ["grid", "1px", "14px", "nowrap", True, True, True] for x in c[6]),
                   f"a lista do mês: o nome à esquerda, o valor à direita, os tokens embaixo, uma linha por tipo ({c[6]})")
             n = u["notas"]

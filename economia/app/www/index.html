@@ -1357,7 +1357,7 @@ h3{font-size:14px;font-weight:500}
 /* textos secundários 14px, legendas 13px, selos 12px, avisos 15px */
 .sec-meta,.rhythm,.d-meta,.r-sub,.i-online,.i-tam,.i-avulso,.opp-txt small,.sync,.cat-note,.t-cond,.parada ul,.rot-sub,.set-line,.checks,.foto-itens{font-size:14px}
 .de,.opp-val small,.i-foot,.fact .s,.why,footer,.tam-list li,.i-others li,.parada-h .sub,.cup-row .r-name small,.r-dica,.foto-add,.hide-menu{font-size:13px}
-.chip,.dchip,.src,.tarja,.fact .k,.t-rede,.i-best .lbl,.rot-total .lbl,.i-save{font-size:12px;font-weight:600}
+.chip,.dchip,.src,.tarja,.t-rede,.i-best .lbl,.rot-total .lbl,.i-save{font-size:12px;font-weight:600}
 .banner,.busca-msg,.empty,.confirma,.toast{font-size:15px}
 @media (max-width:900px){
   .cols,.cols.even{grid-template-columns:minmax(0,1fr)}
@@ -1934,7 +1934,7 @@ p,.lead,.help,.hint{text-wrap:pretty}
 @keyframes skel-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton[aria-busy="true"] .skel-bar {animation:none;background:var(--skeleton-tone)}}
 @media (forced-colors:active){:focus-visible{outline:2px solid Highlight !important;outline-offset:2px}.btn, .card, .chip, dialog {border:1px solid ButtonBorder}.tab.on,.chip.on,.btn.pri{border:2px solid Highlight}.skeleton[aria-busy="true"]{--skeleton-tone:GrayText;--skeleton-highlight:GrayText}.skeleton[aria-busy="true"] .skel-bar {forced-color-adjust:none}}
-::highlight(busca-rapida){background-color:color-mix(in srgb,var(--accent) 28%,var(--surface));color:inherit;text-decoration:underline 2px var(--accent);text-underline-offset:2px}
+::highlight(busca-rapida){background-color:color-mix(in srgb,var(--accent) 28%,var(--surface));color:var(--ink);text-decoration:underline 2px var(--accent);text-underline-offset:2px}
 input[type="checkbox"][switch]{accent-color:var(--accent)}
 input[type="checkbox"][switch]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .g-svg,.chart-box svg{content-visibility:auto;contain-intrinsic-size:auto none auto 200px}
@@ -1964,12 +1964,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .g-leg i.c-l2{background:#8E6FD8}
 .g-leg i.c-outras{background:#9AA5B1}
 .g-nota{margin:0}  /* 1.123.0: dentro do cartão, só o vão dele (14 px); antes, 30 px entre a frase e a nota */
-.g-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
-.g-num{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--surface);min-width:0}
-.g-num span{font-size:13px;color:var(--muted)}
-.g-num b{font-size:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.g-num.s-ruim b{color:var(--deal)}
-.g-num.s-bom b{color:var(--accent)}
+.g-nums{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+/* 1.144.0 (a revisão final; o PADROES.md, «Os números do resumo»): cada número com o ícone do assunto, no quadro das Ofertas (o .fact) */
+.g-num{flex:1 1 150px;align-content:start}  /* o que sobra numa linha cresce: nenhum buraco */
+@media (min-width:1000px) and (max-width:1199px){.g-num{flex-basis:30%}}  /* no notebook estreito, 3 e 2 */
+.g-num.s-ruim .v{color:var(--deal)}
+.g-num.s-bom .v{color:var(--accent)}
+.g-num.s-ruim .fact-ic{background:var(--deal-soft);color:var(--deal)}
 #grCorpo.lendo,#relCorpo.lendo{opacity:.55;transition:opacity .2s ease .15s}
 /* 1.122.0 (o dono: «Tem que ficar na aba no botão lá debaixo»): Mais › Gráficos › Ordem dos cartões. A linha do fim da tela,
    como a do Agora do ResolvIA (o .now-order); a janela com o ícone, o nome, a alça e a chave de cada cartão (o desligado, com
@@ -2278,7 +2279,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <!-- 1.103.0 (o dono: "cupons e clubes deve ficar abaixo do destaque para você (ou do lado)"; "nao consigo retrair o destaque
          para você.. mesmo tendo o botão"): o Resumo é um cartão que fecha; no computador (1.106.0), o Resumo e os Cupons e clubes
          lado a lado e as Ofertas embaixo, na largura toda -->
-    <div class="of-grade">
+    <!-- 1.144.0 (a revisão final, nos 8 apps): data-resultados, a lista do Procurar: a seta para baixo anda nela (o teclas.js);
+         a linha é o li ou o que tem data-resultado -->
+    <div class="of-grade" data-resultados>
     <section class="panel of-resumo" id="resumo" aria-labelledby="h-ofresumo">
       <div class="sec-head"><h2 id="h-ofresumo"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.55 0 1-.45.95-1A10 10 0 0 0 13 2.05c-.55-.05-1 .4-1 .95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg></span>Resumo</h2></div>
       <div class="summary">
@@ -2559,7 +2562,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <!-- 1.123.0 (o dono: «Ter opção de selecionar vários e apagar, igual os padrões dos outros apps»): a linha da contagem com o Selecionar -->
       <div class="lista-barra" id="repBarra" hidden><span class="lista-n num" id="repN"></span><button type="button" class="ghost big sel-btn" id="repSel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
       <p class="hint busca-nada" id="repNada" hidden>Nada na reposição com isso.</p>
-      <div id="repLista" class="rep-grupos"></div>
+      <div id="repLista" class="rep-grupos" data-resultados></div>
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
       <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
         <div class="jn-campo"><label class="jn-tit" for="repNome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
@@ -2576,7 +2579,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="combBusca" placeholder="Procurar" aria-label="Procurar posto ou bairro" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="combDobrar" data-cabecas="#mp-combustivel .panel > .sec-head" data-escopo="#mp-combustivel" hidden></button>
       </div>
       <p class="hint busca-nada" id="combNada" hidden>Nenhum posto com isso.</p>
-      <div id="combCorpo"></div>
+      <div id="combCorpo" data-resultados></div>
     </div>
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
       
@@ -2592,7 +2595,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <p class="sec-meta">Desmarque as lojas que não quer ver.</p>
         <p class="hint" id="clubeSemIA" hidden>Ligue a IA para ver o preço de clube.</p>
         <div class="mais-abas lojas-abas" id="lojasAbas" role="tablist" aria-label="Tipo de loja"></div>
-        <div id="lojasCats" class="group"></div>
+        <div id="lojasCats" class="group" data-resultados></div>
         <!-- 1.126.2 (o dono: "Encontrar lojas e benefícios lá no final."): os dois botões no fim do cartão, depois da lista -->
         <div class="row-form"><button type="button" class="ghost big" id="acharLojas2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Encontrar lojas</button><button type="button" class="ghost big so-ia" id="benTodas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/></svg><span>Benefícios de todas</span></button></div>
         <p class="hint" id="lojasAcharMsg" aria-live="polite" hidden></p>
@@ -2676,7 +2679,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div id="iaDet" class="sub-op"><div class="sub-box">
       <p class="ia-st erro ia-motivo" id="iaMotivo" role="status" hidden></p>
       <div class="set-row">
-        <div><h3 class="set-t"><label for="iaConversa">Para conversar</label></h3><p class="ia-st" id="iaConversaSt">A Conversa.</p></div>
+        <div><h3 class="set-t"><label for="iaConversa">Para conversar</label></h3><p class="ia-st" id="iaConversaSt">Quem responde na Conversa.</p></div>
         <select class="field" id="iaConversa" aria-label="IA para conversar"></select>
       </div>
       <div class="set-row">
@@ -2767,7 +2770,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form"><button type="button" class="btn" id="alSalvar">Salvar e testar</button><button type="button" class="ghost big" id="alTestar">Testar</button><button type="button" class="ghost big perigo" id="alApagar" hidden>Apagar</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-serp">
-      <div class="set-head"><h2 id="h-serp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></span>SerpApi (Amazon e Google Shopping)</h2><p class="sec-meta">Escolha abaixo onde o SerpApi (Amazon Brasil e Google Shopping Brasil) é usado no EconomIA. A chave grátis (250 buscas/mês) fica em <a class="site" href="https://serpapi.com/users/sign_up?plan=free" target="_blank" rel="noopener noreferrer">serpapi.com</a>.</p></div>
+      <div class="set-head"><h2 id="h-serp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg></span>SerpApi (Amazon e Google Shopping)</h2><p class="sec-meta">Traz os preços da Amazon e do Google. A chave grátis (250 buscas/mês) fica em <a class="site" href="https://serpapi.com/users/sign_up?plan=free" target="_blank" rel="noopener noreferrer">serpapi.com</a>.</p></div>
       <p class="ia-st" id="spSt"></p>
       <div id="spCota" hidden></div>
       <div class="sh-row"><label for="spKey"><span>Chave <span class="chip selo" id="spKeyOk" hidden>Guardada</span></span><input class="field" id="spKey" type="password" autocomplete="off" spellcheck="false"></label></div>
@@ -2796,10 +2799,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <ol class="passos">
           <li>Abra <b><a class="site" href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">console.cloud.google.com</a></b>, escolha um projeto (ou crie um) e cadastre o cartão no faturamento.</li>
           <li>Em <b>APIs e serviços › Biblioteca</b>, ative a <b>Places API (New)</b>.</li>
-          <li>Ative também a <b>Routes API</b> e inclua na restrição da chave: com ela, o Roteiro mostra os km e o tempo de carro e a melhor ordem das lojas.</li>
+          <li>Ative também a <b>Routes API</b> e inclua na restrição da chave. O Roteiro mostra a distância pelas ruas, o tempo de carro e a melhor ordem das lojas.</li>
           <li>Em <b>Credenciais</b>, crie uma chave de API, cole aqui e toque em <b>Salvar e testar</b>.</li>
         </ol>
-        <p class="hint">Com a Routes API ligada, as distâncias seguem as ruas.</p>
       </details>
     </section>
     <!-- 1.125.0 (o dono, sobre o cartão separado: "pode ajustar então"): o Achar as ofertas certas foi para o cartão da IA
@@ -6433,7 +6435,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // estão no app da loja num cartão só, com o nome delas e o botão que leva à leitura do print
     var noApp = iaOn() ? todos.filter(function(c){ return c.status === 'login'; }).map(function(c){ return G[c.rede].nome; }).filter(function(n, i, a){ return a.indexOf(n) === i; }) : [];
     var cartaoApp = noApp.length ? '<article class="ticket login"><div class="t-main"><p class="t-rede">No app da loja</p><p class="t-ben">' + esc(juntaE(noApp)) + '</p></div>'
-      + '<div class="stub"><button type="button" class="ghost big ic-btn" data-ir="cupons">' + bIc('image') + 'Mandar print</button></div></article>' : '';
+      + '<div class="stub" data-resultado><button type="button" class="ghost big ic-btn" data-ir="cupons">' + bIc('image') + 'Mandar print</button></div></article>' : '';
     var tiquete = function(c, i){
       var v = validade(c);
       var stub = c.codigo
@@ -6441,7 +6443,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         : '<span class="lock">' + (c.meu ? 'Já está no app da loja' : 'Sem código próprio') + '</span>';
       return '<article class="ticket ' + esc(c.status) + '">'
         + '<div class="t-main"><p class="t-rede">' + esc(G[c.rede].nome) + (c.meu ? ' <span class="chip selo">Seu cupom</span>' : '') + '</p><p class="t-ben num">' + esc(c.beneficio) + '</p><p class="t-cond num">' + esc(c.condicao) + (fonteLink(c.fonte) ? ' · ' + fonteLink(c.fonte) : '') + '</p></div>'
-        + '<div class="stub">' + stub + '<span class="chip ' + v.k + '">' + esc(v.t) + '</span></div></article>';
+        + '<div class="stub" data-resultado>' + stub + '<span class="chip ' + v.k + '">' + esc(v.t) + '</span></div></article>';
     };
     $('ticketsInat').innerHTML = venc.length ? '<details class="inativas" data-inat="cupons"' + (VENCIDOS_ABERTO ? ' open' : '') + '><summary>Vencidos (' + venc.length + ')</summary><div class="tickets">'
       + venc.map(function(c, i){ return tiquete(c, lista.length + i); }).join('') + '</div></details>' : '';
@@ -8525,7 +8527,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // e o desenho (graficos.py: a tela, o PDF e a ferramenta indicadores do CorrerIA saem das mesmas funções) e manda o SVG
   // pronto. Abrir de novo não pisca: o que está à vista fica, apagado depois de 150 ms (aria-busy), até chegar o novo; o
   // «Carregando» só aparece na primeira vez.
-  var GR = null, GR_LENDO = false;
+  var GR = null, GR_LENDO = false, GR_T = null;
   var IC_GR = {cesta:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', seta:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
     porco:'<path d="M19 9c1.5.5 2 2 2 3.5h-2a7 7 0 0 1-2.5 3.5V19h-3v-2h-3v2h-3v-3A6 6 0 0 1 5 9a6 6 0 0 1 6-3h3l3-2v3.5z"/>',
     repor:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
@@ -8534,12 +8536,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function icGr(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC_GR[k] || IC_GR.lista) + '</svg>'; }
   function carregaGraficos(){
     if (MODO !== 'addon'){ GR = GR || {em:hojeSP(), resumo:[], blocos:[], itens:[]}; pintaGraficos(); return; }
+    clearTimeout(GR_T);
     GR_LENDO = true; pintaLendo();
     if (!INTEG && MODO === 'addon') carregaShopee(false);
-    fetch('api/graficos', {cache:'no-store'}).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .then(function(j){ GR = j; }).catch(function(){ GR = GR && !GR.erro ? GR : {erro:true, resumo:[], blocos:[], itens:[]}; })
-      .then(function(){ GR_LENDO = false; pintaGraficos(); });
+    fetch('api/graficos', {cache:'no-store'}).then(function(r){ if (!r.ok) throw r.status === 500 ? new Error('Não consegui abrir agora.') : new TypeError('sem o app'); return r.json(); })
+      .then(function(j){ GR = j; }).catch(function(e){ GR = GR && !GR.erro ? GR : {erro:e instanceof TypeError ? 'Sem conexão com o Home Assistant.' : e.message, resumo:[], blocos:[], itens:[]}; })
+      .then(function(){ GR_LENDO = false; pintaGraficos(); if (GR.erro) GR_T = setTimeout(tentaGraficos, 5000); });
   }
+  // 1.144.0 (a revisão final: a tela dizia «Tente de novo» e não havia onde tocar): a frase da família, o botão embaixo e, com a
+  // conexão de volta, os Gráficos e o Relatório carregam sozinhos
+  function semGraficos(){ return '<div class="panel"><p class="hint" role="status">' + esc(GR.erro) + '</p><div class="row-form"><button type="button" class="ghost big" data-gr-tenta>' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
+  function tentaGraficos(){ if (GR && GR.erro && !GR_LENDO && ui.view === 'mais' && /^(graficos|relatorio)$/.test(ui.maisTela)) carregaGraficos(); }
+  window.addEventListener('online', tentaGraficos);
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-gr-tenta]')){ GR = null; carregaGraficos(); } });
   function pintaLendo(){
     ['grCorpo', 'relCorpo'].forEach(function(id){
       var el = $(id);
@@ -8563,7 +8572,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // 1.122.0: na Ordem dos cartões, sem os escondidos; no fim, o botão dela (o Relatório continua na ordem de sempre, com todos)
     var vistos = blocosGr(), mostra = graficosAMostrar(estado).filter(function(id){ return vistos[id]; }).map(function(id){ return vistos[id]; })
       .concat(GR.blocos.filter(function(b){ return grafIds().indexOf(b.id) < 0; }));
-    $('grCorpo').innerHTML = (GR.erro ? '<p class="hint">Não consegui abrir os gráficos agora. Tente de novo em instantes.</p>'
+    $('grCorpo').innerHTML = (GR.erro ? semGraficos()
       : !GR.blocos.length ? '<p class="hint">Os gráficos aparecem no app instalado, com as suas compras.</p>' : '')
       + mostra.map(function(b){ return blocoGr(b, 'gr-'); }).join('')
       + cotasGraficoHtml()
@@ -8703,15 +8712,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('relItens').checked = it;
     $('relPdf').href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + (/^#[0-9a-f]{6}$/i.test(cor) ? '&cor=' + encodeURIComponent(cor) : '');
     if (!GR) return;
+    if (GR.erro){ $('relCorpo').innerHTML = semGraficos(); return; }
     var n = arr(GR.itens).length, d = GR.em || hojeSP();
     var cab = '<header class="rel-cab"><span class="rel-ic">' + ICONE_APP + '</span><div><p class="rel-app">Econom<span>IA</span> <small>· compras</small></p>'
       + '<h2 class="rel-tit">Relatório</h2><p class="rel-meta">' + n + (n === 1 ? ' item' : ' itens') + ' na lista · ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + '</p></div></header>';
-    var nums = arr(GR.resumo).length ? '<div class="g-nums">' + GR.resumo.map(function(x){ return '<div class="g-num s-' + esc(x.sinal) + '"><span>' + esc(x.nome) + '</span><b>' + esc(x.valor) + '</b></div>'; }).join('') + '</div>' : '';
+    var nums = arr(GR.resumo).length ? '<div class="g-nums">' + GR.resumo.map(function(x){ return '<div class="fact g-num s-' + esc(x.sinal) + '"><span class="fact-ic" aria-hidden="true">' + icGr(x.ic) + '</span><span class="k">' + esc(x.nome) + '</span><b class="v">' + esc(x.valor) + '</b>' + (x.sub ? '<span class="s">' + esc(x.sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '';
     var lista = it && n ? '<section class="panel" aria-labelledby="rel-h-itens"><div class="sec-head"><h2 id="rel-h-itens"><span class="h-ic" aria-hidden="true">' + icGr('lista') + '</span>Itens</h2></div><ul class="rel-lista">'
       + GR.itens.map(function(x){ return '<li><span>' + esc(x.produto) + '</span><span class="m">' + esc(x.loja || '—') + '</span><b>' + (x.preco != null ? brl.format(x.preco) : 'sem preço') + '</b></li>'; }).join('') + '</ul></section>' : '';
     var marca = '<footer class="rel-marca"><span class="rel-raio" aria-hidden="true">' + svgSobre('zap') + '</span><b>Correr<span>IA</span> Code</b><small>desenvolvimento de softwares</small></footer>';
-    $('relCorpo').innerHTML = cab + nums + (GR.erro ? '<p class="hint">Não consegui abrir o relatório agora. Tente de novo em instantes.</p>' : '')
-      + GR.blocos.map(function(b){ return blocoGr(b, 'rel-'); }).join('') + lista + marca;
+    $('relCorpo').innerHTML = cab + nums + GR.blocos.map(function(b){ return blocoGr(b, 'rel-'); }).join('') + lista + marca;
   }
   $('relItens').addEventListener('change', function(){ ui.relItens = this.checked; salvarUI(); pintaRelatorio(); });
   // 1.98.0 (o dono: "nova sessão de combustiveis… poder configurar se é só gasolina nas configs"): Mais › Combustíveis, um
@@ -12562,7 +12571,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var IA_CENTRAL = {'correria.claude':'Claude pelo CorrerIA', 'correria.gemini':'Gemini pelo CorrerIA'};
   function ehCentral(id){ return !!IA_CENTRAL[id] || /pelo CorrerIA$/.test(String(id || '')); }
   function centralSaiu(id){ return 'O ' + IA_CENTRAL[id] + ' não está mais disponível. Ligue em Mais › Configurações › Integrações › CorrerIA e confira as Chaves para os apps no CorrerIA.'; }
-  function usd(v){ return 'US$ ' + (v >= 0.01 ? v.toFixed(2) : v.toFixed(4)).replace('.', ','); }
+  function usd(v){ return 'US$\u00a0' + (v >= 0.01 ? v.toFixed(2) : v.toFixed(4)).replace('.', ','); }
   function nomeIA(id){
     if (IA_CENTRAL[id]) return IA_CENTRAL[id];
     var t = (IAS && arr(IAS.tarefas).concat(arr(IAS.agentes))) || [], x = t.filter(function(y){ return y.id === id; })[0];
@@ -12639,12 +12648,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // 1.121.0 (o dono: "organizar isso aqui, olha a zona"): o custo dos pedidos pelo CorrerIA em três quadros, como os de cima,
   // e a lista do mês por tipo, como o custoUso do CorrerIA; sem custo, nada. Abaixo de US$ 0,01, o quadro diz «US$ 0» e
   // «menos de 1 centavo»
-  function usdCurto(n){ return n > 0 && n < 0.01 ? 'menos de US$ 0,01' : 'US$ ' + (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); }
+  function usdCurto(n){ return n > 0 && n < 0.01 ? 'menos de US$\u00a00,01' : 'US$\u00a0' + (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); }
   function custoUso(u){
     var v = [u.hoje, u.semana, u.mes].map(function(t){ return Number((t && t.custo_usd) || 0); });
     if (!v.some(function(n){ return n > 0; })) return '';
     var quadro = function(k, n){
-      return '<div class="uso-tile din"><span class="k">' + k + '</span>' + (n > 0 && n < 0.01 ? '<span class="v">US$ 0</span><span class="s">menos de 1 centavo</span>' : '<span class="v">' + usdCurto(n) + '</span>') + '</div>';
+      return '<div class="uso-tile din"><span class="k">' + k + '</span>' + (n > 0 && n < 0.01 ? '<span class="v">US$\u00a00</span><span class="s">menos de 1 centavo</span>' : '<span class="v">' + usdCurto(n) + '</span>') + '</div>';
     };
     var ct = (u.mes && u.mes.custo_tipos) || {}, tipos = Object.keys(ct).filter(function(k){ return ct[k] && Number(ct[k].usd) > 0; })
       .sort(function(a, b){ return ct[b].usd - ct[a].usd; });
@@ -13082,9 +13091,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var para = itensParaComprar();
     h += '<div class="side-h"><span>Para comprar</span><small>' + para.length + '</small></div>'
       + '<div class="busca-rapida side-procurar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="ladoBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nos itens para comprar" autocomplete="off" enterkeyhint="search" value="' + esc(LADO_Q) + '"><button type="button" class="busca-x" id="ladoBuscaX" tabindex="-1" aria-label="Limpar a busca"' + (LADO_Q ? '' : ' hidden') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
-      + '<div class="side-lista" id="ladoItens">' + para.map(function(x){
+      + '<div class="side-lista" id="ladoItens" data-resultados>' + para.map(function(x){
         var p = precosDe(x.it.produto), k = norm(x.it.produto);  // 1.144.0: o preço que a lista mostra (a sua escolha, o tamanho que compensa ou o mais barato)
-        return '<button type="button" class="side-item" data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '" title="' + esc(x.it.produto) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
+        return '<button type="button" class="side-item" data-resultado data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '" title="' + esc(x.it.produto) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
           + (p.length ? '<span class="sl-num">' + brl.format(precoResumido(x, p).v) + '</span>' : '') + '</button>';
       }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? 'Nada encontrado.' : 'A lista está vazia.') + '</p>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';
@@ -13213,7 +13222,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (ls.length){
       h += '<p class="hint">Toque no produto para ele entrar na lista no lugar de «' + esc(nome) + '».</p>';
       var fq = dobraTxt(q), vis = 0;
-      h += '<ul class="marca-list" id="marcaList">' + ls.map(function(l){
+      h += '<ul class="marca-list" id="marcaList" data-resultados>' + ls.map(function(l){
         var li = linhaMarca(l, j.gostos);
         if (fq){
           var ok = dobraTxt([l.nome, l.marca, l.loja].filter(Boolean).join(' ')).indexOf(fq) >= 0;

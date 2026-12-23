@@ -155,6 +155,13 @@ async def main():
         check(await pg.evaluate("() => { const c = document.getElementById('jnCorpo'); return c.scrollWidth <= c.clientWidth; }"), "nada passa da largura")
         check(await pg.evaluate("() => [...document.querySelectorAll('#jnCorpo .marca-l')].every(l => l.scrollWidth <= l.clientWidth + 1)"), "cada linha cabe")
         await shot(pg, "marcas-janela")
+        # 1.144.0: a seta para baixo do Procurar vai ao produto achado (o Enter escolhe), e para cima volta ao campo
+        await pg.fill("#marcaBuscaIn", SERRA)
+        await pg.keyboard.press("ArrowDown")
+        check((await pg.evaluate("document.activeElement.getAttribute('aria-label') || ''")).startswith("Escolher " + SERRA), "a seta para baixo vai ao produto achado")
+        await pg.keyboard.press("ArrowUp")
+        check(await pg.evaluate("document.activeElement.id") == "marcaBuscaIn", "para cima, volta ao campo")
+        await pg.fill("#marcaBuscaIn", "")
 
         # Amar: vai para o alto, na hora; o mesmo toque tira; o Desfazer volta
         await pg.locator("#jnCorpo .marca-l").nth(1).locator('[data-gosto="amei"]').click()

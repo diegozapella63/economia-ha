@@ -103,7 +103,7 @@ async def main():
             await abrir_mais(pg, "integracoes")
             await espera(pg, "() => /Claude pelo CorrerIA/.test(document.getElementById('usoUlt').textContent)")
             linha = await pg.text_content("#usoUlt li")
-            check("Claude pelo CorrerIA" in linha and "US$ 0,0042" in linha and "≈ 2 mil tokens" in linha, f"a chamada: o nome, os tokens e o custo ({linha})")
+            check("Claude pelo CorrerIA" in linha and "US$\u00a00,0042" in linha and "≈ 2 mil tokens" in linha, f"a chamada: o nome, os tokens e o custo ({linha})")
             notas = await pg.evaluate("[...document.querySelectorAll('#usoProv .uso-nota')].map((p) => p.textContent.trim())")
             # 1.134.1 (o dono: «A lista é deste mês. Estimado com os preços de novembro de 2026. pode tirar fora esse
             # comentário»): sem a nota embaixo do custo, só a de onde ver o consumo
@@ -114,7 +114,7 @@ async def main():
             custo = await pg.evaluate("""() => [document.querySelector('#usoCusto .uso-sec').textContent,
               [...document.querySelectorAll('#usoCusto .uso-tile')].map((t) => [...t.children].map((x) => x.textContent)),
               [...document.querySelectorAll('#usoCusto .uso-custo li')].map((li) => [...li.children].map((x) => x.textContent))]""")
-            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$ 0", "menos de 1 centavo"] and custo[2] == [["EconomIA: Conversa por chat", "menos de US$ 0,01", "2 mil tokens"]],
+            check(custo[0] == "Custo pelo CorrerIA" and custo[1][0] == ["Hoje", "US$\u00a00", "menos de 1 centavo"] and custo[2] == [["EconomIA: Conversa por chat", "menos de US$\u00a00,01", "2 mil tokens"]],
                   f"o custo: os quadros e a lista do mês ({custo})")
             check("Claude Console" not in nota, "sem a nota do Claude Console: a chave é a do CorrerIA")
             await pg.locator('#v-mais section[aria-labelledby="h-uso"]').screenshot(path=SHOTS + "/ecce-uso.png")

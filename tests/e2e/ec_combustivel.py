@@ -71,6 +71,9 @@ async def main():
                 await pg.fill("#combBusca", "glória")
                 check(await pg.evaluate(CARTOES) == ["Gasolina", "Pesquisa da ANP"] and "Posto Do Beto" in await pg.inner_text("#combCorpo") and "Posto Da Ana" not in await pg.inner_text("#combCorpo"),
                       f"{w}: o Procurar acha pelo bairro, sem acento")
+                if pc:  # 1.144.0: a seta para baixo do Procurar vai ao posto achado
+                    await pg.keyboard.press("ArrowDown")
+                    check("Posto Do Beto" in await pg.evaluate("(document.activeElement.closest('#combCorpo li') || {textContent: ''}).textContent"), f"{w}: a seta para baixo vai ao posto achado")
                 await pg.fill("#combBusca", "nada disso")
                 check(await pg.locator("#combNada").is_visible(), f"{w}: nada casa: o aviso")
                 await pg.fill("#combBusca", "")

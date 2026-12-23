@@ -165,6 +165,10 @@ async def main():
                         vazias = [...document.querySelectorAll('#v-mais .mais-painel')].filter((m) => m.offsetParent !== null && ![...m.querySelectorAll('section.panel')].some((x) => x.offsetParent !== null)).length;
                         return [s[0], vazias]; }""")
                     check(v[0] is not None and 0 <= v[0] <= 60 and v[1] == 0, f"{tag}: Procurar «{q}»: o achado logo abaixo do campo ({v})")
+                    if q == "backup":  # a palavra achada tem a letra do app: a branca do botão verde sumia no fundo claro do realce
+                        cor = await pg.evaluate("""() => { const b = [...document.querySelectorAll('#v-mais button.btn')].find((x) => x.offsetParent !== null && /backup/i.test(x.textContent));
+                            return [b.textContent.trim(), getComputedStyle(b, '::highlight(busca-rapida)').color, getComputedStyle(document.body).color, getComputedStyle(b).color]; }""")
+                        check(cor[1] == cor[2] and cor[1] != cor[3], f"{tag}: o realce dentro do botão verde com a letra do app ({cor})")
                 await pg.screenshot(path=f"{SHOTS}/ecmais-procurar-{'escuro' if escuro else 'claro'}-{w}.png")
                 await pg.fill("#cfgBuscaIn", "zzz")
                 check(await pg.locator("#cfgBuscaNada").is_visible() and await pg.locator("#v-mais .mais-painel:visible").count() == 0, f"{tag}: sem nada, só a frase")
