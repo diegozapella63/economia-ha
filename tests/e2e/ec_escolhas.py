@@ -48,7 +48,7 @@ async def main():
                 check(await pg.locator("#addOnde select, #addLista select").count() == 0, f"{tag} sem as caixas de antes")
                 m = await pg.evaluate(MEDE, "#novoSetorEsc")
                 boa(m, 3, tag, "Onde comprar", 1 if largura >= 390 else None)
-                check(m["escolhido"] == "Qualquer", f"{tag} o Onde comprar começa em Qualquer")
+                check(m["escolhido"] == "Automático", f"{tag} o Onde comprar começa em Automático (1.144.0: o mesmo nome do Alterar)")
                 m = await pg.evaluate(MEDE, "#novoListaEsc")
                 boa(m, 3, tag, "Lista", 1 if largura >= 390 else None)
                 check(m["escolhido"] == "Compra mensal" and await pg.input_value("#novoLista") == "mes", f"{tag} a Lista começa na que o Agora mostra ({m['escolhido']})")

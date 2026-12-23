@@ -7,6 +7,7 @@ import asyncio
 import datetime
 import json
 import os
+import re
 import zoneinfo
 
 from playwright.async_api import async_playwright
@@ -206,9 +207,8 @@ async def tudo(p, inv):
         check(await aviso(pg) == "A cada quanto? De 1 a 365.", "A cada 0: não")
         # um item digitado, a cada 2 semanas
         await pg.fill("#repCada", "2")
-        await tocar(pg, "#repUn")
-        check([t.strip() for t in await pg.locator(".ss-wrap.in .ss-opt").all_inner_texts()] == ["dias", "semanas", "meses"], "dias, semanas ou meses, na janela do app")
-        await tocar(pg, ".ss-opt >> nth=1")
+        check([t.strip() for t in await pg.locator("#repUnEsc button").all_inner_texts()] == ["Dias", "Semanas", "Meses"], "dias, semanas ou meses, em botões (1.144.0)")
+        await tocar(pg, '#repUnEsc [data-v="semana"]')
         await pg.click("#repSalvar")
         check("Sabão em pó" in await aviso(pg) and "em 14 dias" in await aviso(pg), f"adicionado: o aviso diz quando volta ({await aviso(pg)})")
         ls = await pg.evaluate(LINHAS)
@@ -306,8 +306,7 @@ async def tudo(p, inv):
         await pg.click('#repVarios [data-rep-tira="1"]')
         check(await pg.evaluate(linhas) == ["Vitamina D"], "o X tira a linha")
         await pg.fill("#repCada", "2")
-        await tocar(pg, "#repUn")
-        await tocar(pg, ".ss-opt >> nth=2")
+        await tocar(pg, '#repUnEsc [data-v="mes"]')
         await pg.click("#repSalvar")
         await fechada(pg)
         await pg.wait_for_timeout(300)
@@ -417,8 +416,9 @@ async def outras(p, inv):
             await pg.locator("#mp-reposicao").screenshot(path=f"{SHOTS}/ec-reposicao-{largura}.png")
             await nova(pg)
             check(await pg.locator("#repFonte").is_hidden() and await pg.evaluate(FORA) <= 0, f"{tag}: sem os outros apps na casa, sem a escolha; a janela sem passar da largura")
-            cab = await pg.evaluate("() => { const a = document.getElementById('repCada').getBoundingClientRect(), u = document.getElementById('repUn').getBoundingClientRect(), n = document.getElementById('repNome').getBoundingClientRect(); return [Math.round(a.height), Math.round(u.height), Math.round(n.height), Math.round(a.top), Math.round(u.top), u.right <= n.right + 1]; }")
-            check(cab[0] == cab[1] == cab[2] and cab[3] == cab[4] and cab[5], f"{tag}: A cada e a unidade na mesma linha, da altura do campo ({cab})")
+            cab = await pg.evaluate("() => { const a = document.getElementById('repCada').getBoundingClientRect(), u = document.querySelector('#repUnEsc button').getBoundingClientRect(), n = document.getElementById('repNome').getBoundingClientRect(); return [Math.round(a.height), Math.round(u.height), Math.round(n.height), Math.round(a.top), Math.round(u.top), u.right <= n.right + 1]; }")
+            # 1.144.0: a unidade em botões; no celular, embaixo do número (8 px), e no computador, na mesma linha
+            check(cab[0] == cab[1] == cab[2] and cab[4] - cab[3] == (0 if largura >= 600 else 58) and cab[5], f"{tag}: o número e a unidade da altura do campo, na mesma linha no computador ({cab})")
             # 1.98.0 (o PADROES.md: o botão do pé na largura da janela, também no computador; o dono, com o print da janela
             # larga: o formulário preso em 560 px e o Adicionar com 280): o formulário e o Adicionar na largura da janela
             lg = await pg.evaluate("() => { const c = document.getElementById('jnCorpo').getBoundingClientRect(), f = document.getElementById('repForm').getBoundingClientRect(), s = document.getElementById('repSalvar').getBoundingClientRect(), o = document.getElementById('repOutro').getBoundingClientRect(); return [Math.round(c.width), Math.round(f.width), Math.round(s.right - o.left), Math.round(o.width - s.width)]; }")
@@ -474,6 +474,7 @@ async def exemplo(p):
     """Fora do add-on (a página sozinha, com o exemplo): a Reposição funciona, com uma casa inventada para escolher."""
     b, pg = await pagina(p)
     raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    await pg.context.route(re.compile("^https?://"), lambda rota: rota.abort())  # 1.144.0: nada de fora (as letras do Google seguravam o carregar)
     await pg.goto("file://" + os.path.join(raiz, "economia", "pagina", "painel.html"))
     await pg.wait_for_timeout(3500)
     await abrir_mais(pg, "opcoes")

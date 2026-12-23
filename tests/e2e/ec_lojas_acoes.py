@@ -80,7 +80,7 @@ async def main():
             await pg.click('#addLoja button[type="submit"]')
             check(await pg.text_content("#lojaMsg") == "Escreva o nome da loja.", "nome curto")
             await pg.fill("#novaLoja", "Mercado da Esquina")
-            await pg.select_option("#novaLojaCat", "mercados")
+            await pg.click('#novaLojaCatEsc [data-v="mercados"]')  # 1.144.0: o Tipo de loja em botões
             await pg.fill("#novaLojaSite", "não é site")
             await pg.click('#addLoja button[type="submit"]')
             check(await pg.text_content("#lojaMsg") == "O site de ofertas não parece um endereço válido.", "site inválido")

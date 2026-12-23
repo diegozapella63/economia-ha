@@ -55,7 +55,7 @@ async def main():
                 check(not await pg.evaluate(LARGURA), f"{tag} o formulário cabe na largura")
                 if largura == 390:
                     await pg.fill("#novaLoja", "Mercado da Ana")
-                    await pg.select_option("#novaLojaCat", "mercados")
+                    await pg.click('#novaLojaCatEsc [data-v="mercados"]')  # 1.144.0: o Tipo de loja em botões
                     await pg.fill("#novaLojaCep", "01002000")
                     await espera(pg, "() => document.getElementById('novaLojaEnd').value !== ''")
                     check(await pg.input_value("#novaLojaCep") == "01002-000" and await pg.input_value("#novaLojaEnd") == "Avenida dos Ipês, Vila Nova, Exemplópolis - SP",

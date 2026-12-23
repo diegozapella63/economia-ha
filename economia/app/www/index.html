@@ -233,6 +233,7 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 .row-form{display:flex;gap:8px;flex-wrap:wrap}
 /* a auditoria UX de 9/12 (o PADROES.md, botões na largura do cartão no celular): o Adicionar do Nunca mostrar embaixo do campo */
 @media (max-width:999px){.row-form.campo-e-botao > .btn{flex:1 1 100%;justify-content:center}}
+@media (min-width:1000px){.row-form.campo-e-botao > .field{flex-grow:999}.row-form.campo-e-botao > .btn{flex:1 1 auto}} /* 1.144.0: sem caber ao lado (o cartão estreito, a 1000 px), o botão desce e ocupa a linha */
 .row-form .field{flex:1 1 200px}
 /* 1.109.0: o CEP e o endereço da loja numa linha só, na largura do formulário; o CEP do tamanho dos 9 caracteres.
    1.127.0: o formulário Nova loja abre na janela da família (.jn-form), pelo Adicionar do alto, + e F2 */
@@ -321,7 +322,6 @@ button.btn.nova{background:var(--nova,#c83c0a)}
    campo (.op-campo); o título a 7 px das escolhas; o quadro recuado a 14 px delas; no quadro, 18 px da chave ao Quem recebe
    e dele ao Testar no meu celular. Antes, o vão de 14 px do .panel somava com as margens do .sub-lbl (21 e 46 px) */
 .panel.campos{gap:18px}
-.panel.campos > .set-head{padding-bottom:0}
 .op-campo > .sub-lbl{margin:0 0 7px}
 .op-campo > .picks + .sub-op{margin-top:14px}
 .op-campo > .sub-op{padding-bottom:0}
@@ -356,7 +356,11 @@ button.btn.nova{background:var(--nova,#c83c0a)}
    18% da cor e a borda na cor, não na cor do app */
 .pick > .pdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .pick.pcor[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:var(--c);color:var(--ink)}
-.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#ondeForm{gap:18px}
+#ondeForm #cep{flex:1 1 7.5em;min-width:0}
+#ondeForm #raio{flex:0 0 auto}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;container-type:inline-size}
+@container (max-width:289px){.people .t-ic{display:none}} /* 320 px: «Cachorros» com o ícone não cabe no terço */
 .people label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted);min-width:0}
 .people .field{width:100%}
 
@@ -1021,6 +1025,8 @@ li.escolhida{border-color:var(--accent-text) !important}
 /* 1.23.0: a Lista do roteiro, uma escolha só como Paradas e O que comprar; muitas listas quebram a linha */
 .set-line{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
 .online-opcoes{display:flex;flex-direction:column;gap:8px}  /* 1.127.0: em Configurações › Casa › Onde */
+.online-opcoes > .set-row{padding:0;border-top:0}
+.online-opcoes > .sub-op{padding-bottom:0}
 .online-opcoes .sub-box > .group{margin:0}
 .online-opcoes .field{width:100%;box-sizing:border-box}
 #rotRes{display:flex;flex-direction:column;gap:12px}
@@ -1081,7 +1087,7 @@ li.escolhida{border-color:var(--accent-text) !important}
 .i-botoes > .ghost.big{padding:0 8px}
 .i-botoes > .i-sim[aria-pressed="true"]{border-color:var(--accent-text);background:var(--accent-soft)}
 .i-botoes > :last-child:nth-child(odd){grid-column:1/-1}
-.i-botoes > select.field{font-size:15px;font-weight:500;padding-left:12px;padding-right:28px;background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%} /* a letra dos botões ao lado */
+.i-onde{margin:10px 0} /* 1.144.0: com os 8 px da grade, 18 px até os botões de cima e de baixo */
 .cod-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .cod-res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:4px}
 .cod-res label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)}
@@ -1105,7 +1111,9 @@ li.escolhida{border-color:var(--accent-text) !important}
 /* 1.109.0: as escolhas em botões de uma janela (o Onde comprar e a Lista do Novo item, o Mover para e o Todos do Mover itens):
    50 px, do mesmo tamanho, numa grade até a borda do campo; a escolhida cheia na cor do app, sem o ✓ */
 .seg.escolhas,.jn-campo > .seg.escolhas{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr));gap:8px;width:100%}
-.seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center}
+@media (max-width:599px){.seg.escolhas:has(> button:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}} /* 1.144.0: quatro opções são dois pares, como no Agrupar por (a quarta ficava sozinha) */
+.seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 8px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center}
+@media (max-width:359px){.seg.escolhas > button{padding:6px 5px}} /* 1.144.0: «Automático» inteiro, sem diminuir a letra, também em 320 px */
 .seg.escolhas > button span{min-width:0} /* 1.144.0: sem o overflow-wrap:anywhere, que partia a palavra («Automá-tico») onde cabia noutra linha; em último caso, o semcorte.js quebra */
 #rotEscopo,#rotListas{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 1.123.0: dois por linha, o nome inteiro (1.144.0: uma regra de antes deixava três, com a letra de 11) */
 .seg > button .pick-ic,.seg.escolhas > button .pick-ic,.seg.escolhas > button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1115,7 +1123,8 @@ li.escolhida{border-color:var(--accent-text) !important}
 .rep-varios{display:grid;gap:8px;margin-bottom:8px}
 .rep-vario{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 8px 0 14px}
 .rep-vario-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rep-cada{display:flex;align-items:center;gap:8px}
+.rep-cada{display:grid;grid-template-columns:minmax(0,1fr);gap:8px} /* 1.144.0: o número e, embaixo, dias, semanas e meses em botões; no computador, na mesma linha */
+@media (min-width:600px){.rep-cada{grid-template-columns:4.6em minmax(0,1fr)}.rep-cada > input.field{text-align:center}}
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
 .jn-campo{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -1136,8 +1145,6 @@ li.escolhida{border-color:var(--accent-text) !important}
 .jn-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .jn-acoes > *{width:auto;min-width:0}
 .jn-acoes > :only-child{grid-column:1 / -1} /* 1.87.2: o Salvar sozinho na largura da janela (sem o Cancelar: o X, o fundo e o Voltar fecham) */
-.rep-cada > input.field{flex:0 0 4.6em;width:4.6em;text-align:center}
-.rep-cada > select.field{flex:1 1 auto;min-width:0}
 .rep-lista{list-style:none;margin:0;padding:0}
 /* 1.98.0: Mais › Reposição, cada grupo num cartão; o Apagar na janela, só o ícone, ao lado do Salvar */
 .rep-grupos{display:flex;flex-direction:column;gap:18px}
@@ -1402,6 +1409,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .uplink{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:8px 0 -2px -8px;padding:6px 12px 6px 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:15px;font-weight:500;-webkit-tap-highlight-color:transparent}
 .uplink svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .uplink:active{background:var(--surface);color:var(--ink)}
+@media (min-width:1000px){.uplink.na-lateral{display:none}} /* 1.144.0: a Reposição, os Gráficos e o Relatório estão na barra lateral, como nos outros apps */
 /* no menu de Mais e em Sobre, sem a linha da busca e o aviso de exemplo */
 .na-menu #banner,.na-sobre #banner{display:none!important}
 .sobre-topo{position:relative;overflow:hidden;text-align:center;padding:30px 20px 26px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
@@ -1845,7 +1853,14 @@ input.field,select.field{min-height:var(--altura)}
 /* 1.98.0 (o dono, com o print das Configurações fechadas: "e esses exageros de espaçamento no economia? não é o padrão dos
    apps"; o PADROES.md: "Fechada, a seção fica só com o cabeçalho, com o mesmo respiro em cima e embaixo dele"): o título do
    cartão começa no respiro do cartão (18 px), sem os 12 px a mais em cima; fechado, nada embaixo dele */
-.panel > .set-head{padding-top:0}
+.panel > .set-head{padding:0} /* 1.144.0: e nada a mais embaixo: 18 px até o conteúdo, como nos outros cartões (eram 30) */
+/* 1.144.0 (a revisão final: 14 px a mais embaixo da IA, dos Sensores e do Exportar, e 18 no Backup, no Importar e no Começar do
+   zero, pela mensagem vazia): o respiro do cartão é igual em cima e embaixo; a última parte não põe o dela */
+.panel > .sub-op:last-child,.panel > .opts:last-child > li:last-child{padding-bottom:0}
+.panel > p.hint:empty{margin-top:-18px}
+#dealsInat:empty,#ticketsInat:empty,#wishComprados:empty,#ofertasMeta:empty{display:none}
+.rep-grp > .rep-lista{margin:-10px 0}
+.panel > .ml-como[open]:last-child{margin-bottom:0}
 /* 1.129.2: faixa colorida de cota e cartão Cotas das integrações nos Gráficos (no padrão do CorrerIA) */
 .api-cota{--c:var(--ok,#1a7f37);display:grid;gap:8px;margin:0;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,var(--c) 11%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 32%,var(--line))}
 .api-cota.aviso{--c:var(--warn,#c27803)}
@@ -1874,7 +1889,7 @@ input.field,select.field{min-height:var(--altura)}
 .group > h3{display:flex;align-items:center;margin:0;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
 .group > h3 label{color:inherit;font:inherit}
 /* o Salvar do CEP na largura do cartão no celular; no computador, 250 px (o PADROES.md: botões de ação) */
-#ondeMsg:empty{display:none}
+#ondeMsg:empty,#entregaMsg:empty{display:none}
 .b-ic{width:18px;height:18px;flex:none;margin-right:6px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lbl-t{display:flex;align-items:center}
 .row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){padding-left:12px;padding-right:12px} /* Salvar e testar e Testar lado a lado no celular de 390 px, com o ícone */
@@ -2469,20 +2484,24 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="cols even"><div class="col">
         <section class="panel" aria-labelledby="h-onde">
           <div class="sec-head"><h2 id="h-onde"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Onde</h2></div>
+          <!-- 1.144.0 (a revisão final): cada campo com o título e o ícone, a 18 px do outro; o CEP na letra dos campos; a chave no fim da linha -->
           <form class="group" id="ondeForm" novalidate>
-            <div class="row-form">
-              <input class="field mono" type="text" id="cep" name="cep" style="flex:1 1 7.5em;min-width:0" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9" aria-label="CEP de casa">
-              <select class="field" id="raio" name="raio" aria-label="Distância" style="flex:0 0 auto">
-                <option value="1">até 1 km</option>
-                <option value="2">até 2 km</option>
-                <option value="5">até 5 km</option>
-              </select>
+            <div class="group"><h3>CEP e distância</h3>
+              <div class="row-form">
+                <input class="field" type="text" id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9" aria-label="CEP de casa">
+                <select class="field" id="raio" name="raio" aria-label="Distância">
+                  <option value="1">até 1 km</option>
+                  <option value="2">até 2 km</option>
+                  <option value="5">até 5 km</option>
+                </select>
+              </div>
+              <p class="hint cep-end" id="cepEnd" aria-live="polite" hidden></p><!-- 1.109.0: a rua, o bairro e a cidade do CEP (a BrasilAPI) -->
             </div>
-            <p class="hint cep-end" id="cepEnd" aria-live="polite" hidden></p><!-- 1.109.0: a rua, o bairro e a cidade do CEP (a BrasilAPI) -->
-            <div class="picks" id="catsCfg" role="group" aria-label="O que acompanhar"></div>
+            <div class="group"><h3>O que acompanhar</h3><div class="picks" id="catsCfg" role="group" aria-label="O que acompanhar"></div></div>
             <!-- 1.127.0 (o dono: "a config da distancia coloca lá nas configurações"): os mercados que entregam e a distância deles em Configurações › Casa › Onde -->
             <div class="so-ia online-opcoes" id="onlineOpcoes" hidden>
-              <label class="set-line"><input type="checkbox" class="switch" role="switch" id="onEntrega"><span>Mercados da região que entregam no seu CEP</span></label>
+              <div class="set-row"><div><h3 class="set-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><label for="onEntrega">Mercados da região que entregam no seu CEP</label></h3></div>
+                <input type="checkbox" class="switch" role="switch" id="onEntrega"></div>
               <div class="sub-op" id="entregaKmG" hidden><div class="sub-box"><div class="group"><h3><label for="entregaKm">Distância dos mercados que entregam</label></h3>
                 <select class="field" id="entregaKm"></select><p class="hint" id="entregaMsg" aria-live="polite"></p></div></div></div>
             </div>
@@ -2493,15 +2512,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <section class="panel" aria-labelledby="h-casa">
           <div class="sec-head"><h2 id="h-casa"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span>Quem mora</h2></div>
           <div class="people">
-            <label for="pAdultos">Adultos<input class="field num" type="text" id="pAdultos" maxlength="2" inputmode="numeric" autocomplete="off"></label>
-            <label for="pCriancas">Crianças<input class="field num" type="text" id="pCriancas" maxlength="2" inputmode="numeric" autocomplete="off"></label>
-            <label for="pBebes">Bebês<input class="field num" type="text" id="pBebes" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+            <label for="pAdultos"><span class="lbl-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Adultos</span><input class="field num" type="text" id="pAdultos" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+            <label for="pCriancas"><span class="lbl-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8c0 4-3.5 8-6 8s-6-4-6-8a6 6 0 0 1 12 0z"/><path d="M12 6a2 2 0 0 1 2 2M12 16v1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v1"/></svg>Crianças</span><input class="field num" type="text" id="pCriancas" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+            <label for="pBebes"><span class="lbl-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5M15 12h.01M9 12h.01"/><path d="M19.38 6.8A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5S14.6 8 13.5 8c-.8 0-1.5-.4-1.5-1"/></svg>Bebês</span><input class="field num" type="text" id="pBebes" maxlength="2" inputmode="numeric" autocomplete="off"></label>
           </div>
           <div class="group"><h3>Pets</h3>
             <div class="people">
-              <label for="pCaes">Cachorros<input class="field num" type="text" id="pCaes" maxlength="2" inputmode="numeric" autocomplete="off"></label>
-              <label for="pGatos">Gatos<input class="field num" type="text" id="pGatos" maxlength="2" inputmode="numeric" autocomplete="off"></label>
-              <label for="pOutros">Outros<input class="field num" type="text" id="pOutros" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+              <label for="pCaes"><span class="lbl-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5.2C10 3.8 8.2 2.7 6.5 3 3.7 3.5 2.4 9 2.5 10c.1.7 1.7 1.7 3.7 1 1.2-.5 1.9-1.4 2.3-2.5"/><path d="M14.3 5.2c0-1.4 1.8-2.5 3.5-2.2 2.8.5 4.1 6 4 7-.1.7-1.7 1.7-3.7 1-1.2-.5-1.7-1.4-2.1-2.5"/><path d="M8 14v.5M16 14v.5M11.2 16.2h1.6L12 17z"/><path d="M4.4 11.2A13 13 0 0 0 4 14.5C4 18.7 7.6 21 12 21s8-2.3 8-6.5a11.7 11.7 0 0 0-.5-3.3A7.5 7.5 0 0 0 14 5.3a8.3 8.3 0 0 0-4-.1"/></svg>Cachorros</span><input class="field num" type="text" id="pCaes" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+              <label for="pGatos"><span class="lbl-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c.7 0 1.4.1 2 .3 1.8-2 5-2.9 6.4-2.3 1.4.6-.4 7-.4 7 .6 1.1 1 2.2 1 3.4C21 17.9 17 21 12 21s-9-3.1-9-7.6c0-1.2.5-2.4 1-3.4 0 0-1.9-6.4-.5-7 1.4-.6 4.7.2 6.5 2.2A9 9 0 0 1 12 5z"/><path d="M8 14v.5M16 14v.5M11.2 16.2h1.6L12 17z"/></svg>Gatos</span><input class="field num" type="text" id="pGatos" maxlength="2" inputmode="numeric" autocomplete="off"></label>
+              <label for="pOutros"><span class="lbl-t"><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12c1-3.5 5-6 8.5-6s6 2.5 7 6c-1 3.5-3.5 6-7 6s-7.5-2.5-8.5-6z"/><path d="M17.5 11v.01M6.5 12 2.5 7.5v9z"/></svg>Outros</span><input class="field num" type="text" id="pOutros" maxlength="2" inputmode="numeric" autocomplete="off"></label>
             </div>
           </div>
           <p class="hint" id="casaHint"></p>
@@ -2556,7 +2575,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <input class="field" id="repNome" data-sug="repor" aria-required="true" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" enterkeyhint="done">
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-          <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><select class="field" id="repUn" aria-label="Dias, semanas ou meses"><option value="dia">dias</option><option value="semana">semanas</option><option value="mes">meses</option></select></div></div>
+          <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><div class="seg escolhas" id="repUnEsc" role="group" aria-label="Dias, semanas ou meses"></div><input type="hidden" id="repUn" value="dia"></div></div>
         <div class="row-form jn-acoes"><button type="button" class="ghost big perigo so-ic" id="repApagar" aria-label="Apagar" title="Apagar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button><button type="button" class="ghost big outro" id="repOutro" hidden>Adicionar e abrir outro</button><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
       </form></div>
     </div>
@@ -2591,11 +2610,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div id="lojaFormCasa" hidden><form class="jn-form" id="addLoja" novalidate>
         <div class="jn-campo"><label class="jn-tit" for="novaLoja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg>Loja</label>
           <input class="field" id="novaLoja" name="novaLoja" aria-required="true" placeholder="Loja que não apareceu, ex.: Mercado da esquina" aria-label="Nome da loja"></div>
-        <div class="jn-campo"><label class="jn-tit" for="novaLojaCat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Tipo de loja</label>
-          <select class="field" id="novaLojaCat" name="novaLojaCat" aria-label="Tipo de loja"></select></div>
+        <div class="jn-campo"><span class="jn-tit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Tipo de loja</span>
+          <div class="seg escolhas" id="novaLojaCatEsc" role="group" aria-label="Tipo de loja"></div><input type="hidden" id="novaLojaCat" name="novaLojaCat" value=""></div>
         <div class="jn-campo"><span class="jn-tit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>CEP e endereço</span>
           <div class="loja-end"><!-- 1.109.0: o CEP preenche o endereço (a BrasilAPI); a pessoa completa o número -->
-            <input class="field mono" id="novaLojaCep" name="novaLojaCep" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="CEP" aria-label="CEP da loja">
+            <input class="field" id="novaLojaCep" name="novaLojaCep" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="CEP" aria-label="CEP da loja">
             <input class="field" id="novaLojaEnd" name="novaLojaEnd" type="text" maxlength="160" autocomplete="off" placeholder="Endereço" aria-label="Endereço da loja">
           </div></div>
         <div class="jn-campo"><label class="jn-tit" for="novaLojaSite"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Site de ofertas</label>
@@ -5572,6 +5591,23 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     farmacias:'<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/>',
     petshops:'<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.8 1C6.5 17.5 4.5 16.8 4.5 16.8A3.5 3.5 0 0 1 5.5 10Z"/>',
     online:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'};
+  // 1.144.0 (a revisão final): em Interesses, Restrições e Nunca mostrar, cada opção com o desenho do que ela é (eram o mesmo
+  // coração e o mesmo sinal em todas: o ícone não ajudava a achar). Os traços são os do Lucide, como os outros
+  var IC_TAG = {skincare:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z"/>',
+    cafe:'<path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+    bucal:'<path d="M7.5 3C5 3 3.5 5 3.5 7.7c0 2 .8 3 1.2 5 .5 2.6.6 8.3 2.6 8.3 1.9 0 1.5-5.5 4.7-5.5s2.8 5.5 4.7 5.5c2 0 2.1-5.7 2.6-8.3.4-2 1.2-3 1.2-5C20.5 5 19 3 16.5 3c-1.8 0-2.7 1-4.5 1s-2.7-1-4.5-1z"/>',
+    suplementos:'<path d="M6.5 6v12M3.5 9v6M17.5 6v12M20.5 9v6M6.5 12h11"/>',
+    limpeza:'<rect x="15" y="5" width="4" height="4"/><path d="m19 9 2 2v10a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V11l2-2M13 14l8-2M13 19l8-2"/><path d="M3 3h.01M7 5h.01M11 7h.01M3 7h.01M7 9h.01M3 11h.01"/>',
+    carnes:'<path d="M16.4 13.7A6.5 6.5 0 1 0 6.3 6.6C5.2 9.7 5.5 10.5 3.1 12.7A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3"/><path d="m18.5 6 2.2 4.5a6.5 6.5 0 0 1-2.3 7.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.7-1.7l-1.9-3.8"/><circle cx="12.5" cy="8.5" r="2.5"/>',
+    lactose:'<path d="M8 2h8M9 2v2.8a4 4 0 0 1-.7 2.2l-.6 1A4 4 0 0 0 7 10.2V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.8a4 4 0 0 0-.7-2.2l-.6-1A4 4 0 0 1 15 4.8V2"/><path d="M7 15a6.5 6.5 0 0 1 5 0 6.5 6.5 0 0 0 5 0"/>',
+    gluten:'<path d="M2 22 16 8"/><path d="M3.5 12.5 5 11l1.5 1.5a3.5 3.5 0 0 1 0 5L5 19l-1.5-1.5a3.5 3.5 0 0 1 0-5zM8.5 7.5 10 6l1.5 1.5a3.5 3.5 0 0 1 0 5L10 14l-1.5-1.5a3.5 3.5 0 0 1 0-5zM20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4zM11.5 17.5 13 19l-1.5 1.5a3.5 3.5 0 0 1-5 0L5 19l1.5-1.5a3.5 3.5 0 0 1 5 0zM16.5 12.5 18 14l-1.5 1.5a3.5 3.5 0 0 1-5 0L10 14l1.5-1.5a3.5 3.5 0 0 1 5 0z"/>',
+    vegetariano:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/>',
+    acucar:'<path d="M16.5 7.5a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l2-2a5 5 0 0 0 0-7zM10 7v10.9M14 6.1V17"/><path d="M16 7V3a1 1 0 0 1 1.7-.7 2.5 2.5 0 0 0 2.2.7 1 1 0 0 1 1.1 1.1 2.5 2.5 0 0 0 .7 2.2A1 1 0 0 1 21 8h-4M8 17v4a1 1 0 0 1-1.7.7 2.5 2.5 0 0 0-2.2-.7A1 1 0 0 1 3 19.9a2.5 2.5 0 0 0-.7-2.2A1 1 0 0 1 3 16h4"/>',
+    bebe:'<path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5M15 12h.01M9 12h.01"/><path d="M19.38 6.8A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5S14.6 8 13.5 8c-.8 0-1.5-.4-1.5-1"/>',
+    pet:IC_PICK.petshops, medicamento:IC_PICK.farmacias,
+    alcool:'<path d="M8 22h8M7 10h10M12 15v7M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5z"/>',
+    maquiagem:'<path d="M9 11V6.5L15 3v8M7.5 11h9v4h-9zM6.5 15h11v6h-11z"/>',
+    geriatrico:'<path d="M3 5h18v5c-4.5 0-7 3.5-7 9h-4c0-5.5-2.5-9-7-9zM3 8h4M17 8h4"/>'};
   function icPick(d){  // 1.144.0: o emoji de uma lista entra no lugar do ícone (o icLista)
     return !d ? '' : d.charAt(0) === '<' ? '<svg class="pick-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>' : '<span class="pick-em" aria-hidden="true">' + esc(d) + '</span>'; }
   var COMB_CADA = [0, 7, 15, 30];  // 1.100.0: o Buscar o preço a cada, em dias (0: Nunca), o COMB_CADA do servidor
@@ -5946,6 +5982,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function naReposicao(){ return ui.view === 'mais' && ui.maisTela === 'reposicao'; }
   function naLojas(){ return ui.view === 'mais' && ui.maisTela === 'lojas'; }
   function naOfertas(){ return ui.view === 'ofertas'; }
+  var LADO_MAIS = ['reposicao', 'graficos', 'relatorio'];  // as telas do Mais que ficam também na barra lateral
   var TELA_DE = null;  // a aba de baixo de onde um atalho abriu a tela (Preencher o perfil, Buscar sem CEP): o Voltar volta para ela
   function irPara(v, tela){
     if (CMP && v !== 'lista'){ CMP = null; pintaCmp(); }  // o Comparar é só da Minha lista
@@ -5964,7 +6001,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     cls.toggle('na-menu', menu); cls.toggle('na-tela', !!t); cls.toggle('na-sobre', t === 'sobre');
-    $('maisVolta').hidden = !t;
+    $('maisVolta').hidden = !t; $('maisVolta').classList.toggle('na-lateral', LADO_MAIS.indexOf(t) >= 0);
     $('maisMenu').hidden = !menu;
     $('maisAbas').hidden = t !== 'config';
     if ($('maisAbas').parentElement.classList.contains('abas-wrap')){ $('maisAbas').parentElement.hidden = t !== 'config'; if (t === 'config') setTimeout(marcaAbas, 0); }
@@ -6839,22 +6876,24 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function escolhasHtml(ops, v){
     return ops.map(function(o){ return '<button type="button" data-v="' + esc(o[0]) + '" aria-pressed="' + (o[0] === v) + '">' + icPick(o[2]) + '<span>' + esc(o[1]) + '</span></button>'; }).join('');
   }
-  function pintaSetorAdd(){  // antes do Adicionar: Qualquer, Mercado, Farmácia ou Pet shop (cada item pode ser de um lugar)
+  // 1.144.0 (a revisão final: era Qualquer aqui e Automático no Alterar): sem escolha, o setor é o das lojas em que o item mais aparece
+  function opcoesSetor(cs){ return [['', 'Automático', T_IC.zap]].concat(cs.map(function(c){ return [c, SETORES[c], IC_PICK[c]]; })); }
+  function pintaSetorAdd(){  // antes do Adicionar: Automático, Mercado, Farmácia ou Pet shop (cada item pode ser de um lugar)
     var v = SETORES[$('novoSetor').value] ? $('novoSetor').value : '', cs = setoresLigados();
     $('addOnde').hidden = cs.length < 2;  // 1.108.0: o campo Onde comprar da janela Novo item
     if (v && cs.indexOf(v) < 0) cs.push(v);
     $('novoSetor').value = v;
-    $('novoSetorEsc').innerHTML = escolhasHtml([['', 'Qualquer', T_IC.pin]].concat(cs.map(function(c){ return [c, SETORES[c], IC_PICK[c]]; })), v);
+    $('novoSetorEsc').innerHTML = escolhasHtml(opcoesSetor(cs), v);
     pintaCamposAdd();
   }
   function poeSetorAdd(v){ $('novoSetor').value = v; pintaSetorAdd(); }
   function seletorSetor(x){
     var s = SETORES[x.it.setor] ? x.it.setor : '';
     if (!s && setoresLigados().length < 2) return '';
-    // 1.36.1: as mesmas opções do Onde comprar ao adicionar (Setor automático e Só farmácia não cabiam no meio cartão)
+    // 1.36.1: as mesmas opções do Onde comprar ao adicionar. 1.144.0 (a revisão final; o PADROES.md: poucas opções são botões na
+    // tela, não uma caixa que abre): os mesmos botões da janela Novo item
     var cs = setoresLigados(); if (s && cs.indexOf(s) < 0) cs.push(s);
-    return '<select class="field setor-sel" data-setor="' + x.i + '" aria-label="Onde comprar ' + esc(x.it.produto) + '"><option value="">Qualquer</option>'
-      + cs.map(function(c){ return '<option value="' + c + '"' + (c === s ? ' selected' : '') + '>' + esc(SETORES[c]) + '</option>'; }).join('') + '</select>';
+    return '<div class="group i-onde"><h3>' + svgT('store') + 'Onde comprar</h3><div class="seg escolhas" data-setor="' + x.i + '" role="group" aria-label="Onde comprar ' + esc(x.it.produto) + '">' + escolhasHtml(opcoesSetor(cs), s) + '</div></div>';
   }
   // ===== 1.36.0: Comparar com IA. Em Comparar, as opções dos cartões (a melhor compra, as lojas, os tamanhos, os
   // similares, de um item ou de vários) ficam marcáveis; Comparar leva as escolhidas à Conversa, e a IA diz se a marca
@@ -7394,7 +7433,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var tirar = '<button type="button" class="ghost big ic-btn rm" data-rm="' + x.i + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>' + (aberta ? 'Tirar desta lista' : 'Tirar da lista') + '</button>';
       // 1.111.0: o Avaliar (a estrela), com a IA ligada; o Tirar da lista fica sozinho na linha de baixo quando sobra
       var avaliar = iaOn() ? '<button type="button" class="ghost big ic-btn i-avaliar so-ia" data-avaliar="' + esc(x.it.produto) + '">' + ICO_ESTRELA + 'Avaliar</button>' : '';
-      var botoes = function(mais){ return '<div class="i-botoes">' + mais + avaliar + seletorSetor(x) + tirar + '</div>'; };
+      var botoes = function(mais){ return seletorSetor(x) + '<div class="i-botoes" data-sc-grade>' + mais + avaliar + tirar + '</div>'; };
       var kIt = norm(x.it.produto);
       var blocoAcoes = function(mais){
         var kAc = kIt + '|acoes';
@@ -7506,7 +7545,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     cards: '<rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/>'
   };
-  function icAg(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_AG[k] + '</svg>'; }
+  function icAg(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC_AG[k] || k) + '</svg>'; }  // 1.144.0: ou o desenho, direto (o do setor)
   // 1.57.0 (PADROES.md): de início, a que mais ajuda (a primeira); o Nenhum por último
   function opcoesAgrupar(){
     return (setoresLigados().length > 1 ? [['setor', 'Onde comprar', 'tag']] : []).concat([['loja', 'Loja', 'store'], ['nenhum', 'Nenhum', 'list']]);
@@ -7526,7 +7565,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var by = {}, ordem = [];
     var put = function(k, nome, ic, x){ if (!by[k]){ by[k] = {k:k, nome:nome, ic:ic, itens:[]}; ordem.push(k); } by[k].itens.push(x); };
     itens.forEach(function(x){
-      if (como === 'setor'){ var s = setorDe(x.it.produto); put(s || '_', s ? SETORES[s] : 'Qualquer lugar', s ? 'store' : 'globe', x); return; }
+      if (como === 'setor'){ var s = setorDe(x.it.produto); put(s || '_', s ? SETORES[s] : 'Qualquer lugar', s ? IC_PICK[s] : 'globe', x); return; }
       var p = precosDe(x.it.produto);
       if (!p.length){ put('_', 'Sem preço', 'clock', x); return; }
       var id = lojaDe(x, p); put(id, (G[id] || {}).nome || id, 'store', x);
@@ -7913,12 +7952,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (CMP_VOLTA){ var f = CMP_VOLTA; CMP_VOLTA = null; f(); return; }  // a entrada desfeita ao sair
     if (CMP && !histCmp()){ CMP = null; pintaCmp(); }  // o Voltar do celular
   });
-  $('wish').addEventListener('change', function(e){
-    var s = e.target.closest && e.target.closest('select[data-setor]'); if (!s) return;
-    var it = estado.lista[Number(s.dataset.setor)]; if (!it) return;
-    if (s.value) it.setor = s.value; else delete it.setor;
+  $('wish').addEventListener('click', function(e){
+    var b = e.target.closest('[data-setor] > button'); if (!b) return;
+    var i = b.parentNode.dataset.setor, v = b.dataset.v, it = estado.lista[Number(i)]; if (!it || (it.setor || '') === v) return;
+    if (v) it.setor = v; else delete it.setor;
     if (it.escolha && !noSetor(setorDe(it.produto))(it.escolha.rede)) delete it.escolha;  // a escolha de outro setor sai junto
-    salvar(it.setor ? it.produto + ': só ' + SETORES[it.setor].toLowerCase() : it.produto + ': setor automático'); pintaLista();
+    var foco = document.activeElement === b;
+    salvar(it.produto + ': ' + (it.setor ? 'só ' + SETORES[it.setor].toLowerCase() : 'automático')); pintaLista();
+    if (foco){ b = document.querySelector('#wish [data-setor="' + i + '"] > [data-v="' + v + '"]'); if (b) b.focus({preventScroll:true}); }
   });
   $('wish').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
@@ -10333,6 +10374,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var d = diasAte(repProxima(r));
     return d <= 0 ? ['hora', 'Hora de repor'] : d <= 7 ? ['semana', 'Nesta semana'] : d <= 31 ? ['mes', 'Neste mês'] : ['depois', 'Mais tarde'];
   }
+  // 1.144.0: o ícone de cada grupo (eram todos o da tela)
+  var REP_IC = {mercados:IC_PICK.mercados, farmacias:IC_PICK.farmacias, petshops:IC_PICK.petshops, outros:'tag', hora:'clock', semana:IC_PICK.cal, mes:IC_PICK.cal, depois:IC_PICK.cal, voce:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', cronologia:IC_PICK.farmacias, inventario:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
   var REP_ORDEM = {mercados:1, farmacias:2, petshops:3, outros:9, hora:1, semana:2, mes:3, depois:4, voce:1, cronologia:2, inventario:3};
   function pintaRepAgrupar(){
     var el = $('repAgrupar'), cur = repAgrupar(), shut = !!ui.repAgruparFechado, nome = REP_AGRUPAR.filter(function(o){ return o[0] === cur; })[0][1];
@@ -10428,8 +10471,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '<button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
         + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>' + repBotoes(r) + '</li>';
     };
-    var cartao = function(id, nome, n, corpo){
-      return '<section class="panel rep-grp" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + ic + '</span>' + esc(nome)
+    var cartao = function(id, nome, n, corpo, k){
+      return '<section class="panel rep-grp" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + (REP_IC[k] ? icAg(REP_IC[k]) : ic) + '</span>' + esc(nome)
         + (n != null ? '<span class="sec-n">' + n + '</span>' : '') + '</h2></div>' + corpo + '</section>';
     };
     var h;
@@ -10442,7 +10485,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var gs = {}, ordem = [];
       vis.forEach(function(r){ var g = repGrupo(r, como); if (!gs[g[0]]){ gs[g[0]] = {nome:g[1], itens:[]}; ordem.push(g[0]); } gs[g[0]].itens.push(r); });
       ordem.sort(function(a, b){ return (REP_ORDEM[a] || 5) - (REP_ORDEM[b] || 5) || gs[a].nome.localeCompare(gs[b].nome, 'pt-BR'); });
-      h = ordem.map(function(k){ return cartao('h-repg-' + como + '-' + k, gs[k].nome, gs[k].itens.length, '<ul class="rep-lista">' + gs[k].itens.map(linha).join('') + '</ul>'); }).join('');
+      h = ordem.map(function(k){ return cartao('h-repg-' + como + '-' + k, gs[k].nome, gs[k].itens.length, '<ul class="rep-lista">' + gs[k].itens.map(linha).join('') + '</ul>', k); }).join('');
     }
     $('repLista').innerHTML = h;
     $('repLinha').hidden = !todos.length; $('repAlto').hidden = !todos.length;
@@ -10530,7 +10573,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function repEditar(r){
     REP_EDIT = r ? r.id : null; REP_ORIGEM = r && r.origem ? r.origem : '';
     REP_VARIOS = []; pintaVarios();
-    $('repNome').value = r ? r.nome : ''; $('repCada').value = r ? r.cada : 30; $('repUn').value = r ? r.unidade : 'dia';
+    $('repNome').value = r ? r.nome : ''; $('repCada').value = r ? r.cada : 30; poeRepUn(r ? r.unidade : 'dia');
     // 1.87.3 (o dono: "os botões verdes de gravar, devem mostrar Adicionar, se de fato estou adicionando, se não deve mostrar
     // SALVAR"): a Nova reposição com o Adicionar; a que já existe, com o Salvar
     $('repSalvar').innerHTML = bIc(r ? 'check' : 'plus') + (r ? 'Salvar' : 'Adicionar');
@@ -10549,14 +10592,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     JN.foto = fotoJn(); JN.salvar = function(){ REP_FORM.requestSubmit ? REP_FORM.requestSubmit() : $('repSalvar').click(); };  // 1.68.0
     if (!r){ try { $('repNome').focus({preventScroll:true}); } catch(e){ /* sem foco */ } }
   }
+  // 1.144.0 (a revisão final; o PADROES.md: poucas opções são botões): dias, semanas ou meses; o escolhido fica no campo escondido
+  function poeRepUn(u){
+    $('repUn').value = REP_UN[u] ? u : 'dia';
+    $('repUnEsc').innerHTML = escolhasHtml(Object.keys(REP_UN).map(function(k){ return [k, cap(REP_UN[k][1]), IC_PICK.cal]; }), $('repUn').value);
+  }
   // o A cada fecha pelo título (o aparelho lembra); fechado, «· 30 dias» ao lado
   var CAMPOS_KEY = 'economia.campos';
   function camposFechados(){ try { return JSON.parse(localStorage.getItem(CAMPOS_KEY) || '[]'); } catch(e){ return []; } }
   function pintaCada(){
-    var f = camposFechados().indexOf('cada') >= 0, n = String($('repCada').value).trim(), u = $('repUn');
+    var f = camposFechados().indexOf('cada') >= 0, n = String($('repCada').value).trim();
     $('repCadaTit').parentNode.classList.toggle('fechado', f);
     $('repCadaTit').setAttribute('aria-expanded', f ? 'false' : 'true');
-    $('repCadaVal').textContent = '· ' + (n ? n + ' ' + (u.options[u.selectedIndex] || {text:''}).text : 'Nenhum');
+    $('repCadaVal').textContent = '· ' + (n ? n + ' ' + (REP_UN[$('repUn').value] || REP_UN.dia)[1] : 'Nenhum');
   }
   function alternaCada(){
     var l = camposFechados().filter(function(k){ return k !== 'cada'; });
@@ -10567,7 +10615,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('repCadaTit').addEventListener('click', alternaCada);
   $('repCadaTit').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); alternaCada(); } });
   $('repCada').addEventListener('input', pintaCada);
-  $('repUn').addEventListener('change', pintaCada);
+  $('repUnEsc').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b){ poeRepUn(b.dataset.v); pintaCada(); } });
   $('repBusca').addEventListener('input', function(){ REP_Q = this.value; pintaReposicao(); });
   $('repAgrupar').addEventListener('click', function(e){
     var b = e.target.closest('[data-rep-agrupar]');
@@ -10626,13 +10674,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (antes || jaNa){ this.value = ''; return; }  // o A cada vem do primeiro escolhido; os outros vão com ele
       REP_ORIGEM = origemV;
     } else { $('repNome').value = v.slice(i + 1); REP_ORIGEM = v.slice(0, i); }
-    if (REP_ORIGEM === 'cronologia' && !REP_EDIT){ $('repCada').value = 30; $('repUn').value = 'dia'; }
+    if (REP_ORIGEM === 'cronologia' && !REP_EDIT){ $('repCada').value = 30; poeRepUn('dia'); }
     // 1.46.3: um consumível do InventarIA com a duração estimada: o A cada já vem com ela (7 dias = 1 semana, 30 = 1 mês)
     var nomeF = v.slice(i + 1), src = REP_ORIGEM === 'inventario' && !REP_EDIT ? repFontes().inventario.itens.filter(function(x){ return x.nome === nomeF; })[0] : null;
     var d = src ? Math.round(Number(src.dias)) : 0;
     if (d > 0){
       var c = d % 30 === 0 && d <= 360 ? [d / 30, 'mes'] : d === 365 ? [12, 'mes'] : d % 7 === 0 ? [d / 7, 'semana'] : [Math.min(d, 365), 'dia'];
-      $('repCada').value = c[0]; $('repUn').value = c[1];
+      $('repCada').value = c[0]; poeRepUn(c[1]);
     }
     this.value = ''; pintaCada();
   });
@@ -10668,9 +10716,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (fi) r.foto = String(fi.foto); else if (r.origem !== 'inventario') delete r.foto;
     var novo = !REP_EDIT;
     if (outro && JN){
-      var cada = $('repCada').value, un = $('repUn').value;
+      var cada = $('repCada').value;
       repEditar(null); REP_ORIGEM = '';
-      $('repCada').value = cada; $('repUn').value = un; pintaCada();
+      $('repCada').value = cada; poeRepUn(un); pintaCada();
       JN.foto = fotoJn();
       OUTRO_AVISO = true;
       salvar('Adicionado. Pode adicionar o próximo.');
@@ -10700,7 +10748,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (outro && JN){
       var cada = $('repCada').value;
       repEditar(null); REP_ORIGEM = '';
-      $('repCada').value = cada; $('repUn').value = un; pintaCada();
+      $('repCada').value = cada; poeRepUn(un); pintaCada();
       JN.foto = fotoJn();
       OUTRO_AVISO = true;
       salvar(msg + '. Pode adicionar o próximo.');
@@ -11016,11 +11064,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     });
     return n;
   }
-  function pintaLojas(){
+  function tiposDeLoja(){  // os tipos ligados em Configurações › Casa › Onde
     var ativas = D.categorias.filter(function(c){ return estado.categorias.indexOf(c.id) >= 0; });
     // 1.36.5: a aba Online antes da primeira busca com ela (os marketplaces se escolhem na lista dela)
     if (estado.categorias.indexOf('online') >= 0 && !ativas.some(function(c){ return c.id === 'online'; }))
-      ativas.push({id:'online', nome:'Online', redes:[], lojas:[], ofertas:[], cupons:[], lista:[]});
+      ativas.push({id:'online', nome:'Online', singular:'Online', redes:[], lojas:[], ofertas:[], cupons:[], lista:[]});
+    return ativas;
+  }
+  function pintaLojas(){
+    var ativas = tiposDeLoja();
     // abas por tipo de loja; procurando pelo nome, vale a lista inteira
     var aba = ativas.some(function(c){ return c.id === ui.lojasAba; }) ? ui.lojasAba : (ativas[0] || {}).id;
     $('lojasAbas').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" role="tab" data-loja-aba="' + c.id + '" aria-selected="' + (c.id === aba && !TERMO_LOJA) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
@@ -11122,7 +11174,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('nSemFonte').textContent = nSem ? '(' + nSem + ')' : '';
     $('soSemFonte').checked = SO_SEM_FONTE;
     pintaFiltrosLojas();
-    $('novaLojaCat').innerHTML = todasAtivas.map(function(c){ return '<option value="' + c.id + '"' + (c.id === aba ? ' selected' : '') + '>' + esc(c.singular) + '</option>'; }).join('');
+    pintaTipoLoja();
   }
   // resultado do teste de preço (Encontrar lojas): de onde dá para tirar preço e, passo a passo, o que funcionou
   var FONTE_ROT = {site:['selo', 'Preço pelo site'], paginas:['selo', 'Preço pelas páginas do site'], ofertas_site:['selo', 'Preço pela página do site'], busca_site:['selo', 'Preço pela busca do site'], folheto:['', 'Folheto da semana'], instagram:['', 'Encarte do Instagram'], instagram_novo:['', 'Tem encarte no Instagram'],
@@ -11383,6 +11435,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (msg.classList.contains('err')){ msg.className = 'hint'; msg.textContent = ''; }
     });
   });
+  // 1.144.0 (a revisão final; o PADROES.md: poucas opções são botões): o Tipo de loja. O escolhido fica no campo escondido, e as
+  // Lojas pintadas de novo (a busca acabou) não o trocam; a janela abre no tipo da aba aberta
+  function pintaTipoLoja(v){
+    var cs = tiposDeLoja(), c = $('novaLojaCat');
+    if (v) c.value = v;
+    if (!cs.some(function(x){ return x.id === c.value; })) c.value = cs.length ? cs[0].id : '';
+    $('novaLojaCatEsc').innerHTML = escolhasHtml(cs.map(function(x){ return [x.id, x.singular, IC_PICK[x.id]]; }), c.value);
+  }
+  $('novaLojaCatEsc').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b) pintaTipoLoja(b.dataset.v); });
   // 1.127.0 (o dono: "tirar o adicionar daqui, ele deve ser no adicionar lá de cima, o padrão (F2)"): a janela Nova loja
   var LOJA_FORM = $('addLoja'), LOJA_OUTRO = false;
   function limpaNovaLoja(){
@@ -11390,8 +11451,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('novaLojaEnd').value = $('novaLojaEnd').dataset.doCep = '';
   }
   function abreLoja(){
-    if (!($('novaLojaCat').options && $('novaLojaCat').options.length)) pintaLojas();
-    limpaNovaLoja(); $('lojaMsg').className = 'hint'; $('lojaMsg').textContent = '';
+    pintaTipoLoja(ui.lojasAba); limpaNovaLoja(); $('lojaMsg').className = 'hint'; $('lojaMsg').textContent = '';
     abreJanela('Nova loja', 'h-lojas', '', null, true);
     $('jnCorpo').appendChild(LOJA_FORM);
     JN.aoFechar = function(){ $('lojaFormCasa').appendChild(LOJA_FORM); limpaNovaLoja(); $('lojaMsg').className = 'hint'; $('lojaMsg').textContent = ''; };
@@ -11573,9 +11633,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var tot = petsTotal(), so = p.pets.cachorro && !p.pets.gato ? ' para cães' : p.pets.gato && !p.pets.cachorro ? ' para gatos' : '';
     $('casaHint').textContent = (p.criancas + p.bebes === 0 ? 'Sem crianças: produtos de bebê ficam escondidos. ' : 'Com crianças: produtos infantis aparecem. ')
       + (tot ? 'Com ' + descrevePets(p.pets) + ': aparecem ração, areia e cuidados' + so + '.' : 'Sem pets: ração e itens de pet ficam escondidos.');
-    picks('pRestr', RESTR.map(function(r){ return {id:r.id, nome:r.nome, ic:IC_PICK.restr}; }), p.restricoes);
-    picks('pInt', INTERESSES.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t]), ic:IC_PICK.gosto}; }), p.interesses);
-    picks('pNunca', NUNCA.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t]), ic:IC_PICK.oculto}; }), p.nunca);
+    picks('pRestr', RESTR.map(function(r){ return {id:r.id, nome:r.nome, ic:IC_TAG[r.id]}; }), p.restricoes);
+    picks('pInt', INTERESSES.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t]), ic:IC_TAG[t]}; }), p.interesses);
+    picks('pNunca', NUNCA.map(function(t){ return {id:t, nome:cap(ROTULO_TAG[t]), ic:IC_TAG[t]}; }), p.nunca);
     $('pNuncaProd').innerHTML = p.nunca_produtos.map(function(t){ return '<button type="button" class="nunca-t" data-termo="' + esc(t) + '" aria-label="Voltar a mostrar ' + esc(t) + '"><span>' + esc(t) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'; }).join('');
     picks('dMercado', DIAS.map(function(d){ return {id:d.id, nome:d.n}; }), r.mercado);
     picks('dFarmacia', DIAS.map(function(d){ return {id:d.id, nome:d.n}; }), r.farmacia);
@@ -13032,7 +13092,6 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     mais:'<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>',
     busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'};
   var LADO_Q = '';
-  var LADO_MAIS = ['reposicao', 'graficos', 'relatorio'];  // as telas do Mais que ficam também na barra lateral
   function aplicaBuscaLado(){
     var q = dobraTxt(LADO_Q), bs = $('ladoItens') ? $('ladoItens').children : [], n = 0;
     [].forEach.call(bs, function(b){ var fora = !!q && b.dataset.bt.indexOf(q) < 0; b.hidden = fora; if (!fora) n++; });
@@ -13571,12 +13630,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   };
   function svgT(n){ return '<svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true">' + (T_IC[n] || T_IC.toggle) + '</svg>'; }
   T_IC.pill = '<path d="M10.5 20.5a5 5 0 0 1-7-7l9-9a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/>'; T_IC.box = '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
-  var T_PAL = [[/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
+  var T_PAL = [[/^O que lembrar/, 'edit'], [/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
     [/^Sincronizar/, 'list'], [/novos/i, 'plus'], [/acabando/i, 'clock'], [/sensores/i, 'activity'], [/Cor do dia/, 'calendar'],
     [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
     [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp|celular/i, 'phone'], [/Quem|pessoa/i, 'user']];
   // 1.67.5: o ícone pequeno antes do título de cada campo (.group > h3), também nos que a tela desenha depois
-  var G_PAL = [[/^Paradas/, 'pin'], [/^O que comprar|^Compare/, 'list'], [/^Pets/, 'user'], [/^Dias/, 'calendar'], [/estoque/i, 'box'],
+  T_IC.pata = IC_PICK.petshops;
+  var G_PAL = [[/^Paradas/, 'pin'], [/^O que comprar|^Compare/, 'list'], [/^O que acompanhar/, 'store'], [/^Pets/, 'pata'], [/^Distância/, 'pin'], [/^Dias/, 'calendar'], [/estoque/i, 'box'],
     [/entrega|online|Online/i, 'truck']];
   function iconesGrupos(raiz){
     if (!T_IC || !T_PAL || !G_PAL) return;  // antes do iniciar(), as listas dos ícones ainda não existem: ele chama de novo

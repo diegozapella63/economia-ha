@@ -83,18 +83,18 @@ async def main():
                 return [b.classList.contains('btn'), c.backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || c.backgroundColor !== 'rgba(0, 0, 0, 0)', Math.round(b.getBoundingClientRect().height)]; }""")
             check(cor == [True, True, 50], f"Comprei hoje: o botão cheio, com 50 px ({cor})")
             await leite.screenshot(path=__import__("os").path.join(__import__("base_e2e").SHOTS, "setor-leite.png"))
-            sel = alc.locator("select[data-setor]")
-            ops = [limpo(x) for x in await sel.locator("option").all_inner_texts()]
-            check(ops == ["Qualquer", "Mercado", "Farmácia"], f"o setor no pé do cartão, como ao adicionar ({ops})")
+            sel = alc.locator("[data-setor]")  # 1.144.0: em botões, como na janela Novo item
+            ops = [limpo(x) for x in await sel.locator("button").all_text_contents()]
+            check(ops == ["Automático", "Mercado", "Farmácia"], f"o setor nas Ações do item, como ao adicionar ({ops})")
             # ----- só mercado: o galão vira o preço do item -----
-            await sel.select_option("mercados")
+            await sel.locator('[data-v="mercados"]').click()
             await pg.wait_for_timeout(700)
             check(next(i for i in app.config_salva()["lista"] if i["produto"] == "Álcool 70").get("setor") == "mercados", "o setor fica guardado")
             alc = item("Álcool 70")
             t = limpo(await alc.inner_text())
             check("R$ 42,98" in t and "Atacado Sol" in t and "Farmácia Lua" not in t and "Em 1 mercado" in await alc.locator(".i-foot").text_content(), f"só mercado: o galão do atacado ({t[:200]})")
-            check(await alc.locator("select[data-setor]").input_value() == "mercados", "o pé mostra Mercado")
-            await alc.locator("select[data-setor]").select_option("")
+            check(await alc.locator('[data-setor] > [aria-pressed="true"]').all_text_contents() == ["Mercado"], "o Mercado marcado")
+            await alc.locator('[data-setor] > [data-v=""]').click()
             await pg.wait_for_timeout(700)
             check("setor" not in next(i for i in app.config_salva()["lista"] if i["produto"] == "Álcool 70"), "de volta ao automático")
             # ----- Onde comprar, ao adicionar (1.108.0: um campo da janela Novo item, que fecha pelo título) -----
@@ -102,8 +102,8 @@ async def main():
             sel = pg.locator("#novoSetorEsc")  # 1.109.0: escolhas em botões
             check(await sel.is_visible() and (await pg.inner_text("#addOnde .jn-tit")).startswith("Onde comprar"), "Onde comprar aparece com mais de um setor ligado")
             ops = [limpo(x) for x in await sel.locator("button").all_inner_texts()]
-            check(ops == ["Qualquer", "Mercado", "Farmácia"], f"as opções de onde comprar ({ops})")
-            check(await sel.locator('button[aria-pressed="true"]').all_inner_texts() == ["Qualquer"], "Qualquer de começo")
+            check(ops == ["Automático", "Mercado", "Farmácia"], f"as opções de onde comprar ({ops})")
+            check(await sel.locator('button[aria-pressed="true"]').all_inner_texts() == ["Automático"], "Automático de começo")
             # o Item, embaixo o Onde comprar, embaixo os botões
             cx = {k: await pg.locator(s_).bounding_box() for k, s_ in (("nome", "#novoItem"), ("onde", "#novoSetorEsc"), ("add", "#addOk"))}
             check(cx["onde"]["y"] > cx["nome"]["y"] + cx["nome"]["height"] and cx["add"]["y"] > cx["onde"]["y"] + cx["onde"]["height"], f"o Item, o Onde comprar e os botões ({cx})")

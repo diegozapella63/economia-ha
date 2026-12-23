@@ -77,7 +77,7 @@ async def main():
             await pg.click("#tabAdd")
             await espera(pg, "() => !document.getElementById('janela').hidden && !!document.querySelector('#jnCorpo #addLoja')")
             await pg.fill("#novaLoja", "Mercado da Esquina")
-            await pg.select_option("#novaLojaCat", "mercados")
+            await pg.click('#novaLojaCatEsc [data-v="mercados"]')  # 1.144.0: o Tipo de loja em botões
             await pg.fill("#novaLojaSite", "mercadoesquina.com.br/ofertas")
             await pg.click('#addLoja button[type="submit"]')
             await espera(pg, "() => document.getElementById('janela').hidden")

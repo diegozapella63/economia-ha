@@ -182,10 +182,12 @@ async def main():
             # 1.36.0: Buscar de novo, os similares, o setor (com mais de um setor ligado) e o remover são botões do app,
             # dois por linha na largura do cartão; o item sem preço tem só o setor e o remover
             bts = await carne.locator(".i-botoes:not(.sim-acoes) > *").evaluate_all("els => els.map((e) => (e.tagName === 'SELECT' ? e.selectedOptions[0].text : e.textContent).trim())")
-            # 1.111.0: o Avaliar (com a IA ligada) depois dos Similares; o Tirar da lista, sozinho, ocupa a linha de baixo
-            check(bts == ["Buscar de novo", "Similares", "Avaliar", "Qualquer", "Tirar da lista"], f"os botões do cartão ({bts})")
+            # 1.111.0: o Avaliar (com a IA ligada) depois dos Similares; 1.144.0: com o setor fora da grade, dois pares
+            check(bts == ["Buscar de novo", "Similares", "Avaliar", "Tirar da lista"], f"os botões do cartão ({bts})")
+            onde = await carne.locator(".i-onde [data-setor] > button").all_inner_texts()  # 1.144.0: o setor em botões, com o título, antes das ações
+            check([o.strip() for o in onde] == ["Automático", "Mercado", "Farmácia", "Pet shop"], f"o Onde comprar do item em botões ({onde})")
             caixas = await carne.locator(".i-botoes:not(.sim-acoes) > *").evaluate_all("els => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })")
-            check(caixas[0][1] == caixas[1][1] and caixas[2][1] == caixas[3][1] and caixas[0][2] == caixas[1][2] == caixas[2][2] and caixas[4][2] > caixas[0][2] * 1.8
+            check(caixas[0][1] == caixas[1][1] and caixas[2][1] == caixas[3][1] and len({c[2] for c in caixas}) == 1
                   and all(c[3] >= 50 for c in caixas),
                   f"dois por linha, do mesmo tamanho, com 50 px ({caixas})")
             sem = await item(pg, "Detergemte Ypê")

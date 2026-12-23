@@ -10,7 +10,7 @@ from playwright.async_api import async_playwright
 from base_e2e import CEP, App, abrir_mais, categoria, check, pagina, resumo, shot
 
 H = 50
-CONTROLES = ".btn, .ghost.big, input.field, select.field, .seg, .pick, .mais-abas"
+CONTROLES = ".btn, .ghost.big, input.field, select.field, .seg:not(.escolhas), .seg.escolhas > button, .pick, .mais-abas"  # 1.144.0: as escolhas, botão por botão (em 320 px são duas linhas)
 # 1.67.5 (o PADROES.md, «a linha da contagem»): na linha da contagem da Minha lista (.lista-barra), o modo de ver, o Comparar e
 # o Selecionar ficam sem caixa, na cor do app, como o Selecionar dos outros apps: fora da conta dos 50 px
 MEDIR = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.getBoundingClientRect().width > 4 && !e.closest('.tabbar, #lado, .lista-barra'))
@@ -61,18 +61,21 @@ async def conferir(pg, onde):
 
 
 # 1.134.0 (o dono: "botoes fora do padrão com esppamento desnecessário"): as Ações do item, na largura do cartão: duas colunas
-# iguais em todas as linhas, o botão sozinho na largura toda e 8 px entre tudo (antes, o .i-tam encolhia cada grade)
+# iguais em todas as linhas, o botão sozinho na largura toda e 8 px entre tudo (antes, o .i-tam encolhia cada grade). 1.144.0: no
+# meio delas, o Onde comprar em botões, com o título e 18 px em cima e embaixo
 ACOES = """async () => {
   const d = document.querySelector('#v-lista details.i-acoes-det'); if (!d) return null;
   d.open = true; await new Promise((r) => setTimeout(r, 150));
   const dd = document.querySelector('#v-lista details.i-acoes-det'), t = dd.querySelector('.i-tam').getBoundingClientRect();
   return [Math.round(t.width), [...dd.querySelectorAll('.i-actions > *, .i-botoes > *')].filter((e) => e.offsetParent).map((e) => {
-    const r = e.getBoundingClientRect(); return [Math.round(r.left - t.left), Math.round(t.right - r.right), Math.round(r.top), Math.round(r.bottom), Math.round(r.width)]; })];
+    const r = e.getBoundingClientRect(); return [Math.round(r.left - t.left), Math.round(t.right - r.right), Math.round(r.top), Math.round(r.bottom), Math.round(r.width)]; }),
+    (() => { const o = dd.querySelector('.i-onde'); if (!o) return null; const r = o.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })()];
 }"""
 
 
 def acoes_ok(m):
-    """Linhas de 1 ou 2 botões, da borda à borda do cartão, as colunas iguais, 8 px entre os do par e entre as linhas."""
+    """Linhas de 1 ou 2 botões, da borda à borda do cartão, as colunas iguais, 8 px entre os do par e entre as linhas (18 até
+    o Onde comprar, em cima e embaixo dele)."""
     if not m or len(m[1]) < 3:
         return False
     w, linhas = m[0], {}
@@ -84,7 +87,8 @@ def acoes_ok(m):
     return (all(l[0][0] == 0 and l[-1][1] == 0 and len(l) <= 2 for l in ls)
             and all(abs(x[4] - col) <= 1 and l[1][0] - (l[0][0] + l[0][4]) == 8 for l in pares for x in l)
             and all(l[0][4] == w for l in ls if len(l) == 1)
-            and all(b[0][2] - a[0][3] == 8 for a, b in zip(ls, ls[1:])))
+            and all(b[0][2] - a[0][3] == 8 if not m[2] or not a[0][3] < m[2][0] < b[0][2] else (m[2][0] - a[0][3], b[0][2] - m[2][1]) == (18, 18)
+                    for a, b in zip(ls, ls[1:])))
 
 
 async def main():
