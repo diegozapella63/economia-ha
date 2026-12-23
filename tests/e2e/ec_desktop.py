@@ -138,6 +138,46 @@ async def main():
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 
+    # 1.144.0 (a revisão final): com as listas prontas, o cupom e o cartão Listas terminam juntos e as Oportunidades vêm embaixo, na
+    # largura toda (antes, um buraco embaixo do cupom); a barra Para comprar com o preço que a lista mostra e a conta na hora
+    of = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": OFERTAS["categorias"], "lista": [
+        {"produto": "Lysoform", "precos": {"merc-giassi": 21.9, "merc-fort": 19.9}, "base": {"quantidade": 1, "unidade": "L"},
+         "tamanhos": [{"rede": "merc-fort", "embalagem": "Galão 5 L", "quantidade": 5, "preco": 69.9}]},
+        {"produto": "Café Sol 500 g", "precos": {"merc-giassi": 18.9, "merc-fort": 15.9}}]}
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "opcoes": {"listas": True},
+           "listas": [{"id": "semana", "nome": "Compra semanal", "icone": "🛒", "padrao": True}, {"id": "mes", "nome": "Compra mensal"}, {"id": "feira", "nome": "Farmácia da Ana e do Beto"}],
+           "lista": [{"produto": "Lysoform", "listas": ["semana"], "compras": [D(-60), D(-30)]}, {"produto": "Café Sol 500 g", "listas": ["semana"], "compras": [D(-20), D(-10)]}]}
+    with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, of)) as app:
+        async with async_playwright() as p:
+            for largura in (1280, 1000):
+                b, pg = await pagina(p, largura=largura, altura=900, toque=False, escuro=largura == 1000)
+                await pg.goto(app.url)
+                await pg.wait_for_timeout(1200)
+                await espera(pg, "() => !document.getAnimations().some((a) => a.effect.target.classList.contains('recibo') && a.playState === 'running')")  # o cupom saindo da impressora
+                m = await pg.evaluate("""() => { const R = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+                  return {cupom: R('.recibo-wrap'), papel: R('.recibo'), listas: R('#listasWrap'), opps: R('#heroChips'), linhas: [...document.querySelectorAll('#heroChips .opp')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }),
+                    cortado: [...document.querySelectorAll('#heroChips .opp-txt > *')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+                    altos: [...document.querySelectorAll('#listasBar .pick')].map((e) => Math.round(e.getBoundingClientRect().height)), topo: new Set([...document.querySelectorAll('.top-acts > *')].filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().top))).size}; }""")
+                c, li, op = m["cupom"], m["listas"], m["opps"]
+                check(li[0] > c[2] and abs(c[1] - li[1]) <= 1 and abs(c[3] - li[3]) <= 1 and abs(m["papel"][3] - li[3]) <= 1, f"[{largura}] o cupom e o cartão Listas começam e terminam juntos ({m})")
+                check(op[1] - li[3] == 18 and op[0] == c[0] and op[2] == li[2], f"[{largura}] as Oportunidades embaixo, na largura toda, a 18 px ({m})")
+                check(len({x[0] for x in m["linhas"]}) == 2 and not m["cortado"], f"[{largura}] em duas colunas, com os nomes inteiros ({m['linhas']}, {m['cortado']})")
+                check(set(m["altos"]) == {50} and m["topo"] == 1, f"[{largura}] os botões das listas com 50 px e os do alto numa linha só ({m['altos']}, {m['topo']})")
+                await pg.screenshot(path=SHOTS + f"/ecdk-agora-listas-{largura}.png", full_page=True)
+                lado = {await x.locator(".sl-nome").inner_text(): " ".join((await x.locator(".sl-num").inner_text()).split()) for x in await pg.locator("#lado .side-item").all()}
+                lista = {await x.locator(".i-prod").inner_text(): " ".join((await x.inner_text()).split()) for x in await pg.locator("#wish li.item").all()}
+                check(lado == {"Lysoform": "R$ 69,90", "Café Sol 500 g": "R$ 15,90"} and all(v in lista[k] for k, v in lado.items()), f"[{largura}] a barra com o preço da lista ({lado}, {lista})")
+                # comprado, o item sai da barra na hora; o Desfazer põe de volta
+                await pg.evaluate("() => { document.querySelector('#wish li.item .i-acoes-det').open = true; }")
+                await pg.locator("#wish li.item [data-comprei]").first.click()
+                await pg.wait_for_timeout(500)
+                check(await pg.text_content("#lado .side-h small") == "1" and await pg.locator("#lado .side-item").count() == 1, f"[{largura}] comprado, sai da barra na hora")
+                await pg.click("#toast #selDesfazer")
+                await pg.wait_for_timeout(600)
+                check(await pg.text_content("#lado .side-h small") == "2" and not app.config_salva()["listas"][0].get("comprados"), f"[{largura}] o Desfazer põe de volta")
+                check(not pg.erros, f"[{largura}] sem erros na página {pg.erros}")
+                await b.close()
+
 
 asyncio.run(main())
 resumo()

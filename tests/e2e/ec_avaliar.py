@@ -114,7 +114,9 @@ async def main():
         textos = [(await bs.nth(i).text_content()).strip() for i in range(await bs.count())]
         icones = [await bs.nth(i).locator("svg").count() for i in range(await bs.count())]
         check(textos == ["Pôr na lista", "Trocar por este", "Avaliar"] and icones == [1, 1, 1], f"os três botões com ícone ({textos}, {icones})")
-        check(len({round(c["y"]) for c in caixas}) == 1 and max(c["width"] for c in caixas) - min(c["width"] for c in caixas) < 2, f"numa linha, do mesmo tamanho ({caixas})")
+        # 1.144.0 (a revisão final): dois por linha, com o ícone ao lado (eram três numa linha, com o ícone em cima e a letra de 13)
+        check(round(caixas[0]["y"]) == round(caixas[1]["y"]) < round(caixas[2]["y"]) and abs(caixas[0]["width"] - caixas[1]["width"]) < 2 and abs(caixas[2]["width"] - caixas[0]["width"] * 2 - 8) < 2
+              and all(round(c["height"]) == 50 for c in caixas), f"dois por linha, com 50 px, e o último na largura toda ({caixas})")
         await it.scroll_into_view_if_needed()
         await shot(pg, "avaliar-similares")
         await bs.nth(2).click()

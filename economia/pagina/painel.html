@@ -249,7 +249,13 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 #addLoja .loja-end > .field{min-width:0;width:100%}
 .cep-end{margin:0}
 /* PADROES.md (o dono: "os botões de adicionar/salvar devem ficar com outra cor, verde talvez… um verde padrão que não tenha nas cores dos temas"): a ação principal em verde, as escolhas na cor do app */
-.btn{background:var(--acao,#1a7f37);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600}
+/* 1.144.0 (a revisão final: os botões de ação tinham a borda de 1 px e os cantos de 8, 9, 10 ou 12, e o vão do ícone de 7 a 14):
+   uma regra só, a da família (o PADROES.md, «Campos e botões»; a skill padroes-tela): 50 px, borda de 1,5 px, cantos de 12,
+   letra de 15 e o ícone de 18 px a 9 px do nome. O verde, o laranja e o vermelho só trocam a cor, e quem põe o botão numa
+   tela só diz a largura dele */
+.btn,.ghost.big{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:var(--altura);padding:12px 18px;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none;box-sizing:border-box;cursor:pointer}
+.btn svg,.ghost.big svg{width:18px;height:18px;flex:none;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{border-color:transparent;background:var(--acao,#1a7f37);color:#fff;font-weight:600}
 /* PADROES.md (o dono: "algum atalho para expandir e retrair TUDO"): o Abrir tudo e o Fechar tudo (o dobrartudo.js), na cor do app, sem caixa, à direita */
 /* PADROES.md: sem a busca ao lado, no fim de uma linha fina; escondido o botão, a linha some junto */
 .dobrar-linha{display:flex;align-items:center;gap:12px;margin:0 0 10px}.dobrar-linha::before{content:"";flex:1;height:1px;background:var(--line)}.dobrar-linha:has(> .dobrar-tudo[hidden]){display:none}
@@ -266,23 +272,13 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 /* PADROES.md (o dono: "Deixa o abrir e o fechar ao lado da busca"): na linha da busca, à direita */
 .busca-linha{display:flex;align-items:center;gap:12px;margin:0 0 14px}.busca-linha[hidden]{display:none}.busca-linha > .busca-rapida{flex:1;min-width:0;margin:0}.busca-linha > .dobrar-tudo{flex:none}.busca-linha input{text-overflow:ellipsis}
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #c83c0a, fora da paleta */
-button.btn.nova{background:var(--nova,#c83c0a);color:#fff;border-color:transparent}
-button.btn.nova.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;font-size:15px}
-button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600}
-.ghost.big{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-size:15px;text-decoration:none;cursor:pointer}
-.ghost.big svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-/* botão cheio com ícone (Criar backup, Apagar tudo): o ícone do tamanho do texto, como no Baixar JSON */
-.btn:has(>svg){display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
-.btn>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button.btn.nova{background:var(--nova,#c83c0a)}
+/* sem o .big, os botões só com o ícone (o − e o +, a lixeira de uma linha, o X da seleção) */
+.ghost{background:transparent;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;color:var(--ink)}
 /* Configurações › Dados: os botões no padrão da família (o modelo é o GerencIA): na largura do cartão no celular
    (250 px no computador), da mesma altura, com o ícone ao lado do texto; o cheio é a ação principal, o de borda é o
    neutro e o vermelho de borda é o Apagar tudo */
-#mp-dados .row-form > .btn,#mp-dados .row-form > .ghost.big,#mp-dados .opts .ghost.big{flex:1 1 100%;width:100%;min-height:50px;justify-content:center;
-  border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box}
-#mp-dados .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));border:1px solid var(--line);color:var(--ink);font-weight:500}
-#mp-dados .btn{font-weight:600}
-#mp-dados .btn.perigo{background:transparent;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal);font-weight:500}
+#mp-dados .row-form > .btn,#mp-dados .row-form > .ghost.big,#mp-dados .opts .ghost.big{flex:1 1 100%;width:100%}
 #mp-dados .opts li{flex-wrap:wrap}
 /* 1.69.0 (o PADROES.md; o dono: "em nova linha mas à direita, gostei, faz assim"): no computador, à direita, com 280 px */
 @media (min-width:1000px){#mp-dados .row-form{justify-content:flex-end}#mp-dados .row-form > .btn,#mp-dados .row-form > .ghost.big,#mp-dados .opts .ghost.big{flex:none;width:280px;max-width:100%}}
@@ -290,8 +286,7 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
    dividem a linha), com 250 px no computador, como os de Dados; as linhas com um campo (CEP, Nunca mostrar) ficam como estão */
 /* 1.22.0: em todas as telas (antes só em Mais), como em todos os apps da família: Encarte ou print de preços, Abrir rota no
    Maps, Ler com IA e Fechar, Preencher o perfil e Importar lista, Mover e Cancelar… */
-.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){flex:1 1 calc(50% - 4px);min-width:fit-content;white-space:nowrap;min-height:50px;
-  justify-content:center;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;text-align:center} /* sem caber os dois, um embaixo do outro */
+.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes) > :is(.btn, .ghost.big){flex:1 1 calc(50% - 4px);min-width:fit-content;white-space:nowrap} /* sem caber os dois, um embaixo do outro */
 @media (min-width:1000px){.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes):not(.larga){justify-content:flex-end}.row-form:not(:has(.field)):not(#mp-dados .row-form):not(.jn-acoes):not(.larga) > :is(.btn, .ghost.big){flex:none;width:280px;max-width:100%}} /* 1.144.0: o max-width; a 1000 px, o Verificar de novo saía da caixa */
 /* 1.125.0 (o dono: "botão testar no meu celular deixar na largura completa"): o .larga fica na largura do cartão também no
    computador, como nos outros apps */
@@ -352,11 +347,13 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .pick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:var(--altura);background:none;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));color:var(--muted);border-radius:12px;padding:6px 10px;font-size:14px;font-weight:500;line-height:1.2;text-align:center;min-width:0}
 .pick > .pick-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-ink,var(--accent))}
 .pick[aria-pressed="true"] > .pick-ic{color:inherit}
+.pick-em{flex:none;font-size:16px;line-height:1}
+.pick > .b-ic{width:17px;height:17px;margin:0;color:var(--accent-ink,var(--accent))}
+.pick[aria-pressed="true"] > .b-ic{color:inherit}
 .picks.dias .pick{padding:6px 2px}
 /* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
 .rep-dur{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-.rep-dur .pick{min-height:50px}
-.rep-agora-nao,.rep-todos{width:100%;min-height:50px;justify-content:center}
+.rep-agora-nao,.rep-todos{width:100%}
 .rep-todos{margin-top:12px}
 .rep-vez .ghost.big[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 /* 1.134.0 (o dono: "colocar em largura completa"): o Pôr todos na lista na largura do cartão também no computador, nos dois
@@ -417,7 +414,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 .hide-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:10px;font-size:13px}
 .hide-menu > span,.hide-menu > label,.hide-menu > input{grid-column:1 / -1}
 .hide-menu > span,.hide-menu > label{font-weight:600;color:var(--muted)}
-.hide-menu > button{min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.hide-menu > button{min-width:0}
 .hide-menu > button:last-child:nth-child(even){grid-column:1 / -1}
 .hide-menu.termo-form > button:last-child{grid-column:auto}
 .hide-btn:disabled{text-decoration:none;opacity:.7}
@@ -427,9 +424,8 @@ li.deal > .off{grid-column:2;justify-self:start}
 .of-grade{display:flex;flex-direction:column;gap:18px}
 .of-resumo .fact{background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
 /* 1.126.1 (o dono: "deixar o campo todas as lojas na largura do card"): no computador, uma coluna só; a de 280 px ficava vazia */
-.d-acts > a.d-btn{text-decoration:none;color:var(--ink)}
 .d-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.d-acts > .d-btn{width:100%;min-width:0;justify-content:center;text-align:center;line-height:1.15;font-size:15px;padding:0 8px}
+.d-acts > .d-btn{width:100%;min-width:0;padding:0 8px}
 .d-acts > :last-child:nth-child(odd){grid-column:1/-1}
 .abre-acoes::after{margin-left:0!important}
 /* no celular de 320 px: as Ações do tamanho delas (o Abrir na loja cabe numa linha) e, abertas, uma por linha */
@@ -486,7 +482,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 /* 1.125.0 (o Uso da IA no visual do InventarIA): os quadros com a borda, as barras cinza e o dia escolhido na cor do app */
 .uso-tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .uso-tile .k{font-size:13px;color:var(--muted)}
-.uso-tile .v{font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
+.uso-tile .v{font-family:var(--font-display);font-weight:700;font-size:23px;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
 .uso-tile .s{font-size:13px;color:var(--muted);line-height:1.3}
 .uso-tile .s.alerta{color:var(--deal);font-weight:600}
 .uso-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;align-items:end;height:118px;padding-top:6px;border-bottom:1px solid var(--line)}
@@ -590,8 +586,8 @@ li.deal > .off{grid-column:2;justify-self:start}
 .opp.deal .opp-ic{background:var(--deal-soft);color:var(--deal)}
 .opp.neutro .opp-ic{background:var(--bg);color:var(--ink)}
 .opp-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.opp-txt b{font-weight:650;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.opp-txt small{font-size:13px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opp-txt b{font-weight:650;font-size:15px;line-height:1.25}
+.opp-txt small{font-size:13px;line-height:1.3;color:var(--muted)}  /* 1.144.0: o nome inteiro, na linha de baixo (antes, com «…») */
 .opp-val{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right}
 .opp-val strong{font-family:var(--font-display);font-stretch:75%;font-weight:780;line-height:1.1;color:var(--accent);white-space:nowrap}
 .opp.warn .opp-val strong{color:var(--warn)}
@@ -626,6 +622,14 @@ li.deal > .off{grid-column:2;justify-self:start}
 .i-best-wrap{position:relative}
 .i-best-wrap > .i-best{padding-right:30px;align-content:space-between}
 .i-limpa-preco{position:absolute;top:6px;right:6px;z-index:2;width:22px;height:22px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
+/* 1.144.0 (a revisão final: com 22 a 30 px, perto uns dos outros, eram difíceis de acertar): a área do toque cresce para 40 a
+   44 px sem mudar o desenho; entre dois vizinhos, até o meio do vão */
+.i-limpa-preco::before,.esc-btn::before,.av-btn::before,.src.map-a::before,.copy::before{content:"";position:absolute;inset:-10px}
+.esc-btn,.av-btn,.src.map-a,.copy{position:relative}
+.esc-btn::before,.av-btn::before{inset:-7px -4px}
+.i-others .esc-btn::before{inset:-6px -4px}
+.src.map-a::before{inset:-11px -8px}
+.copy::before{inset:-8px -6px}
 .i-limpa-preco svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
 .i-best{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-soft);border-radius:9px;padding:8px 10px}
 .i-best .lbl{font-size:13px;font-weight:600;color:var(--accent)}
@@ -679,7 +683,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 .av-prod b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .av-prod small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .av-media{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;color:var(--muted)}
-.av-media b{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;color:var(--ink)}
+.av-media b{font-variant-numeric:tabular-nums;font-size:23px;font-weight:700;color:var(--ink)}
 .av-media svg{width:24px;height:24px;flex:none;fill:var(--warn,#e0a100);stroke:none}
 .av-fontes{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
 .av-fontes a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:14px}
@@ -720,23 +724,19 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .item > .i-actions{margin-top:auto}
 .i-quis{flex-basis:100%;font-size:13px;line-height:1.45;color:var(--muted)}
 .i-others{display:flex;flex-wrap:wrap;gap:6px}
-.i-others li{flex:1 1 auto;font-size:13px;padding:0;border:1px solid var(--line);border-radius:8px;color:var(--muted);min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-align:center}
+.i-others li{flex:1 1 auto;font-size:13px;padding:0;border:1px solid var(--line);border-radius:8px;color:var(--muted);min-width:0;max-width:100%;white-space:nowrap;text-align:center}
+.i-others li > .i-chip{overflow:hidden}  /* 1.144.0: o corte no texto, não na linha: o toque do ✓ passa dela */
 .i-others b{color:var(--ink);font-weight:600}
 /* os botões do item em duas colunas iguais: o − e o + do mesmo tamanho do Comprei hoje */
 .i-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px}
-.i-actions > .qtd,.i-actions > .ic-btn{width:100%;min-width:0;justify-content:center;align-self:stretch}
-.i-actions > .ic-btn{padding-top:7px;padding-bottom:7px}
-.i-actions > .qtd,.i-actions > .ic-btn{min-height:var(--altura,50px)}  /* 1.36.7: a altura do app, como os botões de baixo e o Buscar item */
-/* 1.36.7: o Comprei hoje é a ação principal do cartão: o botão cheio, como o Criar backup */
-.i-actions > .i-comprei{width:100%;min-width:0;min-height:var(--altura,50px);align-self:stretch;padding:0 10px;font-size:15px;font-weight:600}
-.i-actions > .rm{justify-self:center}
+/* 1.36.7: a altura do app, e o Comprei hoje, a ação principal do cartão, cheio, como o Criar backup */
+.i-actions > :is(.qtd, .ic-btn, .i-comprei){width:100%;min-width:0;min-height:var(--altura);align-self:stretch}
+.i-actions > :is(.ic-btn, .i-comprei){padding:0 8px}
 .i-actions > .chip,.i-actions > .i-foot{grid-column:1/-1;justify-self:end;margin-left:0}
 .i-actions > .chip{justify-self:start}
 .i-foot{font-size:12px;color:var(--muted);margin-left:auto}
-.i-foot .i-rebusca,.i-foot .i-sim,.i-foot .rm{font-size:12px;margin-left:2px;white-space:nowrap}
-.i-foot .rm{padding:0;min-height:0}
 /* o − e o + do tamanho dos outros botões da linha (Comprei hoje) */
-.qtd{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px}
+.qtd{display:flex;align-items:stretch;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px}
 .qtd .qtd-b{border:0;background:none;flex:1 1 0;min-width:36px;min-height:0;font-size:20px;line-height:1;padding:0;color:var(--accent)}
 .qtd b{display:flex;align-items:center;justify-content:center}
 .qtd .qtd-b:disabled{color:var(--line);cursor:default}
@@ -839,7 +839,7 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .rep-sel .sel-marca svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .rep-sel.on .sel-marca{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#1a1a1a)}
 .sel-bar .cmp-acoes:has(> :only-child){grid-template-columns:1fr}
-.selecionando #wishComprados,.selecionando #limparConf{display:none}
+.selecionando #wishComprados,.selecionando #limparConf,.selecionando #limparLinha,.comparando #limparLinha{display:none}
 .sel-top{display:flex;align-items:center;gap:8px}
 .sel-top .cmp-n{flex:1;min-width:0;margin:0;font-weight:700}
 .sel-x{display:grid;place-items:center;width:40px;height:40px;padding:0;margin-left:-6px;border:0;background:none;color:var(--ink);flex:none}
@@ -880,15 +880,14 @@ html.selecionando #listaBarra{display:none}
 /* as listas prontas: uma barra que rola de lado, no alto da Minha lista e no Roteiro */
 .listas-wrap > .listas-bar{flex-wrap:wrap;overflow:visible}
 #listasExtra:empty{display:none}
-.listas-wrap .listas-acoes{margin:0}
+/* 1.144.0 (a revisão final: eram palavras sublinhadas de 20 px, com o Apagar colado no Editar): botões de contorno, dois por
+   linha, como os do item (.i-botoes); o Apagar lista por último, em vermelho com a lixeira */
 .listas-wrap .lista-form,.listas-wrap .lista-mover,.listas-wrap .confirma{margin-top:0}
 .listas-bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .listas-bar::-webkit-scrollbar{display:none}
 .listas-bar .pick{flex:none;padding:6px 16px;white-space:nowrap;gap:6px}
-.listas-bar .pick small{color:var(--muted);font-weight:500}
+.listas-bar .pick small{flex:none;font-size:13px;color:var(--muted);font-weight:500}
 .listas-bar .pick[aria-pressed="true"] small{color:inherit}
-.lista-pad-tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
-.listas-bar .pick[aria-pressed="true"] .lista-pad-tag{background:rgba(255,255,255,.22);color:inherit}
 .lista-pad-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
 .lista-pad-row .hint{margin:2px 0 0;font-size:13px}
 /* 1.107.0 (o dono, com o print das Listas: "Botão nova deve estar alinhado com os outros botões"): no cartão Listas, uma grade
@@ -902,7 +901,6 @@ html.selecionando #listaBarra{display:none}
 .lista-form{margin-top:10px}
 .lista-mover{display:flex;flex-direction:column;gap:8px;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .lista-mover h3{margin:0}
-.lista-mover .listas-acoes{margin:0}
 .lm-itens .set-line{min-height:36px}
 .lm-fim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled]{opacity:.45;cursor:default}
@@ -912,10 +910,8 @@ html.selecionando #listaBarra{display:none}
 .lista-icones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .lista-icones .pick{font-size:23px;padding:0}
 @media (min-width:1000px){.lista-icones{grid-template-columns:repeat(12,minmax(0,1fr))}}
-.listas-acoes{margin:8px 2px 0;font-size:13px;color:var(--muted)}
 .listas-wrap .confirma{margin-top:10px}
 .rot-listas{flex-basis:100%}
-.rm{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0;flex:none;min-height:24px}
 .i-online{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
 .i-nota{color:var(--ink);font-weight:600}
 .dchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--ink)}
@@ -928,6 +924,7 @@ html.selecionando #listaBarra{display:none}
    linha que dobra da família, como a do Agrupar por: 40 px, o ícone, o nome e a seta cinza no fim */
 .i-det{align-self:stretch;border-top:1px dashed var(--line)}
 .item > .i-det + .i-det{margin-top:-8px}  /* uma embaixo da outra, só a linha fina entre elas */
+.i-det[open]:has(+ .i-det){padding-bottom:8px}  /* 1.144.0: aberta, o que está nela não encosta na linha de baixo */
 :is(.i-det,.fonte-det,.inativas) > summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 2px;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
 :is(.i-det,.fonte-det,.inativas) > summary::-webkit-details-marker{display:none}
 .i-det > summary > .det-ic{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -949,9 +946,7 @@ html.selecionando #listaBarra{display:none}
 .i-det,.i-tam,.tam-list{min-width:0}
 .tam-list.sim-list li{flex-wrap:wrap}
 .tam-list.sim-list a.tam-a{flex:1 1 0}
-.sim-acoes{flex:1 1 100%;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:2px 8px 6px}
-.sim-acoes .sim-b{min-height:48px;flex-direction:column;justify-content:center;text-align:center;font-size:13px;line-height:1.15;padding:4px 4px;gap:3px}
-.sim-acoes .sim-b svg{width:15px;height:15px;flex:none}
+.sim-acoes{flex:1 1 100%;min-width:0;margin:2px 8px 8px}
 .sim-acoes .sim-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .sim-list .esc-btn{margin:0 8px 0 4px}
 li.escolhida{border-color:var(--accent) !important}
@@ -1007,9 +1002,7 @@ li.escolhida{border-color:var(--accent) !important}
 .hist-media{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;opacity:.7}
 .hist-ponto{fill:var(--accent)}
 .i-hist .i-tam p.hist-datas{display:flex;justify-content:space-between;width:100%;font-size:12px;color:var(--muted);margin:2px 0 4px}
-.ghost.ic-btn{display:inline-flex;align-items:center;gap:7px}
-.ic-btn svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ic-btn:disabled svg{stroke:var(--muted)}
+.ic-btn:disabled{color:var(--muted)}
 .tam-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px}
 .tam-list li.top{border-color:var(--accent)}
 .tam-list li{flex-wrap:nowrap;align-items:center}
@@ -1017,7 +1010,7 @@ li.escolhida{border-color:var(--accent) !important}
 .tam-list .pu{margin-left:auto;color:var(--ink);font-weight:600;white-space:nowrap}
 .confirma{display:flex;flex-direction:column;gap:10px;background:var(--deal-soft);border-radius:10px;padding:12px;font-size:13.5px}
 /* PADROES.md: todo botão que apaga é vermelho, com o contorno e o texto (também na confirmação, onde é o único vermelho) */
-.btn.perigo,.ghost.perigo{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
+.btn.perigo,.ghost.big.perigo{background:var(--surface);border-color:color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal);font-weight:500}
 .link.perigo{color:var(--deal)}
 .link{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .rot-ctrl{display:flex;flex-wrap:wrap;gap:18px 20px;align-items:flex-end}
@@ -1030,8 +1023,6 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-ctrl .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
 .rot-ctrl .seg button{padding:9px 4px}
 /* 1.23.0: a Lista do roteiro, uma escolha só como Paradas e O que comprar; muitas listas quebram a linha */
-.rot-ctrl #rotListas{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
-.rot-ctrl #rotListas button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set-line{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
 .online-opcoes{display:flex;flex-direction:column;gap:8px}  /* 1.127.0: em Configurações › Casa › Onde */
 .online-opcoes .sub-box > .group{margin:0}
@@ -1073,7 +1064,7 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-aviso-lista{margin:0;padding:0 13px 10px;border-top:1px solid color-mix(in srgb,var(--warn) 18%,transparent);display:flex;flex-direction:column}
 .rot-aviso-lista li{padding:7px 0;font-size:13.5px;color:var(--ink);border-top:1px solid color-mix(in srgb,var(--warn) 14%,transparent);overflow-wrap:anywhere}
 .rot-aviso-lista li:first-child{border-top:0;padding-top:9px}
-.rot-aviso-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 13px 11px;border-top:1px solid color-mix(in srgb,var(--warn) 16%,transparent)}
+.rot-aviso-acoes{padding:12px 13px;border-top:1px solid color-mix(in srgb,var(--warn) 16%,transparent)}
 .rot-aviso.ra-linha{display:flex;align-items:center;gap:8px;padding:11px 13px;font-size:14px;font-weight:650;color:var(--warn)}
 .rot-aviso.ra-linha .ra-ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rot-aviso.ra-linha .ra-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
@@ -1091,24 +1082,15 @@ li.escolhida{border-color:var(--accent) !important}
 #addArea [data-acampo="trazer"] > :is(.hist-box, .foto-box){margin-top:3px}
 .i-botoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .i-botoes > *{width:100%;min-width:0;min-height:var(--altura,50px);margin:0}
-.i-botoes > .ic-btn{justify-content:center;text-align:center;line-height:1.15;padding:0 8px;font-size:15px;font-weight:500}
+.i-botoes > .ghost.big{padding:0 8px}
 .i-botoes > .i-sim[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .i-botoes > :last-child:nth-child(odd){grid-column:1/-1}
-.i-botoes > .rm{color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;padding:0 12px}
-/* 1.36.1: o Remover com a borda dos outros botões (o .rm de antes era um link sem borda) */
-.i-botoes > .rm,.loja-botoes > .rm{border:1px solid var(--line);text-decoration:none;color:var(--ink)}
 .i-botoes > select.field{font-size:15px;font-weight:500;padding-left:12px;padding-right:28px;background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%} /* a letra dos botões ao lado */
-.i-botoes > .rm svg{stroke:var(--muted)}
 .cod-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
-.cod-foto{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.cod-foto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cod-res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:4px}
 .cod-res label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)}
 .corr-btn{font:inherit;font-weight:700;display:inline;text-align:left;vertical-align:baseline}
 @media (max-width:480px){.cod-row{grid-template-columns:1fr 1fr}.cod-row .field{grid-column:1/-1;grid-row:1}.cod-res{grid-template-columns:1fr}}
-.hist-btn{position:relative}
-.hist-btn[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.hist-btn .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700;line-height:18px}
 .hist-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
 .hist-box h3{margin:0 0 2px;font-size:14px}
 .hist-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
@@ -1129,7 +1111,7 @@ li.escolhida{border-color:var(--accent) !important}
 .seg.escolhas,.jn-campo > .seg.escolhas{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr));gap:8px;width:100%}
 .seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center}
 .seg.escolhas > button span{min-width:0} /* 1.144.0: sem o overflow-wrap:anywhere, que partia a palavra («Automá-tico») onde cabia noutra linha; em último caso, o semcorte.js quebra */
-#rotEscopo,#rotListas{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 1.123.0: dois por linha, o nome inteiro */
+#rotEscopo,#rotListas{grid-template-columns:repeat(2,minmax(0,1fr))}  /* 1.123.0: dois por linha, o nome inteiro (1.144.0: uma regra de antes deixava três, com a letra de 11) */
 .seg > button .pick-ic,.seg.escolhas > button .pick-ic,.seg.escolhas > button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rep-form .field{width:100%;box-sizing:border-box}
 /* 1.143.0 (o dono: "cada vez que eu inserir ali do escolher de outro app deve criar uma linha nova de item"): os itens escolhidos,
@@ -1175,11 +1157,10 @@ li.escolhida{border-color:var(--accent) !important}
    fileiras de botões (o min-width: fit-content e o nowrap deixavam o Adicionar e abrir outro mais largo, por baixo do Adicionar):
    os dois do mesmo tamanho, lado a lado, com 10 px entre eles (o .sheet-actions do ResolvIA); o nome quebra entre as palavras,
    em duas linhas justas nos 50 px, e o semcorte.js diminui a letra antes de tirar o ícone */
-.jn-acoes > :is(.btn, .ghost.big){min-width:0;min-height:50px;white-space:normal;line-height:1.12;padding:3px 14px;text-wrap:balance;justify-content:center;
-  border-radius:12px;font-size:15px;box-sizing:border-box;text-align:center}
+.jn-acoes > :is(.btn, .ghost.big){min-width:0;white-space:normal;line-height:1.12;padding:3px 14px;text-wrap:balance}
 @media (max-width:380px){.jn-acoes > :is(.btn, .ghost.big){padding-left:10px;padding-right:10px;gap:5px}}
-#repApagar{padding:0;justify-content:center}
-#repApagar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#repApagar{padding:0}
+#repApagar svg{width:20px;height:20px}
 /* 1.98.0: Mais › Combustíveis, um cartão por combustível; no computador, dois por linha, da altura do maior */
 #combCorpo{display:flex;flex-direction:column;gap:18px}
 #combLinha{margin:0}
@@ -1217,11 +1198,10 @@ li.escolhida{border-color:var(--accent) !important}
 @media (min-width:1000px){.rep-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.rep-lista > .hist-row:nth-child(2){border-top:0}
   .rep-lista > .rep-vez:nth-child(2){border-top:0;padding-top:0}}  /* 1.134.0: nos cartões do Agora, as duas colunas começam alinhadas */
 .rep-dias-val{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;text-align:center}
-.rep-dias-val b{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.1}
+.rep-dias-val b{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-size:23px;font-weight:700;line-height:1.1}
 .rep-dias-val small{color:var(--muted);font-size:14px}
-.rep-dias-grandes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.rep-dias-grandes > .ghost.big.rep-dg{min-height:76px;flex-direction:column;justify-content:center;gap:6px;border-radius:14px}
-.rep-dias-grandes > .rep-dg svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.rep-dias-grandes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rep-dias-grandes > .rep-dg{padding:6px 8px}
 .rep-dias-grandes > .rep-dg:disabled{opacity:.4;cursor:default}
 .rep-de{display:inline-block;margin-left:6px;font-size:13px;font-weight:500;color:var(--muted)}
 .rep-vez{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
@@ -1259,7 +1239,7 @@ a.rep-ln{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* 1.20.0: o nome de cada item e o benefício de cada cupom mostram o texto todo (crescem com ele; o canto aumenta) */
 textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-height:40vh;resize:vertical;line-height:1.4;padding-top:12px;padding-bottom:12px}
 
-.rot-op{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer}
+.rot-op{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:var(--altura);background:transparent;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;padding:9px 12px;font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer}
 .rot-op[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 
 /* lojas */
@@ -1298,7 +1278,7 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 /* 1.36.0: os botões da loja no padrão do app: na largura da linha, dois por linha no celular; 250 px no computador.
    1.36.1: sempre dois por linha no celular; num celular estreito, um texto longo vai para a segunda linha (nunca cortado) */
 .loja-botoes{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-.loja-botoes > .loja-btn{width:100%;min-width:0;justify-content:center;text-align:center;line-height:1.15;font-size:14px;padding:0 8px}
+.loja-botoes > .loja-btn{width:100%;min-width:0;padding:0 8px}
 .clube-ben > a{display:block;margin-top:6px}
 .loja-botoes > :last-child:nth-child(odd){grid-column:1/-1}
 .loja-btn.clube[aria-pressed="true"],.loja-btn.marca[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
@@ -1331,9 +1311,8 @@ h1,h2,.brand,.por,.fact .v,.t-ben,.off,.tag-valor,.opp-val strong,.r-val,.people
 .people label{font-size:14px;font-weight:500;color:var(--muted)}
 .hint,.ia-st,.lock{font-size:13px}
 /* botões */
-.btn{font-size:15px;font-weight:600}
-.ghost.big,.rot-op{font-size:15px;font-weight:500}
-.ghost,.copy,.pick,.seg button,.hide-btn,.linkbtn,.rm{font-size:14px;font-weight:500}
+.rot-op{font-size:15px;font-weight:500}
+.copy,.pick,.seg button,.hide-btn,.linkbtn{font-size:14px;font-weight:500}
 .tab{font-size:12px;font-weight:500}
 /* títulos */
 .brand{font-family:var(--font-display);font-size:20px;font-weight:600}
@@ -1350,9 +1329,10 @@ h3{font-size:14px;font-weight:500}
 /* valores */
 .por,.r-val,.opp-val strong{font-family:var(--font-display);font-size:20px;font-weight:600}
 .por .un{font-size:13px}
-.i-best .por{font-variant-numeric:tabular-nums;font-size:28px;font-weight:700}
-.rot-total .por{font-variant-numeric:tabular-nums;font-size:40px;font-weight:700;line-height:1}
-.fact .v{font-variant-numeric:tabular-nums;font-size:clamp(26px,8vw,40px);font-weight:700;line-height:1}
+.i-best .por{font-variant-numeric:tabular-nums;font-size:23px;font-weight:700}
+.rot-total .por{font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;line-height:1}
+.fact .v{font-variant-numeric:tabular-nums;font-size:23px;font-weight:700;line-height:1}
+@media (min-width:1000px){.fact .v{font-size:34px}}
 .t-ben{font-family:var(--font-display);font-size:23px;font-weight:600;line-height:1.1}
 .ticket.login .t-ben,.ticket.testar .t-ben{font-size:20px}
 .off{font-family:var(--font-display);font-size:16px;font-weight:700}
@@ -1385,16 +1365,15 @@ h3{font-size:14px;font-weight:500}
 html:not(.sem-ia) .so-semia{display:none!important}
 /* etapa da busca desligada em Mais › Configurações › Opções: some da ordem da busca */
 .sem-diretas .so-diretas,.sem-folhetos .so-folhetos,.sem-itens .so-itens{display:none!important}
-/* Escolher fotos, Colar mensagem e Falar numa linha só, em quadrinhos */
-/* 1.48.1: o Histórico e o Código de barras são os quadrinhos da linha de baixo (antes, ao lado do Adicionar): os três da IA
-   dividem a linha de cima e os dois, a de baixo; sem a IA (ou sem o Falar), os que ficam dividem a linha */
-.ler-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
-.ler-tiles > .ler-tile{grid-column:span 2;min-width:0}
-.ler-tiles > .ler-tile[hidden]{display:none}
+/* 1.144.0 (a revisão final; o PADROES.md, «O ícone ao lado do texto»: nunca em cima): o Escolher fotos, o Colar mensagem, o
+   Falar, o Histórico e o Código de barras são botões de ação como os outros, dois por linha (antes, quadros altos com o ícone em
+   cima); o que está aberto fica marcado, e um sozinho no fim ocupa a linha (o arrumaTiles) */
+.ler-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ler-tiles > .ler-tile{min-width:0;padding:6px 8px}
 .ler-tile[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.ler-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:76px;padding:14px 6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ler-tile:active{transform:scale(.98)}
-.ler-tile svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ler-tile > .n{flex:none;font-size:13px;color:var(--muted)}
+/* uma fileira que o semcorte.js pôs numa linha só: o último não ocupa mais a linha toda */
+.sc-linha > *{grid-column:auto!important}
 /* Mais › Configurações em abas, presas no alto ao rolar */
 .mais-abas{position:sticky;top:0;z-index:12;display:flex;gap:2px;padding:4px;min-height:50px;align-items:center;border-radius:14px;background:color-mix(in srgb,var(--surface) 95%,var(--ink));border:1px solid color-mix(in srgb,var(--surface) 91%,var(--ink));box-shadow:0 0 0 8px var(--bg);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .mais-abas::-webkit-scrollbar{display:none}
@@ -1533,7 +1512,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .sair-caixa h2{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .sair-caixa p{margin:0 0 16px;color:var(--muted)}
 .sair-caixa .sair-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sair-caixa .sair-bts button{min-height:50px;justify-content:center}
 .jn-fundo{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 .jn-fundo[hidden]{display:none}
 .janela{width:100%;max-height:min(86vh,720px);max-height:min(86dvh,720px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
@@ -1543,9 +1521,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .jn-corpo{overflow:auto;padding:4px 18px 18px}
 .jn-corpo .ver-lista{border-top:0;margin:0}
 .jn-corpo .ver-lista li:last-child{border-bottom:0}
-.jn-corpo .ver-lista .ghost.big,.jn-corpo .ver-lista .btn{min-height:50px;border-radius:12px;padding:12px 18px;font-size:15px;box-sizing:border-box;justify-content:center}
-.jn-corpo .ver-lista .btn{display:inline-flex;align-items:center;gap:8px}
-.jn-corpo .ver-lista .ghost.big{background:color-mix(in srgb,var(--ink) 4%,var(--surface));font-weight:500}
 .jn-corpo .hint{margin:12px 0 0}
 html.com-janela{overflow:hidden}
 /* 1.108.0: com a janela aberta, o aviso aparece por cima dela, sem pegar o toque (só o Desfazer e o nome do «Quis dizer…?») */
@@ -1592,7 +1567,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .cm.erro{align-self:flex-start;background:var(--deal-soft);color:var(--deal);font-size:15px}
 .cm.erro .link{color:inherit;margin-left:4px}
 .cm-acoes{display:grid;gap:6px;margin-top:10px}
-.cm-acao{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--accent);font-size:15px;font-weight:600;line-height:1.3;text-align:left}
+.cm-acao{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:8px 12px;border:1.5px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--accent);font-size:15px;font-weight:600;line-height:1.3;text-align:left}
 .cm-acao svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cm-acao:disabled{border-color:var(--line);color:var(--muted);cursor:default}
 .cm.pensando{display:flex;gap:5px;padding:15px 16px}
@@ -1631,9 +1606,8 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .chat-ed-lin button,.chat-arq button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--muted)}
 .chat-ed-lin button svg,.chat-arq button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .chat-ed-nova{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.chat-ed-nova input{min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+.chat-ed-nova input{min-width:0;min-height:var(--altura);padding:12px 14px;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
 .chat-ed-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chat-ed .btn,.chat-ed .ghost.big{min-height:44px;justify-content:center;border-radius:12px}
 .chat-menu{margin:0 12px 8px;padding:6px;border:1px solid var(--line);border-radius:16px;display:grid;gap:2px}
 .chat-op{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:16px;text-align:left}
 .chat-op:active{background:var(--bg)}
@@ -1717,13 +1691,13 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .top-acts{display:flex;grid-column:2;grid-row:1 / span 3;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start;align-items:center;gap:8px;min-width:0;container-type:inline-size}
   .top-acts .mic-top{margin:0;width:40px;height:40px}
   /* 1.69.0 (o PADROES.md; o dono: "em tela grande os botões lá de cima com labels"): o Conversar e o Falar com o nome */
-  .top-acts .mic-top{display:inline-flex;align-items:center;gap:8px;width:auto;height:44px;padding:0 16px 0 12px;border-radius:10px;font-size:14px;font-weight:600}
+  .top-acts .mic-top{display:inline-flex;align-items:center;gap:9px;width:auto;height:44px;padding:0 16px 0 12px;border-radius:12px;font-size:14px;font-weight:600}
   .top-acts .mic-top[hidden]{display:none}
   .top-acts .mic-top .top-lbl{display:inline}
-  .top-acts .btn,.top-acts .ghost.big{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px}
-  .top-acts .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .top-acts .btn,.top-acts .ghost.big{padding:0 16px}
   /* 1.144.0 (a revisão final: de 1000 a 1100 px, o Adicionar caía sozinho para a segunda linha): sem lugar para os quatro
      nomes, o Conversar e o Falar ficam só com o ícone; mais estreito, o Buscar ofertas também */
+  @container (max-width:519px){.top-acts .mic-top{padding:0 12px 0 10px}}
   @container (max-width:499px){
     .top-acts .mic-top:not(.busca-top){width:44px;padding:0;border-radius:50%;justify-content:center}
     .top-acts .mic-top:not(.busca-top) .top-lbl{display:none}
@@ -1760,12 +1734,24 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .tsw{--sw-bg:var(--bg)}
   .h-ic{width:38px;height:38px;border-radius:11px}
   .h-ic svg{width:21px;height:21px}
-  /* 1.103.0: o cupom à esquerda; à direita, o Listas em cima das Oportunidades */
-  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"recibo listas" "recibo opps";grid-template-rows:auto 1fr;gap:18px;align-items:start}
-  .hero:has(> .listas-wrap[hidden]){grid-template-areas:"recibo opps";grid-template-rows:auto}
+  /* 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades"): o cupom à esquerda e as Listas à
+     direita. 1.144.0 (a revisão final: o cupom é baixo, e embaixo dele sobrava um buraco da altura das Oportunidades; o PADROES.md,
+     «Tela grande»): os dois terminam juntos, e as Oportunidades vêm embaixo, na largura toda, em duas colunas com a linha fina entre
+     elas. Sem as listas prontas, o cupom e as Oportunidades lado a lado; um cartão sozinho usa a largura toda */
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"recibo listas" "opps opps";gap:18px;align-items:stretch}
+  .hero:has(> .opps[hidden]){grid-template-areas:"recibo listas"}
+  .hero:has(> .listas-wrap[hidden]){grid-template-areas:"recibo opps"}
+  .hero:has(> .listas-wrap[hidden]):has(> .opps[hidden]){grid-template-areas:"recibo recibo"}
   .hero > .listas-wrap{grid-area:listas}
-  .hero > .recibo-wrap{grid-area:recibo;max-width:none}
+  .hero > .recibo-wrap{grid-area:recibo;max-width:none;display:flex;flex-direction:column}
+  .hero > .recibo-wrap > .recibo{flex:1}
   .hero > .opps{grid-area:opps;max-width:none}
+  .hero > .fechada{align-self:start}
+  .hero > .listas-wrap:not([hidden]) ~ .opps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero > .listas-wrap:not([hidden]) ~ .opps > .opps-h{grid-column:1 / -1}
+  .hero > .listas-wrap:not([hidden]) ~ .opps > .opp:nth-child(3){border-top:0}
+  .hero > .listas-wrap:not([hidden]) ~ .opps > .opp:nth-child(odd){border-left:1px solid var(--line)}
+  .hero > .listas-wrap:not([hidden]) ~ .opps > .opp:last-child:nth-child(even){grid-column:1 / -1}
   /* 1.106.0 (o dono: "coloca acima resumo e cupons ou do lado do outro e ofertas abaixo ocupando a largura inteira"): no alto,
      o Resumo e os Cupons e clubes lado a lado, da mesma altura; embaixo, as Ofertas na largura toda */
   .of-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"resumo cupons" "ofertas ofertas";gap:18px;align-items:stretch}
@@ -1787,13 +1773,15 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 }
 .nunca-prod{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .nunca-prod:empty{display:none}
-.nunca-t{display:inline-flex;align-items:center;gap:8px;min-height:var(--altura,50px);padding:0 12px 0 14px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.nunca-t{display:inline-flex;align-items:center;gap:8px;min-height:var(--altura,50px);padding:0 12px 0 14px;border:1.5px solid var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .nunca-t svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;flex:none}
 .nunca-prod-t{margin-top:14px}
 .termo-form{gap:8px}
 .termo-form label{flex:1 1 100%;font-weight:600;color:var(--ink)}
 .termo-form .field{flex:1 1 140px}
-.cod-gal{display:inline-block;margin-top:4px}
+.cod-gal{margin-top:8px}
+.cod-gal[hidden]{display:none}
+.msg-bts{margin-top:10px}
 .cam{position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column}
 .cam[hidden]{display:none}
 .cam video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -1811,9 +1799,7 @@ body.com-cam{overflow:hidden}
    abas de Configurações, o Tema) e as escolhas em botões. Ficam de fora os botões só com ícone, os quadrinhos da IA, os
    botões pequenos das linhas da lista (Comprei hoje, remover), os preços das lojas, os interruptores e as cores. */
 :root{--altura:50px}
-.btn,.ghost.big,.cm-acao,.pick{min-height:var(--altura)}
-.btn,.ghost.big{display:inline-flex;align-items:center;justify-content:center;gap:8px}
-@media (min-width:1000px){.top-acts .btn,.top-acts .ghost.big{min-height:var(--altura)}}
+.cm-acao,.pick{min-height:var(--altura)}
 /* 1.84.1 (o dono, com o print do alto: "os botoes tem tamanhos diferentes (altura diferente)"): no computador, o Conversar e o Falar com os 50 px
    do Adicionar; sem o nome, o círculo também com 50; o nome de todos com a mesma letra (14 px, peso 600) */
 @media (min-width:1000px){.top-acts .mic-top{height:var(--altura);min-width:var(--altura)}.top-acts .btn,.top-acts .ghost.big{font-size:14px;font-weight:600}}
@@ -1879,7 +1865,7 @@ input.field,select.field{min-height:var(--altura)}
 .vis-bar li{display:grid;gap:4px;min-width:0}
 .vis-b-l{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
 .vis-b-l > span{overflow-wrap:anywhere;font-weight:500}
-.vis-b-l b{flex:none;font:700 18px/1.1 var(--font-d,inherit);font-variant-numeric:tabular-nums}
+.vis-b-l b{flex:none;font:700 16px/1.1 var(--font-d,inherit);font-variant-numeric:tabular-nums}
 .vis-bar small{color:var(--muted);font-size:13.5px}
 .vis-b-t{position:relative;display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
 .vis-b-t i{display:block;height:100%;border-radius:5px;background:var(--accent)}
@@ -1991,7 +1977,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .grip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ord-linha.arrastando{position:relative;z-index:5;background:var(--surface);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
 .ord-linha.abrindo{transition:transform .16s ease}
-.ghost.big.ord-voltar{width:100%;justify-content:center;min-height:50px;margin-top:14px}
+.ghost.big.ord-voltar{width:100%;margin-top:14px}
 .ghost.big.ord-voltar:disabled{opacity:.45;cursor:default;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ord-linha.abrindo{transition:none}}
 @media (prefers-reduced-motion:reduce){#grCorpo.lendo,#relCorpo.lendo{transition:none}}
@@ -1999,11 +1985,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
    Baixar PDF num cartão, do mesmo tamanho, lado a lado (até 420 px, um embaixo do outro, como no ResolvIA e na CronologIA);
    o Mostrar itens com contorno (o ícone e o nome à esquerda, a chave à direita) e o Baixar PDF cheio, no verde */
 .panel.rel-topo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
-.rel-topo > .ghost.big,.rel-topo > .btn{min-height:var(--altura,50px);min-width:0;margin:0}
+.rel-topo > .ghost.big,.rel-topo > .btn{min-width:0;margin:0}
 .rel-topo > .rel-itens{justify-content:space-between;gap:10px;padding:0 12px 0 14px;cursor:pointer}
 .rel-itens > .rel-itens-l{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.rel-topo > .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}  /* o verde de todos os apps (o PADROES.md, «A cor só no que importa») */
-.rel-topo > .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media (max-width:420px){.panel.rel-topo{grid-template-columns:minmax(0,1fr)}}
 /* 1.123.0 (o dono, com o print do Relatório: «Espaçamentos entre os cards tudo errado»): um vão só entre os blocos, 18 px,
    como nos Gráficos (antes, os cartões dos gráficos ficavam colados) */
@@ -2317,7 +2301,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div class="dobrar-linha agora-dobrar"><button type="button" class="dobrar-tudo" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-lista" data-min="1" hidden></button></div>
     <!-- 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"; "padronizar o
          Agora do economia com base no que já padronizamos nos outros apps"): as listas num cartão; no computador, o cupom à
-         esquerda e, à direita, o Listas em cima das Oportunidades -->
+         esquerda, o Listas à direita e, embaixo, as Oportunidades na largura toda (1.144.0) -->
     <div class="hero">
       <section class="panel listas-wrap" id="listasWrap" aria-labelledby="h-listas" hidden>
         <div class="sec-head"><h2 id="h-listas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg></span>Listas</h2></div>
@@ -2366,16 +2350,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <button type="button" class="ghost big rep-agora-nao" id="repComprouNao"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Agora não</button>
     </section>
     <section class="panel" aria-labelledby="h-lista">
-      <div class="sec-head"><h2 id="h-lista"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Itens da lista</h2><button type="button" class="rm" id="limpar" hidden>Limpar lista</button></div>
-      <div class="confirma" id="limparConf" hidden>
-        <p id="limparTxt"></p>
-        <div class="row-form"><button type="button" class="btn perigo" id="limparSim">Tirar tudo</button><button type="button" class="ghost big" id="limparNao">Cancelar</button></div>
-      </div>
+      <div class="sec-head"><h2 id="h-lista"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Itens da lista</h2></div>
       <div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div><div class="agrupar" id="visLista" hidden></div></div>
       <div class="lista-barra" id="listaBarra"><span class="lista-n num" id="listaN"></span><button type="button" class="ghost big so-ia cmp-btn" id="cmpBtn" aria-pressed="false" aria-label="Comparar com IA" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 7a3 3 0 0 0 6 0zM19 8l-3 7a3 3 0 0 0 6 0z"/></svg>Comparar</button><button type="button" class="dobrar-tudo" id="listaDobrar" data-cabecas=".wish-grp > .grp-h" data-escopo="#v-lista" data-min="1" hidden></button><button type="button" class="ghost big sel-btn" id="selBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
       <div class="lista-barra sel-top" id="selTopo" hidden><button type="button" class="ghost sel-x" id="selFim" aria-label="Cancelar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p class="cmp-n num" id="selN" aria-live="polite"></p><button type="button" class="ghost big sel-todos" id="selTodos"></button></div>
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
+      <!-- 1.144.0 (a revisão final: era uma palavra sublinhada ao lado do título): no fim da lista, com o contorno vermelho e a lixeira -->
+      <div class="row-form larga limpar-linha" id="limparLinha" hidden><button type="button" class="ghost big perigo" id="limpar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>Limpar lista</button></div>
+      <div class="confirma" id="limparConf" hidden>
+        <p id="limparTxt"></p>
+        <div class="row-form larga"><button type="button" class="ghost big" id="limparNao">Cancelar</button><button type="button" class="btn perigo" id="limparSim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>Tirar tudo</button></div>
+      </div>
     </section>
     <!-- 1.108.0 (o dono: "colocar em uma nova tela de adicionar igual nossos padrões, o + lá de baixo deve abrir a tela para
          inserção do item, a tela do agora não deve mais deixar inserir direto da tela"): o Adicionar item é a janela Novo item,
@@ -2384,7 +2370,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div id="addArea">
       <p class="hint add-bloq" id="addBloq" hidden></p>
       <div class="jn-campo dobravel" data-acampo="trazer"><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="trazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Trazer de foto, mensagem ou histórico<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-      <div class="ler-tiles"><label class="ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ler-tile so-ia" id="textoBtn" aria-expanded="false" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ler-tile hist-btn" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n" id="histN" hidden></span></button><button type="button" class="ler-tile hist-btn" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
+      <div class="ler-tiles"><label class="ghost big ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ghost big ler-tile so-ia" id="textoBtn" aria-expanded="false" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ghost big ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ghost big ler-tile" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n num" id="histN" hidden></span></button><button type="button" class="ghost big ler-tile" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
       <input type="file" id="fotoArq" class="arq" accept="image/*" multiple>
       <div class="hist-box" id="histBox" hidden>
         <h3>Histórico</h3>
@@ -2401,7 +2387,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         </div>
         <input type="file" id="codArq" class="arq" accept="image/*">
         <p class="hint" id="codMsg" aria-live="polite"></p>
-        <label class="linkbtn cod-gal" for="codArq" id="codGal" hidden>Escolher a foto</label>
+        <label class="ghost big cod-gal" for="codArq" id="codGal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Escolher a foto</label>
         <div class="cod-res" id="codRes" hidden>
           <label for="codNome">Nome do item na lista<input class="field" id="codNome" aria-required="true" autocomplete="off"></label>
           <button type="button" class="btn" id="codPor">Pôr na lista</button>
@@ -3319,7 +3305,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     farmacias:'<path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/>',
     petshops:'<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.8 1C6.5 17.5 4.5 16.8 4.5 16.8A3.5 3.5 0 0 1 5.5 10Z"/>',
     online:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'};
-  function icPick(d){ return d ? '<svg class="pick-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>' : ''; }
+  function icPick(d){  // 1.144.0: o emoji de uma lista entra no lugar do ícone (o icLista)
+    return !d ? '' : d.charAt(0) === '<' ? '<svg class="pick-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>' : '<span class="pick-em" aria-hidden="true">' + esc(d) + '</span>'; }
   var COMB_CADA = [0, 7, 15, 30];  // 1.100.0: o Buscar o preço a cada, em dias (0: Nunca), o COMB_CADA do servidor
   var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
@@ -3930,9 +3917,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + '<svg class="ra-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
       + '</summary><ul class="rot-aviso-lista">'
       + sp.map(function(l){ return '<li>' + esc(G[l.rede].nome) + '</li>'; }).join('')
-      + '</ul><div class="rot-aviso-acoes">'
-      + '<button type="button" class="linkbtn so-ia" data-enc="' + esc(sp.length === 1 ? G[sp[0].rede].nome : '') + '">' + bIc('image') + 'Mandar encarte</button>'
-      + '<button type="button" class="linkbtn" data-ir="lojasSec">' + bIc('plus') + 'Adicionar site</button>'
+      + '</ul><div class="i-botoes rot-aviso-acoes">'
+      + '<button type="button" class="ghost big so-ia" data-enc="' + esc(sp.length === 1 ? G[sp[0].rede].nome : '') + '">' + bIc('image') + 'Mandar encarte</button>'
+      + '<button type="button" class="ghost big" data-ir="lojasSec">' + bIc('plus') + 'Adicionar site</button>'
       + '</div></details>' : '';
     $('catNote').textContent = CAT.id === 'petshops' && !petsTotal() ? 'Sem pets no seu perfil, as ofertas daqui ficam escondidas. Ajuste em Configurações › Casa.' : (exemplo && CAT.aviso ? CAT.aviso : '');
     $('ofertasMeta').textContent = CAT.id === 'farmacias'
@@ -4530,9 +4517,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       return '<li' + (cls ? ' class="' + cls + '"' : '') + cmpAttr(x.it.produto, s.nome, G[s.rede].nome, pr, q, bu) + '>' + abreLink(linkCompra(s.rede, s.nome, s.fonte), 'tam-a', '<b>' + esc(s.nome) + '</b><span>' + esc(G[s.rede].curto) + ' · ' + esc(medidaTxt(q, bu)) + '</span><span>' + brl.format(pr) + '</span><span class="pu">' + esc(porUn(pr, q, bu)) + '</span>') + botaoSim(x.it, s)
         // 1.111.0: o Pôr na lista, o Trocar por este e o Avaliar viram botões com ícone, lado a lado e do mesmo tamanho (o
         // Escolher fica ao lado do nome, para a linha dos três caber)
-        + '<div class="sim-acoes"><button type="button" class="ghost ic-btn sim-b" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '" aria-pressed="' + naL + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (naL ? 'M5 12h14' : 'M12 5v14M5 12h14') + '"/></svg>' + (naL ? 'Tirar da lista' : 'Pôr na lista') + '</button>'
-        + '<button type="button" class="ghost ic-btn sim-b" data-simtroca="' + x.i + '" data-sim-nome="' + esc(s.nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Trocar por este</button>'
-        + (iaOn() ? '<button type="button" class="ghost ic-btn sim-b so-ia" data-avaliar="' + esc(s.nome) + '" data-avaliar-atual="' + esc(x.it.produto) + '">' + ICO_ESTRELA + 'Avaliar</button>' : '') + '</div></li>';
+        + '<div class="i-botoes sim-acoes"><button type="button" class="ghost big sim-b" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '" aria-pressed="' + naL + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (naL ? 'M5 12h14' : 'M12 5v14M5 12h14') + '"/></svg>' + (naL ? 'Tirar da lista' : 'Pôr na lista') + '</button>'
+        + '<button type="button" class="ghost big sim-b" data-simtroca="' + x.i + '" data-sim-nome="' + esc(s.nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Trocar por este</button>'
+        + (iaOn() ? '<button type="button" class="ghost big sim-b so-ia" data-avaliar="' + esc(s.nome) + '" data-avaliar-atual="' + esc(x.it.produto) + '">' + ICO_ESTRELA + 'Avaliar</button>' : '') + '</div></li>';
     }).join('');
     var nota = ref && b && ss[0].unidade === b.unidade ? 'O item pedido sai ' + porUn(best.v, Number(b.quantidade), b) + ' (' + G[best.id].nome + ').' : '';
     var quantos = !ref ? '' : nConta ? (nConta === 1 ? '1 sai' : nConta + ' saem') + ' mais em conta que o item. ' : 'Nenhum sai mais em conta que o item agora. ';
@@ -4763,7 +4750,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var c = p.filter(function(y){ return !y.socio && y.precoClube && y.precoClube < best.v - 0.004; }).sort(function(a, b){ return a.precoClube - b.precoClube; })[0];
     return c ? '<p class="i-avulso num"><b>' + esc(G[c.id].nome) + '</b> tem preço de clube: <b>' + brl.format(c.precoClube) + '</b>. Se você for do clube, marque em Mais › Lojas.</p>' : '';
   }
-  function nomeCurto(prod){ var n = String(prod).split(' · ')[0]; return n.length > 24 ? n.slice(0, 23) + '…' : n; }
+  function nomeCurto(prod){ return String(prod).split(' · ')[0]; }  // sem o tamanho (1.144.0: inteiro; antes, cortado com «…»)
 
   function plural(n, cat){ var c = D.categorias.filter(function(x){ return x.id === cat; })[0]; return n + ' ' + (n > 1 ? c.nome : c.singular).toLowerCase(); }
   // ===== Histórico: o que já esteve na lista (removido ou limpo), do mais comprado para o menos =====
@@ -4887,7 +4874,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // o que falta comprar na lista aberta: a análise (cupom, oportunidades, roteiro) olha só para isso
   function paraComprar(it){ return naListaAtual(it) && !comprado(it, listaAtual()); }
   function nomeLista(id){ var l = estado.listas.filter(function(x){ return x.id === id; })[0]; return l ? l.nome : id === NENHUMA || id === '' ? 'Nenhuma' : ''; }
-  // o nome com o ícone na frente, nos botões das listas (as mensagens ficam só com o nome)
+  // o nome com o ícone na frente, no que está escrito (o campo fechado); num botão, o icLista: o emoji da lista no lugar do
+  // ícone (1.144.0, a revisão final: os dois juntos quebravam o nome em três linhas)
+  function icLista(id){ var l = listaObj(id); return l && l.icone || IC_PICK.lista; }
   function rotuloLista(id){ var l = listaObj(id); return (l && l.icone ? l.icone + ' ' : '') + nomeLista(id); }
   function iconesLista(sel){
     return '<div class="lista-icones" role="group" aria-label="Ícone da lista">' + ICONES_LISTA.map(function(ic){
@@ -4903,7 +4892,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!on){ $('listasBar').replaceChildren(); $('listasExtra').replaceChildren(); return; }
     var n = function(id){ return estado.lista.filter(function(it){ return emLista(it, id); }).length; };
     $('listasBar').innerHTML = (temNenhuma() ? '<button type="button" class="pick" data-la="" aria-pressed="' + !a + '">' + icPick(IC_PICK.lista) + '<span>Nenhuma</span> <small class="num">' + n('') + '</small></button>' : '')
-      + estado.listas.map(function(l){ return '<button type="button" class="pick" data-la="' + esc(l.id) + '" aria-pressed="' + (a === l.id) + '"' + (l.padrao ? ' title="Lista padrão"' : '') + '>' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(l.id)) + '</span>' + (l.padrao ? '<span class="lista-pad-tag">Padrão</span>' : '') + ' <small class="num">' + n(l.id) + '</small></button>'; }).join('')
+      + estado.listas.map(function(l){ return '<button type="button" class="pick" data-la="' + esc(l.id) + '" aria-pressed="' + (a === l.id) + '"' + (l.padrao ? ' title="Lista padrão"' : '') + '>' + icPick(icLista(l.id)) + '<span>' + esc(l.nome) + '</span> <small class="num">' + n(l.id) + '</small></button>'; }).join('')
       + (estado.listas.length < 20 ? '<button type="button" class="pick lista-nova" data-lnova="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova lista</button>' : '');
     var ed = LISTA_ED, h = '';
     // 1.107.0 (o dono, com o print do Mover itens: "Parece que tá tudo fora do padrão"; "Se eu aperto em voltar aqui não deve
@@ -4915,12 +4904,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!ed){
       var objA = a ? listaObj(a) : null;
       var acoes = [];
-      if (a && arr((objA || {}).comprados).length) acoes.push('<button type="button" class="link" data-lrecomecar="' + esc(a) + '">Começar de novo</button>');
-      if (objA && !objA.padrao) acoes.push('<button type="button" class="link" data-lpadrao="' + esc(a) + '">Definir como padrão</button>');
-      if (a) acoes.push('<button type="button" class="link" data-lren="' + esc(a) + '">Editar</button>');
-      if (a && estado.listas.length > 1) acoes.push('<button type="button" class="link perigo" data-ldel="' + esc(a) + '">Apagar lista</button>');
-      if (n(a) && alvosMover(a).length) acoes.push('<button type="button" class="link" data-lmover="1">Mover itens</button>');
-      if (acoes.length) h = '<p class="listas-acoes">' + acoes.join(' · ') + '</p>';
+      if (a && arr((objA || {}).comprados).length) acoes.push('<button type="button" class="ghost big" data-lrecomecar="' + esc(a) + '">' + bIc('refresh') + 'Começar de novo</button>');
+      if (n(a) && alvosMover(a).length) acoes.push('<button type="button" class="ghost big" data-lmover="1">' + IC_L.para + 'Mover itens</button>');
+      if (objA && !objA.padrao) acoes.push('<button type="button" class="ghost big" data-lpadrao="' + esc(a) + '">' + IC_L.ok + 'Definir como padrão</button>');
+      if (a) acoes.push('<button type="button" class="ghost big" data-lren="' + esc(a) + '">' + bIc('edit') + 'Editar</button>');
+      if (a && estado.listas.length > 1) acoes.push('<button type="button" class="ghost big perigo" data-ldel="' + esc(a) + '">' + IC_L.lixo + 'Apagar lista</button>');
+      if (acoes.length) h = '<div class="i-botoes listas-acoes">' + acoes.join('') + '</div>';
     }
     $('listasExtra').innerHTML = h;
   }
@@ -4968,7 +4957,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         // 1.109.0 (o dono: "padronizar tamanho dos botões ali do mover para e o TODOS"): as escolhas da família (.seg.escolhas),
         // 50 px, do mesmo tamanho, a escolhida cheia na cor do app (sem o ✓, como a Lista do Novo item)
         + campoLista('para', IC_L.para, 'Mover para', ed.alvo != null ? rotuloLista(ed.alvo) : 'Nenhuma', '<div class="seg escolhas lm-alvos" role="group" aria-label="Mover para">' + alvos.map(function(id){
-            return '<button type="button" data-lmalvo="' + esc(id) + '" aria-pressed="' + (ed.alvo === id) + '">' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(id)) + '</span></button>';
+            return '<button type="button" data-lmalvo="' + esc(id) + '" aria-pressed="' + (ed.alvo === id) + '">' + icPick(icLista(id)) + '<span>' + esc(nomeLista(id)) + '</span></button>';
           }).join('') + '</div>')
         + campoLista('itens', IC_L.lista, 'Itens', k + ' de ' + its.length, '<div class="seg escolhas lm-todos"><button type="button" data-lmtodos="1" aria-pressed="' + (k === its.length && k > 0) + '">' + IC_L.todos + 'Todos</button></div>'
           + '<ul class="foto-itens lm-itens">' + its.map(function(it){
@@ -5093,8 +5082,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('selBtn').hidden = !!CMP || !itens.length;  // 1.54.0
     $('listaN').textContent = itens.length ? itens.length + (itens.length > 1 ? ' itens' : ' item') : ''; $('listaN').hidden = !itens.length;  // 1.67.5: a linha da contagem (o PADROES.md)
     if (SELL && !SELL.rep && (!itens.length || SELL.lista !== aberta)) saiSel();  // outra lista aberta: acaba a seleção
-    $('limpar').hidden = !itens.length || !!aberta;  // numa lista pronta, nada de limpar: ela é para usar de novo (em Nenhuma, limpa só os dela)
-    if (!itens.length) $('limparConf').hidden = true;
+    if (!itens.length || aberta) $('limparConf').hidden = true;
+    $('limparLinha').hidden = !itens.length || !!aberta || !$('limparConf').hidden;  // numa lista pronta, nada de limpar: ela é para usar de novo (em Nenhuma, limpa só os dela)
     pintaRoteiro();
     var resumida = ui.lista === 'resumida' && itens.length >= 2;
     pintaAgrupar(itens);  // 1.74.0: antes da lista vazia também (o cartão do alto some; antes ficava o da última vez)
@@ -5316,7 +5305,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function pintaComprados(xs, aberta){
     var el = $('wishComprados');
     el.innerHTML = !aberta || !xs.length ? '' : '<details class="inativas" data-inat="comprados"' + (COMPRADOS_ABERTO ? ' open' : '') + '><summary>Comprados (' + xs.length + ')</summary><ul class="rows">'
-      + xs.map(function(x){ return '<li class="row comprado"><span class="r-name">' + esc(x.it.produto) + '</span><button type="button" class="linkbtn" data-descomprar="' + x.i + '">Desmarcar</button></li>'; }).join('') + '</ul></details>';
+      + xs.map(function(x){ return '<li class="row comprado"><span class="r-name">' + esc(x.it.produto) + '</span><button type="button" class="ghost big" data-descomprar="' + x.i + '">' + bIc('x') + 'Desmarcar</button></li>'; }).join('') + '</ul></details>';
   }
   function linhaResumida(x, p, soon){
     var r = p.length ? precoResumido(x, p) : null, k = norm(x.it.produto);
@@ -5329,7 +5318,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // InventarIA, no ResolvIA e no GerencIA: Selecionar (ou segurar o dedo num item), marcar vários (ou Todos) e, de uma vez,
   // Comprei hoje ou Alterar (onde comprar e, com as listas prontas, para qual lista), ou Remover; depois, o Desfazer.
   // A seleção vale só para o que está na lista aberta; o Voltar do celular sai.
-  var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null;
+  var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null, SELL_DEPOIS = {};
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var IC_SEL = {
     comprei: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9.3 14.2l2 2 3.6-3.7"/></svg>',
@@ -5387,7 +5376,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + bt('setor', '', 'Manter', IC_IGUAL) + bt('setor', 'auto', 'Automático', T_IC.zap)
         + Object.keys(SETORES).map(function(s){ return bt('setor', s, SETORES[s], IC_PICK[s]); }).join('') + '</div></div>'
       + (listasOn() && outras.length ? '<div class="jn-campo"><div class="jn-tit">' + IC_L.lista + rot + '</div><div class="seg escolhas" data-sc-grade role="group" aria-label="' + rot + '">'
-        + bt('lista', '', 'Manter', IC_IGUAL) + outras.map(function(l){ return bt('lista', l.id, l.nome, IC_PICK.lista); }).join('') + '</div></div>' : '')
+        + bt('lista', '', 'Manter', IC_IGUAL) + outras.map(function(l){ return bt('lista', l.id, l.nome, icLista(l.id)); }).join('') + '</div></div>' : '')
       + '<div class="row-form jn-acoes"><button type="button" class="ghost big perigo" id="selRemover">' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover')
       + '</button><button type="button" class="btn" id="selSalvar"' + (alt.setor || alt.lista ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button></div></div>';
   }
@@ -5420,19 +5409,25 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     SELL = null; pintaSel(); pintaSelTela(rep);
     if (histSel()){ SELL_VOLTA = true; try { history.back(); } catch(e){ SELL_VOLTA = null; } }
   }
-  // o que muda vira uma cópia antes (o Desfazer do aviso volta a lista, o histórico e as listas prontas como eram)
-  function selFaz(msg, fazer){
+  // 1.144.0 (a revisão final: o Comprei hoje e o Tirar de um item, e o Limpar lista, não tinham o Desfazer que o Selecionar tem, e a
+  // barra do lado ficava com a conta de antes): tudo o que muda a lista num toque passa por aqui. O fazer muda e devolve o aviso;
+  // o que muda vira uma cópia antes (o Desfazer volta a lista, o histórico, as listas prontas e a Reposição como eram)
+  function mudaLista(fazer){
     var antes = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
-    var its = selMarcados();
-    fazer(its);
+    var msg = fazer();
     SELL_DESFAZ = antes;
-    saiSel();
-    salvar(false);
-    toastDesfazer(msg);
-    pintaOfertasTela(); pintaHist(); pintaReposicao();
+    salvar(false); toastDesfazer(msg);
+    pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
+  }
+  function selFaz(msg, fazer){
+    var its = selMarcados();
+    mudaLista(function(){ fazer(its); saiSel(); return msg; });
   }
   function toastDesfazer(msg){
     var t = $('toast');
+    // como ficou: o Desfazer desfaz só esta mudança (1.144.0: o que entrou depois dela, daqui ou de outro aparelho, fica)
+    SELL_DEPOIS = {};
+    Object.keys(JSON.parse(SELL_DESFAZ || '{}')).forEach(function(k){ if (estado[k] !== undefined) SELL_DEPOIS[k] = copia(estado[k]); });
     t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="selDesfazer"><svg class="toast-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer</button>';
     t.hidden = false; t.classList.add('com-acao');
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; t.classList.remove('com-acao'); }, 7000);
@@ -5440,7 +5435,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('toast').addEventListener('click', function(e){
     if (!e.target.closest('#selDesfazer') || !SELL_DESFAZ) return;
     var v = JSON.parse(SELL_DESFAZ); SELL_DESFAZ = null;
-    Object.keys(v).forEach(function(k){ estado[k] = v[k]; });  // só o que aquela mudança guardou
+    Object.keys(v).forEach(function(k){ estado[k] = estado[k] === undefined ? v[k] : juntaTres(SELL_DEPOIS[k], v[k], copia(estado[k]), k); });
+    if (v.reposicao){ REP_COMP = null; pintaRepComprou(); }  // a pergunta de quanto dura era da compra desfeita
     this.hidden = true; this.classList.remove('com-acao');
     salvar('Desfeito'); tudo();
   });
@@ -5754,45 +5750,39 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (b.dataset.buscaitem != null){ buscarItem(estado.lista[Number(b.dataset.buscaitem)].produto); return; }
     if (b.dataset.comprei != null){
       var it = estado.lista[Number(b.dataset.comprei)], hoje = hojeSP(), lo = listaObj(listaAtual());
-      if (it.compras.indexOf(hoje) < 0) it.compras.push(hoje);
-      if (lo && arr(lo.comprados).indexOf(norm(it.produto)) < 0) lo.comprados = arr(lo.comprados).concat([norm(it.produto)]);
-      repComprou(it.produto);  // 1.49.0: a Reposição dele recomeça de hoje, o InventarIA fica sabendo e a tela pergunta quanto dura
-      salvar(lo ? 'Comprado: ' + it.produto : 'Compra registrada'); pintaLista(); pintaReposicao(); return;
+      mudaLista(function(){
+        if (it.compras.indexOf(hoje) < 0) it.compras.push(hoje);
+        if (lo && arr(lo.comprados).indexOf(norm(it.produto)) < 0) lo.comprados = arr(lo.comprados).concat([norm(it.produto)]);
+        repComprou(it.produto);  // 1.49.0: a Reposição dele recomeça de hoje, o InventarIA fica sabendo e a tela pergunta quanto dura
+        return 'Comprado: ' + it.produto;
+      });
+      return;
     }
     // numa lista pronta, sai só dela; se não está em outra, sai da lista e fica no histórico (1.27.0: nada vai para Nenhuma)
-    if (b.dataset.rm != null && listaAtual() && arr((estado.lista[Number(b.dataset.rm)] || {}).listas).length > 1){
-      var ir = estado.lista[Number(b.dataset.rm)];
-      ir.listas = arr(ir.listas).filter(function(id){ return id !== listaAtual(); });
-      salvar('"' + ir.produto + '" saiu de ' + nomeLista(listaAtual())); pintaLista(); return;
-    }
     if (b.dataset.rm != null){
-      var nome = estado.lista[Number(b.dataset.rm)].produto;
-      vaiProHistorico(estado.lista.splice(Number(b.dataset.rm), 1)); salvar('"' + nome + '" saiu da lista e ficou no histórico'); pintaLista(); pintaOfertasTela(); pintaHist();
+      var ir = estado.lista[Number(b.dataset.rm)], de = listaAtual(); if (!ir) return;
+      mudaLista(function(){
+        if (de && arr(ir.listas).length > 1){ ir.listas = arr(ir.listas).filter(function(id){ return id !== de; }); return '"' + ir.produto + '" saiu de ' + nomeLista(de); }
+        vaiProHistorico(estado.lista.splice(estado.lista.indexOf(ir), 1));
+        return '"' + ir.produto + '" saiu da lista e ficou no histórico';
+      });
     }
   });
-  var listaApagada = null;
   $('limpar').addEventListener('click', function(){
     var n = estado.lista.filter(naListaAtual).length; if (!n) return;
     $('limparTxt').textContent = 'Tirar ' + (n === 1 ? 'o item' : 'os ' + n + ' itens') + (listasOn() ? ' de Nenhuma? ' : ' da lista? ') + (n === 1 ? 'Ele fica' : 'Eles ficam') + ' no Histórico, com as compras.' + (estado.sync.ativo ? ' A lista do Home Assistant não muda.' : '');
-    $('limparConf').hidden = false; $('limparSim').focus();
+    $('limparConf').hidden = false; $('limparLinha').hidden = true; $('limparSim').focus();
   });
-  $('limparNao').addEventListener('click', function(){ $('limparConf').hidden = true; });
+  $('limparNao').addEventListener('click', function(){ $('limparConf').hidden = true; $('limparLinha').hidden = false; });
   $('limparSim').addEventListener('click', function(){
     guardarVersao('limpar');
-    listaApagada = estado.lista.filter(naListaAtual); vaiProHistorico(listaApagada);
-    estado.lista = estado.lista.filter(function(it){ return !naListaAtual(it); });
     $('limparConf').hidden = true;
-    $('addMsg').className = 'hint ok';
-    $('addMsg').innerHTML = 'Lista limpa. <button type="button" class="link" id="desfazer">Desfazer</button>';
-    salvar('Lista limpa'); pintaLista(); pintaOfertasTela();
-  });
-  $('addMsg').addEventListener('click', function(e){
-    if (!e.target.closest('#desfazer') || !listaApagada) return;
-    var volta = listaApagada; listaApagada = null;
-    estado.lista = volta.concat(estado.lista.filter(function(i){ return !volta.some(function(x){ return norm(x.produto) === norm(i.produto); }); }));
-    estado.historico = estado.historico.filter(function(h){ return !volta.some(function(x){ return norm(x.produto) === norm(h.produto); }); });
-    this.className = 'hint ok'; this.textContent = 'Sua lista voltou.';
-    salvar('Lista de volta'); pintaLista(); pintaOfertasTela();
+    // 1.144.0: o Desfazer no aviso, como nas outras (ficava na janela Novo item, fechada, onde ninguém via)
+    mudaLista(function(){
+      vaiProHistorico(estado.lista.filter(naListaAtual));
+      estado.lista = estado.lista.filter(function(it){ return !naListaAtual(it); });
+      return 'Lista limpa';
+    });
   });
   // ===== Ler itens de fotos ou de uma mensagem colada =====
   // Escolher fotos abre o seletor do celular e a IA já começa a ler; Colar mensagem abre o campo de texto
@@ -7605,7 +7595,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ls = listasOn() ? estado.listas : [];
     $('rotListasG').hidden = !ls.length;
     var sel = listaRoteiro();  // 1.25.1: uma lista ou Nenhuma, sem Todas
-    $('rotListas').innerHTML = !ls.length ? '' : idsRoteiro().map(function(id){ return '<button type="button" data-rl="' + esc(id) + '" aria-pressed="' + (id === sel) + '">' + icPick(IC_PICK.lista) + '<span>' + esc(rotuloLista(id)) + '</span></button>'; }).join('');
+    $('rotListas').innerHTML = !ls.length ? '' : idsRoteiro().map(function(id){ return '<button type="button" data-rl="' + esc(id) + '" aria-pressed="' + (id === sel) + '">' + icPick(icLista(id)) + '<span>' + esc(nomeLista(id)) + '</span></button>'; }).join('');
   }
   // 1.104.0 (o dono: "Só faz o item 3"): o carrinho de verdade no site da loja (Giassi, Angeloni e as do mesmo site), pelo
   // CEP: em cada parada dessas lojas, o Simular carrinho põe os itens da parada no carrinho do site (sem comprar) e mostra o
@@ -7963,26 +7953,21 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function porOuTira(nome, aoPor){
     var na = naListaSel(nome);
     if (!na && !podePor()){ toast(porBloqueado()); return; }
-    SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
-    var msg;
-    if (na){ tiraDaSel(nome); msg = '"' + nome + '" saiu ' + (listasOn() ? 'de ' + nomeLista(listaAtual()) : 'da lista'); }
-    else {
+    mudaLista(function(){
+      if (na){ tiraDaSel(nome); return '"' + nome + '" saiu ' + (listasOn() ? 'de ' + nomeLista(listaAtual()) : 'da lista'); }
       var como = poeNaSel(nome); if (aoPor) aoPor();
-      msg = '"' + nome + '" ' + (como === 'voltou' && !listasOn() ? 'voltou para a lista' : 'entrou ' + (listasOn() ? 'em ' + nomeLista(listaAtual()) : 'na lista'));
-    }
-    salvar(false); toastDesfazer(msg);
-    pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
+      return '"' + nome + '" ' + (como === 'voltou' && !listasOn() ? 'voltou para a lista' : 'entrou ' + (listasOn() ? 'em ' + nomeLista(listaAtual()) : 'na lista'));
+    });
   }
   // o Pôr todos na lista: só os que faltam na lista aberta
   function porTodos(nomes, aoPor){
     var faltam = nomes.filter(function(n){ return !naListaSel(n); });
     if (!faltam.length) return;
     if (!podePor()){ toast(porBloqueado()); return; }
-    SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
-    faltam.forEach(function(n){ poeNaSel(n); if (aoPor) aoPor(n); });
-    salvar(false);
-    toastDesfazer((faltam.length > 1 ? faltam.length + ' itens entraram ' : '1 item entrou ') + (listasOn() ? 'em ' + nomeLista(listaAtual()) : 'na lista'));
-    pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
+    mudaLista(function(){
+      faltam.forEach(function(n){ poeNaSel(n); if (aoPor) aoPor(n); });
+      return (faltam.length > 1 ? faltam.length + ' itens entraram ' : '1 item entrou ') + (listasOn() ? 'em ' + nomeLista(listaAtual()) : 'na lista');
+    });
   }
   // os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (o dura_ate), o mais perto primeiro; os que já estão no
   // Hora de repor ficam só lá (o consumiveis_acabando do servidor faz a mesma conta, para o agora e o por_acabando do CorrerIA)
@@ -8795,8 +8780,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       estado.lojas.adicionar.forEach(function(a, i){  // cadastrada e ainda sem dados: também sem localização
         if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && norm(a.nome).indexOf(TERMO_LOJA) < 0)) return;
         // a loja adicionada à mão (e o encarte do site dela) só entra na busca com IA
-        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><button type="button" class="rm" data-loja="' + i + '">Tirar</button><span class="r-sub">' + (a.endereco ? '<span>' + esc(a.endereco) + '</span>' : '') + '<span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
-          + '<span class="loja-botoes">' + botaoDescDe(descChave(a.nome), a.nome) + '</span></span></li>');  // 1.100.0: o Desconto também aqui
+        manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><span class="r-sub">' + (a.endereco ? '<span>' + esc(a.endereco) + '</span>' : '') + '<span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
+          + '<span class="loja-botoes">' + botaoDescDe(descChave(a.nome), a.nome) + botaoRemover(i) + '</span></span></li>');  // 1.100.0: o Desconto também aqui
       });
       var mktOn = [], mktOff = [];
       if (c.id === 'online' && modo !== 'semLocal'){
@@ -8849,6 +8834,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<button type="button" class="ghost big ic-btn loja-btn" data-testar="' + esc(l.rede) + '" data-cat="' + cid + '"' + (TESTANDO ? ' disabled' : '') + '>'
       + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + (TESTANDO === l.rede ? 'Testando…' : 'Testar agora') + '</button>';
   }
+  function botaoRemover(i){ return '<button type="button" class="ghost big perigo loja-btn rm" data-loja="' + i + '">' + IC_L.lixo + 'Remover</button>'; }
   // 1.36.0: os botões da loja no padrão do app, juntos no fim da linha (dois por linha no celular): Sou do clube,
   // Benefícios do clube, Testar agora e o site de ofertas
   function botoesLoja(c, l, cid, mi){
@@ -8859,7 +8845,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       ? '<button type="button" class="ghost big ic-btn loja-btn" data-clube-ben="' + esc(l.rede) + '"' + (CLUBE_BUSCA || BEN_LOTE ? ' disabled' : '') + '>' + SVG_CLUBE + 'Benefícios</button>' : '';
     var semP = !f && c && c.id !== 'online' && G[l.rede] && !(l.nova && acompanha(l.rede)) && semPrecos(c).indexOf(l) >= 0 && !siteManual(G[l.rede].nome);
     var site = (f && (f.como === 'ia' || f.como === 'nenhum') && !(cid === 'online' && !regional(l.rede))) || semP ? botaoSite(l) : '';
-    var rm = mi >= 0 ? '<button type="button" class="ghost big ic-btn loja-btn rm" data-loja="' + mi + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Remover</button>' : '';
+    var rm = mi >= 0 ? botaoRemover(mi) : '';
     // 1.144.0 (a revisão final: de três a cinco botões iguais em cada loja, seis farmácias em mais de duas telas do celular): à vista,
     // o que esta loja guarda ou pede (o Sou do clube, o desconto que já tem, a entrega, o site de uma sem preços); o resto nas Ações
     var desc = botaoDesc(l), temDesc = desc.indexOf('aria-pressed="true"') > 0, cheio = function(x){ return !!x; };
@@ -9082,7 +9068,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
   $('lojasCats').addEventListener('click', function(e){
     var b = e.target.closest('.rm[data-loja]'); if (!b) return;
-    estado.lojas.adicionar.splice(Number(b.dataset.loja), 1); salvar('Loja removida'); pintaLojas();
+    SELL_DESFAZ = JSON.stringify({lojas:estado.lojas});  // 1.144.0: com o Desfazer
+    estado.lojas.adicionar.splice(Number(b.dataset.loja), 1); salvar(false); toastDesfazer('Loja removida'); pintaLojas();
   });
   // 1.109.0: o CEP da loja preenche o endereço (se está vazio ou ainda é o de outro CEP); a pessoa completa o número
   $('novaLojaCep').addEventListener('input', function(){
@@ -10041,7 +10028,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ls = listasOn() ? estado.listas : [];
     $('addLista').hidden = ls.length < 2;
     $('novoLista').value = ls.some(function(l){ return l.id === ADD_LISTA; }) ? ADD_LISTA : '';
-    $('novoListaEsc').innerHTML = escolhasHtml(ls.map(function(l){ return [l.id, rotuloLista(l.id), IC_PICK.lista]; }), ADD_LISTA);
+    $('novoListaEsc').innerHTML = escolhasHtml(ls.map(function(l){ return [l.id, l.nome, icLista(l.id)]; }), ADD_LISTA);
     pintaCamposAdd();
   }
   $('novoListaEsc').addEventListener('click', function(e){ var b = e.target.closest('button[data-v]'); if (b){ ADD_LISTA = b.dataset.v; pintaListaAdd(); } });
@@ -10064,13 +10051,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   $('addArea').addEventListener('click', function(e){ var tt = e.target.closest('[data-adobra]'); if (tt) dobraCampoAdd(tt); });
   $('addArea').addEventListener('keydown', function(e){ var tt = e.target.closest('[data-adobra]'); if (tt && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); dobraCampoAdd(tt); } });
-  // os quadrinhos numa grade de 6 colunas, as fileiras da mesma altura: 3 por fileira (cada um com 2); a última divide a largura
-  // (dois com 3); com 4, dois e dois; um sozinho, a linha toda
+  // dois por linha; com um número ímpar à vista (sem a IA, sem o Falar, sem o Histórico), o último ocupa a linha
   function arrumaTiles(){
     var ts = [].filter.call(document.querySelectorAll('.ler-tiles > .ler-tile'), function(x){ x.style.gridColumn = ''; return !x.hidden && getComputedStyle(x).display !== 'none'; });
-    var n = ts.length, r = n % 3, metade = r === 2 ? 2 : r === 1 && n > 1 ? 4 : 0;
-    ts.slice(n - metade).forEach(function(x){ x.style.gridColumn = 'span 3'; });
-    if (n === 1) ts[0].style.gridColumn = 'span 6';
+    if (ts.length % 2) ts[ts.length - 1].style.gridColumn = '1 / -1';
   }
   function abreRepJn(){
     var antes = estado.reposicao.map(function(r){ return r.id; });
@@ -10671,7 +10655,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
               setTimeout(acompanha_, 2000); return;
             }
             b.disabled = false; msg.className = 'hint ok';
-            msg.innerHTML = esc(achou + ' ' + (t.resumo || '')) + (naLojas ? '' : ' <button type="button" class="linkbtn" data-ir="lojasSec">Ver lojas</button>') + ' <button type="button" class="linkbtn" data-buscar-ja="1">Buscar preços agora</button>';
+            msg.innerHTML = esc(achou + ' ' + (t.resumo || '')) + '<span class="row-form msg-bts">' + (naLojas ? '' : '<button type="button" class="ghost big" data-ir="lojasSec">' + bIc('store') + 'Ver lojas</button>') + '<button type="button" class="ghost big" data-buscar-ja="1">' + bIc('search') + 'Buscar preços agora</button></span>';
             recarrega();
           }).catch(function(){ setTimeout(acompanha_, 4000); });
         };
@@ -10768,9 +10752,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     h += '<div class="side-h"><span>Para comprar</span><small>' + para.length + '</small></div>'
       + '<div class="busca-rapida side-procurar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="ladoBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nos itens para comprar" autocomplete="off" enterkeyhint="search" value="' + esc(LADO_Q) + '"><button type="button" class="busca-x" id="ladoBuscaX" tabindex="-1" aria-label="Limpar a busca"' + (LADO_Q ? '' : ' hidden') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       + '<div class="side-lista" id="ladoItens">' + para.map(function(x){
-        var p = precosDe(x.it.produto), k = norm(x.it.produto);
+        var p = precosDe(x.it.produto), k = norm(x.it.produto);  // 1.144.0: o preço que a lista mostra (a sua escolha, o tamanho que compensa ou o mais barato)
         return '<button type="button" class="side-item" data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '" title="' + esc(x.it.produto) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
-          + (p.length ? '<span class="sl-num">' + brl.format(p[0].v * qtdDe(x.it)) + '</span>' : '') + '</button>';
+          + (p.length ? '<span class="sl-num">' + brl.format(precoResumido(x, p).v) + '</span>' : '') + '</button>';
       }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? 'Nada encontrado.' : 'A lista está vazia.') + '</p>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';
     aplicaBuscaLado();

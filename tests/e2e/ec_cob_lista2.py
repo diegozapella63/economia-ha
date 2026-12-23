@@ -93,7 +93,7 @@ async def main():
               document.getElementById('limpar').click(); r.push(document.getElementById('limparTxt').textContent.slice(0, 30));
               document.getElementById('limparSim').click(); await dorme(50);
               T.estado.lista.push({produto: 'Arroz de Exemplo'}, {produto: 'Pão de Exemplo'});
-              document.getElementById('desfazer').click(); await dorme(50); r.push(T.estado.lista.map((it) => it.produto).sort());
+              document.getElementById('selDesfazer').click(); await dorme(50); r.push(T.estado.lista.map((it) => it.produto).sort());
               return r; }""")
             check(r[1] == ["mes"] if r[0] == "semana" else True, f"o Tirar de uma lista de quem está em duas ({r[:2]})")
             check("os " in r[2] and r[3].startswith("Tirar os 3 itens da lista?"), f"o Limpar de vários ({r[2:4]})")

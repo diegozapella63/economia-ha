@@ -36,13 +36,13 @@ async def nomes(pg):
 
 
 async def barra(pg):
-    # sem o selo Padrão (1.132.0), que o padrao() confere à parte
+    # o emoji da lista (1.144.0: no lugar do ícone), o nome e a contagem; a padrão, o padrao() confere à parte
     return [limpo(x) for x in await pg.evaluate("""() => [...document.querySelectorAll('#listasBar .pick')].map((b) => {
-      const c = b.cloneNode(true); c.querySelectorAll('.lista-pad-tag').forEach((t) => t.remove()); return c.innerText; })""")]
+      const c = b.cloneNode(true); c.querySelectorAll('.pick-em').forEach((t) => t.append(' ')); return c.innerText; })""")]
 
 
 async def padrao(pg):
-    return [limpo(x) for x in await pg.evaluate("() => [...document.querySelectorAll('#listasBar .pick')].filter((b) => b.querySelector('.lista-pad-tag')).map((b) => b.querySelector('span').innerText)")]
+    return [limpo(x) for x in await pg.evaluate("() => [...document.querySelectorAll('#listasBar .pick')].filter((b) => b.title === 'Lista padrão').map((b) => b.querySelector('span:not(.pick-em)').innerText)")]
 
 
 async def abre(pg, nome):
@@ -302,6 +302,15 @@ async def main():
             await pg.wait_for_timeout(300)
             check(await barra(pg) == ["🛒 Semanal 3", "Compra mensal 1", "Nova lista"], f"com o nome e o ícone novos ({await barra(pg)})")
             check(app.config_salva()["listas"][0].get("icone") == "🛒", "o ícone fica guardado na lista")
+            # 1.144.0 (a revisão final): o emoji no lugar do ícone e a etiqueta Padrão fora do botão, que quebrava o nome em três
+            # linhas; as ações da lista são botões com o ícone (eram palavras sublinhadas de 20 px), o Apagar lista por último, em
+            # vermelho; o Limpar lista, no fim dos itens, também
+            m = await pg.evaluate("""() => { const R = (e) => e.getBoundingClientRect(), bs = [...document.querySelectorAll('#listasBar .pick')], em = bs.find((b) => b.querySelector('.pick-em'));
+              const ac = [...document.querySelectorAll('#listasExtra .listas-acoes > *')], verm = (b) => getComputedStyle(b).color === getComputedStyle(document.querySelector('#limparConf .btn.perigo')).color;
+              return {altos: [...new Set(bs.map((b) => Math.round(R(b).height)))], icones: em.querySelectorAll('svg').length, etiqueta: bs.some((b) => /Padrão/.test(b.innerText)),
+                acoes: ac.map((b) => b.textContent.trim()), botoes: ac.every((b) => b.tagName === 'BUTTON' && Math.round(R(b).height) === 50 && !!b.querySelector('svg')), verm: ac.map(verm)}; }""")
+            check(m["altos"] == [50] and m["icones"] == 0 and not m["etiqueta"], f"as listas do mesmo tamanho, um ícone por botão, sem a etiqueta ({m})")
+            check(m["botoes"] and m["acoes"] == ["Mover itens", "Editar", "Apagar lista"] and m["verm"] == [False, False, True], f"as ações em botões, o Apagar lista por último, em vermelho ({m})")
             await pg.click('#listasExtra [data-ldel]')
             check("Os itens não são apagados" in await pg.inner_text("#jnCorpo") and await pg.inner_text("#jnTitTxt") == "Apagar lista", "Apagar pergunta antes, numa janela")
             await pg.click('#jnCorpo [data-lapagar]')

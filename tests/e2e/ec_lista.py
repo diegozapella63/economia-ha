@@ -181,10 +181,10 @@ async def main():
             check("MAIS BARATO" in (await carne.locator(".i-best").first.inner_text()).upper(), "Desfazer escolha volta ao mais barato")
             # 1.36.0: Buscar de novo, os similares, o setor (com mais de um setor ligado) e o remover são botões do app,
             # dois por linha na largura do cartão; o item sem preço tem só o setor e o remover
-            bts = await carne.locator(".i-botoes > *").evaluate_all("els => els.map((e) => (e.tagName === 'SELECT' ? e.selectedOptions[0].text : e.textContent).trim())")
+            bts = await carne.locator(".i-botoes:not(.sim-acoes) > *").evaluate_all("els => els.map((e) => (e.tagName === 'SELECT' ? e.selectedOptions[0].text : e.textContent).trim())")
             # 1.111.0: o Avaliar (com a IA ligada) depois dos Similares; o Tirar da lista, sozinho, ocupa a linha de baixo
             check(bts == ["Buscar de novo", "Similares", "Avaliar", "Qualquer", "Tirar da lista"], f"os botões do cartão ({bts})")
-            caixas = await carne.locator(".i-botoes > *").evaluate_all("els => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })")
+            caixas = await carne.locator(".i-botoes:not(.sim-acoes) > *").evaluate_all("els => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })")
             check(caixas[0][1] == caixas[1][1] and caixas[2][1] == caixas[3][1] and caixas[0][2] == caixas[1][2] == caixas[2][2] and caixas[4][2] > caixas[0][2] * 1.8
                   and all(c[3] >= 50 for c in caixas),
                   f"dois por linha, do mesmo tamanho, com 50 px ({caixas})")
@@ -273,8 +273,16 @@ async def main():
             check(await pg.locator("#wish li.item").count() == n, "Cancelar não tira nada")
             await pg.click("#limpar")
             await pg.click("#limparSim")
+            await pg.wait_for_timeout(600)
+            # 1.144.0 (a revisão final): o Desfazer no aviso
+            check(await pg.locator("#wish li.item").count() == 0 and "Lista limpa" in await pg.inner_text("#toast"), "Tirar tudo esvazia a lista, com o Desfazer")
+            await pg.click("#toast #selDesfazer")
+            await pg.wait_for_timeout(800)
+            check(await pg.locator("#wish li.item").count() == n and len(app.config_salva().get("lista") or []) == n, "o Desfazer traz a lista de volta")
+            await pg.click("#limpar")
+            await pg.click("#limparSim")
             await pg.wait_for_timeout(1000)
-            check(await pg.locator("#wish li.item").count() == 0, "Tirar tudo esvazia a lista")
+            check(await pg.locator("#wish li.item").count() == 0, "e o Tirar tudo de novo esvazia")
             c = app.config_salva()
             check(len(c.get("lista") or []) == 0 and len(c.get("historico") or []) >= n, "os itens foram para o histórico")
             check(await pg.locator("#sync").is_hidden(), "1.36.0: com a lista vazia, a última busca some")

@@ -132,7 +132,8 @@ async def main():
               const s = document.createElement('select'); s.dataset.setor = '99'; s.innerHTML = '<option value="">x</option>'; document.getElementById('wish').appendChild(s); s.dispatchEvent(new Event('change', {bubbles: true}));
               T.estado.lista[0].setor = 'farmacias'; T.estado.lista[0].escolha = {rede: 'merc-azul'}; T.pintaLista();
               const s2 = document.createElement('select'); s2.dataset.setor = '0'; s2.innerHTML = '<option value="">x</option>'; document.getElementById('wish').appendChild(s2);
-              t.hidden = true; s2.value = ''; s2.dispatchEvent(new Event('change', {bubbles: true})); await dorme(30); r.push(t.textContent, T.estado.lista[0].setor, !!T.estado.lista[0].escolha);
+              t.hidden = true; s2.value = ''; s2.dispatchEvent(new Event('change', {bubbles: true})); for (let q = 0; q < 100 && !/setor/.test(t.textContent); q++) await dorme(20);  // o aviso vem depois de gravar
+              r.push(t.textContent, T.estado.lista[0].setor, !!T.estado.lista[0].escolha);
               return r; }""")
             check(r[0].startswith("No máximo ") and r[1] is True and r[2] is True and r[3] is None, f"o Comparar ({r[:4]})")
             check(r[4] == "Arroz de Exemplo: setor automático" and r[5] is None and r[6] is True, f"o setor automático ({r[4:]})")
@@ -142,11 +143,10 @@ async def main():
               T.estado.lista = []; document.getElementById('limpar').click(); r.push(document.getElementById('limparConf').hidden);
               T.estado.lista = l0; document.getElementById('limpar').click(); r.push(tx('limparTxt'));
               document.getElementById('limparNao').click(); r.push(document.getElementById('limparConf').hidden);
-              document.getElementById('limpar').click(); document.getElementById('limparSim').click(); await dorme(50); r.push(T.estado.lista.length);
-              document.getElementById('addMsg').click(); document.getElementById('desfazer').click(); await dorme(50); r.push(T.estado.lista.length, tx('addMsg'));
-              document.getElementById('addMsg').click(); return r; }""")
+              document.getElementById('limpar').click(); r.push(document.getElementById('limparLinha').hidden); document.getElementById('limparSim').click(); await dorme(50); r.push(T.estado.lista.length, tx('toast'));
+              document.getElementById('selDesfazer').click(); await dorme(50); r.push(T.estado.lista.length, document.getElementById('limparLinha').hidden); return r; }""")
             check(r[0] is True and r[1].startswith("Tirar o item da lista? Ele fica no Histórico") and r[2] is True, f"o Limpar ({r[:3]})")
-            check(r[3] == 0 and r[4] == 1 and r[5] == "Sua lista voltou.", f"o Desfazer ({r[3:]})")
+            check(r[3] is True and r[4] == 0 and r[5].startswith("Lista limpa") and r[6] == 1 and r[7] is False, f"com a pergunta aberta, sem o botão; o Desfazer no aviso traz a lista ({r[3:]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

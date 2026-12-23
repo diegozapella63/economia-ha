@@ -89,8 +89,8 @@ async def main():
               const a = await bt({'data-rm': 0}), l0 = T.estado.lista[0].listas.slice();
               const b = await bt({'data-rm': 1});
               return [a, l0, b, T.estado.lista.map((x) => x.produto)]; }""")
-            check(r1[0] == '"Arroz de Exemplo" saiu de Compra semanal' and r1[1] == ["mensal"], f"sai só da lista aberta ({r1})")
-            check(r1[2] == '"Café de Exemplo" saiu da lista e ficou no histórico' and r1[3] == ["Arroz de Exemplo"], f"numa lista só, sai da lista ({r1})")
+            check(r1[0].startswith('"Arroz de Exemplo" saiu de Compra semanal') and r1[0].endswith('Desfazer') and r1[1] == ["mensal"], f"sai só da lista aberta ({r1})")
+            check(r1[2].startswith('"Café de Exemplo" saiu da lista e ficou no histórico') and r1[2].endswith('Desfazer') and r1[3] == ["Arroz de Exemplo"], f"numa lista só, sai da lista ({r1})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

@@ -1,7 +1,7 @@
 # 1.108.0 (o dono: "colocar em uma nova tela de adicionar igual nossos padrões, o + lá de baixo deve abrir a tela para inserção
 # do item, a tela do agora não deve mais deixar inserir direto da tela"): o cartão Itens da lista só com a lista; o + de baixo
-# abre a janela Novo item, como a do ResolvIA: o título com o ícone e o Fechar tudo no alto, os quadrinhos (numa grade, com o
-# mesmo vão), o Item, o Onde comprar que fecha, e embaixo o Adicionar e abrir outro e o Adicionar, do mesmo tamanho. 18 px
+# abre a janela Novo item, como a do ResolvIA: o título com o ícone e o Fechar tudo no alto, os botões de trazer (numa grade, com o
+# mesmo vão; 1.144.0: o ícone ao lado, 50 px, dois por linha), o Item, o Onde comprar que fecha, e embaixo o Adicionar e abrir outro e o Adicionar, do mesmo tamanho. 18 px
 # entre os blocos e 7 px do título de cada campo ao campo (o dono: "Espaçamentos fora do padrão"); o Histórico só com itens.
 # O X, o toque fora e o Voltar fecham. O pé da Nova lista também (o dono: "Botão ali embaixo bugado"). Casa inventada.
 import asyncio
@@ -26,7 +26,7 @@ MEDE = """() => { const c = document.getElementById('jnCorpo'), vis = (e) => e.g
   const vv = lin.slice(1).map((t, i) => Math.round(t - Math.max(...ts.filter((r) => Math.round(r.top) === lin[i]).map((r) => r.bottom))));
   const pe = [...document.querySelectorAll('#addForm .jn-acoes > *')].map((b) => [b.id, Math.round(R(b).width), Math.round(R(b).height), Math.round(R(b).top), b.scrollWidth <= b.clientWidth + 1]);
   return {tit: document.getElementById('jnTitTxt').textContent, ic: document.querySelectorAll('#jnIc svg').length, cab: [...document.querySelectorAll('.jn-cab .dobrar-tudo')].filter(vis).length,
-    blocos: blocos.map((e) => e.id || e.className.split(' ').slice(0, 2).join('.')), vaos, tits, tiles: ts.length, alturas: [...new Set(ts.map((r) => Math.round(r.height)))], hv: [...new Set(hv)], vv: [...new Set(vv)], pe,
+    blocos: blocos.map((e) => e.id || e.className.split(' ').slice(0, 2).join('.')), vaos, tits, tiles: ts.length, deitado: [...document.querySelectorAll('.ler-tiles > .ler-tile')].filter(vis).every((e) => { const i = R(e.querySelector('svg')), r = R(e); return getComputedStyle(e).flexDirection === 'row' && Math.abs((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2) < 2; }), alturas: [...new Set(ts.map((r) => Math.round(r.height)))], hv: [...new Set(hv)], vv: [...new Set(vv)], pe,
     dobra: [...document.querySelectorAll('#addArea .jn-campo.dobravel')].filter(vis).map((c) => c.dataset.acampo), item: !document.querySelector('[data-acampo] #novoItem')}; }"""
 
 
@@ -49,7 +49,7 @@ async def main():
                 check(m["blocos"][0].startswith("jn-campo") and m["dobra"] == ["trazer", "onde"] and m["item"], f"{tag} os quadrinhos no alto, o Item (não fecha) e o Onde comprar (fecha) ({m['blocos']}, {m['dobra']})")
                 check(set(m["vaos"]) == {18}, f"{tag} 18 px entre os blocos ({m['vaos']})")
                 check(set(m["tits"]) == {7}, f"{tag} 7 px do título ao campo ({m['tits']})")
-                check(m["tiles"] == 4 and len(m["alturas"]) == 1 and m["hv"] == [10] and m["vv"] == [10], f"{tag} os quadrinhos numa grade, da mesma altura, com 10 px entre eles ({m})")
+                check(m["tiles"] == 4 and m["alturas"] == [50] and m["hv"] == [8] and m["vv"] == [8] and m["deitado"], f"{tag} os botões de trazer numa grade, 50 px, o ícone ao lado, com 8 px entre eles ({m})")
                 pe = m["pe"]
                 check([x[0] for x in pe] == ["addOutro", "addOk"] and pe[0][1] == pe[1][1] and pe[0][3] == pe[1][3] and pe[0][2] == 50 and pe[0][4] and pe[1][4],
                       f"{tag} o Adicionar e abrir outro e o Adicionar lado a lado, do mesmo tamanho, sem cortar ({pe})")
@@ -145,7 +145,7 @@ async def main():
             await novo_item(pg)
             check(await pg.locator("#histBtn").is_hidden() and await pg.locator("#codBtn").is_visible(), "o Histórico vazio: o quadrinho some")
             g = await pg.evaluate("() => [...document.querySelectorAll('.ler-tiles > .ler-tile')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().width))")
-            check(len(g) == 3 and len(set(g)) == 1, f"com 3 quadrinhos, uma fileira só ({g})")
+            check(len(g) == 3 and g[0] == g[1] and g[2] == g[0] * 2 + 8, f"com 3, dois na linha e o último na largura toda ({g})")
             await fecha_janela(pg)
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()

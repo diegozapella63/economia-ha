@@ -1,7 +1,8 @@
 # EconomIA 1.11.0: uma altura só, a mesma em todos os apps da família (50 px): botões, campos, caixas de seleção, botões
 # de escolha (as abas de Configurações, o Tema) e as escolhas em botões na Minha lista, em Casa, em Lojas e nas quatro
-# abas de Configurações (e no Roteiro), no celular (390 e 320 px) e no computador. Ficam de fora os botões só com ícone, os quadrinhos
-# da IA, os botões pequenos das linhas da lista (Comprei hoje, remover), a linha da contagem (1.67.5), os preços das lojas, os interruptores e as cores.
+# abas de Configurações (e no Roteiro), no celular (390 e 320 px) e no computador. Ficam de fora os botões só com ícone, os botões pequenos das linhas da lista (Comprei hoje, remover), a linha da contagem (1.67.5), os preços das lojas, os interruptores e as cores.
+# 1.144.0 (a revisão final): e um desenho só para o botão de ação (a borda de 1,5 px, os cantos de 12, o ícone de 18 a 9 px do
+# texto), nenhuma letra fora da tabela da família, e o toque de 40 px ou mais nos botões só com ícone do cartão do item.
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -12,7 +13,7 @@ H = 50
 CONTROLES = ".btn, .ghost.big, input.field, select.field, .seg, .pick, .mais-abas"
 # 1.67.5 (o PADROES.md, «a linha da contagem»): na linha da contagem da Minha lista (.lista-barra), o modo de ver, o Comparar e
 # o Selecionar ficam sem caixa, na cor do app, como o Selecionar dos outros apps: fora da conta dos 50 px
-MEDIR = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.getBoundingClientRect().width > 4 && !e.closest('.ler-tiles, .tabbar, #lado, .lista-barra'))
+MEDIR = """(sel) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.getBoundingClientRect().width > 4 && !e.closest('.tabbar, #lado, .lista-barra'))
   .map(e => [e.offsetHeight, (e.className || e.tagName) + ' ' + (e.textContent || e.placeholder || '').replace(/\\s+/g, ' ').trim().slice(0, 30)])"""
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00", "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)])],
            "lista": [{"produto": "Arroz 5 kg", "precos": {"merc-giassi": 24.9, "merc-fort": 22.9}}]}
@@ -33,7 +34,25 @@ CORTADOS = """() => {
 }"""
 
 
+# o zoom de 2: sem ele, o Chrome do teste diz 1px para a borda de 1.5
+DESENHO = """() => { const s = {}, z = document.documentElement.style; z.zoom = 2; [...document.querySelectorAll('.btn, .ghost.big')].filter((e) => e.offsetParent && !e.closest('.lista-barra, .top-acts, .tabbar, #lado')).forEach((e) => {
+  const c = getComputedStyle(e), i = [...e.children].find((x) => x.tagName === 'svg' && x.getClientRects().length);
+  s[[c.borderTopWidth, c.borderTopLeftRadius, i ? c.columnGap + ' ' + getComputedStyle(i).width : ''].join(' ').trim()] = e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 30); }); z.zoom = ''; return s; }"""
+LETRAS = """() => { const t = [34, 23, 20, 17, 16, 15, 14, 13.5, 13, 12], fora = {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const e = n.parentElement; if (!n.nodeValue.trim() || !e.offsetParent || e.closest('.recibo, .brand, .side-brand, [style*="font-size"]')) continue;
+    const f = parseFloat(getComputedStyle(e).fontSize); if (!t.includes(f)) fora[f] = (e.className || e.tagName) + ': ' + n.nodeValue.trim().slice(0, 24); }
+  return fora; }"""
+# onde um toque a d px do meio do botão, para cima e para baixo, ainda é do botão
+TOQUE = """([sel, d]) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent); if (!e) return null; e.scrollIntoView({block: 'center'});
+  const r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, em = (a, b) => { const p = document.elementFromPoint(a, b); return !!p && e.contains(p); };
+  return [Math.round(r.width), Math.round(r.height), em(x, y - d), em(x, y + d)]; }"""
+
+
 async def conferir(pg, onde):
+    des = await pg.evaluate(DESENHO)
+    check(set(des) <= {"1.5px 12px 9px 18px", "1.5px 12px"}, f"{onde}: um desenho só para o botão de ação ({des})")
+    letras = await pg.evaluate(LETRAS)
+    check(not letras, f"{onde}: nenhuma letra fora da tabela ({letras})")
     hs = await pg.evaluate(MEDIR, CONTROLES)
     fora = [x for x in hs if x[0] != H]
     check(hs and not fora, f"{onde}: {len(hs)} controles, todos com {H} px {fora[:4]}")
@@ -82,6 +101,11 @@ async def main():
                 await conferir(pg, f"{largura} px › Minha lista")
                 m = await pg.evaluate(ACOES)
                 check(acoes_ok(m), f"{largura} px › as Ações do item na largura do cartão, duas colunas iguais, 8 px entre tudo ({m})")
+                await pg.evaluate("() => { const d = document.querySelector('#v-lista details.i-outras'); if (d) d.open = true; }")
+                await pg.wait_for_timeout(200)
+                for sel in (".i-limpa-preco", ".esc-btn"):  # 22 e 30 px desenhados
+                    t = await pg.evaluate(TOQUE, [sel, 19])
+                    check(t and t[1] <= 30 and t[2:] == [True, True], f"{largura} px › {sel}: o mesmo desenho, com 40 px de toque ({t})")
                 if not pc:  # o Roteiro (a Compra rápida, de 1.16.0 a 1.25, saiu na 1.26.0)
                     await pg.click('.tabbar [data-view="roteiro"]')
                     await pg.wait_for_timeout(300)
@@ -92,6 +116,7 @@ async def main():
                 check(await pg.locator("#v-ofertas #encBtn").count() == 0, f"{largura} px › sem o botão Encarte solto em Ofertas")
                 await pg.click("#adicionarTop" if pc else "#tabAdd")
                 await pg.wait_for_timeout(300)
+                await conferir(pg, f"{largura} px › a janela do Adicionar nas Ofertas")
                 w = await pg.evaluate("() => { const b = document.getElementById('encBtn'); return b && b.checkVisibility() ? [Math.round(b.getBoundingClientRect().width), Math.round(b.closest('.row-form').getBoundingClientRect().width), b.offsetHeight] : null; }")
                 check(w and w[2] == H and (w[0] == 280 if pc else abs(w[0] - w[1]) <= 1), f"{largura} px › Encarte ou print de preços na janela, altura padrão ({w})")
                 await pg.click("#jnX")

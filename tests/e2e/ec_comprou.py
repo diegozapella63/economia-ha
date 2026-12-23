@@ -1,6 +1,7 @@
 # EconomIA 1.49.0: o Comprei hoje de um item que está na Reposição (pelo nome igual ou parecido) recomeça a contagem de
 # hoje e a tela pergunta "Dura quanto tempo?": a resposta vira o A cada da Reposição. Um item fora da Reposição não
 # pergunta nada. Casa inventada; 390 px escuro e 320 px claro, sem nada passando da largura.
+# 1.144.0 (a revisão final): com o Desfazer no aviso, como no Selecionar: a compra, a Reposição e a pergunta voltam como eram.
 import asyncio
 import datetime
 import zoneinfo
@@ -33,6 +34,19 @@ async def main():
                 await pg.locator(".item", has_text="Leite integral").locator("[data-comprei]").click()
                 await pg.wait_for_timeout(400)
                 check(await pg.locator("#repComprou").is_hidden(), f"{tag}: o leite não está na Reposição: sem a pergunta")
+                await pg.wait_for_timeout(300)
+                leite = lambda: next(i for i in app.config_salva()["lista"] if i["produto"] == "Leite integral")  # noqa: E731
+                check(leite().get("compras") == [dia(0)] and "Comprado: Leite integral" in await pg.inner_text("#toast"), f"{tag}: o leite comprado hoje ({leite()})")
+                await pg.click("#toast #selDesfazer")
+                await pg.wait_for_timeout(600)
+                check(not leite().get("compras"), f"{tag}: o Desfazer tira a compra ({leite()})")
+                # comprado e desfeito, o creme volta para a Hora de repor e a pergunta sai
+                await pg.locator(".item", has_text="Creme de mãos Nivea 50 g").locator("[data-comprei]").click()
+                await pg.wait_for_selector("#repComprou:not([hidden])")
+                await pg.click("#toast #selDesfazer")
+                await pg.wait_for_timeout(600)
+                check(await pg.locator("#repComprou").is_hidden() and await pg.locator("#repAgora").is_visible() and app.config_salva()["reposicao"][0]["desde"] == dia(-40),
+                      f"{tag}: desfeito, a Reposição como era, sem a pergunta ({app.config_salva()['reposicao']})")
                 # o item parecido com o da Reposição: recomeça de hoje e pergunta
                 await pg.locator(".item", has_text="Creme de mãos Nivea 50 g").locator("[data-comprei]").click()
                 await pg.wait_for_selector("#repComprou:not([hidden])")

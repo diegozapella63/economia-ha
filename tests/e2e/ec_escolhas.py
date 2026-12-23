@@ -99,6 +99,9 @@ async def main():
                 else:
                     check(g["visivel"] and not g["mesma"] and g["lista_embaixo"] and g["largura_toda"] and g["vao"] == 18 and g["tit"] == 7,
                           f"{tag} Preparação no celular: um campo por linha; 18 e 7 px ({g})")
+                    # 1.144.0: a Lista do Roteiro também em dois por linha (uma regra antiga deixava três, com a letra encolhida)
+                    await pg.wait_for_timeout(200)
+                    boa(await pg.evaluate(MEDE, "#rotListas"), 3, tag, "Lista do Roteiro", 2)
                 await pg.locator("#rotPrep").screenshot(path=SHOTS + f"/ecesc-prep-{largura}.png")
                 check(not pg.erros, f"{tag} sem erro na página ({pg.erros[:2]})")
                 await b.close()

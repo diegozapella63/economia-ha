@@ -1,7 +1,7 @@
 # 1.108.0 (o dono: "Igual a parte de consumíveis ter botão para aumentar e diminuir o dia de reposição"; como o − e o + dos
 # consumíveis do InventarIA 1.140.0): em Mais › Reposição, cada linha com um dia a menos e um a mais, fora do toque que abre o
 # Editar; a linha muda na hora e o app grava uma vez, 900 ms depois do último toque, com o Desfazer; nunca menos de 1 dia. Com
-# menos de 380 px, os dois viram o ⋯, que abre a janela com o − e o + grandes. O item de outro app (CronologIA) também. E o
+# menos de 380 px, os dois viram o ⋯, que abre a janela com o Um dia a menos e o Um dia a mais. O item de outro app (CronologIA) também. E o
 # cartão do Agrupar por na altura do ResolvIA (o .alto-lista: 50 px fechado; aberto, o mesmo vão em cima e embaixo). Casa inventada.
 import asyncio
 import datetime
@@ -74,7 +74,7 @@ async def main():
             await pg.locator("#repLista").screenshot(path=SHOTS + "/ecr-dias-390.png")
             await b.close()
 
-            # com menos de 380 px: o ⋯ abre a janela com o − e o + grandes
+            # com menos de 380 px: o ⋯ abre a janela com o Um dia a menos e o Um dia a mais (1.144.0: os botões de ação da família, o ícone ao lado)
             b, pg = await pagina(p, 360)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
@@ -84,8 +84,8 @@ async def main():
             check(len(vis) == 3 and all(x.startswith("Mudar os dias: ") for x in vis), f"com menos de 380 px, só o ⋯ ({vis})")
             await pg.click("#repLista [data-rep-dmenu='aaaa1']")
             await espera(pg, "() => !document.getElementById('janela').hidden")
-            g = await pg.evaluate("() => [...document.querySelectorAll('#jnCorpo .rep-dg')].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().height)])")
-            check(await pg.text_content("#jnTitTxt") == "Ração Rex" and [x[0] for x in g] == ["Um dia a menos", "Um dia a mais"] and g[0][1] == g[1][1] >= 76, f"a janela com o − e o + grandes ({g})")
+            g = await pg.evaluate("() => [...document.querySelectorAll('#jnCorpo .rep-dg')].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().height), getComputedStyle(b).flexDirection])")
+            check(await pg.text_content("#jnTitTxt") == "Ração Rex" and [x[0] for x in g] == ["Um dia a menos", "Um dia a mais"] and all(x[1:] == [50, "row"] for x in g), f"a janela com os dois, o ícone ao lado ({g})")
             await pg.click("#jnCorpo [data-rep-dias='1']")
             await pg.click("#jnCorpo [data-rep-dias='1']")
             check(" ".join((await pg.inner_text("#jnCorpo .rep-dias-val")).split()) == "A cada 32 dias em 22 dias" and await pg.evaluate(LINHA, "aaaa1") == "A cada 32 dias · em 22 dias",
