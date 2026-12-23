@@ -4699,8 +4699,60 @@ _PROCURA = {}  # durante o Buscar item: norm(item) -> {"achou": [], "nada": [], 
 GRANEL_SECOES = ("limpeza", "higiene", "pet", "bebida", "mercearia")
 
 
+# 1.144.0 (a revisão final: com as lojas fora do ar, o Buscar ofertas apagava os preços e dizia «Ofertas atualizadas»): quem
+# respondeu na busca de agora. O preço de antes só sai quando a loja dele respondeu pelo item. E a que não responde não segura
+# a busca, que esperava 15 s em cada item: duas esperas estouradas ou três erros seguidos, e ela fica para a próxima, com os
+# preços de antes e um aviso.
+CONSULTA = {}  # (norm do item, norm da loja) -> se ela respondeu por ele; ("", norm da loja): a loja toda sem resposta
+MUDAS = []  # as lojas largadas ou sem nenhuma resposta, pelo nome
+DESISTE = 3  # a conta dos erros seguidos: a espera estourada vale 2; outro erro, 1
+
+
+def zera_consulta():
+    RESPOSTAS.update(ok=0, falhou=0)
+    CONSULTA.clear()
+    MUDAS.clear()
+
+
+def _consultou(item, loja, respondeu):
+    CONSULTA[(norm(item), norm(loja))] = respondeu
+
+
+def _peso_erro(e):
+    return 2 if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError) else 1
+
+
+def _emudeceu(loja, toda=False):
+    """A loja não responde nesta busca. toda: nem deu para perguntar os itens a ela."""
+    if toda:
+        CONSULTA[("", norm(loja))] = False
+    if loja not in MUDAS:
+        MUDAS.append(loja)
+        log(f"{loja} não respondeu; ficam os preços de antes dela")
+
+
+def _mudo(item, loja):
+    """A loja não respondeu pelo item na busca de agora: o preço de antes dela fica."""
+    v = CONSULTA.get((norm(item), norm(loja)))
+    return v is False or (v is None and ("", norm(loja)) in CONSULTA)
+
+
+def _ninguem_respondeu(resultado):
+    """As lojas foram perguntadas e nenhuma respondeu (a internet caiu, os sites fora do ar)."""
+    return bool(MUDAS) and not any(CONSULTA.values()) and not any(p or c.get("ofertas") for c, p in resultado)
+
+
+def _aviso_mudas(antes=True):
+    """[o aviso das lojas que não responderam] ou []. antes: havia preços de antes."""
+    if not MUDAS:
+        return []
+    quem = MUDAS[0] if len(MUDAS) == 1 else ", ".join(MUDAS[:-1]) + " e " + MUDAS[-1]
+    return [quem + (" não respondeu." if len(MUDAS) == 1 else " não responderam.") + (" Os preços de antes continuam." if antes else "")]
+
+
 def _procurou(item, fonte, como):
     """Anota onde o item foi procurado (só durante o Buscar item). como: achou, nada ou falhou."""
+    _consultou(item, fonte, como != "falhou")
     d = _PROCURA.get(norm(item))
     if d is not None and all(fonte not in d[k] for k in d):
         d[como].append(fonte)
@@ -4954,10 +5006,15 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
     for k, loja, cat_id, reg, unidade in _diretas_do_cep(cfg, cats, todas):  # 1.110.0: o mesmo laço do Escolher a marca
         BUSCA["etapa"] = "preços no site · " + loja["nome"]
         das_lojas[k] = (loja, cat_id, reg, unidade)
+        erros, respondeu = 0, False  # 1.144.0: os erros seguidos (o DESISTE)
         for nome in nomes:
+            if erros >= DESISTE:
+                _procurou(nome, loja["nome"], "falhou")
+                continue
             try:
                 alts = alternativas(nome)  # "coxinha da asa ou asinha": busca cada lado
                 res = unicos([c for a in alts for c in busca_vtex(k, a, reg)])
+                erros, respondeu = 0, True
                 cand = _casa_busca(nome, res, vet, rivais, segunda=True)
                 nucleos = [t for t in (termo_nucleo(a) for a in alts) if t]
                 if not cand and nucleos:  # "álcool perfumado": busca "álcool" e fica com os que combinam
@@ -4989,10 +5046,13 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
             except Exception as e:  # noqa: BLE001
                 log(f"busca direta {loja['nome']} '{nome}': {e}")
                 _procurou(nome, loja["nome"], "falhou")
+                erros += _peso_erro(e)
                 continue
             if cand:
                 achados.setdefault(cat_id, {}).setdefault(nome, {})[k] = cand
                 parecidos.setdefault(nome, {})[loja["nome"]] = False
+        if erros >= DESISTE or not respondeu:
+            _emudeceu(loja["nome"])
         lojas.setdefault(cat_id, []).append({"rede": loja["nome"], "endereco": unidade or None, "distancia_km": None, "site": loja["site"], "fontes": ["Site"]})
     # 1.110.2 (a simulação: a ração no «Arroz integral», o sabonete «Coco» da farmácia no «Coco ralado», a «Manteiga Ghee» da
     # seção de saúde na «Manteiga»): com a categoria do item (a escolhida ou a das lojas que mais o acharam pelo nome), sai o
@@ -5036,6 +5096,9 @@ def busca_direta(cfg, itens=None, cats=("mercados",), relaxar=False):
     cats_ok = {nome: {cat_item[nome]} | {c for c, por_item in achados.items() if por_item.get(nome)} for nome in nomes}
     for k, nome, eans in pend:
         loja, cat_id, reg, _ = das_lojas[k]
+        if loja["nome"] in MUDAS:
+            _procurou(nome, loja["nome"], "falhou")
+            continue
         cand = []
         if not cat_item[nome] or cat_id in cats_ok[nome] or cat_id not in SETORES:
             BUSCA["etapa"] = "preços no site · " + loja["nome"]
@@ -6979,7 +7042,7 @@ def busca_scripts(cfg, cats, itens=None, ler_folhetos=True, relaxar=False):
             resultado += d
             rel["diretas"] = sorted({r["nome"] for c, _ in d for r in c["redes"]})
             for c, _ in d:
-                ja[c["id"]] = sorted(r["nome"] for r in c["redes"])
+                ja[c["id"]] = sorted(r["nome"] for r in c["redes"] if r["nome"] not in MUDAS)  # 1.144.0: a IA procura o da que não respondeu
     if opcao("lojas_diretas", cfg):
         try:
             ca = busca_catalogos(cfg, itens, cats)
@@ -7230,8 +7293,9 @@ def preco_da_pagina(html_txt):
     return None
 
 
-def preco_produto(origem, cat, u):
-    """Preço da página do produto, guardado por um dia."""
+def preco_produto(origem, cat, u, avisa=False):
+    """Preço da página do produto, guardado por um dia. A que não respondeu não fica guardada (1.144.0): None, ou o erro com
+    avisa=True; a que não existe mais (404) fica, sem preço."""
     ontem = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="seconds")
     g = (cat.get("precos") or {}).get(u)
     if g and g.get("em", "") >= ontem:
@@ -7242,6 +7306,10 @@ def preco_produto(origem, cat, u):
             r["nome"] = texto_url(u).strip().capitalize()[:100]
     except Exception as e:  # noqa: BLE001
         log(f"página de produto {u}: {e}")
+        if not (isinstance(e, urllib.error.HTTPError) and e.code in (404, 410)):
+            if avisa:
+                raise
+            return None
         r = None
     cat.setdefault("precos", {})[u] = {"em": agora(), "r": r}
     time.sleep(0.3)  # devagar, para não pesar no site da loja
@@ -7274,27 +7342,38 @@ def busca_catalogos(cfg, itens=None, cats=None):
             cat = baixa_catalogo(origem, m)
         except Exception as e:  # noqa: BLE001
             log(f"lista de produtos de {m['nome']}: {e}")
+            _emudeceu(m["nome"], toda=True)
             continue
         if not cat.get("urls"):
             continue
         BUSCA["etapa"] = "preços no site · " + m["nome"]
-        lista_bruta, n = [], 0
+        lista_bruta, n, erros = [], 0, 0
         for nome in nomes:
-            cands = []
-            for u in procura_catalogo(cat["urls"], nome):
+            cands, mudo = [], erros >= DESISTE
+            for u in procura_catalogo(cat["urls"], nome) if not mudo else ():
                 if not _produto_permitido(m, u):
                     continue
-                r = preco_produto(origem, cat, u)
+                antes = (cat.get("precos") or {}).get(u)
+                try:
+                    r = preco_produto(origem, cat, u, avisa=True)
+                except Exception as e:  # noqa: BLE001
+                    erros, mudo = erros + _peso_erro(e), True
+                    break
+                if (cat.get("precos") or {}).get(u) is not antes:  # aberta agora, não a guardada
+                    erros = 0
                 if not r or not r.get("disponivel") or not r.get("preco"):
                     continue
                 pn = r.get("nome") or texto_url(u)
                 tam = tamanho_nome(pn) or tamanho_nome(texto_url(u))
                 curto = (r["marca"] + " " + fmt_base({"quantidade": tam[0], "unidade": tam[1]})) if r.get("marca") and tam else pn[:60]
                 cands.append({"nome": pn, "curto": curto, "preco": r["preco"], "de": None, "tam": tam, "link": u})
+            _consultou(nome, m["nome"], not mudo)
             if cands:
                 n += 1
                 ent, _ = montar_item(nome, {m["nome"]: cands}, frete="carrinho" if cat_id == "online" else None)
                 lista_bruta.append(ent)
+        if erros >= DESISTE:
+            _emudeceu(m["nome"])
         try:
             gravar_json(arquivo_catalogo(origem), cat)
         except OSError:
@@ -7551,7 +7630,10 @@ def busca_do_site(origem, info, termo, forcar=False):
             continue
         try:
             html_txt = pagina_txt(origem + caminho)
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            # 1.144.0: o endereço que funciona não abriu: é o site que não respondeu, não o item que ele não tem (o 404)
+            if tpl and not (isinstance(e, urllib.error.HTTPError) and e.code in (404, 410)):
+                raise
             continue
         todos = ofertas_da_pagina(html_txt, origem + caminho)
         aprende_nomes([o["produto"] for o in todos])
@@ -7592,21 +7674,30 @@ def busca_sites(cfg, itens=None, cats=None):
         if cats and cat_id not in cats:
             continue
         BUSCA["etapa"] = "busca do site · " + m["nome"]
-        lista_bruta = []
+        lista_bruta, erros, respondeu = [], 0, False
         for nome in nomes:
+            if erros >= DESISTE:
+                _consultou(nome, m["nome"], False)
+                continue
             try:
                 ofs = [dict(o, _q=a) for a in alternativas(nome) for o in busca_do_site(origem, m, a)]  # "asa ou sobrecoxa": cada lado
                 if not ofs and corrige_texto(nome):  # digitado errado: tenta como deve ser
                     ofs = [dict(o, _q=corrige_texto(nome)) for o in busca_do_site(origem, m, corrige_texto(nome))]
             except Exception as e:  # noqa: BLE001
                 log(f"busca do site de {m['nome']}: {e}")
-                break
+                _consultou(nome, m["nome"], False)
+                erros += _peso_erro(e)
+                continue
+            _consultou(nome, m["nome"], True)
+            erros, respondeu = 0, True
             time.sleep(0.4)  # devagar, para não pesar no site da loja
             cands = [{"nome": o["produto"], "preco": o["preco"], "de": o.get("preco_normal"), "tam": tamanho_nome(o["produto"]),
                       "link": o.get("link") or origem + (m.get("busca") or "").replace("{}", urllib.parse.quote(o["_q"]))} for o in ofs[:8]]
             if cands:
                 ent, _ = montar_item(nome, {m["nome"]: cands}, frete="carrinho" if cat_id == "online" else None)
                 lista_bruta.append(ent)
+        if nomes and (erros >= DESISTE or not respondeu):
+            _emudeceu(m["nome"])
         log(f"busca do site de {m['nome']}: {len(lista_bruta)} de {len(nomes)} item(ns) com preço")
         if lista_bruta:
             lojas_b = [] if cat_id == "online" else [{"rede": m["nome"], "site": origem, "fontes": ["Site"]}]
@@ -7635,6 +7726,7 @@ def busca_paginas_ofertas(cfg, cats, ja, itens=None):
                 ofs, _ = ofertas_do_site(url, memo.get(origem_de(url)) or {})
             except Exception as e:  # noqa: BLE001
                 log(f"ofertas do site de {nome}: {e}")
+                _emudeceu(nome, toda=True)
                 continue
             if not ofs:
                 continue
@@ -9525,6 +9617,8 @@ def buscar():
         novas, parciais, falhas = [], [], []
         relatorio = {"categorias": {}, "sem_preco": [], "falhas": []}
         _uso_local.chamadas = 0
+        zera_consulta()
+        tinha = any(isinstance(i, dict) and i.get("precos") for i in anterior.get("lista") or [])
         ia = ia_ligada(cfg)
         # primeiro o que não gasta IA: site das lojas, Shopee e folhetos guardados
         BUSCA.update({"etapa": "mercados da região", "total": 0})
@@ -9542,8 +9636,11 @@ def buscar():
             mapa = {}
             log(f"mapa: {e}")
         if not ia:  # sem IA: junta o que veio dos sites e o mapa ao resultado anterior
+            if _ninguem_respondeu(scripts):  # 1.144.0: nada a trocar, e a data da última busca continua a de antes
+                raise ErroBusca("As lojas não responderam. Os preços de antes continuam." if tinha else NAO_RESPONDERAM)
             mesclar_resultado(scripts, cfg, relatorio, mapa, completa=True)
             BUSCA["chamadas_ia"] = 0
+            BUSCA["avisos"] = _aviso_mudas(tinha)
             if not scripts:
                 BUSCA["avisos"] = ["Com a IA desligada, nenhum site trouxe preço agora" + ("; as lojas foram atualizadas pelo mapa." if mapa else ".")]
             log("busca sem IA: " + (", ".join(rel_s) or "nenhum site trouxe preço") + (", mapa atualizado" if mapa else ""))
@@ -9597,9 +9694,14 @@ def buscar():
             relatorio["categorias"][cat_id] = {"ok": True, "ofertas": len(cat["ofertas"]), "lojas": len(cat["lojas"]),
                                                "precos": sum(len(v["precos"]) for v in parcial.values())}
         falhou_tudo = not novas or len(falhas) == len(cats)
+        # 1.144.0: o que não deu para conferir agora (a loja que não respondeu, a categoria em que a IA falhou) continua como estava
+        sem_ia = [c for c, r in relatorio["categorias"].items() if not r["ok"]]
+        fica, velhas = _o_que_fica(anterior, antigas, cats, sem_ia, set(nomes_da_lista(cfg)))
+        parciais.insert(0, fica)
         if scripts:  # por último: o preço do site da loja vale mais que o que a busca na web achou
+            falhou_tudo = falhou_tudo and _ninguem_respondeu(scripts)
             juntar_focada(novas, parciais, scripts)
-            falhou_tudo = False
+        juntar_focada(novas, parciais, velhas)
         if mapa:
             aplica_mapa(novas, mapa, cfg)
         # lojas que a busca acabou de achar (ainda não estavam no resultado anterior): o folheto delas também
@@ -9673,6 +9775,8 @@ def buscar():
             l["fontes"] = sorted(set(l.get("fontes") or []) | {"Encarte"})
         lista = juntar_categorias(parciais, setores_da_lista(cfg))
         if falhou_tudo:
+            if MUDAS and falhas:
+                raise ErroBusca("As lojas e a IA não responderam. " + ("Os preços de antes continuam." if tinha else "Tente de novo."))
             raise ErroBusca(falhas[0] if falhas else "A busca não trouxe resultados.")
         # itens que ninguém achou: uma pergunta só sobre eles
         faltam = [n for n in nomes_da_lista(cfg) if n not in lista]
@@ -9704,8 +9808,7 @@ def buscar():
                 "categorias": novas,
                 "relatorio": relatorio,
             })
-        if falhas:
-            BUSCA["avisos"] = ["Algumas buscas falharam e mantive o resultado anterior: " + " | ".join(falhas)]
+        BUSCA["avisos"] = (["Algumas buscas falharam e mantive o resultado anterior: " + " | ".join(falhas)] if falhas else []) + _aviso_mudas(tinha)
         log(f"busca concluída com {_uso_local.chamadas} chamada(s) de IA" + (f"; sem preço: {', '.join(relatorio['sem_preco'])}" if relatorio["sem_preco"] else ""))
     except ErroBusca as e:
         BUSCA["erro"] = str(e)
@@ -9727,6 +9830,53 @@ _mescla_trava = threading.Lock()
 _MESCLAS_NA_BUSCA = []  # o que foi juntado de fora (o encarte por foto) enquanto a busca rodava: ela junta no fim
 
 
+def _precos_de(anterior):
+    """{produto: preços, tamanhos, links…} do ofertas.json, do jeito que o juntar_categorias recebe."""
+    base = {}
+    for i in anterior.get("lista") or []:
+        if isinstance(i, dict) and i.get("produto"):
+            base[i["produto"]] = {"precos": dict(i.get("precos") or {}), "base": i.get("base"), "vistos": dict(i.get("vistos") or {}),
+                                  "tamanhos": list(i.get("tamanhos") or []), "links": dict(i.get("links") or {}),
+                                  "similares": list(i.get("similares") or []),
+                                  "a_parte": {r: v for r, v in (i.get("a_parte") or {}).items() if v == "tamanho"}}
+    return base
+
+
+def _tira_redes(ent, fora):
+    """Tira do item os preços, os tamanhos e os similares das lojas `fora` (os ids)."""
+    for k in ("precos", "links", "vistos", "a_parte"):
+        ent[k] = {rid: v for rid, v in ent[k].items() if rid not in fora}
+    for k in ("tamanhos", "similares"):
+        ent[k] = [t for t in ent[k] if not (isinstance(t, dict) and t.get("rede") in fora)]
+
+
+def _o_que_fica(anterior, antigas, cats, sem_ia, nomes):
+    """1.144.0: do resultado de antes, o que a busca com a IA (que faz a lista toda de novo) não pôde conferir: o preço da loja
+    que não respondeu pelo item e os da categoria em que a IA falhou (sem_ia). Devolve (os preços por item, [as categorias só
+    com essas lojas, e as ofertas da que não respondeu nada])."""
+    nome_de = {r.get("id"): r.get("nome") or "" for c in antigas.values() for r in c.get("redes") or [] if isinstance(r, dict)}
+    pre_falhas, base = {c[:4] + "-" for c in sem_ia}, {}
+    for prod, ent in _precos_de(anterior).items():
+        if prod not in nomes:
+            continue
+        redes = set(ent["precos"]) | {t.get("rede") for t in ent["tamanhos"] + ent["similares"] if isinstance(t, dict)}
+        _tira_redes(ent, {rid for rid in redes if not _mudo(prod, nome_de.get(rid, ""))
+                          and not (str(rid)[:5] in pre_falhas and not CONSULTA.get((norm(prod), norm(nome_de.get(rid, "")))))})
+        if ent["precos"] or ent["tamanhos"]:
+            base[prod] = ent
+    ficam = {rid for ent in base.values() for rid in list(ent["precos"]) + [t["rede"] for t in ent["tamanhos"] + ent["similares"]]}
+    mudas = {norm(x) for x in MUDAS}
+    ficam |= {rid for rid, nome in nome_de.items() if norm(nome) in mudas}
+    velhas = []
+    for cid, c in antigas.items():
+        ids = {r["id"] for r in c.get("redes") or [] if r.get("id") in ficam}
+        if cid in cats and cid not in sem_ia and ids:
+            velhas.append((dict(c, redes=[r for r in c["redes"] if r["id"] in ids], cupons=[], contas=[],
+                                lojas=[dict(l, fontes=l.get("fontes") or []) for l in c.get("lojas") or [] if l.get("rede") in ids],
+                                ofertas=[o for o in c.get("ofertas") or [] if norm(nome_de.get(o.get("rede"), "")) in mudas]), {}))
+    return base, velhas
+
+
 def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, novas_lojas=False, fora_da_busca=False):
     """Junta [(categoria, parcial)] ao ofertas.json atual, sem apagar o resto. Devolve a lista de preços juntada.
     fora_da_busca: veio de fora da busca (o encarte por foto); com uma busca rodando, ela junta isso de novo no fim."""
@@ -9735,30 +9885,20 @@ def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, nov
             _MESCLAS_NA_BUSCA.extend(copy.deepcopy(resultado))
         anterior = ler_json(OFERTAS, {}) or {}
         novas = [c for c in (anterior.get("categorias") or []) if isinstance(c, dict)]
-        base = {}
-        for i in anterior.get("lista") or []:
-            if isinstance(i, dict) and i.get("produto"):
-                base[i["produto"]] = {"precos": dict(i.get("precos") or {}), "base": i.get("base"), "vistos": dict(i.get("vistos") or {}),
-                                      "tamanhos": list(i.get("tamanhos") or []), "links": dict(i.get("links") or {}),
-                                      "similares": list(i.get("similares") or []),
-                                      "a_parte": {r: v for r, v in (i.get("a_parte") or {}).items() if v == "tamanho"}}
+        base = _precos_de(anterior)
         # a loja que acabou de ser consultada pelo site manda: o preço antigo dela para o item sai (mesmo se agora não achou nada).
         # Assim um produto casado errado numa busca antiga ("Limpador … e Álcool" no álcool perfumado) não fica para sempre.
+        # 1.144.0: a que não respondeu pelo item não manda: o preço de antes dela continua
         for cat, _ in resultado:
             buscados, redes_b = set(cat.get("_buscados") or []), set(cat.get("_redes_buscadas") or [])
             if not buscados or not redes_b:
                 continue
             # a mesma loja em outra categoria também sai: o Fort que era "mercado que entrega" e agora é loja do bairro
+            nome_de = {r["id"][5:]: r["nome"] for r in cat.get("redes") or []}
             redes_b |= {pre + rid[5:] for rid in list(redes_b) for pre in ("merc-", "farm-", "pets-", "onli-") if len(rid) > 5}
             for prod, ent in base.items():
-                if norm(prod) not in buscados:
-                    continue
-                for rid in redes_b:
-                    ent["precos"].pop(rid, None)
-                    ent["links"].pop(rid, None)
-                    ent["vistos"].pop(rid, None)
-                ent["tamanhos"] = [t for t in ent["tamanhos"] if not (isinstance(t, dict) and t.get("rede") in redes_b)]
-                ent["similares"] = [x for x in ent.get("similares") or [] if not (isinstance(x, dict) and x.get("rede") in redes_b)]
+                if norm(prod) in buscados:
+                    _tira_redes(ent, {rid for rid in redes_b if not _mudo(prod, nome_de.get(rid[5:], ""))})
         parciais = [base]
         juntar_focada(novas, parciais, resultado)
         if completa:  # busca feita: nenhuma loja está mais "esperando a próxima busca"
@@ -9920,7 +10060,7 @@ def buscar_itens(itens):
     minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None,
                   "etapa": (itens[0] if len(itens) == 1 else f"{len(itens)} itens").lower()})
-    RESPOSTAS.update(ok=0, falhou=0)
+    zera_consulta()
     try:
         if not cfg.get("cep"):
             raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
@@ -10080,6 +10220,7 @@ def _diretas_do_cep(cfg, cats, todas):
             reg, unidade = regiao_direta(k, cfg.get("cep"))
         except Exception as e:  # noqa: BLE001
             log(f"busca direta {loja['nome']}: não consegui saber a loja do CEP ({e})")
+            _emudeceu(loja["nome"], toda=True)
             continue
         if not reg:
             log(f"busca direta {loja['nome']}: não atende o CEP {cfg.get('cep')}")
@@ -10167,7 +10308,7 @@ def buscar_marcas(nome):
     cfg = config_cru()
     minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None, "etapa": "as marcas de " + nome.lower()})
-    RESPOSTAS.update(ok=0, falhou=0)
+    zera_consulta()
     MARCAS_ERRO.pop(norm(nome), None)
     try:
         if not cfg.get("cep"):
@@ -10622,6 +10763,7 @@ def comparar_oferta(oid):
     _uso_local.chamadas = 0
     minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None, "etapa": None})
+    zera_consulta()
     try:
         if not cfg.get("cep"):
             raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")

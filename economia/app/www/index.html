@@ -13385,10 +13385,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '</div>';
     }
     // 1.25.2: terminou sem nada a dizer, a caixa some (os preços novos já dizem que acabou); só os avisos ficam
+    // 1.144.0: um aviso só aparece inteiro, sem precisar abrir a caixa
     else if (!inicial && st.terminou_em && arr(st.avisos).length){
       var avs = arr(st.avisos);
       m.hidden = false; m.className = 'busca-msg ok';
-      m.innerHTML = '<details class="rot-aviso"><summary>'
+      m.innerHTML = avs.length === 1 ? '<div class="rot-aviso ra-linha"><svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span class="ra-t">' + esc(avs[0]) + '</span></div>'
+        : '<details class="rot-aviso"><summary>'
         + '<svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>'
         + '<span class="ra-t">Avisos da busca</span>'
         + '<span class="ra-n num">' + avs.length + (avs.length === 1 ? ' aviso' : ' avisos') + '</span>'
@@ -13419,7 +13421,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
       COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
-      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp && !calado) toast('Ofertas atualizadas'); }
+      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp && !calado && !arr((api.busca || {}).avisos).length) toast('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (calado) pintaLista();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);

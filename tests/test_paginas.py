@@ -216,6 +216,45 @@ class BuscaDoSite(Cenario):
         self.assertEqual(S.busca_sites(self.config(lista=[{"produto": "Leite"}, {"produto": "Café"}])), [])
         self.assertTrue(any("busca do site de Mercado S: quebrou" in str(m) for m in self.log))
 
+    def test_o_site_que_nao_responde_nao_apaga_os_precos(self):
+        """1.144.0 (a revisão final): a busca que já funcionou e agora não abre é o site fora do ar; o 404 é o item que ele não tem."""
+        S, lj = self.S, self.lojas
+        itens = [{"produto": f"Detergente {x}"} for x in ("Ypê", "Limpol", "Minuano", "Assim", "Brilhante")]
+        cfg = self.config(usar_ia=False, categorias=["online"], lista=itens, lojas={"adicionar": []})
+        S.gravar_json(S.LOJAS_SITE, {self.o: {"nome": "Mercado S", "regras": [], "busca": "/busca?q={}"}})
+        lj.paginas["/s/busca"] = (200, LD.format(json.dumps({"@type": "Product", "name": "Detergente Líquido Neutro Ypê 500ml", "offers": {"price": 2.39}})), "text/html")
+        S.zera_consulta()
+        S.mesclar_resultado(S.busca_sites(cfg), cfg)
+        precos = lambda: {i["produto"]: sorted(i["precos"]) for i in S.ler_json(S.OFERTAS)["lista"]}  # noqa: E731
+        self.assertEqual(precos(), {"Detergente Ypê": ["onli-mercado-s"]})
+        lj.paginas["/s/busca"] = (503, "fora do ar", "text/html")
+        lj.pedidos.clear()
+        S.zera_consulta()
+        res = S.busca_sites(cfg)
+        self.assertEqual((res, S.MUDAS, len(lj.pedidos_de("/s/busca"))), ([], ["Mercado S"], 3), "três erros seguidos: fica para a próxima busca")
+        self.assertEqual(S._aviso_mudas(), ["Mercado S não respondeu. Os preços de antes continuam."])
+        S.mesclar_resultado(res, cfg)
+        self.assertEqual(precos(), {"Detergente Ypê": ["onli-mercado-s"]})
+        lj.paginas["/s/busca"] = (404, "nenhum produto", "text/html")
+        S.zera_consulta()
+        S.busca_sites(cfg)
+        self.assertEqual((S.MUDAS, set(S.CONSULTA.values())), ([], {True}))
+
+    def test_a_pagina_de_produto_que_nao_responde(self):
+        S, lj, b = self.S, self.lojas, self.lojas.base
+        cfg = self.config(usar_ia=False, categorias=["online"], lista=[{"produto": "Café Pilão 500 g"}])
+        S.gravar_json(S.LOJAS_SITE, {self.o: {"nome": "Mercado S", "paginas": True, "regras": []}})
+        S.baixa_catalogo = lambda o, m: S.ler_json(S.arquivo_catalogo(o)) or {"urls": [b + "/s/cafe-pilao-tradicional-500g/p"], "precos": {}}
+        lj.paginas["/s/cafe-pilao-tradicional-500g/p"] = (503, "fora do ar", "text/html")
+        S.zera_consulta()
+        self.assertEqual(S.busca_catalogos(cfg), [])
+        self.assertTrue(S._mudo("Café Pilão 500 g", "Mercado S"), "o preço de antes fica")
+        lj.paginas["/s/cafe-pilao-tradicional-500g/p"] = (200, LD.format(json.dumps({"@type": "Product", "name": "Café Pilão Tradicional 500g", "offers": {"price": 17.9}})), "text/html")
+        S.zera_consulta()
+        (_, parcial), = S.busca_catalogos(cfg)
+        self.assertEqual(S.valor_total(parcial["Café Pilão 500 g"]["precos"]["onli-mercado-s"]), 17.9, "a falha não ficou guardada pelo dia todo")
+        self.assertFalse(S._mudo("Café Pilão 500 g", "Mercado S"))
+
 
 class PaginasDeOfertas(Cenario):
     def test_limites_erros_e_vazias(self):

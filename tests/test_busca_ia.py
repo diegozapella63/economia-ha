@@ -5,6 +5,7 @@ busca de poucos itens (buscar_itens). O andamento (BUSCA) é conferido no instan
 import os
 import re
 import types
+import urllib.error
 
 from apoio import CEP, Cenario, categoria, prod
 from ha_falso import Erro
@@ -210,6 +211,160 @@ class Busca(Cenario):
         S.buscar()
         self.assertEqual(S.BUSCA["erro"], "Mercados: A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.")
         self.assertIsNone(S.ler_json(S.OFERTAS), "nada gravado")
+
+
+class LojasForaDoAr(Cenario):
+    """1.144.0 (a revisão final): com as lojas fora do ar, o Buscar ofertas apagava os preços de antes e dizia «Ofertas
+    atualizadas». O preço de antes só sai quando a loja dele respondeu; e a que não responde não segura a busca."""
+    ITENS = [{"produto": "Café Pilão 500 g"}, {"produto": "Leite integral 1 L"}]
+
+    def setUp(self):
+        super().setUp()
+        self.S.time = types.SimpleNamespace(time=self.S.time.time, sleep=lambda s: None, monotonic=self.S.time.monotonic)
+        self.lojas.catalogo["giassi"] = [prod("Café Pilão Tradicional 500g", 19.90, "Mercearia/Café"), prod("Leite Integral Tirol 1L", 5.49, "Laticínios/Leite")]
+        self.lojas.catalogo["angeloni"] = [prod("Café Pilão Tradicional 500g", 18.50, "Mercearia/Café")]
+        self.antes = {"Café Pilão 500 g": {"merc-giassi": 19.9, "merc-angeloni": 18.5}, "Leite integral 1 L": {"merc-giassi": 5.49}}
+
+    def fora(self, *quais, como=500):
+        """As lojas pedidas param de responder: com um erro ou, com como=None, fechando a conexão. Sem nenhuma, voltam todas."""
+        de_verdade = type(self.lojas)._get
+
+        def get(h):
+            if not any(f"/{q}/" in h.path for q in quais):
+                return de_verdade(self.lojas, h)
+            if como:
+                return h._out({"erro": 1}, como)
+            h.close_connection = True
+        self.lojas._get = get
+
+    def precos(self):
+        return {i["produto"]: {r: self.S.valor_total(v) for r, v in i["precos"].items()} for i in self.S.ler_json(self.S.OFERTAS)["lista"]}
+
+    def test_sem_ia_e_nenhuma_responde(self):
+        S = self.S
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["avisos"], self.precos()), (None, [], self.antes))
+        antes = S.ler_json(S.OFERTAS)
+        for como in (500, 403, None):
+            with self.subTest(como=como):
+                self.fora("giassi", "angeloni", como=como)
+                S.buscar()
+                self.assertEqual(S.BUSCA["erro"], "As lojas não responderam. Os preços de antes continuam.")
+                self.assertEqual(S.ler_json(S.OFERTAS), antes, "nada muda, nem a data da última busca")
+        self.fora()
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["avisos"], self.precos()), (None, [], self.antes), "e na próxima, com tudo de volta")
+
+    def test_nem_a_regiao_do_cep_responde(self):
+        """A internet caiu: o CEP não chega nem a ser conferido na loja."""
+        S = self.S
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        S._regioes.clear()
+        self.fora("giassi", "angeloni", como=None)
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], self.precos()), ("As lojas não responderam. Os preços de antes continuam.", self.antes))
+
+    def test_casa_nova_e_nenhuma_responde(self):
+        S = self.S
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        self.fora("giassi", "angeloni")
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], S.ler_json(S.OFERTAS)), ("As lojas não responderam. Tente de novo.", None), "sem preço de antes, não diz que continuam")
+
+    def test_uma_nao_responde_e_a_outra_muda_o_preco(self):
+        S = self.S
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        self.fora("giassi")
+        self.lojas.catalogo["angeloni"] = [prod("Leite Integral Tirol 1L", 4.99, "Laticínios/Leite")]
+        S.buscar()
+        self.assertIsNone(S.BUSCA["erro"])
+        self.assertEqual(S.BUSCA["avisos"], ["Giassi não respondeu. Os preços de antes continuam."])
+        self.assertEqual(self.precos(), {"Café Pilão 500 g": {"merc-giassi": 19.9}, "Leite integral 1 L": {"merc-giassi": 5.49, "merc-angeloni": 4.99}},
+                         "o do Giassi fica; o café que o Angeloni não tem mais sai, porque ele respondeu")
+        self.assertIn("merc-giassi", {r["id"] for r in S.ler_json(S.OFERTAS)["categorias"][0]["redes"]})
+
+    def test_com_a_ia_falhando_junto(self):
+        S, ha = self.S, self.ha
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        antes = S.ler_json(S.OFERTAS)
+        self.config(categorias=["mercados"], lista=self.ITENS)
+        self.fora("giassi", "angeloni")
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(500, "boom"))
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["avisos"]), ("As lojas e a IA não responderam. Os preços de antes continuam.", []))
+        self.assertEqual(S.ler_json(S.OFERTAS), antes)
+
+    def test_com_a_ia_respondendo(self):
+        """A lista inteira é feita de novo com a IA: o preço da loja que não respondeu entra nela."""
+        S, ha = self.S, self.ha
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        self.config(categorias=["mercados"], lista=self.ITENS, opcoes={"itens_sem_preco": False})
+        self.fora("giassi")
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {
+            "lojas": [{"rede": "Bistek", "distancia_km": 2.4}], "lista": [{"item": 2, "precos": [{"rede": "Bistek", "preco": 5.1}]}]})
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["avisos"]), (None, ["Giassi não respondeu. Os preços de antes continuam."]))
+        self.assertEqual(self.precos(), {"Café Pilão 500 g": {"merc-giassi": 19.9, "merc-angeloni": 18.5}, "Leite integral 1 L": {"merc-giassi": 5.49, "merc-bistek": 5.1}})
+        cat = S.ler_json(S.OFERTAS)["categorias"][0]
+        self.assertEqual({r["id"] for r in cat["redes"]}, {"merc-giassi", "merc-angeloni", "merc-bistek"}, "com o nome da loja")
+        self.assertIn("merc-giassi", {l["rede"] for l in cat["lojas"]})
+        self.assertNotIn("Giassi", re.search(r"já vieram direto do site delas:[^\n]*", ha.chamadas_ia[-1]["instructions"])[0], "a IA procura o da que não respondeu")
+
+    def test_so_a_ia_falhou(self):
+        """O preço que a IA tinha achado antes numa loja sem busca direta continua, junto com os de agora."""
+        S, ha = self.S, self.ha
+        self.config(categorias=["mercados"], lista=self.ITENS, opcoes={"itens_sem_preco": False})
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {
+            "lojas": [{"rede": "Bistek", "distancia_km": 2.4}], "lista": [{"item": 2, "precos": [{"rede": "Bistek", "preco": 5.1}]}]}, vezes=1)
+        S.buscar()
+        ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(500, "boom"))
+        self.lojas.catalogo["giassi"] = [prod("Café Pilão Tradicional 500g", 17.90, "Mercearia/Café")]
+        S.buscar()
+        self.assertIsNone(S.BUSCA["erro"])
+        self.assertEqual(S.BUSCA["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Mercados: A IA do Home Assistant recusou o pedido. "
+                                             "Veja o motivo no Registro do app."])
+        self.assertEqual(self.precos(), {"Café Pilão 500 g": {"merc-giassi": 17.9, "merc-angeloni": 18.5}, "Leite integral 1 L": {"merc-bistek": 5.1}},
+                         "o do Bistek fica; o leite que o Giassi não tem mais sai")
+
+    def test_buscar_um_item(self):
+        S = self.S
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        self.fora("giassi")
+        self.lojas.catalogo["angeloni"] = [prod("Café Pilão Tradicional 500g", 16.50, "Mercearia/Café")]
+        S.buscar_itens(["Café Pilão 500 g"])
+        self.assertEqual(self.precos()["Café Pilão 500 g"], {"merc-giassi": 19.9, "merc-angeloni": 16.5})
+
+    def test_a_que_trava_fica_para_a_proxima(self):
+        """A espera estourada é de 15 s: a busca não a repete em cada item da lista."""
+        S = self.S
+        self.config(usar_ia=False, categorias=["mercados"], lista=[{"produto": f"Café {i} 500 g"} for i in range(9)])
+        self.lojas.catalogo["angeloni"] = []
+        orig, vezes = S.busca_vtex, []
+        for erro, quantas in ((TimeoutError("timed out"), 2), (urllib.error.URLError(TimeoutError("timed out")), 2), (OSError("caiu"), 3)):
+            with self.subTest(erro=erro):
+                def vtex(k, *a):
+                    if k != "giassi":
+                        return orig(k, *a)
+                    vezes.append(k)
+                    raise erro
+                S.busca_vtex, vezes[:] = vtex, []
+                S.buscar()
+                self.assertEqual((len(vezes), S.BUSCA["avisos"]), (quantas, ["Giassi não respondeu."]))
+        # um erro no meio, com a loja respondendo o resto: ninguém larga a loja
+        def soluca(k, *a):
+            vezes.append(k)
+            if k == "giassi" and vezes.count(k) % 2:
+                raise OSError("caiu")
+            return orig(k, *a)
+        S.busca_vtex, vezes[:] = soluca, []
+        S.buscar()
+        self.assertEqual((vezes.count("giassi") >= 9, S.BUSCA["avisos"]), (True, []))
 
 
 class EncarteDoSite(Cenario):

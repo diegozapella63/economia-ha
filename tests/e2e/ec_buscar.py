@@ -61,6 +61,26 @@ async def main():
             erro = await pg.text_content("#buscaMsg")
             check(erro.startswith("A cota da IA acabou: ela recusou por excesso de pedidos (erro 429)."), f"erro de cota ({erro[:80]})")
             check("R$ 8,90" in await item(pg, "Abacaxi"), "o resultado anterior continua")
+            # 1.144.0 (a revisão final): o site do Giassi fora do ar: o preço dele continua, e o aviso diz o porquê (a tela dizia
+            # «Ofertas atualizadas», com o preço apagado)
+            ha.regras_ia.clear()
+            ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {
+                "lojas": [{"rede": "Bistek", "distancia_km": 2.0}], "lista": [{"item": 2, "precos": [{"rede": "Bistek", "preco": 8.5}]}]})
+            de_verdade = app.lojas._get
+            app.lojas._get = lambda h: h._out({"erro": 1}, 500) if "/giassi/" in h.path else de_verdade(h)
+            await pg.evaluate("""() => { window._avisos = []; const t = document.getElementById('toast');
+                new MutationObserver(() => window._avisos.push(t.textContent)).observe(t, {childList: true, characterData: true, subtree: true}); }""")
+            await pg.click("#buscar")
+            await espera(pg, "() => document.getElementById('buscaMsg').classList.contains('ok')", 20000)
+            await espera(pg, "() => /R\\$\\s8,50/.test(document.getElementById('wish').textContent)", 20000)
+            check(await pg.locator("#buscaMsg .ra-t:visible").all_inner_texts() == ["Giassi não respondeu. Os preços de antes continuam."],
+                  f"o aviso inteiro, sem precisar abrir ({await pg.inner_text('#buscaMsg')})")
+            check("R$ 21,90" in await item(pg, "Coxinha da asa") and "Giassi" in await item(pg, "Coxinha da asa"), "o preço do Giassi continua na lista")
+            await pg.wait_for_timeout(400)
+            check("Ofertas atualizadas" not in await pg.evaluate("window._avisos"), f"não diz Ofertas atualizadas ({await pg.evaluate('window._avisos')})")
+            await pg.locator("#buscaMsg").scroll_into_view_if_needed()
+            await pg.screenshot(path=SHOTS + "/ecb-loja-fora-do-ar.png")
+            app.lojas._get = de_verdade
             # Buscar item
             ha.regras_ia.clear()
             ha.responde_ia("os itens sem preço", {"lista": [{"item": 1, "precos": [{"rede": "Bistek", "categoria": "mercados", "preco": 2.49}]}]})
