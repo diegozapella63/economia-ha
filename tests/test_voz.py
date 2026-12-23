@@ -71,12 +71,18 @@ class Falar(Cenario):
         self.assertEqual(p[2]["X-Speech-Content"], "format=wav; codec=pcm; sample_rate=16000; bit_rate=16; channel=1; language=pt-BR")
         self.assertEqual(p[2]["Authorization"], "Bearer " + ha.token)
         self.assertEqual(p[3], UM_SEGUNDO, "o áudio vai cru")
-        for status, corpo, msg in ((415, {"message": "unsupported"}, "A fala para texto não aceitou o áudio"),
-                                   (500, "", r"A fala para texto do Home Assistant falhou \(500"),
+        # 1.144.0 (FA-X27): a tela só com a frase inteira; o código e o texto do Home Assistant ficam no Registro
+        for status, corpo, msg in ((415, {"message": "unsupported"}, r"^A fala para texto não aceitou o áudio\. Tente de novo\.$"),
+                                   (400, {"message": "bad format"}, r"^A fala para texto não aceitou o áudio\. Tente de novo\.$"),
+                                   (500, "Internal Server Error", r"^A fala para texto do Home Assistant falhou\. Tente de novo\.$"),
+                                   (404, "", r"^A fala para texto do Home Assistant falhou\. Tente de novo\.$"),
                                    (200, {"result": "error", "text": ""}, "Não entendi. Tente de novo")):
             ha.stt = (status, corpo)
-            with self.assertRaisesRegex(S.ErroBusca, msg):
+            self.log.clear()
+            with self.subTest(status=status), self.assertRaisesRegex(S.ErroBusca, msg):
                 S.voz_texto(UM_SEGUNDO)
+            if status != 200:
+                self.assertTrue(any("Fala para texto (stt.faster_whisper)" in str(m) and str(status) in str(m) for m in self.log), f"{status}: o código no Registro {self.log}")
         with self.assertRaisesRegex(S.ErroBusca, "Não ouvi nada"):
             S.voz_texto(b"\0" * 1000)
         with self.assertRaisesRegex(S.ErroBusca, "Fale até 2 minutos"):
@@ -160,13 +166,15 @@ class Voz(Cenario):
         with self.assertRaisesRegex(voz.ErroVoz, "Não entendi"):
             v.texto(UM_SEGUNDO)
         ha.stt = (400, "")
-        with self.assertRaisesRegex(voz.ErroVoz, r"não aceitou o áudio \(400\)"):
+        with self.assertRaisesRegex(voz.ErroVoz, r"^A fala para texto não aceitou o áudio\. Tente de novo\.$"):
             v.texto(UM_SEGUNDO)
         self.assertIsNone(v.cache, "erro: as opções são lidas de novo")
         v.cache = (9e18, ([], None, [{"entity_id": "stt.a", "attributes": {"friendly_name": "A"}}]))
         v.rest = "http://127.0.0.1:9/api"
-        with self.assertRaisesRegex(voz.ErroVoz, "Sem resposta da fala para texto do Home Assistant"):
+        self.log.clear()
+        with self.assertRaisesRegex(voz.ErroVoz, r"^O Home Assistant não respondeu\. Espere um pouco e tente de novo\.$"):
             v.texto(UM_SEGUNDO)
+        self.assertTrue(any(m.startswith("Fala para texto (stt.a): sem resposta: ") for m in self.log), f"o erro da rede só no Registro {self.log}")
 
 
 def quadro(dados, op=1, fin=True, mascara=None):
