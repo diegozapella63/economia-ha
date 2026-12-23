@@ -846,9 +846,16 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
    a marca na ponta esquerda da linha, como na lista */
 .rep-sel .rep-selb{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rep-sel .rep-selb > .hist-add{pointer-events:none}
-.rep-sel .sel-marca{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;color:transparent}
-.rep-sel .sel-marca svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.rep-sel.on .sel-marca{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#1a1a1a)}
+/* 1.144.0 (a revisão final, nos 8 apps: o Selecionar tinha três desenhos): a marca é o círculo de 26 px das fotos e do Mover
+   itens (era um quadrado de 24 px); a linha marcada ganha o fundo suave, com os cantos redondos */
+.sel-marca{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid color-mix(in srgb,var(--surface) 70%,var(--ink));background:var(--surface);flex:none;color:transparent}
+.sel-marca svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.on > button > .sel-marca{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.item.mini.sel.on{background:var(--accent-soft);border-color:transparent;border-radius:12px;box-shadow:none}
+.item.mini.sel .i-prod{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:break-word}  /* para escolher, o nome inteiro (em duas linhas) */
+@media (max-width:359px){.item.mini.sel .i-ic{display:none}.item.mini.sel .i-mini-v{max-width:40%}}  /* no celular estreito, o lugar é do nome */
+.rep-lista .rep-sel.on{background:var(--accent-soft);border-top-color:transparent;border-radius:12px;margin-inline:-10px;padding-inline:10px}
+.rep-lista .rep-sel.on + .rep-sel{border-top-color:transparent}
 .sel-bar .cmp-acoes:has(> :only-child){grid-template-columns:1fr}
 .selecionando #wishComprados,.selecionando #limparConf,.selecionando #limparLinha,.comparando #limparLinha{display:none}
 .sel-top{display:flex;align-items:center;gap:8px}
@@ -861,19 +868,16 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .sel-bar .cmp-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sel-bar .cmp-acoes > *{min-width:0}
 /* 1.126.0 (o dono: "deixar o selecionar no mesmo padrão dos outros apps"): embaixo da lista, preso acima da barra de baixo
-   (como o .selbar do OdisseIA e do InventarIA), só os botões, na largura da lista, sem o cartão em volta e com a sombra dos
-   outros apps; o de contorno com o fundo do cartão, para a lista não aparecer através dele */
-.cmp-bar.sel-bar{position:sticky;left:auto;right:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:5;background:none;border:0;border-radius:0;padding:0;box-shadow:none}
-@media (min-width:1000px){.cmp-bar.sel-bar{bottom:24px}}
+   (como o .selbar do OdisseIA e do InventarIA), só os botões. 1.144.0 (a revisão final, nos 8 apps): com fundo e encostada na
+   barra de baixo, sem a lista aparecer entre as duas nem através dos botões; dentro de um cartão, vai até as bordas dele */
+.cmp-bar.sel-bar{position:sticky;left:auto;right:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -6px;padding:10px 6px;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.panel > .cmp-bar.sel-bar{margin:0 -18px -18px;padding:10px 18px;background:var(--surface);border-radius:0 0 13px 13px}
+@media (min-width:1000px){.cmp-bar.sel-bar{bottom:0}}
+@media (max-width:999px){html.selecionando .mwg-topo{margin-bottom:71px}}  /* o Ir para o começo (teclas.js) por cima da barra, e não do botão */
 .sel-alt .jn-campo > .seg.escolhas{grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}
-.sel-bar .cmp-acoes > button{box-shadow:0 10px 28px -10px rgba(0,0,0,.55)}
-.sel-bar .cmp-acoes > .ghost{background:var(--surface)}
+.sel-bar .cmp-acoes > button{padding:12px 8px}  /* o «Alterar 10 itens» numa linha só no celular */
 .sel-top .sel-x{margin-left:-10px}
 html.selecionando #listaBarra{display:none}
-.item.mini.sel .sel-marca{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;color:transparent}
-.item.mini.sel .sel-marca svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.item.mini.sel.on{outline:2px solid var(--accent);outline-offset:-2px}
-.item.mini.sel.on .sel-marca{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#1a1a1a)}
 @media (min-width:1000px){.sel-bar{flex-direction:column !important;align-items:stretch !important}}
 .comparando #wish [data-cmp]{cursor:pointer;outline:2px dashed color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:2px}
 .comparando #wish [data-cmp][data-cmp-sel]{outline:3px solid var(--accent)}

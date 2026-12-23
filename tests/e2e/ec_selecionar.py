@@ -56,8 +56,18 @@ async def main():
                 lay = await pg.evaluate("""() => { const t = document.getElementById('selTopo'), w = document.getElementById('wish'), bar = document.getElementById('selBar');
                   const bs = [...bar.querySelectorAll('#selAcoes > button')].map((b) => b.getBoundingClientRect());
                   return [t.nextElementSibling === w, w.nextElementSibling === bar, getComputedStyle(document.getElementById('listaBarra')).display, getComputedStyle(bar).position,
-                    getComputedStyle(bar).borderTopWidth, bs.length, new Set(bs.map((r) => Math.round(r.width))).size, Math.round(bs[0].left) === Math.round(w.getBoundingClientRect().left)]; }""")
+                    getComputedStyle(bar).borderLeftWidth, bs.length, new Set(bs.map((r) => Math.round(r.width))).size, Math.round(bs[0].left) === Math.round(w.getBoundingClientRect().left)]; }""")
                 check(lay == [True, True, "none", "sticky", "0px", 2, 1, True], f"{tag}: a seleção no padrão dos outros apps ({lay})")
+                # 1.144.0 (a revisão final, nos 8 apps): a marca é o círculo de 26 px na ponta esquerda; a barra tem fundo e encosta
+                # na de baixo (a lista aparecia através dos botões apagados)
+                await pg.set_viewport_size({"width": largura, "height": 380})
+                m = await pg.evaluate("""() => { window.scrollTo(0, document.getElementById('wish').getBoundingClientRect().top + scrollY - 60);
+                  const R = (e) => e.getBoundingClientRect(), bar = document.getElementById('selBar'), li = document.querySelector('#wish li.sel'), mk = li.querySelector('.sel-marca'), c = getComputedStyle(mk);
+                  return {marca: [R(mk).width, R(mk).height, c.borderTopLeftRadius, c.borderTopWidth, R(mk).left < R(li.querySelector('.i-prod')).left],
+                    fundo: getComputedStyle(bar).backgroundColor === getComputedStyle(bar.parentElement).backgroundColor, encosta: Math.abs(R(bar).bottom - R(document.querySelector('.tabbar')).top) <= 1,
+                    borda: Math.round(R(bar).width) === bar.parentElement.clientWidth}; }""")
+                await pg.set_viewport_size({"width": largura, "height": 844})
+                check(m == {"marca": [26, 26, "50%", "2px", True], "fundo": True, "encosta": True, "borda": True}, f"{tag}: a marca redonda e a barra com fundo, encostada na de baixo ({m})")
                 check(await pg.locator("#selComprei").is_disabled() and await pg.locator("#selAlterar").is_disabled(), f"{tag}: sem marcar, os botões ficam inativos")
                 check(await pg.evaluate("history.state && history.state.sell") is True, f"{tag}: a seleção é uma entrada do histórico")
                 # Todos e Nenhum
@@ -68,11 +78,16 @@ async def main():
                 check(await pg.locator("#wish li.sel.on").count() == 0, f"{tag}: Nenhum desmarca")
                 ruins = await pg.evaluate(FORA)
                 check(not ruins, f"{tag}: nada para fora da tela {ruins}")
+                nomes = await pg.evaluate("[...document.querySelectorAll('#wish li.sel .i-prod')].map((e) => [e.textContent, e.scrollHeight <= e.clientHeight + 1, Math.round(e.getBoundingClientRect().width)])")
+                check(all(n[1] and n[2] >= 80 for n in nomes), f"{tag}: para escolher, o nome inteiro em até duas linhas ({nomes})")
                 if largura == 390:
                     await marcar(pg, "Café torrado")
                     await marcar(pg, "Arroz 5 kg")
                     check(limpo(await pg.inner_text("#selN")) == "2 selecionados", "dois marcados")
                     check(limpo(await pg.inner_text("#selAlterar")) == "Alterar 2 itens", "o Alterar diz quantos")
+                    f = await pg.evaluate("""() => { const [on, off] = [document.querySelector('#wish li.sel.on'), document.querySelector('#wish li.sel:not(.on)')].map((e) => getComputedStyle(e));
+                      return [on.backgroundColor !== off.backgroundColor, on.borderTopLeftRadius, on.outlineStyle, Math.round(document.getElementById('selAlterar').getBoundingClientRect().height)]; }""")
+                    check(f == [True, "12px", "none", 50], f"a linha marcada com o fundo suave de cantos redondos; o Alterar numa linha só ({f})")
                     await shot(pg, "selecionar-390")
                     # Comprei hoje nos dois
                     await pg.click("#selComprei")

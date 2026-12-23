@@ -42,7 +42,7 @@ async def main():
             await espera(pg, "() => document.querySelectorAll('#repLista .rep-sel').length === 3 && !document.getElementById('selBar').hidden")
             m = await pg.evaluate("""() => { const li = document.querySelector('#repLista .rep-sel'), mk = li.querySelector('.sel-marca').getBoundingClientRect(), nm = li.querySelector('b').getBoundingClientRect();
               return {marca: mk.left < nm.left, largura: Math.round(mk.width), barra: document.getElementById('repBarra').hidden, acoes: [...document.querySelectorAll('#selAcoes button')].map((b) => [b.textContent.trim(), b.disabled])}; }""")
-            check(m["marca"] and m["largura"] == 24 and m["barra"] and m["acoes"] == [["Apagar", True]], f"a marca na ponta esquerda; embaixo só o Apagar, apagado sem nada marcado ({m})")
+            check(m["marca"] and m["largura"] == 26 and m["barra"] and m["acoes"] == [["Apagar", True]], f"a marca na ponta esquerda; embaixo só o Apagar, apagado sem nada marcado ({m})")
             await pg.click('#repLista [data-selrep="aaaa1"]')
             await pg.click('#repLista [data-selrep="cccc3"]')
             check(await pg.text_content("#selN") == "2 selecionados", "dois marcados")
