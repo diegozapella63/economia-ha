@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import abrir_mais, check, espera, fecha_janela, novo_item, resumo
+from base_e2e import abre_acoes, abrir_mais, check, espera, fecha_janela, novo_item, resumo
 from ec_exemplo import abrir
 
 FOCO = "() => { const a = document.activeElement; return a ? (a.id || (a.textContent || '').trim()) : null; }"
@@ -145,6 +145,7 @@ async def main():
 
         # ----- uma escolha em botões numa janela (o Desconto de uma loja) -----
         await abrir_mais(pg, "lojas", computador=True)
+        await abre_acoes(pg.locator("#mp-lojas li.row", has=pg.locator('input[data-rede="panvel"]')))
         await pg.click('[data-desc="panvel"]')
         await espera(pg, "() => !document.getElementById('janela').hidden && !!document.getElementById('descPcts')")
         await pg.focus("#descPcts button >> nth=0")

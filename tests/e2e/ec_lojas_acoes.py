@@ -5,7 +5,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, prod, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abre_acoes, abrir_mais, check, espera, pagina, prod, resumo
 
 
 def prepara(lojas):
@@ -63,6 +63,7 @@ async def main():
             check(add == [{"categoria": "farmacias", "nome": "Farmácia Bem Estar", "site": "https://www.instagram.com/bemestar_farma/"}], f"o @ vira o endereço do Instagram ({add})")
             check("@bemestar_farma" in await (await linha(pg, "Farmácia Bem Estar")).inner_text(), "a loja mostra o Instagram")
             # ----- Testar agora -----
+            await abre_acoes(await linha(pg, "Farmácia Bem Estar"))
             await (await linha(pg, "Farmácia Bem Estar")).locator("[data-testar]").click()
             check("Testando…" in await (await linha(pg, "Farmácia Bem Estar")).inner_text(), "Testando…")
             await espera(pg, "() => /Farmácia Bem Estar:/.test(document.getElementById('toast').textContent)", 20000)

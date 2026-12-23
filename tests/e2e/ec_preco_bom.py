@@ -7,7 +7,7 @@ import json
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, categoria, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abre_acoes, abrir_mais, categoria, check, espera, pagina, resumo
 
 PEDIDOS = []
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
@@ -41,8 +41,9 @@ async def main():
             check(await pg.locator("#iaGemini").count() == 0, "1.125.0: a nota fixa do Gemini saiu")
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.wait_for_timeout(600)
+            await abre_acoes(pg.locator('[data-oferta="of1"]'))
             bt = pg.locator('[data-oferta="of1"] [data-act="precobom"]')
-            check(await bt.count() == 1, "com o Usar IA, o botão na oferta")
+            check(await bt.count() == 1, "com o Usar IA, o botão nas Ações da oferta")
             await bt.click()
             await espera(pg, "() => !!document.querySelector('[data-oferta=\"of1\"] .pb .chip')", 15000)
             pb = (await pg.text_content('[data-oferta="of1"] .pb')).replace("\xa0", " ")
@@ -58,7 +59,8 @@ async def main():
             await pg.wait_for_timeout(600)
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.wait_for_timeout(400)
-            check(await pg.locator('[data-act="precobom"]').count() == 0, "sem o Usar IA: o botão some")
+            await abre_acoes(pg.locator('[data-oferta="of1"]'))
+            check(await pg.locator('[data-act="comparar"]').count() == 1 and await pg.locator('[data-act="precobom"]').count() == 0, "sem o Usar IA: o botão some")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

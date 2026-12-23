@@ -7,7 +7,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, categoria, check, espera, pagina, prod, resumo
+from base_e2e import CEP, SHOTS, App, abre_acoes, categoria, check, espera, pagina, prod, resumo
 
 
 def oferta(i, rede, produto, por, de=None, **kw):
@@ -44,6 +44,7 @@ async def txt(loc):
 
 async def comparar(pg, nome, tag, achou=True):
     d = pg.locator("#deals .deal", has_text=nome)
+    await abre_acoes(d)
     await d.locator('[data-act="comparar"]').click()
     if achou:
         await espera(pg, f"() => {{ const d = [...document.querySelectorAll('#deals .deal')].find(x => x.textContent.includes({nome!r})); return d && d.querySelector('.cmp'); }}", 20000)
@@ -68,9 +69,11 @@ async def main():
                 await espera(pg, "() => document.querySelectorAll('#deals .deal').length === 3")
                 cafe = pg.locator("#deals .deal", has_text="Café Pilão")
                 bts = cafe.locator(".d-acts .d-btn:visible")
-                check([x.strip() for x in await bts.all_inner_texts()] == ["Abrir na loja", "Comparar preço", "Não mostrar"], f"{tag}: Abrir na loja, Comparar preço e Não mostrar (sem IA, sem o Vale a pena?)")
+                check([x.strip() for x in await bts.all_inner_texts()] == ["Abrir na loja", "Ações"], f"{tag}: Abrir na loja e as Ações, fechadas (1.144.0)")
                 c0, c1 = await bts.nth(0).bounding_box(), await bts.nth(1).bounding_box()
-                check(abs(c0["y"] - c1["y"]) < 2, f"{tag}: os dois na mesma linha ({c0['y']:.0f} e {c1['y']:.0f})")
+                check(abs(c0["y"] - c1["y"]) < 2 and abs(c0["height"] - 50) < 1 and abs(c1["height"] - 50) < 1, f"{tag}: os dois na mesma linha, com 50 px ({c0} e {c1})")
+                await abre_acoes(cafe)
+                check([x.strip() for x in await bts.all_inner_texts()] == ["Abrir na loja", "Ações", "Comparar preço", "Não mostrar"], f"{tag}: nas Ações, Comparar preço e Não mostrar (sem IA, sem o Vale a pena?)")
                 check(await cafe.locator(".cmp").count() == 0, f"{tag}: nada comparado ainda")
 
                 # mais barato em outra loja

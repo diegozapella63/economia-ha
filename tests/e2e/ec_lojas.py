@@ -4,7 +4,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, check, pagina, resumo
+from base_e2e import ABAS, CEP, DOBRAS, SHOTS, App, abre_acoes, abrir_mais, check, pagina, resumo
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
     {"id": "farmacias", "nome": "Farmácias", "singular": "Farmácia",
@@ -64,6 +64,27 @@ async def main():
               return [c.appearance, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), c.borderTopLeftRadius, c.backgroundColor !== 'rgba(0, 0, 0, 0)']; }""")
             check(mk == ["none", 26, 26, "50%", True], f"a marca da loja: círculo de 26 px, marcado cheio ({mk})")
             check(await nomes(pg) == ["Droga Raia", "Farmácias Nissei"], f"aba Farmácias ({await nomes(pg)})")
+            # 1.144.0 (a revisão final): no celular, a aba Online saía da tela; e cada loja repetia de três a cinco botões iguais e
+            # dizia o que não tem («Sem localização» ao lado da distância, «Sem clube de vantagens»)
+            for larg in (390, 320, 1280):
+                await pg.set_viewport_size({"width": larg, "height": 844})
+                await pg.wait_for_timeout(200)
+                ab = await pg.evaluate(ABAS, "#lojasAbas")
+                # a 320 px, dentro do cartão, elas rolam: a ponta esmaecida com a seta diz que há mais (o PADROES.md, «Abas»)
+                mais = await pg.evaluate("() => { const w = document.querySelector('#lojasAbas').closest('.abas-wrap'); return !!w && w.className; }")
+                check((ab["cabe"] or larg == 320 and "dir" in str(mais)) and ab["alto"] == 50 and ab["marcadas"] == 1 and ab["icones"] == (0 if larg < 600 else 4),
+                      f"{larg} px: as abas das lojas inteiras ({ab}, {mais})")
+            await pg.set_viewport_size({"width": 390, "height": 844})
+            await pg.wait_for_timeout(200)
+            vis = await pg.evaluate("() => [...document.querySelectorAll('#lojasCats li.row')].map((l) => [...l.querySelectorAll('.loja-botoes button')].map((b) => b.textContent.trim()))")
+            check(vis == [["Adicionar site", "Ações"], ["Sou do clube", "Ações"]], f"à vista, só o que a loja guarda ou pede (a sem preços pede o site) e as Ações ({vis})")
+            txt = await pg.inner_text("#lojasCats")
+            check("Sem localização" not in txt and "Sem clube" not in txt, f"nada do que a loja não tem ({txt[:300]})")
+            await abre_acoes(pg.locator("#lojasCats"))
+            vis = await pg.evaluate("() => [...document.querySelectorAll('#lojasCats li.row')].map((l) => [...l.querySelectorAll('.loja-botoes button')].map((b) => b.textContent.trim()))")
+            check(vis == [["Adicionar site", "Ações", "Desconto", "Benefícios", "Testar agora"], ["Sou do clube", "Ações"]], f"nas Ações, o resto, só da loja tocada ({vis})")
+            await pg.locator("#lojasCats .abre-acoes").first.click()
+            check(await pg.locator("#lojasCats [data-testar]").count() == 0, "outro toque fecha")
             await pg.click('#lojasAbas [data-loja-aba="mercados"]')
             await pg.wait_for_timeout(300)
             check(await nomes(pg) == ["Giassi", "Angeloni", "Fort Atacadista"], f"aba Mercados, da mais perto para a mais longe ({await nomes(pg)})")
@@ -79,6 +100,7 @@ async def main():
             check("PET SHOPS SEM LOCALIZAÇÃO" in txt.upper() and "Cobasi" in txt, "e aparece em Online, no grupo sem localização")
             # 1.36.1: o Benefícios também nas lojas online (o Meli+ do Mercado Livre)
             ml = pg.locator("#mp-lojas li.row", has=pg.locator(".r-name", has_text="Mercado Livre")).first
+            await abre_acoes(ml)
             check(await ml.locator('[data-clube-ben="mkt:mercadolivre"]').count() == 1, "Mercado Livre com o botão Benefícios")
             # 1.36.4: a assinatura com frete grátis é o Sou do clube da linha (saiu de Compras online)
             sa = ml.locator('[data-assin="melimais"]')
@@ -176,18 +198,23 @@ async def main():
             check(await ben.count() == 1 and "Benefícios do Club Nissei" in await ben.locator("summary").inner_text(), "os benefícios do Club Nissei")
             # 1.36.6: o Benefícios fica sempre nos botões (os benefícios mudam: procura de novo daqui a meses); dentro, só o achado
             nissei = pg.locator("#mp-lojas li.row", has=pg.locator('input[data-rede="farm-nissei"]')).first
+            await abre_acoes(nissei)
             check(await nissei.locator('.loja-botoes [data-clube-ben="farm-nissei"]').count() == 1 and await ben.locator("[data-clube-ben]").count() == 0,
                   "Nissei: o Benefícios nos botões também com os benefícios guardados")
-            # 1.36.3: Sem clube de vantagens num selo (o cinza do texto é do endereço), com o Benefícios para procurar de novo
+            # 1.36.3: na loja sem clube, o Benefícios para procurar de novo (1.144.0: sem o selo que dizia o que ela não tem)
             raia = pg.locator("#mp-lojas li.row", has=pg.locator('input[data-rede="farm-raia"]')).first
-            check(await raia.locator(".chip", has_text="Sem clube de vantagens").count() == 1 and await raia.locator('.loja-botoes [data-clube-ben="farm-raia"]').count() == 1,
-                  "Droga Raia: Sem clube de vantagens num selo, com o Benefícios")
+            await abre_acoes(raia)
+            check(await raia.locator(".chip", has_text="Sem clube").count() == 0 and await raia.locator('.loja-botoes [data-clube-ben="farm-raia"]').count() == 1,
+                  "Droga Raia, sem clube: nada escrito, com o Benefícios nas Ações")
+            db = await pg.evaluate(DOBRAS, "#mp-lojas details")
+            check(len(db) >= 1 and all(x[1] for x in db), f"os recolhidos com a seta no fim da linha ({db})")
             check(await raia.locator(".r-l", has_text="Online").count() == 0, "o horário Online (não é horário) não aparece")
             await ben.locator("summary").click()
             bt = (await ben.inner_text()).replace("\xa0", " ")
             check("Desconto de clube Até 40% em remédios marcados." in bt and "Custo: Grátis" in bt and "Como entrar: CPF no caixa" in bt and "farmaciasnissei.com.br" in bt, f"o que o clube dá, com a fonte ({bt[:160]})")
             await pg.click('#lojasAbas [data-loja-aba="mercados"]')
             await pg.wait_for_timeout(300)
+            await abre_acoes(pg.locator("#lojasCats"))
             check(await pg.locator('#mp-lojas [data-clube-ben]').count() >= 1, "loja com clube sem os benefícios: Benefícios do clube")
             # 1.36.4: o Angeloni (clube de pontos, sem o botão de início) ganha o Sou do clube depois que a IA achou os benefícios
             ang = pg.locator('#mp-lojas [data-clube="merc-angeloni"]')

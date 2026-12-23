@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abre_acoes, abrir_mais, check, espera, pagina, resumo
 
 AGORA = datetime.now(timezone.utc)
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
@@ -95,7 +95,8 @@ async def main():
                 check(abs(bt2["x"] - bt["x"]) < 1 and abs(bt2["width"] - bt["width"]) < 1 and abs(bt2["height"] - bt["height"]) < 1
                       and abs((bt2["y"] - ba2["y"]) - (bt["y"] - ba["y"])) < 1,
                       f"no mesmo lugar (embaixo do Encontrar lojas) e do mesmo tamanho ({bt2}, {ba2} vs {bt}, {ba})")
-                check(await pg.locator('#mp-lojas [data-clube-ben]:not([disabled])').count() == 0, "os Benefícios de cada loja esperam")
+                await abre_acoes(pg.locator("#lojasCats li.row", has_text="Farmácia Sol"))  # 1.144.0: o Benefícios de cada loja nas Ações dela
+                check(await pg.locator("#mp-lojas [data-clube-ben]").count() == 1 and await pg.locator('#mp-lojas [data-clube-ben]:not([disabled])').count() == 0, "os Benefícios de cada loja esperam")
                 await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecbt-andamento.png")
                 await todas.click()
                 check("Parando depois desta loja" in await pg.text_content("#benTodasMsg"), "Parar: avisa que para depois desta loja")

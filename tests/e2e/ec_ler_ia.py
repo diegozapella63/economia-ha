@@ -214,6 +214,38 @@ async def main():
             check(sorted((c["rede"], c["beneficio"], c.get("codigo")) for c in meus) == [("farm-panvel", "20% em Colgate", None), ("merc-giassi", "R$ 10 acima de R$ 80", "X10")],
                   f"os cupons guardados ({meus})")
             check(await pg.locator("#cupLista li").count() == 2, "aparecem na lista de cupons")
+            # 1.144.0 (a revisão final): o Apagar do cupom era uma palavra sublinhada; agora, o botão vermelho da lixeira, com o Desfazer
+            lix = pg.locator("#cupLista .mem-del")
+            med = await lix.evaluate_all("(bs) => bs.map((b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return [Math.round(r.width), Math.round(r.height), !!b.querySelector('svg'), c.borderTopColor === c.color || c.borderTopWidth, (b.getAttribute('aria-label') || '').indexOf('Apagar o cupom ') === 0]; })")
+            check(len(med) == 2 and all(m[0] == 44 and m[1] == 44 and m[2] and m[4] for m in med), f"cada cupom com a lixeira de 44 px ({med})")
+            await lix.nth(0).click()
+            await pg.wait_for_timeout(700)
+            check(len(app.config_salva().get("cupons_meus") or []) == 1 and "Cupom apagado" in await pg.text_content("#toast"), "apaga, com o aviso")
+            await pg.click("#toast button")
+            await espera(pg, "() => document.querySelectorAll('#cupLista li').length === 2")
+            for _ in range(40):  # a gravação, com o computador ocupado, pode levar mais que um instante
+                if len(app.config_salva().get("cupons_meus") or []) == 2:
+                    break
+                await pg.wait_for_timeout(100)
+            check(len(app.config_salva().get("cupons_meus") or []) == 2, f"o Desfazer traz o cupom de volta ({app.config_salva().get('cupons_meus')})")
+            # o vencido no fim, em Vencidos (N), recolhido (antes, a lista abria por ele)
+            c = app.api("GET", "/api/estado")["config"]
+            app.api("PUT", "/api/config", dict(c, cupons_meus=c["cupons_meus"] + [{"id": "meu-velho", "rede": "merc-giassi", "beneficio": "Brinde antigo", "codigo": None, "valido_ate": "2026-01-10"}]))
+            await pg.reload()
+            await pg.wait_for_timeout(1000)
+            await abrir_mais(pg, "lojas")
+            v = await pg.evaluate("() => { const d = document.querySelector('#cupVenc details'); return [document.getElementById('cupLista').textContent.indexOf('Brinde antigo') < 0, !!d && !d.open && d.querySelector('summary').textContent.trim(), !!d && d.textContent.indexOf('Brinde antigo') > 0]; }")
+            check(v == [True, "Vencidos (1)", True], f"o vencido no fim, em Vencidos (1), recolhido ({v})")
+            # sem a IA (que lê os prints), os cupons guardados continuam ali, sem os botões dela; sem nenhum, o cartão some
+            c = app.api("GET", "/api/estado")["config"]
+            for guardados in (c["cupons_meus"], []):
+                c = app.api("GET", "/api/estado")["config"]
+                app.api("PUT", "/api/config", dict(c, usar_ia=False, cupons_meus=guardados))
+                await pg.reload()
+                await pg.wait_for_timeout(1000)
+                await abrir_mais(pg, "lojas")
+                v = [await pg.locator("#cupSec").is_visible(), await pg.locator("#cupFoto").is_visible(), await pg.locator("#cupLista li").count()]
+                check(v == ([True, False, 2] if guardados else [False, False, 0]), f"sem a IA, com {len(guardados)} guardados ({v})")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

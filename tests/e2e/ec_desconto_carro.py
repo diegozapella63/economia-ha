@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, abrir_mais, categoria, check, espera, pagina, resumo, shot
+from base_e2e import CEP, App, abre_acoes, abrir_mais, categoria, check, espera, pagina, resumo, shot
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
     categoria("mercados", [("merc-giassi", "Giassi", 0.8, {"endereco": "Rua A, 10"}), ("merc-fort", "Fort Atacadista", 4.0, {"endereco": "Rua F, 400"})])],
@@ -31,6 +31,7 @@ async def main():
             check("Fort" in await arroz.locator(".i-best").inner_text(), "sem desconto, o arroz mais barato é o do Fort")
             # ----- o desconto da loja -----
             await abrir_mais(pg, "lojas")
+            await abre_acoes(pg.locator("#mp-lojas li.row", has=pg.locator('input[data-rede="merc-giassi"]')))  # 1.144.0
             bt = pg.locator('[data-desc="merc-giassi"]')
             check((await bt.inner_text()).strip() == "Desconto" and await bt.locator("svg").count() == 1, "o botão Desconto, com o ícone")
             await bt.click()
@@ -51,6 +52,9 @@ async def main():
             await pg.click("#sairSalvar")
             await espera(pg, "() => document.getElementById('janela').hidden")
             check((await bt.inner_text()).strip() == "Desconto 10%", f"o botão diz o desconto ({await bt.inner_text()})")
+            # 1.144.0: com um desconto, o botão dele fica à vista, também com as Ações fechadas
+            await pg.locator("#mp-lojas li.row", has=pg.locator('input[data-rede="merc-giassi"]')).locator(".abre-acoes").click()
+            check(await bt.is_visible() and await pg.locator('#mp-lojas .abre-acoes[aria-expanded="true"]').count() == 0, "o desconto que a loja tem fica à vista, com as Ações fechadas")
             await shot(pg, "desconto-lojas")
             await bt.click()
             await espera(pg, "() => !document.getElementById('janela').hidden")
@@ -68,6 +72,7 @@ async def main():
             # na aba Online: a loja posta à mão sem localização e o marketplace que a busca ainda não trouxe
             await pg.click('#lojasAbas [data-loja-aba="online"]')
             await pg.wait_for_timeout(300)
+            await abre_acoes(pg.locator("#mp-lojas li.row", has=pg.locator('input[data-mkt="amazon"]')))
             check(await pg.locator('[data-desc="nome:amazon"]').count() == 1, "o marketplace que a busca não trouxe com o Desconto")
             nova = pg.locator('[data-desc="nome:mercado exemplo novo"]')
             check(await nova.count() == 1 and (await nova.inner_text()).strip() == "Desconto", f"a loja posta à mão com o Desconto ({(await pg.inner_text('#lojasCats'))[-300:]})")

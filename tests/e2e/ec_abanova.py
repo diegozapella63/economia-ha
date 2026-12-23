@@ -91,7 +91,7 @@ async def main():
         cat = "/ofertas/mercados"
         _, fr = await no_painel(ctx, pg, cat)
         await espera(fr, "() => document.getElementById('screenTitle').textContent === 'Ofertas'")
-        ativa = await fr.evaluate("() => (document.querySelector('#cats [aria-pressed=\"true\"], #cats .on') || {}).textContent || ''")
+        ativa = await fr.evaluate("() => (document.querySelector('#cats [aria-selected=\"true\"]') || {}).textContent || ''")
         nome = await fr.text_content('#cats [data-cat="mercados"]')
         check(ativa.strip() != "" and ativa.strip().split()[0] in nome, f"o caminho {cat} abre as Ofertas nessa categoria ({ativa.strip()} · {nome.strip()})")
 

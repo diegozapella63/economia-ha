@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, categoria, check, espera, pagina, resumo
+from base_e2e import ABAS, CEP, SHOTS, App, abre_acoes, abrir_mais, categoria, check, espera, pagina, resumo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
 D = lambda n: (HOJE + timedelta(days=n)).isoformat()  # noqa: E731
@@ -29,7 +29,11 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "
         cupons=[{"rede": "farm-panvel", "codigo": "PANVEL20", "valor": 20, "beneficio": "R$ 20 de desconto", "condicao": "Acima de R$ 100", "valido_ate": D(2), "status": "confirmado"},
                 {"rede": "farm-nissei", "codigo": "NISSEI10", "valor": 10, "beneficio": "10% em tudo", "condicao": "No app", "valido_ate": None, "status": "testar"},
                 {"rede": "farm-panvel", "codigo": "VELHO", "valor": 5, "beneficio": "R$ 5", "condicao": "", "valido_ate": D(-1), "status": "confirmado"},
-                {"rede": "farm-nissei", "codigo": "NATAL", "valor": 15, "beneficio": "15% no Natal", "condicao": "", "valido_ate": D(60), "status": "confirmado"}]),
+                {"rede": "farm-nissei", "codigo": "NATAL", "valor": 15, "beneficio": "15% no Natal", "condicao": "", "valido_ate": D(60), "status": "confirmado"},
+                # os que só estão no app da loja (duas vezes a Panvel): 1.144.0, um cartão só, com o nome das lojas
+                {"rede": "farm-panvel", "codigo": None, "beneficio": "Cupons do app", "condicao": "Entra pelo print do app", "valido_ate": None, "status": "login"},
+                {"rede": "farm-nissei", "codigo": None, "beneficio": "Cupons do app", "condicao": "Entra pelo print do app", "valido_ate": None, "status": "login"},
+                {"rede": "farm-panvel", "codigo": None, "beneficio": "Clube no app", "condicao": "Entra pelo print do app", "valido_ate": None, "status": "login"}]),
     categoria("mercados", [("merc-giassi", "Giassi", 1.1, {"preco_fonte": {"como": "api", "exemplo": "Arroz 5 kg por R$ 21,90"}})]),
     categoria("petshops", [("pets-cobasi", "Cobasi", 1.0)], ofertas=[
         oferta("o-golden", "pets-cobasi", "Ração Golden Gatos Castrados 10 kg", 159.9, 189.9, tags=["pet", "gato"]),
@@ -37,6 +41,13 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "
     categoria("online", [("onli-amazon", "Amazon", None, {"horario": "Entrega no seu CEP"}), ("onli-bistek", "Bistek", None, {"regional": True})], ofertas=[
         oferta("o-cafe", "onli-amazon", "Café Pilão 500 g", 18.9, 22.9, frete=0, prazo_dias=2, vendedor="Amazon", oficial=True, tags=["cafe"]),
         oferta("o-arroz", "onli-bistek", "Arroz Tio João 5 kg", 24.9, 29.9, frete=None, frete_carrinho=True)])]}
+
+
+# cada oferta: a altura, o nome na largura toda, o preço, o «De» e o desconto numa linha, e nada para fora
+OFERTA = """() => [...document.querySelectorAll('#deals .deal')].map((d) => { const r = d.getBoundingClientRect(), m = (s) => { const e = d.querySelector(s); return e && e.getBoundingClientRect(); };
+  const t = m('.d-txt'), por = m('.por'), off = m('.off');
+  return {alto: Math.round(r.height), nome: t.width >= r.width - 2, preco: !off || off.top < por.bottom && off.bottom > por.top,
+    cabe: [...d.querySelectorAll('*')].every((e) => { const q = e.getBoundingClientRect(); return !q.width || q.right <= r.right + 1 && q.left >= r.left - 1; })}; })"""
 
 
 def antes(S):
@@ -72,6 +83,15 @@ async def main():
             await espera(pg, "() => document.querySelectorAll('#deals .deal').length > 0")
             cats = [t.strip() for t in await pg.locator("#cats button").all_inner_texts()]
             check(cats == ["Farmácias", "Mercados", "Pet shops", "Online"], f"categorias ({cats})")
+            # 1.144.0 (a revisão final: as categorias eram outro desenho, e a última saía da tela no celular): as abas da família, com
+            # 50 px, inteiras no celular (só o nome) e com o ícone no computador
+            for larg in (390, 320, 1280):
+                await pg.set_viewport_size({"width": larg, "height": 844})
+                await pg.wait_for_timeout(200)
+                ab = await pg.evaluate(ABAS, "#cats")
+                check(ab["papel"] == ["tablist", "tab"] and ab["marcadas"] == 1 and ab["alto"] == 50 and ab["cabe"] and ab["icones"] == (0 if larg < 600 else 4)
+                      and ab["letra"] == ("13px" if larg < 600 else ab["letra"]), f"{larg} px: as abas das categorias inteiras, com 50 px ({ab})")
+            await pg.set_viewport_size({"width": 390, "height": 844})
             check(await pg.text_content("#screenTitle") == "Ofertas", "título da tela")
             # ordem: a da lista primeiro; a fralda (sem crianças no perfil) fica escondida
             d = await deals(pg)
@@ -133,7 +153,7 @@ async def main():
             check("Nenhum cupom com “xyz”." in await pg.text_content("#tickets"), "os cupons também pelo Procurar")
             await pg.fill("#ofBusca", "nissei")
             cups = [t.replace("\xa0", " ") for t in await pg.locator("#tickets .ticket").all_inner_texts()]
-            check(len(cups) == 2 and all("nissei" in c.lower() for c in cups), f"só os cupons da Nissei ({cups})")
+            check(len(cups) == 3 and all("nissei" in c.lower() and "panvel" not in c.lower() for c in cups), f"só os cupons da Nissei, com o que está no app dela ({cups})")
             await pg.fill("#ofBusca", "")
             check(await pg.locator("#tickets .ticket").count() >= 3, "sem nada escrito, os cupons de volta")
             await pg.select_option("#filters", "farm-nissei")
@@ -153,16 +173,36 @@ async def main():
             await pg.click("#h-ofresumo")
             check(await pg.locator("#factTop").is_visible(), "e abre de novo")
             check(await pg.locator('#factTop .k svg path[d="M9 6l6 6-6 6"]').count() == 0, "o Destaque sem a seta de fechar")
-            check(await pg.locator('#deals [data-act="avaliar"]').count() == len(await deals(pg)), "cada oferta tem Vale a pena?")
-            acts = [x.strip() for x in await linha.locator(".d-acts .d-btn").all_inner_texts()]
-            check(acts == ["Abrir na loja", "Comparar preço", "Vale a pena?", "Não mostrar"], f"Abrir na loja, Comparar preço, Vale a pena? e Não mostrar ({acts})")
+            # 1.144.0 (a revisão final: quatro botões iguais em cada oferta e o nome numa coluna estreita, nem três por tela): à vista,
+            # o Abrir na loja e as Ações; o resto abre embaixo, num toque nas Ações, e fecha no outro
+            check(await pg.locator('#deals .abre-acoes[aria-expanded="false"]').count() == len(await deals(pg)) and await pg.locator('#deals [data-act="avaliar"]').count() == 0,
+                  "cada oferta com as Ações, fechadas")
+            alt = await pg.evaluate(OFERTA)
+            check(all(x["alto"] <= 215 and x["nome"] and x["preco"] for x in alt), f"390 px: o nome na largura toda, o preço e o desconto numa linha e a oferta baixa ({alt})")
+            bts = linha.locator(".d-acts .d-btn")
+            check([x.strip() for x in await bts.all_inner_texts()] == ["Abrir na loja", "Ações"], "Abrir na loja e Ações")
+            await abre_acoes(linha)
+            acts = [x.strip() for x in await bts.all_inner_texts()]
+            check(acts == ["Abrir na loja", "Ações", "Comparar preço", "Vale a pena?", "Não mostrar"], f"nas Ações, Comparar preço, Vale a pena? e Não mostrar ({acts})")
+            check(await pg.locator('#deals .abre-acoes[aria-expanded="true"]').count() == 1, "só as desta oferta")
             # 1.36.0: botões do app, dois por linha, do mesmo tamanho, com 50 px (o link da oferta virou o Abrir na loja)
-            cx = [await linha.locator(".d-acts .d-btn").nth(i).bounding_box() for i in range(4)]
+            cx = [await bts.nth(i).bounding_box() for i in range(5)]
             check(abs(cx[0]["y"] - cx[1]["y"]) < 2 and abs(cx[2]["y"] - cx[3]["y"]) < 2 and cx[2]["y"] > cx[0]["y"] + 10
-                  and abs(cx[0]["width"] - cx[3]["width"]) < 2 and all(c["height"] >= 49 for c in cx), f"dois por linha, com 50 px ({cx})")
+                  and abs(cx[0]["width"] - cx[3]["width"]) < 2 and all(abs(c["height"] - 50) < 1 for c in cx), f"dois por linha, com 50 px ({cx})")
+            await linha.locator('[data-act="menu"]').click()
+            check(await linha.locator(".hide-menu").count() == 1, "o Não mostrar abre as escolhas dele")
+            await linha.locator(".abre-acoes").click()
+            check(await bts.count() == 2 and await linha.locator(".hide-menu").count() == 0, "outro toque nas Ações fecha tudo")
+            for larg in (320, 1000, 1280):
+                await pg.set_viewport_size({"width": larg, "height": 844})
+                await pg.wait_for_timeout(200)
+                alt = await pg.evaluate(OFERTA)
+                check(all(x["alto"] <= (250 if larg == 320 else 160) and x["cabe"] for x in alt), f"{larg} px: cada oferta baixa e sem estourar ({alt})")
+            await pg.set_viewport_size({"width": 390, "height": 844})
             await pg.evaluate("window.scrollTo(0, 0)")
             # Não mostrar: o tipo inteiro (bebidas alcoólicas), ver as escondidas e mostrar de novo
             cerveja = pg.locator("#deals .deal", has_text="Cerveja")
+            await abre_acoes(cerveja)
             await cerveja.locator('[data-act="menu"]').click()
             menu = await pg.locator("#deals .hide-menu").inner_text()
             check("Só esta oferta" in menu and "Nada de bebidas alcoólicas" in menu, f"menu de esconder ({menu})")
@@ -185,12 +225,14 @@ async def main():
             await pg.click("#dealsInat summary")
             check(not (await escondidas(pg))[1], "outro toque recolhe")
             # Só esta oferta
+            await abre_acoes(pg.locator("#deals .deal", has_text="Dipirona"))
             await pg.locator("#deals .deal", has_text="Dipirona").locator('[data-act="menu"]').click()
             await pg.click('#deals [data-act="esconder"]')
             await pg.wait_for_timeout(800)
             check(app.config_salva().get("ocultas") == ["o-dipirona"], "Só esta oferta: o id fica em ocultas")
             check("Dipirona 1 g · 10 comprimidos" not in await deals(pg) and "Dipirona 1 g · 10 comprimidos" in (await escondidas(pg))[2], "e ela vai para as escondidas")
             # 1.11.0: Nunca uma palavra (em qualquer loja e tamanho), trocando a palavra antes; fica em Configurações › Casa › Nunca mostrar
+            await abre_acoes(pg.locator("#deals .deal", has_text="Cerveja"))
             await pg.locator("#deals .deal", has_text="Cerveja").locator('[data-act="menu"]').click()
             termo = pg.locator('#deals [data-act="termo"]')
             check((await termo.inner_text()).strip() == "Nunca “cerveja”", f"a palavra sugerida é a do produto ({await termo.inner_text()})")
@@ -231,7 +273,10 @@ async def main():
             # cupons e validade
             t = pg.locator("#tickets .ticket")
             textos = [x.replace("\xa0", " ").upper() for x in await t.all_inner_texts()]  # os selos são em maiúsculas
-            check(len(textos) == 4 and "SEU CUPOM" in textos[0] and "JÁ ESTÁ NO APP DA LOJA" in textos[0], f"o seu cupom do app primeiro ({textos[:1]})")
+            check(len(textos) == 5 and "SEU CUPOM" in textos[0] and "JÁ ESTÁ NO APP DA LOJA" in textos[0], f"o seu cupom do app primeiro ({textos[:1]})")
+            # 1.144.0 (a revisão final: «pelo print do app» vinha três vezes no cartão de cada loja): os do app da loja num cartão só, no
+            # fim, com o nome delas (uma vez cada) e o botão que leva aos Cupons do app
+            check(" ".join(textos[4].split()) == "NO APP DA LOJA PANVEL E FARMÁCIAS NISSEI MANDAR PRINT" and not any("PELO PRINT" in x for x in textos), f"os do app da loja, juntos ({textos[4]})")
             chip = lambda cod: next((x for x in textos if cod in x), "")  # noqa: E731
             check("VENCE EM 2 DIAS" in chip("PANVEL20"), "vence em 2 dias")
             check("NÃO CONFIRMADO" in chip("NISSEI10"), "cupom a testar: não confirmado")
@@ -251,6 +296,12 @@ async def main():
             forma = await pg.locator("#tickets .chip.deal").evaluate_all("es => es.map(e => [getComputedStyle(e).display, Math.round(e.getBoundingClientRect().height)])")
             check(len(forma) == 1 and all(d in ("flex", "inline-flex") and h < 30 for d, h in forma), f"o selo de validade urgente é um selo, não uma linha de oferta ({forma})")
             await pg.locator("#tickets").screenshot(path=SHOTS + "/eco-cupons.png")
+            await pg.click('#tickets [data-ir="cupons"]')
+            await pg.wait_for_timeout(700)
+            onde = await pg.evaluate("() => { const r = document.getElementById('cupMeus').getBoundingClientRect(); return [document.getElementById('screenTitle').textContent, r.top >= 0 && r.top < innerHeight - 120]; }")
+            check(onde == ["Lojas", True], f"o Mandar print leva aos Cupons do app, em Lojas ({onde})")
+            await pg.click('.tabbar [data-view="ofertas"]')
+            await pg.wait_for_timeout(300)
             # Online: frete, prazo, loja oficial, mercado da região
             await pg.click('#cats [data-cat="online"]')
             await pg.wait_for_timeout(300)

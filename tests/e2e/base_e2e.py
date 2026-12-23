@@ -162,6 +162,29 @@ async def adicionar(pg, nome, onde=None, outro=False):
     await pg.click("#addOutro" if outro else "#addOk")
 
 
+# as abas (1.144.0): o papel, a altura, quantas têm ícone e se todas cabem inteiras na barra
+ABAS = """(sel) => { const t = document.querySelector(sel), bs = [...t.querySelectorAll('button')], r = t.getBoundingClientRect();
+  return {papel: [t.getAttribute('role'), bs[0].getAttribute('role')], marcadas: bs.filter((b) => b.getAttribute('aria-selected') === 'true').length,
+    alto: Math.round(r.height), icones: bs.filter((b) => b.querySelector('svg') && b.querySelector('svg').getBoundingClientRect().width > 0).length, letra: getComputedStyle(bs[0]).fontSize,
+    cabe: t.scrollWidth <= t.clientWidth + 1 && bs.every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= r.right + 1)}; }"""
+
+
+# os recolhidos (1.144.0): a seta cinza de 18 px no fim da linha (aberto, para baixo; fechado, para o lado), sem o triângulo no começo,
+# com pelo menos 40 px de altura e a letra de 15 px
+DOBRAS = """(sel) => [...document.querySelectorAll(sel)].filter((d) => d.getClientRects().length).map((d) => { const s = d.querySelector(':scope > summary'), a = getComputedStyle(s, '::after'), b = getComputedStyle(s, '::before').content,
+    gira = a.transform === 'none' || a.transform === 'matrix(1, 0, 0, 1, 0, 0)' ? 0 : -90, r = s.getBoundingClientRect(), c = getComputedStyle(s);
+  return [s.textContent.trim().slice(0, 30), (b === 'none' || b === 'normal') && !/[\\u25b8\\u25be]/.test(s.textContent) && a.width === '18px' && a.content !== 'none' && gira === (d.open ? 0 : -90)
+    && r.height >= 40 && c.fontSize === '15px' && c.fontWeight === '500']; })"""
+
+
+async def abre_acoes(raiz):
+    """1.144.0: as Ações de uma oferta ou de uma loja (o botão que mostra os outros embaixo): `raiz` é a página ou a linha; vale
+    a primeira. Aberta, fica."""
+    b = raiz.locator(".abre-acoes").first
+    if await b.get_attribute("aria-expanded") == "false":
+        await b.click()
+
+
 async def fecha_janela(pg):
     """O X da janela aberta; o «Salvar as mudanças?», se vier, descarta. Espera a entrada dela sair do histórico."""
     if await pg.locator("#janela").is_hidden():

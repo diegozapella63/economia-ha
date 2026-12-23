@@ -45,7 +45,7 @@ async def main():
             # -- a validade de um cupom
             v = await pg.evaluate("(ds) => [{status: 'testar'}, {status: 'login'}, {}].concat(ds.map((d) => ({valido_ate: d}))).map((c) => ECO_T.validade(c).t)",
                                   [D(0), D(1), D(3)])
-            check(v == ["Não confirmado", "Pelo print do app", "Sem data de validade", "Vence hoje", "Vence em 1 dia", "Vence em 3 dias"], f"a validade ({v})")
+            check(v == ["Não confirmado", "Sem data de validade", "Sem data de validade", "Vence hoje", "Vence em 1 dia", "Vence em 3 dias"], f"a validade ({v})")
 
             # -- o Abrir na loja de uma oferta vista na página de ofertas
             lk = await pg.evaluate("""() => { const T = ECO_T, o = {rede: 'merc-azul', produto: 'Café de Exemplo · 500 g', fonte: 'https://azul.exemplo/ofertas'};

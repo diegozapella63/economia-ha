@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, Erro, HAFalso, categoria, check, espera, estado, pagina, resumo
+from base_e2e import CEP, SHOTS, App, Erro, HAFalso, abre_acoes, categoria, check, espera, estado, pagina, resumo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date().isoformat()
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
@@ -379,6 +379,7 @@ async def main():
             check(await pg.locator("#chat").is_hidden(), "Esc fecha")
             # ----- Vale a pena? numa oferta: a conversa abre e a IA de busca (com a busca na web) avalia -----
             await pg.click('#lado [data-lado="ofertas"]')
+            await abre_acoes(pg.locator("#deals .deal", has_text="Picanha kg"))
             await pg.locator('#deals .deal', has_text="Picanha kg").locator('[data-act="avaliar"]').click()
             check(await pg.locator("#chat").is_visible(), "Vale a pena? abre a conversa")
             pergunta = (await pg.locator(".cm.eu").last.text_content()).replace("\xa0", " ")

@@ -184,11 +184,8 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;line-hei
 
 /* categorias */
 .catbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-.cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:4px;width:100%}  /* 1.103.0 (o dono: "deixar as opções ocuparem a largura inteira da tela") */
-.cats button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 4px;font-weight:600;font-size:14px;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cats button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.cats button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.cats button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+/* 1.103.0 (o dono: "deixar as opções ocuparem a largura inteira da tela"); 1.144.0: a barra de abas da família, como a das Lojas */
+.catbar > .abas-wrap{flex:1 1 100%;min-width:0}
 .cat-note{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:12px;padding:11px 13px;font-size:14px;font-weight:600;color:var(--warn)}
 /* 1.107.0 (o dono: "Tenho impressão que no EconomIA os espaçamentos estão fora do padrão"): vazia, a linha do aviso não
    ocupa a linha da grade (eram 10 px a mais entre as abas e o Procurar) */
@@ -391,7 +388,6 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .code{font-family:var(--font-mono);font-weight:600;font-size:15px;letter-spacing:.06em;user-select:all}
 .copy{background:transparent;border:1px solid var(--ticket-line);color:var(--ink);border-radius:7px;padding:2px 9px;font-size:13px;font-weight:600}
 .copy .b-ic{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
-.rm.rm-apagar{color:var(--deal)}
 .stub .chip{margin-left:auto}
 .lock{font-size:13px;color:var(--muted);font-weight:600}
 
@@ -399,9 +395,17 @@ button.btn.nova.big svg{width:18px;height:18px;stroke:currentColor;fill:none;str
 .sh-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:8px}
 .sh-row label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)}
 .sh-row label .chip{margin-left:6px;vertical-align:1px}
-.deals{display:flex;flex-direction:column}
-li.deal{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-li.deal:first-child{border-top:0}
+/* 1.144.0 (a revisão final: no celular, cada oferta tomava um terço da tela, com o nome espremido ao lado do preço e quatro
+   botões do mesmo peso): o nome na largura toda, o preço e o desconto na linha de baixo e, à vista, só o Abrir na loja e as
+   Ações, que abrem embaixo. Com mais largura, o preço e o desconto vão para a direita do nome; na tela grande, os botões também */
+.deals{display:flex;flex-direction:column;container-type:inline-size}
+li.deal{display:grid;grid-template-columns:minmax(0,auto) minmax(min-content,1fr);gap:8px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+li.deal:first-child{border-top:0;padding-top:0}
+li.deal > *{grid-column:1 / -1;min-width:0}
+li.deal > .price{grid-column:1;flex-flow:row wrap;align-items:baseline;gap:2px 8px}
+li.deal > .price.so-preco{grid-column:1 / -1}
+li.deal > .price > .por{order:-1}
+li.deal > .off{grid-column:2;justify-self:start}
 .d-prod{font-weight:600;line-height:1.3}
 .why{font-size:13px;font-weight:600;color:var(--accent);margin-top:2px}
 .why.off-why{color:var(--warn)}
@@ -410,7 +414,7 @@ li.deal:first-child{border-top:0}
 .tarja::before{content:"";width:14px;height:5px;border-radius:2px;background:var(--deal)}
 .tarja.mip::before{background:var(--line)}
 .hide-btn{background:none;border:0;padding:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:2px}
-.hide-menu{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:10px;font-size:13px}
+.hide-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:10px;font-size:13px}
 .hide-menu > span,.hide-menu > label,.hide-menu > input{grid-column:1 / -1}
 .hide-menu > span,.hide-menu > label{font-weight:600;color:var(--muted)}
 .hide-menu > button{min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
@@ -424,21 +428,34 @@ li.deal:first-child{border-top:0}
 .of-resumo .fact{background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
 /* 1.126.1 (o dono: "deixar o campo todas as lojas na largura do card"): no computador, uma coluna só; a de 280 px ficava vazia */
 .d-acts > a.d-btn{text-decoration:none;color:var(--ink)}
-.d-acts{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-.d-acts > .d-btn{width:100%;min-width:0;justify-content:center;text-align:center;line-height:1.15;font-size:14px;padding:0 8px}
+.d-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.d-acts > .d-btn{width:100%;min-width:0;justify-content:center;text-align:center;line-height:1.15;font-size:15px;padding:0 8px}
 .d-acts > :last-child:nth-child(odd){grid-column:1/-1}
-@media (min-width:1000px){.d-acts{grid-template-columns:repeat(auto-fill,250px)}.d-acts > :last-child:nth-child(odd){grid-column:auto}}
-/* 1.36.0: sem desconto, o preço fica na direita (antes, um espaço vazio no lugar do desconto o deixava no meio) */
-li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
-.cmp{grid-column:1 / -1;min-width:0;margin-top:4px}
-.deal > .pb{grid-column:1 / -1;min-width:0;margin-top:6px}  /* 1.118.0: Esse preço está bom? */
+.abre-acoes::after{margin-left:0!important}
+/* no celular de 320 px: as Ações do tamanho delas (o Abrir na loja cabe numa linha) e, abertas, uma por linha */
+@container (max-width:279px){.d-acts{grid-template-columns:minmax(0,1fr) auto}.d-acts.d-resto{grid-template-columns:minmax(0,1fr)}}
+@container (min-width:560px){
+  li.deal{grid-template-columns:minmax(0,1fr) auto auto;gap:8px 14px}
+  li.deal > .d-txt{grid-column:1}
+  li.deal > .price{grid-column:2;flex-flow:column;align-items:flex-end;gap:0}
+  /* 1.36.0: sem desconto, o preço fica na direita (antes, um espaço vazio no lugar do desconto o deixava no meio) */
+  li.deal > .price.so-preco{grid-column:2 / 4}
+  li.deal > .price > .por{order:0}
+  li.deal > .off{grid-column:3}
+  .d-acts{grid-template-columns:repeat(auto-fill,250px)}
+  .d-acts > :last-child:nth-child(odd){grid-column:auto}
+}
+@container (min-width:800px){
+  li.deal{grid-template-columns:minmax(0,1fr) auto auto auto}
+  li.deal > .d-acts:not(.d-resto){grid-column:4;display:flex}
+  li.deal > .d-acts:not(.d-resto) > .d-btn{width:auto;padding:0 14px}
+}
 .pb .chip{margin-right:4px}
 .pb-t{font-size:13px;line-height:1.45;color:var(--ink)}  /* a cor só no veredito */
 .pb .hint{margin-top:4px}
 .cmp > ul{margin-top:8px}
-.cmp-t{font-size:13px;font-weight:600;color:var(--muted)}
-.cmp.caro .cmp-t{color:var(--deal)}
-.cmp.ok .cmp-t{color:var(--accent)}
+.cmp.caro > .cmp-t{color:var(--deal)}
+.cmp.ok > .cmp-t{color:var(--accent)}
 .cmp .i-chip{display:flex;align-items:baseline;justify-content:center;gap:5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}
 .cmp .i-others li{background:var(--surface)}
 .cmp .i-others li.barato{border-color:var(--accent)}
@@ -522,7 +539,6 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .uso-ult li .t{flex-basis:100%;font-size:13px}
 .ia-st.erro{color:var(--deal)}
 .ia-motivo{margin:0 0 12px}
-#cupMeus{border-top:1px solid var(--line);padding-top:14px}
 .cup-row .r-name{display:flex;flex-direction:column;gap:2px}
 .cup-row .r-name small{font-weight:500;font-size:13px;color:var(--muted)}
 .por .un{font-family:var(--font-body);font-size:12px;font-weight:600;color:var(--muted)}
@@ -769,8 +785,8 @@ a.i-txtlink{color:var(--accent);font-weight:600;text-decoration:none}
 .agrupar.fechado{gap:0}
 .agrupar-l{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 2px;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .agrupar-l svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.agrupar-l::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;background:var(--muted);transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat}
-.agrupar.fechado > .agrupar-l::after{transform:rotate(-90deg)}
+.agrupar-l::after,:is(.i-det,.fonte-det,.inativas) > summary::after,.abre-acoes::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;background:var(--muted);transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat}
+.agrupar.fechado > .agrupar-l::after,:is(.i-det,.fonte-det,.inativas):not([open]) > summary::after,.abre-acoes[aria-expanded="false"]::after{transform:rotate(-90deg)}
 .agrupar-l .agrupar-val{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-weight:500}
 .seg.agrupar-seg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));width:100%}
 .seg.agrupar-seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 6px}
@@ -906,17 +922,15 @@ html.selecionando #listaBarra{display:none}
 .dchip.on{background:var(--accent);color:var(--on-accent)}
 .dchip.warn{background:var(--warn-soft);color:var(--warn)}
 .i-tam{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:1px dashed var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
-.i-tam details{align-self:stretch}
-.i-tam summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);list-style:none;padding:2px 0}
-.i-tam summary::-webkit-details-marker{display:none}
-.i-tam summary::before{content:"▸ "}
-.i-tam details[open] summary::before{content:"▾ "}
 .tam-list{display:flex;flex-direction:column;gap:4px;margin-top:6px}
-.i-det{align-self:stretch;border-top:1px dashed var(--line);padding-top:8px}
-.i-det > summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);list-style:none;padding:2px 0;-webkit-tap-highlight-color:transparent}
-.i-det > summary::-webkit-details-marker{display:none}
-.i-det > summary::before{content:"▸ "}
-.i-det > summary .det-ic{width:15px;height:15px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* 1.144.0 (a revisão final: os triângulos pequenos eram só do EconomIA; o PADROES.md, «Setas»): o que abre e fecha dentro dos
+   cartões (as Outras opções, os tamanhos, os Similares, as Ações, as Escondidas, os Vencidos, as Inativas, os Benefícios) é a
+   linha que dobra da família, como a do Agrupar por: 40 px, o ícone, o nome e a seta cinza no fim */
+.i-det{align-self:stretch;border-top:1px dashed var(--line)}
+.item > .i-det + .i-det{margin-top:-8px}  /* uma embaixo da outra, só a linha fina entre elas */
+:is(.i-det,.fonte-det,.inativas) > summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 2px;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+:is(.i-det,.fonte-det,.inativas) > summary::-webkit-details-marker{display:none}
+.i-det > summary > .det-ic{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 1.134.0 (o dono: "botoes fora do padrão com esppamento desnecessário"): as linhas das Ações na largura do cartão (o
    .i-tam encolhia cada grade ao tamanho dela), as mesmas colunas e 8 px entre tudo */
 .i-acoes-det > .i-tam{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:8px}
@@ -943,19 +957,14 @@ html.selecionando #listaBarra{display:none}
 li.escolhida{border-color:var(--accent) !important}
 .i-esc-nota{font-size:13px;color:var(--muted)}
 
-.i-det[open] > summary::before{content:"▾ "}
-.i-det > summary + div{border-top:0;padding-top:6px}
+.i-det > summary + div{border-top:0;padding-top:4px}
 .testando{color:var(--muted);font-size:14px}
 .testando::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;vertical-align:-1px}
 @media (prefers-reduced-motion:no-preference){.testando::before{animation:gira .8s linear infinite}}
-.inativas{margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.inativas{margin-top:6px;border-top:1px dashed var(--line)}
 #dealsInat .inativas,#ticketsInat .inativas{margin-top:10px}
 #ticketsInat .tickets{margin-top:4px}
 .fonte-det{flex-basis:100%;font-size:13px}
-.fonte-det > summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none;padding:2px 0}
-.fonte-det > summary::-webkit-details-marker{display:none}
-.fonte-det > summary::before{content:"▸ "}
-.fonte-det[open] > summary::before{content:"▾ "}
 .fonte-det ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;color:var(--muted)}
 /* 1.100.0 (o dono, com o print dos Benefícios do Amazon Prime: "deixar as sub sessões (beneficios) com recuo, nos padrões dos
    apps"; o PADROES.md, «Itens dentro de um campo»): o que abre embaixo de uma loja fica num quadro recuado, um tom acima do
@@ -967,10 +976,6 @@ li.escolhida{border-color:var(--accent) !important}
 @media (max-width:360px){.fd-box{margin-left:6px;padding:4px 10px 8px}}
 .fonte-det .fonte-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 4px;color:var(--muted)}
 .fonte-det .fonte-info > .r-l{flex:1 1 100%}
-.inativas > summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);list-style:none;padding:8px 0;-webkit-tap-highlight-color:transparent}
-.inativas > summary::-webkit-details-marker{display:none}
-.inativas > summary::before{content:"▸ "}
-.inativas[open] > summary::before{content:"▾ "}
 .passos{margin:4px 0 0;display:flex;flex-direction:column;gap:10px;counter-reset:passo}
 .passos li{position:relative;padding-left:2em;font-size:14px;line-height:1.5;color:var(--muted);counter-increment:passo}
 .passos li::before{content:counter(passo);position:absolute;left:0;top:.1em;width:1.45em;height:1.45em;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -985,8 +990,9 @@ li.escolhida{border-color:var(--accent) !important}
 .mem-lista li:first-child{border-top:0;padding-top:0}
 .mem-lista li > span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .mem-lista small{color:var(--muted);font-size:13px}
-.mem-lista .mem-del{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
-.mem-lista .mem-del svg{width:20px;height:20px}
+.mem-del{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--deal) 55%,transparent);color:var(--deal)}
+.mem-del svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cup-fim{display:flex;align-items:center;gap:10px}
 .passos-box{display:flex;flex-direction:column;gap:8px}
 .passos-box > b{font-size:14px;font-weight:600}
 .ia-st b{color:var(--ink);font-weight:600}
@@ -1062,7 +1068,7 @@ li.escolhida{border-color:var(--accent) !important}
 .rot-aviso > summary .ra-t{flex:1 1 auto;min-width:0}
 .rot-aviso > summary .ra-n{font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);white-space:nowrap}
 .rot-aviso > summary .ra-ch{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
-.rot-aviso[open] > summary .ra-ch{transform:rotate(180deg)}
+.rot-aviso:not([open]) > summary .ra-ch{transform:rotate(-90deg)}  /* 1.144.0: a seta da família: fechada, para o lado; nunca para cima */
 @media (prefers-reduced-motion:reduce){.rot-aviso > summary .ra-ch{transition:none}}
 .rot-aviso-lista{margin:0;padding:0 13px 10px;border-top:1px solid color-mix(in srgb,var(--warn) 18%,transparent);display:flex;flex-direction:column}
 .rot-aviso-lista li{padding:7px 0;font-size:13.5px;color:var(--ink);border-top:1px solid color-mix(in srgb,var(--warn) 14%,transparent);overflow-wrap:anywhere}
@@ -1270,7 +1276,10 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 #lojasLinha{margin:0}
 /* 1.93.0 (o dono: "são abas, deveria estar no padrão de abas igual das configs. Vale para todos os apps"): o tipo de loja
    em abas, as mesmas das Configurações (a barra cinza com a escolhida um tom acima); aqui sem ficar presa no alto */
-.mais-abas.lojas-abas{position:static;margin:8px 0 4px;box-shadow:none}
+.mais-abas.lojas-abas{position:static;box-shadow:none}
+.abas-wrap:has(> .lojas-abas){position:relative;top:auto;z-index:auto}
+.abas-wrap:has(> #lojasAbas){margin:8px 0 4px}
+.abas-wrap:has(> .lojas-abas[hidden]){display:none}
 #lojasCats.com-abas > .group:first-child > h3{display:none}
 .lojas-filtro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 0}
 .lojas-filtro[hidden]{display:none}
@@ -1281,7 +1290,6 @@ textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-heigh
 .src{font-size:12px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--line);color:var(--ink)}
 .src.map-a{display:inline-flex;align-items:center;gap:3px;color:var(--accent);border-color:var(--accent);text-decoration:none}
 .src.map-a svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.src.sem{color:var(--muted);border-style:dashed}
 /* 1.36.0: a linha da loja em blocos: cada informação numa linha, os links juntos, de onde vem o preço, os recolhidos */
 .r-sub > .r-l,.r-sub > .r-links,.r-sub > .r-preco,.r-sub > details{flex:1 1 100%}
 .r-links,.r-preco{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
@@ -1325,7 +1333,7 @@ h1,h2,.brand,.por,.fact .v,.t-ben,.off,.tag-valor,.opp-val strong,.r-val,.people
 /* botões */
 .btn{font-size:15px;font-weight:600}
 .ghost.big,.rot-op{font-size:15px;font-weight:500}
-.ghost,.copy,.cats button,.pick,.seg button,.hide-btn,.linkbtn,.rm{font-size:14px;font-weight:500}
+.ghost,.copy,.pick,.seg button,.hide-btn,.linkbtn,.rm{font-size:14px;font-weight:500}
 .tab{font-size:12px;font-weight:500}
 /* títulos */
 .brand{font-family:var(--font-display);font-size:20px;font-weight:600}
@@ -1356,7 +1364,7 @@ h3{font-size:14px;font-weight:500}
 .tag-sub{font-size:15px}
 /* textos secundários 14px, legendas 13px, selos 12px, avisos 15px */
 .sec-meta,.rhythm,.d-meta,.r-sub,.i-online,.i-tam,.i-avulso,.opp-txt small,.sync,.cat-note,.t-cond,.parada ul,.rot-sub,.set-line,.checks,.foto-itens{font-size:14px}
-.de,.opp-val small,.i-foot,.fact .s,.why,footer,.tam-list li,.i-others li,.parada-h .sub,.cup-row .r-name small,.i-tam summary,.r-dica,.foto-add,.hide-menu{font-size:13px}
+.de,.opp-val small,.i-foot,.fact .s,.why,footer,.tam-list li,.i-others li,.parada-h .sub,.cup-row .r-name small,.r-dica,.foto-add,.hide-menu{font-size:13px}
 .chip,.dchip,.src,.tarja,.fact .k,.t-rede,.i-best .lbl,.rot-total .lbl,.i-save{font-size:12px;font-weight:600}
 .banner,.busca-msg,.empty,.confirma,.toast{font-size:15px}
 @media (max-width:900px){
@@ -1395,8 +1403,8 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .mais-abas svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 :root[data-theme="dark"] .mais-abas button[aria-selected="true"]{background:color-mix(in srgb,var(--surface) 84%,var(--ink))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mais-abas button[aria-selected="true"]{background:color-mix(in srgb,var(--surface) 84%,var(--ink))}}
-@media (max-width:400px){.mais-abas button{padding:0 6px;font-size:14px}}
-@media (max-width:360px){.mais-abas{gap:0;padding:3px}.mais-abas button{padding:0 4px;font-size:13.5px}}
+/* 1.144.0 (a revisão final: no celular, a última aba ficava cortada ou fora da tela; o mesmo nos 8 apps): até 600 px, só o nome */
+@media (max-width:600px){.mais-abas button{padding:0 6px;font-size:13px}.mais-abas button > svg{display:none}}
 .mais-painel{display:flex;flex-direction:column;gap:18px;min-height:60vh}
 .mais-painel.achados{min-height:0}
 .painel-lead{color:var(--muted);font-size:15px;max-width:64ch}
@@ -1775,7 +1783,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .chat-aberto .toast{top:auto;bottom:24px;left:calc(50% + var(--side-w) / 2 - 200px)}
 }
 @media (prefers-reduced-motion:no-preference){
-  .btn,.copy,.ghost,.pick,.cats button,.tab,.seg button{transition:filter .15s,border-color .15s,color .15s,background .15s}
+  .btn,.copy,.ghost,.pick,.tab,.seg button{transition:filter .15s,border-color .15s,color .15s,background .15s}
 }
 .nunca-prod{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .nunca-prod:empty{display:none}
@@ -2064,8 +2072,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         {"rede": "pp", "codigo": "APP10", "valor": 10, "beneficio": "R$ 10 de desconto", "condicao": "Primeira compra pelo app, acima de R$ 99,90", "valido_ate": "2027-01-01", "status": "confirmado"},
         {"rede": "panvel", "codigo": "PRIMEIRACOMPRA", "valor": 5, "beneficio": "R$ 5 de desconto", "condicao": "No site e no app", "valido_ate": null, "status": "confirmado"},
         {"rede": "dc", "codigo": null, "beneficio": "Testar QUERO20 e QUERO40", "condicao": "Mesma empresa da Preço Popular. Os cupons da Catarinense não apareceram no site.", "valido_ate": null, "status": "testar"},
-        {"rede": "panvel", "codigo": null, "beneficio": "Cupom Week da sua carteira", "condicao": "Os cupons da semana ficam em Meus Cupons no app. Tire print e eles entram aqui pela IA.", "valido_ate": null, "status": "login"},
-        {"rede": "raia", "codigo": null, "beneficio": "Cupons da sua conta Raia", "condicao": "A página de cupons só carrega para quem está logado.", "valido_ate": null, "status": "login"}
+        {"rede": "panvel", "codigo": null, "beneficio": "Cupom Week da sua carteira", "valido_ate": null, "status": "login"},
+        {"rede": "raia", "codigo": null, "beneficio": "Cupons da sua conta Raia", "valido_ate": null, "status": "login"}
       ],
       "ofertas": [
         {"id": "pp-fluconazol-150", "rede": "pp", "produto": "Fluconazol Cimed 150 mg · 2 cápsulas", "preco_normal": 23.82, "preco_oferta": 5.66, "tipo": "promo", "receita": "tarja", "tags": ["medicamento"]},
@@ -2114,10 +2122,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         {"rede": "mercadinho", "distancia_km": 0.3, "horario": "Aberto até 20h", "fontes": ["Instagram"]}
       ],
       "cupons": [
-        {"rede": "condor", "codigo": null, "beneficio": "Ofertas do Clube Condor", "condicao": "As ofertas que você ativa no app entram aqui pelo print do app, em Mais › Lojas › Cupons do app.", "valido_ate": null, "status": "login"},
-        {"rede": "clubek", "codigo": null, "beneficio": "Preços do Clube K", "condicao": "Preço de clube por CPF: marque Sou do clube em Mais › Lojas.", "valido_ate": null, "status": "login"},
-        {"rede": "atacadao", "codigo": null, "beneficio": "Cupons do Meu Atacadão", "condicao": "Os cupons do app entram aqui pelo print do app, em Mais › Lojas › Cupons do app.", "valido_ate": null, "status": "login"},
-        {"rede": "imperatriz", "codigo": null, "beneficio": "Super Clube Imperatriz", "condicao": "As ofertas do clube entram aqui pelo print do app, em Mais › Lojas › Cupons do app.", "valido_ate": null, "status": "login"}
+        {"rede": "condor", "codigo": null, "beneficio": "Ofertas do Clube Condor", "valido_ate": null, "status": "login"},
+        {"rede": "atacadao", "codigo": null, "beneficio": "Cupons do Meu Atacadão", "valido_ate": null, "status": "login"},
+        {"rede": "imperatriz", "codigo": null, "beneficio": "Super Clube Imperatriz", "valido_ate": null, "status": "login"}
       ],
       "ofertas": [
         {"id": "giassi-arroz-5kg", "rede": "giassi", "produto": "Arroz branco tipo 1 · 5 kg", "preco_normal": 27.90, "preco_oferta": 21.90, "tipo": "promo", "tags": ["alimentos"]},
@@ -2258,7 +2265,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <!-- 1.128.0 (o dono: "procrurar deve estar acima d aba farmacias, mercados..."): o Procurar acima das abas de categoria -->
     <div class="busca-linha" id="ofLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="ofBusca" placeholder="Procurar" aria-label="Procurar nas ofertas e nos cupons" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="ofDobrar" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-ofertas" data-min="1" hidden></button></div>
     <div class="catbar">
-      <div class="cats" id="cats" role="group" aria-label="Categoria"></div>
+      <div class="mais-abas lojas-abas" id="cats" role="tablist" aria-label="Tipo de loja"></div>
       <p class="cat-note" id="catNote"></p>
       <div class="sem-precos" id="semPrecos" hidden></div>
     </div>
@@ -2609,12 +2616,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <p class="hint" id="lojaMsg" aria-live="polite"></p>
         <div class="row-form jn-acoes"><button type="button" class="ghost big outro" id="lojaOutro">Adicionar e abrir outro</button><button class="btn" type="submit" id="lojaSalvar">Adicionar</button></div>
       </form></div>
-        <section class="panel" aria-labelledby="h-contas">
+        <section class="panel" id="cupSec" aria-labelledby="h-contas">
         <div class="sec-head"><h2 id="h-contas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/></svg></span>Cupons do app</h2></div>
-        <div class="group so-ia" id="cupMeus">
-          <p class="sec-meta">O print da carteira de cupons do app da loja, como o da Panvel ou o do Atacadão.</p>
+        <div class="group" id="cupMeus">
+          <p class="sec-meta so-ia">O print da carteira de cupons do app da loja, como o da Panvel ou o do Atacadão.</p>
           <!-- 1.107.0 (o dono: "Aqui nos cupons ter opção de tirar a foto"): a câmera do app, como na Conversa -->
-          <div class="row-form cup-fontes"><button type="button" class="ghost big" id="cupFoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Tirar foto</button><label class="ghost big" for="cupArq"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>Escolher prints</label></div>
+          <div class="row-form cup-fontes so-ia"><button type="button" class="ghost big" id="cupFoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Tirar foto</button><label class="ghost big" for="cupArq"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>Escolher prints</label></div>
           <input type="file" id="cupArq" class="arq" accept="image/*" multiple>
           <div class="foto-box" id="cupBox" hidden>
             <div class="fotos" id="cupPrev"></div>
@@ -2624,6 +2631,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
             <div class="row-form" id="cupAddRow" hidden><button type="button" class="btn" id="cupAdd">Guardar cupons</button></div>
           </div>
           <ul class="rows" id="cupLista"></ul>
+          <div id="cupVenc"></div>
         </div>
       </section>
       <section class="panel" aria-labelledby="h-como">
@@ -3160,7 +3168,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function diaLongo(iso){ return fmtDia.format(new Date(utc(iso))); }
   function quando(iso){ return new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, weekday:'long', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}).format(new Date(iso)); }
   function validade(c){
-    if (!c.valido_ate) return c.status === 'testar' ? {t:'Não confirmado', k:'warn'} : c.status === 'login' ? {t:'Pelo print do app', k:''} : {t:'Sem data de validade', k:''};
+    if (!c.valido_ate) return c.status === 'testar' ? {t:'Não confirmado', k:'warn'} : {t:'Sem data de validade', k:''};
     var n = diasAte(c.valido_ate);
     if (n < 0) return {t:'Vencido', k:'deal'};
     if (n === 0) return {t:'Vence hoje', k:'deal'};
@@ -3911,7 +3919,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ativas = D.categorias.filter(function(c){ return estado.categorias.indexOf(c.id) >= 0; });
     if (!ativas.some(function(c){ return c.id === ui.aba; })) ui.aba = ativas[0].id;
     CAT = ativas.filter(function(c){ return c.id === ui.aba; })[0];
-    $('cats').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" data-cat="' + c.id + '" aria-pressed="' + (c.id === CAT.id) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
+    $('cats').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" role="tab" data-cat="' + c.id + '" aria-selected="' + (c.id === CAT.id) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
+    $('cats').hidden = ativas.length < 2; marcaAbas();
     var sp = semPrecos(CAT);
     $('semPrecos').hidden = !sp.length;
     $('semPrecos').innerHTML = sp.length ? '<details class="rot-aviso"><summary>'
@@ -4015,7 +4024,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }
     $('deals').innerHTML = vis.map(function(o){ return linhaOferta(o, null); }).join('');
   }
-  var OCULTAS_ABERTO = false, VENCIDOS_ABERTO = false;  // abertas só até sair do app
+  var OCULTAS_ABERTO = false, VENCIDOS_ABERTO = false, OF_ACOES = {};  // abertas só até sair do app
+  var IC_ACOES = '<svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="11" cy="18" r="2" fill="var(--surface)"/></svg>';  // o das Ações, no item do Agora e na oferta
+  // 1.144.0: as Ações da oferta e da loja: um botão que mostra o resto embaixo (no item do Agora, a linha que dobra)
+  function botaoAcoes(cls, id, aberta){
+    return '<button type="button" class="ghost big ic-btn ' + cls + ' abre-acoes" data-acoes="' + esc(id) + '" aria-expanded="' + !!aberta + '">' + IC_ACOES + 'Ações</button>';
+  }
   function linhaOferta(o, oc){
     var tipo = o.tipo || 'promo', id = idOf(o);
     var rec = o.receita === 'tarja' ? '<span class="tarja">Tarja vermelha · com receita</span>' : o.receita === 'mip' ? '<span class="tarja mip">Sem receita</span>' : '';
@@ -4030,7 +4044,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var selo = tipo === 'clube' ? (estado.clubes.indexOf(o.rede) >= 0 ? '<span class="chip selo">Seu clube</span>' : '<span class="chip">Preço de clube</span>') : tipo === 'atacado' ? '<span class="chip selo">Atacado</span>' : '';
     var un = o.unidade ? '<span class="un">/' + esc(o.unidade) + '</span>' : '';
     var why = oc ? '<p class="why off-why">' + esc(oc.txt) + '</p>' : (porQue(o) ? '<p class="why">' + esc(porQue(o)) + '</p>' : '');
-    var acao;
+    var acao, resto = '';
     if (oc){
       // 1.36.0: os botões da oferta no padrão do app (dois por linha na largura do cartão)
       acao = oc.tipo === 'perfil'
@@ -4038,7 +4052,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         : '<button type="button" class="ghost big ic-btn d-btn" data-act="mostrar" data-id="' + esc(id) + '"' + (oc.tag ? ' data-tag="' + oc.tag + '"' : '') + (oc.termo ? ' data-termo="' + esc(oc.termo) + '"' : '') + '>Mostrar de novo</button>';
     } else {
       acao = abreLink(linkOferta(o), 'ghost big ic-btn d-btn d-abrir', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Abrir na loja')
-        + '<button type="button" class="ghost big ic-btn d-btn" data-act="comparar" data-id="' + esc(id) + '"' + (COMPARANDO[id] ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (COMPARANDO[id] ? (COMPARANDO[id] === 'fila' ? 'Na fila' : 'Comparando…') : 'Comparar preço') + '</button>'
+        + botaoAcoes('d-btn', id, OF_ACOES[id]);
+      // 1.144.0: o que não é ir à loja fica nas Ações, com o nome e o ícone das Ações do item do Agora; abrem embaixo
+      if (OF_ACOES[id]) resto = '<button type="button" class="ghost big ic-btn d-btn" data-act="comparar" data-id="' + esc(id) + '"' + (COMPARANDO[id] ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + (COMPARANDO[id] ? (COMPARANDO[id] === 'fila' ? 'Na fila' : 'Comparando…') : 'Comparar preço') + '</button>'
         + (iaOn() ? '<button type="button" class="ghost big ic-btn d-btn so-ia" data-act="avaliar" data-id="' + esc(id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Vale a pena?</button>' : '')
         + (PB_ON ? '<button type="button" class="ghost big ic-btn d-btn" data-act="precobom" data-id="' + esc(id) + '"' + (PB_PEDE[id] ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12.5l-8 8a1.5 1.5 0 0 1-2.1 0l-6.9-6.9V4h9.6l7.4 7.4a.8.8 0 0 1 0 1.1z"/><circle cx="8" cy="8" r="1.5"/></svg>Esse preço está bom?</button>' : '')
         + '<button type="button" class="ghost big ic-btn d-btn" data-act="menu" data-id="' + esc(id) + '" aria-expanded="' + (menuAberto === id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3.3 4.4M6.5 6.6A13 13 0 0 0 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 4.5-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Não mostrar</button>';
@@ -4058,11 +4074,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + '<button type="button" class="ghost big" data-act="fechar">Cancelar</button></div>';
     }
     return '<li class="deal' + (oc ? ' muted' : '') + '" data-oferta="' + esc(id) + '">'
-      + '<div><p class="d-prod">' + esc(o.produto) + '</p>' + why
+      + '<div class="d-txt"><p class="d-prod">' + esc(o.produto) + '</p>' + why
       + '<p class="d-meta"><span>' + esc(G[o.rede].nome) + '</span>' + selo + cond + rec + (oc ? fonteLink(o.fonte) : '') + '</p></div>'
       + '<div class="price num' + (o.preco_normal ? '' : ' so-preco') + '"><span class="de">' + (o.preco_normal ? ROT_PRECO[tipo] + ' <s>' + brl.format(o.preco_normal) + '</s>' : o.encarte || tipo === 'encarte' ? 'Encarte' : 'Preço atual') + '</span><span class="por">' + brl.format(o.preco_oferta) + un + '</span>' + (o.tamanho && Number(o.tamanho.quantidade) > 0 && !o.unidade ? '<span class="de">' + porUn(o.preco_oferta, Number(o.tamanho.quantidade), o.tamanho) + '</span>' : o.unidades > 1 ? '<span class="de">' + brl.format(o.preco_oferta / o.unidades) + ' cada</span>' : '') + '</div>'
       + (o.preco_normal ? '<span class="off num">−' + pct(o) + '%</span>' : '')
-      + '<div class="d-acts">' + acao + '</div>' + menu + (oc ? '' : blocoComparar(o, id) + blocoPrecoBom(id)) + '</li>';
+      + '<div class="d-acts" data-sc-grade>' + acao + '</div>' + (resto ? '<div class="d-acts d-resto" data-sc-grade>' + resto + '</div>' : '') + menu + (oc ? '' : blocoComparar(o, id) + blocoPrecoBom(id)) + '</li>';
   }
   // Comparar preço: o mesmo produto nas outras lojas (o servidor procura como no Buscar item, sem pôr na lista).
   // O preço de cada loja vale no tamanho da oferta ("equivale"); outro tamanho aparece com o tamanho dela.
@@ -4112,6 +4128,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       .catch(function(){ solta(); mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
   }
   function acaoOferta(e){
+    var ac = e.target.closest('[data-acoes]');
+    if (ac){
+      var qual = ac.dataset.acoes;
+      OF_ACOES[qual] = !OF_ACOES[qual];
+      if (menuAberto === qual) menuAberto = termoAberto = null;  // o Não mostrar fecha junto
+      pintaDeals(); return;
+    }
     var b = e.target.closest('button[data-act]'); if (!b) return;
     var act = b.dataset.act;
     if (act === 'comparar'){ comparar(b.dataset.id); return; }
@@ -4148,19 +4171,24 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var todos = meusCupons(CAT.id).concat(arr(CAT.cupons).filter(function(c){ return acompanha(c.rede); })).filter(achaCupom);
     // os vencidos no fim, em Vencidos (N), recolhidos até um toque
     var vencido = function(c){ return !!c.valido_ate && diasAte(c.valido_ate) < 0; };
-    var lista = todos.filter(function(c){ return !vencido(c); }), venc = todos.filter(vencido);
+    var lista = todos.filter(function(c){ return !vencido(c) && c.status !== 'login'; }), venc = todos.filter(vencido);
+    // 1.144.0 (a revisão final: «pelo print do app» vinha três vezes no cartão de cada loja, uma embaixo da outra): os cupons que só
+    // estão no app da loja num cartão só, com o nome delas e o botão que leva à leitura do print
+    var noApp = iaOn() ? todos.filter(function(c){ return c.status === 'login'; }).map(function(c){ return G[c.rede].nome; }).filter(function(n, i, a){ return a.indexOf(n) === i; }) : [];
+    var cartaoApp = noApp.length ? '<article class="ticket login"><div class="t-main"><p class="t-rede">No app da loja</p><p class="t-ben">' + esc(juntaE(noApp)) + '</p></div>'
+      + '<div class="stub"><button type="button" class="ghost big ic-btn" data-ir="cupons">' + bIc('image') + 'Mandar print</button></div></article>' : '';
     var tiquete = function(c, i){
       var v = validade(c);
       var stub = c.codigo
         ? '<code class="code" id="code-' + i + '">' + esc(c.codigo) + '</code><button type="button" class="copy" data-code="' + esc(c.codigo) + '" data-target="code-' + i + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>Copiar</button>'
-        : '<span class="lock">' + (c.meu ? 'Já está no app da loja' : c.status === 'login' ? 'Entra pelo print' : 'Sem código próprio') + '</span>';
+        : '<span class="lock">' + (c.meu ? 'Já está no app da loja' : 'Sem código próprio') + '</span>';
       return '<article class="ticket ' + esc(c.status) + '">'
         + '<div class="t-main"><p class="t-rede">' + esc(G[c.rede].nome) + (c.meu ? ' <span class="chip selo">Seu cupom</span>' : '') + '</p><p class="t-ben num">' + esc(c.beneficio) + '</p><p class="t-cond num">' + esc(c.condicao) + (fonteLink(c.fonte) ? ' · ' + fonteLink(c.fonte) : '') + '</p></div>'
         + '<div class="stub">' + stub + '<span class="chip ' + v.k + '">' + esc(v.t) + '</span></div></article>';
     };
     $('ticketsInat').innerHTML = venc.length ? '<details class="inativas" data-inat="cupons"' + (VENCIDOS_ABERTO ? ' open' : '') + '><summary>Vencidos (' + venc.length + ')</summary><div class="tickets">'
       + venc.map(function(c, i){ return tiquete(c, lista.length + i); }).join('') + '</div></details>' : '';
-    $('tickets').innerHTML = lista.length ? lista.map(tiquete).join('') : '<p class="empty">' + (OF_BUSCA ? 'Nenhum cupom com “' + esc($('ofBusca').value.trim()) + '”.' : venc.length ? 'Nenhum cupom válido agora.' : 'Nenhum cupom das lojas que você acompanha.') + '</p>';
+    $('tickets').innerHTML = lista.length || cartaoApp ? lista.map(tiquete).join('') + cartaoApp : '<p class="empty">' + (OF_BUSCA ? 'Nenhum cupom com “' + esc($('ofBusca').value.trim()) + '”.' : venc.length ? 'Nenhum cupom válido agora.' : 'Nenhum cupom das lojas que você acompanha.') + '</p>';
   }
   aoAbrir($('ticketsInat'), function(d, abriu){ if (d.dataset.inat === 'cupons') VENCIDOS_ABERTO = abriu; });
   document.addEventListener('click', function(e){
@@ -4311,7 +4339,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var d = PROCURADOS[norm(produto)];
     if (!d) return '';
     var ls = arr(d.achou).concat(arr(d.nada).map(function(n){ return n + ' (nada)'; }), arr(d.falhou).map(function(n){ return n + ' (sem resposta)'; }));
-    var ia = d.ia || {}, mk = arr(ia.mkts), mkTxt = mk.length > 1 ? mk.slice(0, -1).join(', ') + ' e ' + mk[mk.length - 1] : mk.join('');
+    var ia = d.ia || {}, mk = arr(ia.mkts), mkTxt = juntaE(mk);
     var iaTxt = ia.estado === 'ok' ? mkTxt + ' pela IA' : ia.estado === 'falhou' ? 'a IA não respondeu' : ia.estado === 'desligada' ? 'online pela IA: a IA está desligada'
       : 'online pela IA: desligado (Mais › Lojas)';
     return '<p class="i-sub i-procurado">' + esc((ls.length ? ls.join(', ') + ' · ' : '') + iaTxt) + '</p>';
@@ -4849,6 +4877,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function podePor(){ return !listasOn() || !!listaDoAdd(); }
   function porBloqueado(){ return estado.listas.length ? 'Abra uma lista para pôr itens.' : 'Crie uma lista para pôr itens.'; }
+  // «A, B e C»
+  function juntaE(ns){ return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns.join(''); }
   function emLista(it, id){ return id && id !== NENHUMA ? arr(it.listas).indexOf(id) >= 0 : !arr(it.listas).length; }
   function naListaAtual(it){ return !listasOn() || emLista(it, listaAtual()); }
   // 1.26.0: a lista pronta é fixa; o que já foi comprado nesta rodada fica marcado (lista.comprados) até Começar de novo
@@ -5109,7 +5139,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var blocoAcoes = function(mais){
         var kAc = kIt + '|acoes';
         return '<details class="i-det i-acoes-det" data-det="' + esc(kAc) + '"' + (DET_ABERTO[kAc] ? ' open' : '') + '><summary>'
-          + '<svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="11" cy="18" r="2" fill="var(--surface)"/></svg>Ações</summary>'
+          + IC_ACOES + 'Ações</summary>'
           + '<div class="i-tam">' + acoes + botoes(mais) + '</div></details>';
       };
       if (!p.length){
@@ -5410,7 +5440,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('toast').addEventListener('click', function(e){
     if (!e.target.closest('#selDesfazer') || !SELL_DESFAZ) return;
     var v = JSON.parse(SELL_DESFAZ); SELL_DESFAZ = null;
-    estado.lista = v.lista; estado.historico = v.historico; estado.listas = v.listas; estado.reposicao = v.reposicao;
+    Object.keys(v).forEach(function(k){ estado[k] = v[k]; });  // só o que aquela mudança guardou
     this.hidden = true; this.classList.remove('com-acao');
     salvar('Desfeito'); tudo();
   });
@@ -6130,7 +6160,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var t = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(x.em || '');
       var de = [t ? t[3] + '/' + t[2] + '/' + t[1] + ' ' + t[4] + ':' + t[5] : '', x.app, x.quem].filter(function(v){ return !!v; }).join(' · ');
       return '<li><span><b>' + esc(x.texto) + '</b><small>' + esc(de) + '</small></span>'
-        + '<button type="button" class="ghost mem-del" data-mem="' + esc(x.id) + '" tabindex="-1" aria-label="Apagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>';
+        + '<button type="button" class="ghost mem-del" data-mem="' + esc(x.id) + '" tabindex="-1" aria-label="Apagar">' + IC_L.lixo + '</button></li>';
     }).join('');
     $('memBusca').hidden = ((MEM && MEM.lista) || []).length < 2;  // 1.68.0: a busca rápida, com duas frases ou mais
     aplicaBuscaMem();
@@ -7787,6 +7817,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ir = b.dataset.ir;
     if (ir === 'itens'){ $('wish').scrollIntoView({behavior:'smooth', block:'start'}); return; }
     if (ir === 'lojasSec'){ abrirMais('lojas'); return; }
+    if (ir === 'cupons'){ abreSecao($('cupMeus')); abrirMais('lojas', null, 'h-contas'); return; }  // 1.144.0: o Mandar print
     if (ir === 'importar'){ abrirMais('config', 'dados', 'h-imp'); return; }
     if (ir === 'mais'){ abrirMais('config', 'casa'); return; }  // Salvar o CEP, Preencher o perfil
     if (ir === 'item'){ abreAdd(); return; }
@@ -8511,7 +8542,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function mapaChip(l, nome){
     var u = mapaUrl(l, nome);
     return u ? '<a class="src map-a" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="Abrir ' + esc(nome) + ' no mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</a>'
-      : '<span class="src sem">Sem localização</span>';
+      : '';  // 1.144.0: sem o «Sem localização» (ao lado do «0,6 km», confundia; o grupo das que não estão no mapa já diz)
   }
   var siteAberto = null, INAT_ABERTO = {};
   var GENERICAS_LOJA = /^(farmacias?|drogarias?|droga|supermercados?|mercados?|mercearia|minimercado|hipermercado|atacadista|atacado|pet|shop|petshop|lojas?|super|hiper|de|do|da|dos|das|e|ltda|me|filial|unidade)$/;
@@ -8600,9 +8631,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (k === null && !r) return '';
     if (!r) return '';  // 1.36.0: o Benefícios do clube fica nos botões da loja
     // 1.36.6: o botão Benefícios fica sempre nos botões da loja (os benefícios mudam: procura de novo daqui a meses); aqui,
-    // só o que foi achado. Sem clube: um selo, na cor dele (o cinza é do endereço)
-    var sem = !r.clube && !arr(r.beneficios).length;
-    if (sem) return '<span class="r-preco"><span class="chip">Sem clube de vantagens</span></span>';
+    // só o que foi achado. 1.144.0 (a revisão final: cada loja dizia o que ela não tem): sem clube, nada (o aviso da procura já disse)
+    if (!r.clube && !arr(r.beneficios).length) return '';
     var linhas = arr(r.beneficios).map(function(b){ return '<li><b>' + esc(b.titulo) + '</b>' + (b.detalhe ? ' ' + esc(b.detalhe) : '') + '</li>'; }).join('');
     var extra = [r.custo ? 'Custo: ' + r.custo : '', r.como_entrar ? 'Como entrar: ' + r.como_entrar : ''].filter(Boolean).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('');
     var tit = 'Benefícios ' + (r.clube ? 'do ' + r.clube : 'do clube');
@@ -8710,7 +8740,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // abas por tipo de loja; procurando pelo nome, vale a lista inteira
     var aba = ativas.some(function(c){ return c.id === ui.lojasAba; }) ? ui.lojasAba : (ativas[0] || {}).id;
     $('lojasAbas').innerHTML = ativas.map(function(c){ var p = IC_PICK[c.id]; return '<button type="button" role="tab" data-loja-aba="' + c.id + '" aria-selected="' + (c.id === aba && !TERMO_LOJA) + '">' + (p ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>' : '') + '<span>' + esc(c.nome) + '</span></button>'; }).join('');
-    $('lojasAbas').hidden = ativas.length < 2;
+    $('lojasAbas').hidden = ativas.length < 2; marcaAbas();
     var todasAtivas = ativas;
     if (!TERMO_LOJA) ativas = ativas.filter(function(c){ return c.id === aba; });
     $('lojasCats').classList.toggle('com-abas', !TERMO_LOJA && todasAtivas.length > 1);  // a aba já diz o tipo
@@ -8813,7 +8843,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // resultado do teste de preço (Encontrar lojas): de onde dá para tirar preço e, passo a passo, o que funcionou
   var FONTE_ROT = {site:['selo', 'Preço pelo site'], paginas:['selo', 'Preço pelas páginas do site'], ofertas_site:['selo', 'Preço pela página do site'], busca_site:['selo', 'Preço pela busca do site'], folheto:['', 'Folheto da semana'], instagram:['', 'Encarte do Instagram'], instagram_novo:['', 'Tem encarte no Instagram'],
     folheto_novo:['', 'Tem folheto'], api:['selo', 'Preço pela API'], ia:['', 'Preço pela busca da IA'], nenhum:['warn', 'Sem fonte de preço']};
-  var TESTANDO = null, FONTE_ABERTA = {};
+  var TESTANDO = null, FONTE_ABERTA = {}, LOJA_ACOES = {};
   function botaoTestar(l, cid){
     if (!/^(farmacias|mercados|petshops|online)$/.test(cid)) return '';
     return '<button type="button" class="ghost big ic-btn loja-btn" data-testar="' + esc(l.rede) + '" data-cat="' + cid + '"' + (TESTANDO ? ' disabled' : '') + '>'
@@ -8830,8 +8860,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var semP = !f && c && c.id !== 'online' && G[l.rede] && !(l.nova && acompanha(l.rede)) && semPrecos(c).indexOf(l) >= 0 && !siteManual(G[l.rede].nome);
     var site = (f && (f.como === 'ia' || f.como === 'nenhum') && !(cid === 'online' && !regional(l.rede))) || semP ? botaoSite(l) : '';
     var rm = mi >= 0 ? '<button type="button" class="ghost big ic-btn loja-btn rm" data-loja="' + mi + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Remover</button>' : '';
-    var bs = [c && c.id !== 'online' ? clubeHtml(c, l) : assinaturaHtml(nomeLoja(l.rede)), botaoDesc(l), ben, c && c.id === 'online' && regional(l.rede) ? botaoEntrega(l) : '', botaoTestar(l, cid), site, rm].filter(Boolean);
-    return bs.length ? '<span class="loja-botoes">' + bs.join('') + '</span>' : '';
+    // 1.144.0 (a revisão final: de três a cinco botões iguais em cada loja, seis farmácias em mais de duas telas do celular): à vista,
+    // o que esta loja guarda ou pede (o Sou do clube, o desconto que já tem, a entrega, o site de uma sem preços); o resto nas Ações
+    var desc = botaoDesc(l), temDesc = desc.indexOf('aria-pressed="true"') > 0, cheio = function(x){ return !!x; };
+    var bs = [c && c.id !== 'online' ? clubeHtml(c, l) : assinaturaHtml(nomeLoja(l.rede)), temDesc ? desc : '', c && c.id === 'online' && regional(l.rede) ? botaoEntrega(l) : '', site].filter(cheio);
+    var resto = [temDesc ? '' : desc, ben, botaoTestar(l, cid), rm].filter(cheio), aberta = LOJA_ACOES[l.rede];
+    if (resto.length) bs.push(botaoAcoes('loja-btn', l.rede, aberta));
+    return (bs.length ? '<span class="loja-botoes" data-sc-grade>' + bs.join('') + '</span>' : '') + (aberta && resto.length ? '<span class="loja-botoes" data-sc-grade>' + resto.join('') + '</span>' : '');
   }
   // 1.70.0 (a ideia combinada: os descontos fixos por loja): o Desconto da linha da loja; com um, «Desconto 5%»
   var SVG_PCT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>';
@@ -8970,6 +9005,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return true;
   }
   $('lojasCats').addEventListener('click', function(e){
+    var ac = e.target.closest('[data-acoes]');
+    if (ac){ LOJA_ACOES[ac.dataset.acoes] = !LOJA_ACOES[ac.dataset.acoes]; pintaLojas(); return; }
     var sa = e.target.closest('[data-assin]');
     if (sa){
       var aid = sa.dataset.assin, a = ASS.filter(function(x){ return x.id === aid; })[0], liga = estado.online.assinaturas.indexOf(aid) < 0;
@@ -9197,20 +9234,29 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     salvar(novos > 1 ? novos + ' cupons guardados' : 'Cupom guardado');
     pintaCupLista(); pintaOfertasTela(); pintaHero();
   });
+  var CUPVENC_ABERTO = false;  // os Vencidos, abertos só até sair do app
   function pintaCupLista(){
-    var hoje = hojeSP();
     var l = estado.cupons_meus.map(function(k, i){ return {k:k, i:i}; }).sort(function(a, b){ return (a.k.valido_ate || '9999') < (b.k.valido_ate || '9999') ? -1 : 1; });
-    $('cupLista').innerHTML = l.map(function(x){
+    var vencido = function(x){ return !!x.k.valido_ate && diasAte(x.k.valido_ate) < 0; };
+    var linha = function(x){
       var k = x.k, v = validade({valido_ate:k.valido_ate, status:'confirmado'});
       return '<li class="row cup-row"><span class="r-name">' + esc(k.beneficio) + '<small>' + esc(G[k.rede] ? G[k.rede].nome : k.rede) + (k.codigo ? ' · código ' + esc(k.codigo) : ' · já está no app') + '</small></span>'
-        + '<span class="chip ' + v.k + '">' + esc(v.t) + '</span>'
-        + '<span class="r-sub"><button type="button" class="rm rm-apagar" data-cup="' + x.i + '">Apagar</button></span></li>';
-    }).join('');
+        + '<span class="cup-fim"><span class="chip ' + v.k + '">' + esc(v.t) + '</span>'
+        + '<button type="button" class="ghost mem-del" data-cup="' + x.i + '" aria-label="Apagar o cupom ' + esc(k.beneficio) + '" title="Apagar">' + IC_L.lixo + '</button></span></li>';
+    };
+    // 1.144.0 (a revisão final: a lista abria pelo que já venceu): os vencidos no fim, em Vencidos (N), recolhidos, como nas Ofertas
+    var venc = l.filter(vencido);
+    $('cupLista').innerHTML = l.filter(function(x){ return !vencido(x); }).map(linha).join('');
+    $('cupVenc').innerHTML = venc.length ? '<details class="inativas" data-inat="cupons"' + (CUPVENC_ABERTO ? ' open' : '') + '><summary>Vencidos (' + venc.length + ')</summary><ul class="rows">' + venc.map(linha).join('') + '</ul></details>' : '';
+    // 1.144.0: sem a IA (que lê os prints), os cupons guardados continuam aqui; sem nenhum, o cartão some
+    $('cupSec').hidden = !iaOn() && !l.length;
   }
-  $('cupLista').addEventListener('click', function(e){
+  aoAbrir($('cupVenc'), function(d, abriu){ if (d.dataset.inat === 'cupons') CUPVENC_ABERTO = abriu; });
+  $('cupMeus').addEventListener('click', function(e){
     var b = e.target.closest('[data-cup]'); if (!b) return;
+    SELL_DESFAZ = JSON.stringify({cupons_meus:estado.cupons_meus});
     estado.cupons_meus.splice(Number(b.dataset.cup), 1);
-    salvar('Cupom removido'); pintaCupLista(); pintaOfertasTela(); pintaHero();
+    salvar(false); toastDesfazer('Cupom apagado'); pintaCupLista(); pintaOfertasTela(); pintaHero();
   });
 
   // ===== Perfil =====
@@ -9850,7 +9896,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     });
     try { window.parent.postMessage({ type: 'home-assistant/subscribe-properties' }, '*'); } catch (e) { /* fora do Home Assistant */ }
   }
-  if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .cats, .rep-dur, [role=radiogroup], [role=group]',
+  if (window.tecladoComputador) window.tecladoComputador({raiz:function(){ return document; }, janelas:'#janela .janela, #sairJn .sair-caixa, #chat', grupos:'.seg, .pick-row, .chips, .lojas-abas, .rep-dur, [role=radiogroup], [role=group]',
     principal:'button.btn',
     adicionar:adicionarAgora});
   // F2 (o dono: "se eu apertar f2 ele abrir o adicionar") e o /novo/item: o Agora, com o foco no campo do produto novo
@@ -11301,14 +11347,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   document.addEventListener('click', function(e){ var a = alvoDobra(e); if (a) alternaDobra(a); });
   document.addEventListener('keydown', function(e){ if (e.key !== 'Enter' && e.key !== ' ') return; var a = alvoDobra(e); if (a){ e.preventDefault(); alternaDobra(a); } });
-  function marcaAbas(){
-    var t = $('maisAbas'); if (!t) return;
+  // 1.144.0 (a revisão final: no celular, a aba Online das Lojas ficava fora da vista e nada dizia que havia mais): as pontas valem
+  // para as três barras (as Configurações, as Lojas e as categorias das Ofertas)
+  function marcaAbas(){ Array.prototype.forEach.call(document.querySelectorAll('.mais-abas'), pontasDasAbas); }
+  function pontasDasAbas(t){
     var w = t.parentElement;
     if (!w.classList.contains('abas-wrap')){
       w = document.createElement('div'); w.className = 'abas-wrap'; t.parentElement.insertBefore(w, t); w.appendChild(t);
       w.insertAdjacentHTML('beforeend', '<span class="abas-fim esq" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></span><span class="abas-fim dir" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>');
-      t.addEventListener('scroll', marcaAbas);
-      if (window.ResizeObserver){ var ro = new ResizeObserver(marcaAbas); ro.observe(t); Array.prototype.forEach.call(t.querySelectorAll('button'), function(b){ ro.observe(b); }); }
+      t.addEventListener('scroll', function(){ pontasDasAbas(t); });
+      if (window.ResizeObserver){ var ro = new ResizeObserver(function(){ pontasDasAbas(t); }); ro.observe(t); Array.prototype.forEach.call(t.querySelectorAll('button'), function(b){ ro.observe(b); }); }
     }
     w.classList.toggle('tem-esq', t.scrollLeft > 2);
     w.classList.toggle('tem-dir', t.scrollLeft + t.clientWidth < t.scrollWidth - 2);

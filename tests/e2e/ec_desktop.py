@@ -54,7 +54,7 @@ async def main():
             # ofertas pela barra lateral, com as colunas lado a lado
             await pg.click('#lado [data-lado="ofertas"]')
             await pg.click('#cats [data-cat="farmacias"]')
-            check(await pg.locator("#v-ofertas").is_visible() and await pg.get_attribute('#cats [data-cat="farmacias"]', "aria-pressed") == "true", "a categoria abre em Ofertas")
+            check(await pg.locator("#v-ofertas").is_visible() and await pg.get_attribute('#cats [data-cat="farmacias"]', "aria-selected") == "true", "a categoria abre em Ofertas")
             await pg.click('#cats [data-cat="mercados"]')
             a, c = await caixa(pg, 'section[aria-labelledby="h-ofertas"]'), await caixa(pg, 'section[aria-labelledby="h-cupons"]')
             r = await caixa(pg, "#resumo")

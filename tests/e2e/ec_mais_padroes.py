@@ -9,7 +9,7 @@ import zoneinfo
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, abrir_mais, check, espera, pagina, resumo
+from base_e2e import ABAS, CEP, App, abrir_mais, check, espera, pagina, resumo
 
 HOJE = datetime.datetime.now(zoneinfo.ZoneInfo("America/Sao_Paulo")).date()
 DIA = lambda n: (HOJE + datetime.timedelta(days=n)).isoformat()  # noqa: E731
@@ -71,6 +71,18 @@ async def main():
             await espera(pg, "() => !document.getElementById('selBar').hidden")
             await abrir_mais(pg, "graficos")
             check(await pg.evaluate("() => document.getElementById('selBar').hidden"), "sair da Reposição acaba o Selecionar")
+            # ---- Configurações: as cinco abas inteiras no celular, só o nome, com 13 px (1.144.0; a revisão final: com o ícone, a
+            # última ficava cortada em 390 px); no computador, com o ícone
+            await abrir_mais(pg, "integracoes")
+            for larg in (390, 600, 1280):
+                await pg.set_viewport_size({"width": larg, "height": 844})
+                await pg.wait_for_timeout(250)
+                ab = await pg.evaluate(ABAS, "#maisAbas")
+                check(ab["cabe"] and ab["alto"] == 50 and ab["marcadas"] == 1 and (ab["icones"] == 0 and ab["letra"] == "13px" if larg <= 600 else ab["icones"] == 5),
+                      f"{larg} px: as abas das Configurações inteiras ({ab})")
+            await pg.set_viewport_size({"width": 390, "height": 844})
+            await pg.wait_for_timeout(250)
+            await abrir_mais(pg, "graficos")
             # ---- Gráficos: a seta em cada cartão e o Abrir tudo / Fechar tudo
             await espera(pg, "() => document.querySelectorAll('#grCorpo .g-bloco').length >= 3")
             await espera(pg, "() => !document.querySelector('#mp-graficos .dobrar-tudo').hidden")

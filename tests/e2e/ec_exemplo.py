@@ -6,7 +6,7 @@ import os
 
 from playwright.async_api import async_playwright
 
-from base_e2e import AQUI, SHOTS, abrir_mais, check, espera, fecha_janela, novo_item, pagina, png_codigo, resumo
+from base_e2e import AQUI, SHOTS, abre_acoes, abrir_mais, check, espera, fecha_janela, novo_item, pagina, png_codigo, resumo
 
 PAGINA = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "economia", "app", "www", "index.html")
 URL = "http://exemplo.test/"
@@ -159,6 +159,7 @@ async def main():
         check(await pg.locator("#codRes").is_visible(), "o campo do nome para pôr na lista")
         await fecha_janela(pg)
         await pg.click('.tabbar [data-view="ofertas"]')
+        await abre_acoes(pg.locator("#deals"))
         await avisa('#deals [data-act="comparar"] >> nth=0', "No Home Assistant, este botão procura o mesmo produto nas outras lojas.")
         await abrir_mais(pg, "lojas")
         await avisa("#acharLojas2", "No Home Assistant, este botão registra as lojas perto de casa pelo mapa.")
@@ -257,6 +258,7 @@ async def main():
         await pg.wait_for_timeout(300)
         meus = await pg.evaluate("() => JSON.parse(localStorage.getItem('ofertas-bairro:v3')).cupons_meus.map((c) => c.rede + ':' + c.beneficio + ':' + (c.codigo || ''))")
         check("atacadao:R$ 10 acima de R$ 150:MEUATAC10" in meus and "raia:15% em Neutrogena:" in meus, f"Guardar guarda os dois cupons, com o código ({meus})")
+        await abre_acoes(pg.locator("#mp-lojas li.row", has=pg.locator('input[data-rede="panvel"]')))
         await avisa('[data-testar="panvel"]', "No Home Assistant, este botão testa o preço desta loja na hora.")
         await avisa('[data-clube-ben="panvel"]', "No Home Assistant, a IA procura os benefícios do clube desta loja.")
 

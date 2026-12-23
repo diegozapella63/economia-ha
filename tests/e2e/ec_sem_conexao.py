@@ -7,7 +7,7 @@ import asyncio
 from playwright.async_api import async_playwright
 
 from api_falsa import abrir_addon
-from base_e2e import abrir_mais, check, fecha_janela, novo_item, png_codigo, resumo
+from base_e2e import abre_acoes, abrir_mais, check, fecha_janela, novo_item, png_codigo, resumo
 
 SEM = "Sem conexão com o Home Assistant. Tente de novo."
 RECUSA = "O Home Assistant de teste recusou."
@@ -75,6 +75,7 @@ async def main():
 
             # ----- as Ofertas -----
             await pg.click('.tabbar [data-view="ofertas"]')
+            await abre_acoes(pg.locator("#deals"))
             await ve("Comparar preço", clica('#deals [data-act="comparar"] >> nth=0'), "#buscaMsg", aviso if modo == "erro" else SEM)
 
             async def encarte():
@@ -92,6 +93,7 @@ async def main():
                 await abrir_mais(pg, "combustivel")
                 await ve("os postos de combustível", clica("#combBuscar"), "#combHint", aviso)
             await abrir_mais(pg, "lojas")
+            await abre_acoes(pg.locator("#lojasCats"))
             await ve("Testar agora uma loja", clica("[data-testar] >> nth=0"), "#toast", "Sem conexão com o Home Assistant." if modo == "cai" else "Não deu para testar agora.")
             await ve("os Benefícios de uma loja", clica("[data-clube-ben] >> nth=0"), "#toast", SEM if modo == "cai" else aviso)
 
