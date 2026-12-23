@@ -27,6 +27,25 @@ async def fundo(pg):
     return await pg.evaluate("getComputedStyle(document.body).backgroundColor")
 
 
+# 1.144.0 (a revisão final, nos 8 apps): em cada uma das 12 cores, o tema marcado (o fundo cheio e a letra nele), o ícone de um
+# título e o texto na cor do app: a cor calculada e o contraste com o fundo de verdade
+DOZE_JS = """() => { const R = document.documentElement, antes = R.getAttribute('data-cor'), fora = [];
+  const cv = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+  const rgb = (c) => { cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const luz = (c) => { const p = c.map((x) => (x / 255 <= .03928 ? x / 255 / 12.92 : Math.pow((x / 255 + .055) / 1.055, 2.4))); return .2126 * p[0] + .7152 * p[1] + .0722 * p[2]; };
+  const ct = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  const claro = getComputedStyle(R).colorScheme !== 'dark', cartao = rgb(getComputedStyle(document.querySelector('#mp-aparencia .panel')).backgroundColor);
+  const letra = document.createElement('i'); letra.className = 'link'; document.querySelector('#mp-aparencia .panel').append(letra);
+  const marcado = document.querySelector('#tema [aria-checked="true"]'); marcado.style.transition = letra.style.transition = 'none';
+  for (const b of document.querySelectorAll('#cores [data-v]')) { R.setAttribute('data-cor', b.dataset.v);
+    const v = (n) => rgb(getComputedStyle(R).getPropertyValue(n).trim()), t = getComputedStyle(marcado);
+    const cheia = v('--accent'), tom = claro ? v('--accent-ink') : cheia;
+    const ig = (x, y) => x.join() === y.join();
+    if (!ig(rgb(t.backgroundColor), cheia) || !ig(rgb(getComputedStyle(letra).color), tom)) fora.push(b.dataset.v + ': o fundo ou a letra em outra cor');
+    if (ct(rgb(t.color), cheia) < 4.5 || ct(tom, cartao) < 4.5) fora.push(b.dataset.v + ': não se lê ' + [ct(rgb(t.color), cheia).toFixed(2), ct(tom, cartao).toFixed(2)]); }
+  letra.remove(); marcado.style.transition = ''; R.setAttribute('data-cor', antes); return fora; }"""
+
+
 async def main():
     ha = HAFalso()
     ha.lista("todo.compras", "Compras")
@@ -59,6 +78,10 @@ async def main():
             escuro = await fundo(pg)
             await pg.click('#tema [data-v="claro"]')
             check(await pg.get_attribute("html", "data-theme") == "light" and await fundo(pg) != escuro, f"Claro muda as cores ({escuro} → {await fundo(pg)})")
+            for tema in ("escuro", "claro"):
+                await pg.click(f'#tema [data-v="{tema}"]')
+                r = await pg.evaluate(DOZE_JS)
+                check(r == [], f"no {tema}, as 12 cores: o fundo na cheia, o texto na da letra e tudo se lê ({r})")
             outra = "lilas" if hoje != "lilas" else "azul"
             acento = await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent')")
             await pg.click(f'#cores [data-v="{outra}"]')

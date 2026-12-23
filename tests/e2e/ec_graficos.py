@@ -88,8 +88,9 @@ async def main():
         check([x["id"] for x in await blocos(pg, "#relCorpo")] == IDS, "os mesmos gráficos")
         check(await pg.locator("#relCorpo .rel-marca").count() == 1 and "CorrerIA Code" in await pg.text_content("#relCorpo .rel-marca"), "a marca da CorrerIA Code no fim")
         href = await pg.get_attribute("#relPdf", "href")
-        cor = (await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()")).upper()
-        check(href == "api/relatorio.pdf?itens=0&cor=" + cor.replace("#", "%23") and await pg.get_attribute("#relPdf", "download") is not None,
+        # 1.144.0: as duas cores do app, a cheia (as faixas e as barras) e a da letra (o que se lê no papel), também no tema escuro
+        cor, tinta = await pg.evaluate("['--accent', '--accent-ink'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim().replace('#', '%23'))")
+        check(href == f"api/relatorio.pdf?itens=0&cor={cor}&tinta={tinta}" and cor != tinta and await pg.get_attribute("#relPdf", "download") is not None,
               f"o Baixar PDF, na cor do app ({href})")
         check(not await pg.is_checked("#relItens") and await pg.locator("#relCorpo .rel-lista").count() == 0, "o Mostrar itens começa desligado")
         # 1.123.0: até 420 px, um embaixo do outro (uma coluna); dos dois jeitos, do mesmo tamanho
@@ -98,7 +99,7 @@ async def main():
         await shot(pg, "relatorio", full_page=True)
         await pg.click(".rel-itens")
         await espera(pg, "() => document.querySelectorAll('#relCorpo .rel-lista li').length === 2")
-        check((await pg.get_attribute("#relPdf", "href")).upper() == ("api/relatorio.pdf?itens=1&cor=" + cor.replace("#", "%23")).upper(), "o PDF sai igual à tela")
+        check(await pg.get_attribute("#relPdf", "href") == f"api/relatorio.pdf?itens=1&cor={cor}&tinta={tinta}", "o PDF sai igual à tela")
         linhas = await pg.eval_on_selector_all("#relCorpo .rel-lista li", "els => els.map(e => e.textContent)")
         check([" ".join(x.split()) for x in linhas] == ["Café Serra AzulMercado SolR$ 18,50", "Vela Flor—sem preço"], f"os itens com o mais barato ({linhas})")
 

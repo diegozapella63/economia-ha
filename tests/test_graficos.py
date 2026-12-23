@@ -199,7 +199,8 @@ class Desenhos(Cenario):
         t = G.para_tela(d)
         sv = {b["id"]: b["svg"] for b in t["blocos"]}
         self.assertTrue(all(s.startswith('<svg class="graf" viewBox="0 0 360 ') for s in sv.values()))
-        self.assertIn("<polyline", sv["combustivel"])
+        self.assertRegex(sv["combustivel"], r'<polyline [^>]*stroke="var\(--accent-text\)"', "a linha fina na cor da letra (a cheia some no branco)")
+        self.assertIn('fill="var(--accent)"', sv["reposicao"], "a barra na cheia")
         self.assertIn('fill="var(--deal)"', sv["reposicao"], "o que acaba antes, em vermelho")
         g = [b for b in t["blocos"] if b["id"] == "gasto"][0]
         self.assertEqual(g["legenda"], [["l0", "<b>Loja & Cia"]] if isinstance(g["legenda"][0], list) else [("l0", "<b>Loja & Cia")])
@@ -234,7 +235,7 @@ class Desenhos(Cenario):
 
     def test_o_pdf(self):
         d = tudo()
-        b = G.gerar_pdf(d, cor="#0D7356", itens=True, quando="14/12/2026")
+        b = G.gerar_pdf(d, cor="#B99BFF", tinta="#6D3FD6", itens=True, quando="14/12/2026")
         self.assertTrue(b.startswith(b"%PDF-1.4") and b.rstrip().endswith(b"%%EOF"))
         pgs = ler_pdf(b)
         texto = [t for p in pgs for t in p]
@@ -243,16 +244,23 @@ class Desenhos(Cenario):
             self.assertIn(t, texto)
         self.assertGreater(len(pgs), 1)
         self.assertIn(f"página 1 de {len(pgs)}", pgs[0])
+        # 1.144.0 (a revisão final, nos 8 apps): da segunda folha em diante, de que relatório é
+        self.assertEqual([p.count("Relatório · EconomIA") for p in pgs], [0] + [1] * (len(pgs) - 1))
         self.assertIn("R$ 6,29", texto, "numa linha só, o espaço comum")
         self.assertTrue({"Pago a mais", "Economia", "em 3 meses", "Para repor"} <= set(pgs[0]), "o nome de cada número inteiro, sem as reticências")
-        quadros, era = [], G.pdf.Documento.icone_quadro
+        quadros, era, linhas, era_l = [], G.pdf.Documento.icone_quadro, [], G.pdf.Documento.linha
         G.pdf.Documento.icone_quadro = lambda doc, x, y, lado, svg, cor, fundo: (quadros.append((svg, cor)), era(doc, x, y, lado, svg, cor, fundo))
+        G.pdf.Documento.linha = lambda doc, x1, y1, x2, y2, *a: (linhas.append((x1, x2)), era_l(doc, x1, y1, x2, y2, *a))
         try:
-            G.gerar_pdf(d)
+            G.gerar_pdf(d, cor="#B99BFF", tinta="#6D3FD6")
         finally:
-            G.pdf.Documento.icone_quadro = era
+            G.pdf.Documento.icone_quadro, G.pdf.Documento.linha = era, era_l
         self.assertEqual([q[0] for q in quadros[:5]], [G.ICONES[k] for k in ("seta", "cesta", "porco", "repor", "bomba")], "1.144.0: cada número com o ícone")
         self.assertEqual(quadros[1][1], G.pdf.cor_rgb(G.PDF_COR["ruim"]), "o ruim em vermelho")
+        self.assertEqual({q[1] for q in quadros[5:]} | {quadros[0][1]}, {G.pdf.cor_rgb("#6D3FD6")}, "o ícone na cor da letra")
+        # a folha A4 tem 595 de largura e 36 de margem: o eixo dos gráficos chega perto da margem da direita (parava em 396)
+        eixos = [x2 for x1, x2 in linhas if 36 < x1 < 90 and x2 - x1 > 200]
+        self.assertTrue(len(eixos) >= 12 and min(eixos) > 540, f"os gráficos na largura da folha ({sorted(set(eixos))})")
         sem = [t for p in ler_pdf(G.gerar_pdf(d)) for t in p]
         self.assertNotIn("Itens", sem, "sem o Mostrar itens: o cabeçalho, os números e os gráficos")
         vazio = [t for p in ler_pdf(G.gerar_pdf(G.dados({}, {}, {}, [], {}, HOJE), itens=True)) for t in p]
@@ -469,11 +477,12 @@ class Rotas(Cenario):
         d = json.loads(b)
         self.assertEqual((st, [x["id"] for x in d["blocos"]]), (200, ["pago_acima", "economia", "gasto", "reposicao", "combustivel"]))
         self.assertEqual(d["itens"], [{"produto": "Café Serra Azul"}])
-        st, cab, b = self.pede("GET", "/api/relatorio.pdf?itens=1&cor=%23123456")
+        st, cab, b = self.pede("GET", "/api/relatorio.pdf?itens=1&cor=%23123456&tinta=%23654321")
         self.assertEqual((st, cab["Content-Type"], cab["Cache-Control"]), (200, "application/pdf", "no-store"))
         self.assertRegex(cab["Content-Disposition"], r'^attachment; filename="economia-relatorio-\d{4}-\d{2}-\d{2}\.pdf"$')
-        self.assertIn("0.071 0.204 0.337 rg", "".join(zlib.decompress(b[m.end():m.end() + int(m.group(1))]).decode("latin-1")
-                                                     for m in re.finditer(rb"/Length (\d+) /Filter /FlateDecode >>\nstream\n", b)), "a cor do app")
+        cru = "".join(zlib.decompress(b[m.end():m.end() + int(m.group(1))]).decode("latin-1") for m in re.finditer(rb"/Length (\d+) /Filter /FlateDecode >>\nstream\n", b))
+        self.assertIn("0.071 0.204 0.337 rg", cru, "a cor do app")
+        self.assertIn("0.396 0.263 0.129 rg", cru, "e a da letra")
         self.assertIn("Itens", [t for p in ler_pdf(b) for t in p])
         st, cab, b = self.pede("GET", "/api/relatorio.pdf?cor=vermelho")
         self.assertEqual(st, 200)

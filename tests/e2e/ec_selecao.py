@@ -59,7 +59,7 @@ async def main():
                 check([t.strip() for t in await folha.locator(".ss-opt.on").all_inner_texts()] == [opts[atual]], f"{tag}: a atual marcada")
                 cores = await pg.evaluate(f"""(() => {{ const hex = {HEX}, c = getComputedStyle(document.documentElement), s = document.querySelector('.ss-sheet');
                   return [getComputedStyle(s).backgroundColor, hex(c.getPropertyValue('--surface')), getComputedStyle(s.querySelector('.ss-opt.on svg')).color,
-                          hex(c.getPropertyValue('--accent')), getComputedStyle(s).color, hex(c.getPropertyValue('--ink'))]; }})()""")
+                          hex(c.getPropertyValue('--accent-text')), getComputedStyle(s).color, hex(c.getPropertyValue('--ink'))]; }})()""")
                 check(cores[0] == cores[1] and cores[2] == cores[3] and cores[4] == cores[5], f"{tag}: o fundo, a marca e o texto nas cores do app ({cores})")
                 bx = await folha.bounding_box()
                 check(abs(bx["y"] + bx["height"] - 844) < 2 and bx["width"] >= 389, f"{tag}: de baixo para cima, na largura do celular ({bx})")

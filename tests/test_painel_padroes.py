@@ -150,5 +150,50 @@ class TestJanelasLargas196(unittest.TestCase):
         self.assertEqual(_regra(t, ".janela.larga")["width"], "min(1280px,calc(100vw - var(--side-w) - 48px))")
 
 
+# a paleta da família: a cor cheia (os fundos) e a da letra (o que se lê no claro), as mesmas nos 8 apps
+FAMILIA = {"vermelho": ("#FF5A4F", "#C42A1F"), "coral": ("#FF8A65", "#C2410C"), "laranja": ("#FFA23E", "#B45309"), "ouro": ("#F2C14E", "#8A6100"),
+           "verde": ("#8BD45F", "#3F7A17"), "menta": ("#4ED3A6", "#0E7A57"), "turquesa": ("#3CCBDA", "#0B7285"), "azul": ("#62B5FF", "#0B67A8"),
+           "indigo": ("#8F9BFF", "#3D4BC2"), "lilas": ("#B99BFF", "#6D3FD6"), "rosa": ("#FF77A9", "#BE185D"), "grafite": ("#B5B9C2", "#4E5560")}
+
+
+def _contraste(a, b):
+    def luz(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    a, b = sorted((luz(a), luz(b)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+class TestCorDoApp1144(unittest.TestCase):
+    """1.144.0 (a revisão final, nos 8 apps): a cor do app são duas: a cheia, nos fundos, e a da letra, nos textos, nos ícones e
+    nos contornos. No tema claro, os fundos do EconomIA eram o tom escuro com a letra branca, outra cor ao lado dos outros."""
+
+    def setUp(self):
+        self.t = _ler()
+        self.css = self.t[self.t.index("<style"):self.t.rindex("</style>")]
+
+    def test_as_12_cores_sao_as_dos_outros_apps(self):
+        for nome, (cheia, letra) in FAMILIA.items():
+            with self.subTest(cor=nome):
+                r = _regra(self.t, f':root[data-cor="{nome}"]')
+                self.assertEqual((r["--accent"], r["--accent-ink"]), (cheia, letra))
+                self.assertGreaterEqual(_contraste(r["--on-accent"], cheia), 4.5, "a letra em cima do fundo cheio")
+                for fundo in ("#FFFFFF", "#FAFAFA"):
+                    self.assertGreaterEqual(_contraste(letra, fundo), 4.5, "a letra no claro")
+                for fundo in ("#1C1C1C", "#111111"):
+                    self.assertGreaterEqual(_contraste(cheia, fundo), 4.5, "a letra no escuro")
+        self.assertEqual(len(re.findall(r'^:root\[data-cor="\w+"\]\{--accent:', self.t, re.M)), 12)
+
+    def test_a_da_letra_troca_com_o_tema(self):
+        self.assertEqual(self.t.count("--accent-text:var(--accent-ink);"), 1, "no claro, a da tabela")
+        self.assertEqual(self.t.count("--accent-text:var(--accent); --accent-soft:var(--suave-escuro);"), 2, "no escuro (o do sistema e o escolhido), a cheia")
+
+    def test_cada_papel_com_a_sua(self):
+        self.assertEqual(re.findall(r"[^{}]*\{[^{}]*(?<![-\w])(?:color|stroke|fill):var\(--accent\)[^{}]*\}", self.css), [], "o texto e o traço na cor da letra")
+        cheio = [s.strip().split("\n")[-1] for s, d in re.findall(r"([^{}]*)\{([^{}]*)\}", self.css) if re.search(r"background(?:-color)?:var\(--accent-text\)", d)]
+        self.assertEqual(cheio, [".g-leg i.c-traco"], "o fundo na cheia (a legenda da linha fina do gráfico é da cor da linha)")
+
+
 if __name__ == "__main__":
     unittest.main()

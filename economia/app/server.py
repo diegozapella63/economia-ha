@@ -15367,10 +15367,9 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, graficos.para_tela(dados_graficos()))
         elif rota == "/api/relatorio.pdf":  # 1.112.0: o Baixar PDF do Relatório (o app do Home Assistant não imprime)
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            cor = (q.get("cor") or [""])[0].strip()
+            cor, tinta = [(x if re.fullmatch(r"#[0-9a-fA-F]{6}", x) else "") for x in ((q.get(k) or [""])[0].strip() for k in ("cor", "tinta"))]
             d = dados_graficos()
-            corpo = graficos.gerar_pdf(d, cor=cor if re.fullmatch(r"#[0-9a-fA-F]{6}", cor) else "#0D7356", itens=(q.get("itens") or ["0"])[0] == "1",
-                                       quando=br_data(hoje_br()))
+            corpo = graficos.gerar_pdf(d, cor=cor or "#8BD45F", tinta=tinta, itens=(q.get("itens") or ["0"])[0] == "1", quando=br_data(hoje_br()))
             self._enviar(200, corpo, "application/pdf", extra={"Content-Disposition": f'attachment; filename="{graficos.nome_arquivo(d)}"'})
         elif rota == "/api/combustivel":  # 1.63.0: os preços dos postos da cidade (ANP); ?buscar=1 atualiza se está velho
             self._json(200, combustivel_estado(buscar="buscar=1" in urllib.parse.urlsplit(self.path).query))
