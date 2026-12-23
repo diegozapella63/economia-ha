@@ -118,7 +118,8 @@ class Estado(Rotas):
     def test_estado_com_o_usuario_do_ingress(self):
         st, d = self.pede("GET", "/api/estado", cab={"X-Remote-User-Display-Name": "Davi"})
         self.assertEqual(d["usuario"], "Davi")
-        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "procurados", "precos_dia", "correria", "atalho", "carrinho", "amados"})
+        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "procurados", "precos_dia", "correria", "atalho", "carrinho", "amados", "dados"})
+        self.assertEqual(d["dados"], {}, "nada a contar do arquivo dos dados")
         self.assertIsNone(self.pede("GET", "/api/estado")[1]["usuario"])
 
     def test_o_caminho_do_atalho_no_celular(self):
@@ -523,6 +524,140 @@ class Dados(Rotas):
         self.assertIn("Leite integral", zipfile.ZipFile(io.BytesIO(x)).read("xl/worksheets/sheet1.xml").decode())
         st, o = self.pede("GET", "/api/exportar/ofertas.json")
         self.assertEqual(o["gerado_em"], "2026-11-01T10:00:00")
+
+
+class DadosEstragados(Rotas):
+    """1.144.0 (a revisão final): o config.json cortado (a luz que caiu, o cartão com defeito) era lido como uma casa vazia, e a
+    gravação seguinte punha o vazio por cima."""
+    NAO = "Não consegui abrir os dados guardados, e nada foi gravado. Restaure um backup em Mais › Configurações › Dados."
+
+    def corta(self, caminho=None):
+        caminho = caminho or self.S.CONFIG
+        with open(caminho, "rb") as f:
+            b = f.read()
+        with open(caminho, "wb") as f:
+            f.write(b[:len(b) // 2])
+        return b[:len(b) // 2]
+
+    def le(self, caminho):
+        with open(caminho, "rb") as f:
+            return f.read()
+
+    def ruins(self, nome="config.json"):
+        return sorted(f for f in os.listdir(self.S.DATA) if f.startswith(nome + ".ruim-"))
+
+    def produtos(self, cfg):
+        return [i["produto"] for i in cfg["lista"]]
+
+    def test_volta_a_versao_mais_nova_que_abre(self):
+        S = self.S
+        boa = S.guardar_versao("importar", forcar=True)
+        self.config(lista=[{"produto": "Arroz"}])
+        with open(os.path.join(S.VERSOES, "config-29991231-235959-auto.json"), "w", encoding="utf-8") as f:
+            f.write('{"lista": [')  # a mais nova também não abre: passa para a seguinte
+        rev = S.ler_config()["rev"]
+        cortado = self.corta()
+        st, e = self.pede("GET", "/api/estado")
+        self.assertEqual(self.produtos(e["config"]), ["Leite integral", "Café Pilão 500 g"])
+        quando = S.datetime.strptime(boa[7:22], "%Y%m%d-%H%M%S").isoformat()
+        self.assertEqual(e["dados"], {"voltou": quando})
+        self.assertGreater(e["config"]["rev"], rev, "a página aberta com a revisão de antes junta, não grava por cima")
+        self.assertEqual(self.produtos(json.loads(self.le(S.CONFIG))), ["Leite integral", "Café Pilão 500 g"], "gravado como os dados de agora")
+        self.assertEqual([self.le(os.path.join(S.DATA, f)) for f in self.ruins()], [cortado], "a cópia do estragado fica ao lado")
+        self.assertRegex(self.ruins()[0], r"^config\.json\.ruim-\d{8}-\d{6}$")
+        self.assertEqual([v["nome"] for v in self.pede("GET", "/api/versoes")[1]["versoes"]], [boa], "a versão que não abre não aparece")
+        # o aviso fica até alguém tocar em Entendi, também com o app de novo no ar (o voltou.json) e com a casa em uso
+        self.assertEqual(self.pede("PUT", "/api/config", dict(e["config"], raio_km=3))[0], 200)
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {"voltou": quando})
+        self.assertEqual(self.pede("POST", "/api/dados/entendi"), (200, {"ok": True, "dados": {}}))
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {})
+        self.assertEqual(len(self.ruins()), 1)
+
+    def test_a_pagina_aberta_nao_grava_por_cima(self):
+        S = self.S
+        S.guardar_versao("importar", forcar=True)
+        aberta = self.pede("GET", "/api/estado")[1]["config"]
+        self.corta()
+        st, d = self.pede("PUT", "/api/config", aberta)
+        self.assertEqual((st, self.produtos(d["config"])), (409, ["Leite integral", "Café Pilão 500 g"]))
+        self.assertEqual(self.pede("PUT", "/api/config", dict(aberta, rev=d["config"]["rev"]))[0], 200)
+
+    def test_sem_versao_boa_nada_e_gravado_por_cima(self):
+        S = self.S
+        self.config(lista=[{"produto": "Leite integral"}], correria=True, repor={"inventario": True})
+        chaves = {}
+        for arq, ferr in ((S.CORRERIA_ARQ, "/api/integracao/ferramentas"), (S.INTEGRACAO_ARQ, "/api/integracao/compras?nome=leite")):
+            S.publicar_correria()
+            S.publicar_integracao()
+            chaves[arq] = self.le(arq)
+            cab = {"Authorization": "Bearer " + json.loads(chaves[arq])["chave"]}
+            self.assertEqual(self.pede("GET", ferr, cab=cab)[0], 200)
+        cortado = self.corta()
+        st, e = self.pede("GET", "/api/estado")
+        self.assertEqual((e["config"], e["dados"]), (None, {"nao_abriu": True}))
+        nao = (503, {"erro": self.NAO})
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": 0, "cep": CEP, "lista": [{"produto": "Café"}]}), nao)
+        self.assertEqual(self.pede("POST", "/api/cor", {"cor": "azul"}), nao)
+        self.assertEqual(self.pede("POST", "/api/graficos/ordem", {"graficos_ordem": []}), nao)
+        self.assertEqual(self.pede("GET", "/api/exportar/lista.json"), nao)
+        self.assertEqual(self.pede("GET", "/api/exportar/lista.xlsx"), nao)
+        os.makedirs(S.SHARE, exist_ok=True)
+        antes = sorted(os.listdir(S.SHARE))
+        self.assertEqual(self.pede("POST", "/api/backup"), (400, {"erro": self.NAO}))
+        self.assertEqual(sorted(os.listdir(S.SHARE)), antes, "um backup vazio não toma o lugar dos bons")
+        self.assertEqual(self.pede("POST", "/api/versoes/guardar", {"motivo": "importar"}), (200, {"nome": None}))
+        self.assertEqual(S.listar_versoes(), [])
+        # os outros apps recebem o erro, não uma casa vazia, e os arquivos da ligação ficam como estavam
+        for arq, ferr in ((S.CORRERIA_ARQ, "/api/integracao/ferramentas"), (S.INTEGRACAO_ARQ, "/api/integracao/compras?nome=leite")):
+            S.publicar_correria()
+            S.publicar_integracao()
+            self.assertEqual(self.le(arq), chaves[arq])
+            self.assertEqual(self.pede("GET", ferr, cab={"Authorization": "Bearer " + json.loads(chaves[arq])["chave"]}), nao)
+            self.assertEqual(self.pede("GET", ferr, cab={"Authorization": "Bearer outra"})[0], 401)
+        self.assertEqual(self.le(S.CONFIG), cortado, "o arquivo continua como estava")
+        self.assertEqual([self.le(os.path.join(S.DATA, f)) for f in self.ruins()], [cortado], "uma cópia só, com muitas leituras")
+        # o Importar é uma das três saídas
+        st, d = self.pede("PUT", "/api/config", {"rev": 0, "importar": True, "cep": CEP, "lista": [{"produto": "Café"}]})
+        self.assertEqual((st, self.produtos(d["config"])), (200, ["Café"]))
+        self.assertNotIn("importar", json.loads(self.le(S.CONFIG)))
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {})
+
+    def test_restaurar_um_backup_e_comecar_do_zero(self):
+        S = self.S
+        os.makedirs(S.SHARE, exist_ok=True)
+        zip_ = self.pede("POST", "/api/backup")[1]["backups"][0]["nome"]
+        S.gravar_json(S.GASTOS, {"2026-12": [1]})
+        self.corta()
+        st, d = self.pede("POST", "/api/backup/restaurar", {"nome": zip_})
+        self.assertEqual((st, self.produtos(d["config"])), (200, ["Leite integral", "Café Pilão 500 g"]))
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {})
+        self.assertEqual(len(self.ruins("gastos.json")), 1, "sem uma versão de antes, o que ia ser trocado ficou ao lado")
+        self.corta()
+        st, d = self.pede("POST", "/api/zerar")
+        self.assertEqual((st, d["config"]["lista"] if "lista" in d["config"] else []), (200, []))
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {})
+        self.assertEqual(len(self.ruins()), 2, "cada arquivo ruim com a sua cópia")
+
+    def test_o_cartao_que_nao_leu_nao_e_um_arquivo_estragado(self):
+        S = self.S
+        S.guardar_versao("importar", forcar=True)
+        antes, abre = self.le(S.CONFIG), S._abrir_config
+
+        def nega():
+            raise PermissionError(13, "em uso")
+        S._abrir_config = nega
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {"nao_abriu": True})
+        self.assertEqual(self.pede("PUT", "/api/config", {"rev": 0, "lista": []})[0], 503)
+        S._abrir_config = abre
+        self.assertEqual((self.pede("GET", "/api/estado")[1]["dados"], self.le(S.CONFIG), self.ruins()), ({}, antes, []), "abriu depois: nada voltou")
+
+    def test_os_outros_arquivos_deixam_a_copia(self):
+        S = self.S
+        S.gravar_json(S.GASTOS, {"2026-12": {"mercados": 120.5}})
+        cortado = self.corta(S.GASTOS)
+        self.assertEqual([S.ler_json(S.GASTOS, {}) for _ in range(3)], [{}, {}, {}])
+        S.gravar_json(S.GASTOS, {"2027-01": {}})
+        self.assertEqual([self.le(os.path.join(S.DATA, f)) for f in self.ruins("gastos.json")], [cortado])
 
 
 class Mapa(Rotas):

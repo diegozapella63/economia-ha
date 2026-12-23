@@ -33,6 +33,24 @@ class Sincronizar(BaseSincronizar):
         p = self.ha.pedidos_de("/services/todo/get_items")[-1]
         self.assertEqual(p[3], {"entity_id": self.ENT, "status": ["needs_action", "completed"]})
 
+    def test_a_versao_que_voltou_nao_tira_do_ha(self):
+        """1.144.0: o config.json estragou e o app voltou à versão de antes: o que entrou depois dela e está na lista do Home
+        Assistant volta para a Minha lista, em vez de sair de lá como se alguém tivesse tirado."""
+        S = self.S
+        self.config(sync=self.sync(), lista=[{"produto": "Arroz", "compras": []}])
+        S.guardar_versao("importar", forcar=True)
+        S.sincronizar_lista()
+        cfg = S.ler_config()
+        cfg["lista"].append({"produto": "Detergente", "compras": []})
+        S.gravar_config(cfg)
+        S.sincronizar_lista()
+        self.assertIn(("Detergente", "needs_action"), self.no_ha())
+        with open(S.CONFIG, "w", encoding="utf-8") as f:
+            f.write('{"lista": [{"produto": "Arr')
+        S.sincronizar_lista()
+        self.assertEqual(sorted(self.lista()), ["Arroz", "Detergente", "Pão francês"])
+        self.assertIn(("Detergente", "needs_action"), self.no_ha())
+
     def test_ida_e_volta(self):
         S, ha = self.S, self.ha
         hoje = S.hoje_br()

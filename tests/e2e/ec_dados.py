@@ -101,7 +101,7 @@ async def main():
             vs = app.api("GET", "api/versoes")["versoes"]
             check(any(v["motivo"] == "antes de importar" for v in vs), "guarda uma cópia antes de importar")
             # ----- 1.9.0: as seções na ordem da família -----
-            secoes = [t.strip() for t in await pg.locator("#mp-dados .set-head h2").all_inner_texts()]
+            secoes = [t.strip() for t in await pg.locator("#mp-dados > section:not([hidden]) .set-head h2").all_inner_texts()]
             check(secoes == ["Exportar", "Backup na pasta share", "Importar", "Versões anteriores", "Onde ficam os dados", "Começar do zero"], f"Dados na ordem da família ({secoes})")
             # ----- 1.9.0: a planilha do Exportar volta no Importar -----
             app.api("PUT", "api/config", dict(app.api("GET", "api/estado")["config"], lista=[{"produto": "Bolacha"}]))

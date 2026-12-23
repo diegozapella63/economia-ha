@@ -883,7 +883,7 @@ html.selecionando #listaBarra{display:none}
 .lista-mover .listas-acoes{margin:0}
 .lm-itens .set-line{min-height:36px}
 .lm-fim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.lm-fim .btn:disabled{opacity:.45;cursor:default}
+.lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled]{opacity:.45;cursor:default}
 .lista-form{display:flex;flex-direction:column;gap:10px}
 .lista-form .field{flex:none;width:100%}
 /* 1.26.0: os ícones das listas, seis por linha no celular e todos numa linha no computador */
@@ -1727,7 +1727,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .mais-painel.cfg-pares.mos-um > *{grid-column:1 / -1}
   /* 1.141.0 (o dono: "Uso da IA … em uma linha só ela inteira separando histórico e consultas em 2 colunas"): o Uso da IA na
      largura toda; dentro, o histórico à esquerda e os Últimos pedidos à direita, com o vão de 18 px das colunas */
-  .mais-painel.cfg-pares > section:has(> #usoCorpo){grid-column:1 / -1}
+  .mais-painel.cfg-pares > section:has(> #usoCorpo),.mais-painel.cfg-pares > #dadosNao{grid-column:1 / -1}
   .uso{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
   .uso-hist, .uso-cons{min-width:0}
   .uso-cons > .uso-ult, .uso-hist:has(> .uso-onde:not([hidden])) + .uso-cons > .uso-ult{margin-top:-6px}
@@ -2287,6 +2287,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   <!-- MINHA LISTA -->
   <section class="view" id="v-lista" aria-label="Agora" hidden>
     <!-- 1.78.0 (o InventarIA: "opção para abrir e retrair tudo aqui"; o PADROES.md, nos cartões do Agora já com um): o Abrir tudo e o Fechar tudo dos cartões que fecham, sem busca: no fim da linha fina, à direita. 1.107.0 (o dono: "Fechar tudo deve estar acima de oportunidades"): no alto do Agora, antes das Listas e das Oportunidades -->
+    <!-- 1.144.0 (a revisão final, nos 8 apps): o arquivo dos dados que estragou (o pintaDados) -->
+    <section class="panel" id="dadosAviso" aria-labelledby="h-dadosAviso" hidden>
+      <div class="sec-head"><h2 id="h-dadosAviso"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>Os dados não abriram</h2></div>
+      <p class="sec-meta" id="dadosTxt"></p>
+      <div class="row-form"><button type="button" class="ghost big" id="dadosVer"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver versões</button><button type="button" class="ghost big" id="dadosEntendi"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Entendi</button><button type="button" class="ghost big" id="dadosBackups"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Ver backups</button></div>
+    </section>
     <div class="dobrar-linha agora-dobrar"><button type="button" class="dobrar-tudo" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-lista" data-min="1" hidden></button></div>
     <!-- 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"; "padronizar o
          Agora do economia com base no que já padronizamos nos outros apps"): as listas num cartão; no computador, o cupom à
@@ -2847,7 +2853,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </section>
     </div>
     <div class="mais-painel cfg-pares" id="mp-dados" role="tabpanel" aria-labelledby="aba-dados" hidden>
-      
+      <section class="panel settings" id="dadosNao" aria-labelledby="h-dadosNao" hidden>
+        <div class="set-head"><h2 id="h-dadosNao"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>Os dados não abriram</h2><p class="sec-meta">Não consegui abrir os dados guardados. Nada foi apagado. Restaure um backup ou importe um arquivo. Até lá, o Exportar e o Criar backup ficam desligados, para não guardar uma cópia vazia.</p></div>
+      </section>
       <section class="panel settings" aria-labelledby="h-exp">
       <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Exportar</h2></div>
       <ul class="opts">
@@ -3468,6 +3476,31 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // o config que o servidor mandou vira a tela: inteiro (abrir, restaurar, Começar do zero) ou com o que mudei desde a BASE
   function adota(cfg){ estado = normaliza(cfg); BASE = copia(estado); POR_SALVAR = 0; SALVA_ERRO = false; guardaPend(); pintaPorSalvar(); }
+  /* 1.144.0 (a revisão final, nos 8 apps): o arquivo dos dados que estragou. O app voltou sozinho à última versão boa (o aviso
+     fica até alguém da casa tocar em Entendi) ou, sem nenhuma, não grava nada por cima até restaurar, importar ou começar do
+     zero; até lá, o Exportar e o Criar backup, que guardariam uma casa vazia, ficam apagados. */
+  var DADOS = {}, IMPORTA = false;
+  function pintaDados(d){
+    DADOS = d || {};
+    var nao = !!DADOS.nao_abriu;
+    $('dadosAviso').hidden = !nao && !DADOS.voltou;
+    $('dadosTxt').textContent = nao ? 'Não consegui abrir os dados guardados. Nada foi apagado. Restaure um backup ou importe um arquivo.'
+      : DADOS.voltou ? 'O arquivo dos dados estragou. Voltei à versão de ' + dataAs(DADOS.voltou).replace(' às ', ', ') + '. O que mudou depois dela se perdeu.' : '';
+    $('dadosVer').hidden = $('dadosEntendi').hidden = nao;
+    $('dadosBackups').hidden = !nao; $('dadosNao').hidden = !nao;
+    ['expXlsx', 'expJson', 'expOf'].forEach(function(id){
+      var a = $(id);
+      if (!a.dataset.href) a.dataset.href = a.getAttribute('href');
+      if (nao){ a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+      else { a.setAttribute('href', a.dataset.href); a.removeAttribute('aria-disabled'); }
+    });
+    pintaBackups();
+  }
+  // o Restaurar: o que a pessoa mudou enquanto os dados não abriam entra por cima do que voltou
+  function restaurou(cfg){
+    if (DADOS.nao_abriu && POR_SALVAR){ juntaCom(cfg); salvar(false); } else adota(cfg);
+    pintaDados({});
+  }
   function juntaCom(cfg){
     var deles = copia(normaliza(cfg));
     estado = normaliza(BASE ? juntaTres(BASE, copia(estado), deles) : deles);
@@ -3519,8 +3552,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     });
   }
   function mandaConfig(vez){
-    var foi = copia(estado), c = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (c) c.abort(); }, 20000);
-    return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(foi), signal:c ? c.signal : undefined})
+    var foi = copia(estado), vai = copia(foi), c = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (c) c.abort(); }, 20000);
+    if (IMPORTA) vai.importar = true;  // o único Salvar que grava por cima do arquivo que não abriu
+    return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(vai), signal:c ? c.signal : undefined})
       .then(function(r){
         if (r.status === 409 && vez < 6) return r.json().then(function(j){  // outro aparelho gravou antes: o que mudei entra por cima e vai de novo
           juntaCom(j.config); tudo();
@@ -3531,6 +3565,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           BASE = foi;
           if (junto){ juntaCom(j.config); tudo(); }  // o servidor juntou o que chegou do Home Assistant ou do CorrerIA
           else BASE.rev = estado.rev = Number(j && j.config && j.config.rev) || estado.rev;
+          if (IMPORTA){ IMPORTA = false; pintaDados({}); tudo(); }
           return {como:junto ? 'junto' : 'ok'};
         });
         // o Home Assistant sem o app (reiniciando) ou o disco cheio: a mudança espera; o que ele recusa, não
@@ -7698,7 +7733,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('heroData').textContent = dataBR(hojeSP());
     // 1.25.3: o Vamos começar é só para quem começa: lista vazia e nada no Histórico (limpar a lista leva tudo para lá).
     // 1.108.0 (o dono: "Eu já uso faz tempo já e do nada apareceu esse preenche perfil"): só na instalação nova de verdade (o novoDeVerdade)
-    $('comecar').hidden = !novoDeVerdade();
+    $('comecar').hidden = !!DADOS.nao_abriu || !novoDeVerdade();
     $('passoCep').classList.toggle('feito', !!estado.cep);  // 1.144.0: com o CEP salvo, o botão é o resto do perfil (as pessoas e os pets)
     $('passoCep').innerHTML = estado.cep ? '<b>CEP salvo.</b> Preencha o perfil para ver só o que serve para vocês.' : '<b>Salve o CEP.</b> É com ele que o app acha as lojas perto de casa.';
     $('comecarCepTxt').textContent = estado.cep ? 'Preencher o perfil' : 'Salvar o CEP';
@@ -10046,7 +10081,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     b.disabled = true;
     fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ adota(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
+      .then(function(j){ restaurou(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
       .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:erroMsg(err), err:true})); });
   }
   $('verBtn').addEventListener('click', function(){
@@ -10061,7 +10096,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var BACKUPS = null, bkConf = null;
   function tamanhoTxt(n){ return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function pintaBackups(){
-    $('bkCriar').disabled = !!(BACKUPS && BACKUPS.disponivel === false);
+    $('bkCriar').disabled = !!DADOS.nao_abriu || !!(BACKUPS && BACKUPS.disponivel === false);
     $('bkMsg').className = 'hint';
     $('bkMsg').textContent = BACKUPS && BACKUPS.disponivel === false ? 'O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o EconomIA em Configurações › Aplicativos do Home Assistant.' : '';
   }
@@ -10088,7 +10123,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     b.disabled = true;
     fetch('api/backup/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ adota(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado. Uma cópia de antes ficou em Versões anteriores.'); recarrega(true); })
+      .then(function(j){
+        var nao = !!DADOS.nao_abriu;
+        restaurou(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado' + (nao ? '' : '. Uma cópia de antes ficou em Versões anteriores.')); recarrega(true);
+      })
       .catch(function(err){ bkConf = null; corpoJanela(htmlBackups({t:erroMsg(err), err:true})); });
   }
   $('bkVer').addEventListener('click', function(){
@@ -10108,10 +10146,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       .then(function(){ b.disabled = !!(BACKUPS && BACKUPS.disponivel === false); });
   });
 
+  $('dadosVer').addEventListener('click', function(){ $('verBtn').click(); });
+  $('dadosBackups').addEventListener('click', function(){ $('bkVer').click(); });
+  $('dadosEntendi').addEventListener('click', function(){
+    var b = this; b.disabled = true;
+    fetch('api/dados/entendi', {method:'POST'}).then(function(r){ if (!r.ok) throw new Error(); pintaDados({}); })
+      .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); }).then(function(){ b.disabled = false; });
+  });
+
   // ----- Começar do zero: apaga tudo com uma confirmação em vermelho; antes, uma versão do que existe -----
   $('zeroBtn').addEventListener('click', function(){
     var n = estado.lista.length, h = arr(estado.historico).length;
-    $('zeroTxt').textContent = 'Saem ' + n + (n === 1 ? ' item' : ' itens') + ' da lista' + (h ? ', ' + h + ' do histórico' : '') + ', o perfil, as lojas e as ofertas. Uma cópia fica em Versões anteriores.';
+    $('zeroTxt').textContent = DADOS.nao_abriu ? 'A lista, o perfil e as configurações começam vazios. O arquivo que não abriu continua guardado.' : 'Saem ' + n + (n === 1 ? ' item' : ' itens') + ' da lista' + (h ? ', ' + h + ' do histórico' : '') + ', o perfil, as lojas e as ofertas. Uma cópia fica em Versões anteriores.';
     $('zeroConf').hidden = false; $('zeroBtn').hidden = true; $('zeroMsg').textContent = '';
   });
   $('zeroNao').addEventListener('click', function(){ $('zeroConf').hidden = true; $('zeroBtn').hidden = false; });
@@ -10123,8 +10169,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para apagar.'); return j; }); })
       .then(function(j){
         // sem a última busca, as ofertas voltam a ser as do exemplo, como numa instalação nova
-        adota(j.config); D = EX; exemplo = true; COMP = {}; indexa(); fim(); pintaSync(); tudo();
-        toast('Tudo apagado. Uma cópia ficou em Versões anteriores.');
+        var nao = !!DADOS.nao_abriu;
+        adota(j.config); pintaDados({}); D = EX; exemplo = true; COMP = {}; indexa(); fim(); pintaSync(); tudo();
+        toast('Tudo apagado' + (nao ? '' : '. Uma cópia ficou em Versões anteriores.'));
       })
       .catch(function(err){ fim(); $('zeroMsg').className = 'hint err'; $('zeroMsg').textContent = erroMsg(err); });
   });
@@ -10362,6 +10409,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.sync){ ultimoSync = api.sync; pintaSyncInfo(); }
       if (api.correria){ CORRERIA_ST = api.correria; pintaCorreria(); }
+      if (api.dados) pintaDados(api.dados);  // o Entendi de outro aparelho
       // 1.144.0: com um Salvar a caminho, a resposta dele já traz (ou junta) o que chegou
       if (GRAVANDO || !api.config || !(Number(api.config.rev) > estado.rev)) return;
       juntaCom(api.config); tudo();
@@ -10434,6 +10482,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       if (!novos && !juntados){ msg.className = 'hint err'; msg.textContent = 'Não achei itens novos nesse arquivo.'; return; }
       msg.className = 'hint ok';
       msg.textContent = (novos === 1 ? '1 item novo entrou' : novos + ' itens novos entraram') + ' na lista' + (juntados ? ', e ' + juntados + (juntados === 1 ? ' data de compra foi juntada' : ' datas de compra foram juntadas') : '') + '.';
+      IMPORTA = !!DADOS.nao_abriu;
       salvar('Lista importada'); pintaLista(); pintaOfertasTela();
     }
   }
@@ -10577,8 +10626,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('banner').hidden = !exemplo;
     $('bannerTxt').textContent = MODO !== 'addon'
       ? 'As lojas, os preços e os itens são inventados. No Home Assistant, o Buscar ofertas traz os do seu bairro.'
-      : 'As lojas e os preços daqui são inventados. ' + (estado.cep ? 'Toque' : 'Salve o CEP e toque') + ' em Buscar ofertas para ver os do seu bairro.';
-    $('bannerAcao').hidden = MODO !== 'addon' || !!estado.cep;
+      : 'As lojas e os preços daqui são inventados.' + (DADOS.nao_abriu ? '' : (estado.cep ? ' Toque' : ' Salve o CEP e toque') + ' em Buscar ofertas para ver os do seu bairro.');
+    $('bannerAcao').hidden = MODO !== 'addon' || !!estado.cep || !!DADOS.nao_abriu;
   }
 
 
@@ -11195,7 +11244,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
       var cab = p.firstElementChild;
       if (!cab || !(cab.classList.contains('set-head') || cab.classList.contains('sec-head'))) return;
-      if (p.closest('#relCorpo')) return;  // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
+      if (p.id === 'dadosAviso' || p.closest('#relCorpo')) return;  // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
       var k = chaveSecao(p); if (!k) return;
       var alvo = cab.classList.contains('set-head') ? cab.querySelector('h2') : cab;
       p.classList.add('dobra'); p.classList.toggle('fechada', f.indexOf(k) >= 0);
@@ -11327,6 +11376,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       pintaAtalho(api.atalho);
       // 1.144.0: sem uma busca ainda, as ofertas do Exemplo são só para ver; a casa nova começa vazia (o Exemplo virava a lista dela no 1º Salvar)
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
+      pintaDados(api.dados);
       estado = normaliza(api.config); BASE = copia(estado);
       var pend = NOVO ? null : lerLocal(KEY_PEND);
       if (pend && pend.base && pend.estado){  // o app fechou com uma mudança por salvar: ela entra por cima do que o servidor tem

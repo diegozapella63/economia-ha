@@ -46,6 +46,7 @@ Rotas:
 - POST /api/versoes/guardar {"motivo"} | /api/versoes/restaurar {"nome"}
 - GET  /api/backups   backups em share/economia (os 10 mais recentes) e se a pasta está disponível
 - POST /api/backup | /api/backup/restaurar {"nome"}   cria um backup (config.json e a busca) | volta a um deles
+- POST /api/dados/entendi   o aviso «Os dados não abriram» sai (o estado traz `dados`: {"voltou": quando} ou {"nao_abriu": true})
 - POST /api/zerar   Começar do zero: guarda uma versão e deixa só os ajustes (o que o app pôs na lista do HA sai de lá)
 - POST /api/cor {"cor", "cor_dia"}   a cor do app, da casa toda (só esses dois campos)
 - POST /api/importar/planilha {"xlsx": base64}   lê a planilha do Exportar → {"lista": [{"produto", "compras"}]}
@@ -61,6 +62,8 @@ Rotas:
 Só usa a biblioteca padrão do Python.
 """
 import base64
+import filecmp
+import glob
 import gzip
 import hashlib
 import hmac
@@ -263,7 +266,11 @@ def ler_json(path, padrao=None):
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError:
+        return padrao
+    except ValueError as e:
+        if os.path.dirname(path) == DATA and os.path.basename(path) in GUARDA_RUIM:
+            _guardar_ruim(path, f"não abriu ({e})")  # 1.144.0: a gravação seguinte põe outro por cima; a cópia dele fica ao lado
         return padrao
 
 
@@ -550,14 +557,165 @@ def lista_padrao(cfg):
     return next((x for x in listas if x.get("padrao") is True), None) or listas[0]
 
 
+# ---------- o arquivo dos dados que não abre (1.144.0, a revisão final) ----------
+# O config.json cortado (a luz que caiu, o cartão com defeito) era lido como uma casa vazia, e a gravação seguinte punha o vazio
+# por cima: sumiam a lista, a Reposição, os cupons e o CEP. Agora a cópia dele fica ao lado (config.json.ruim-AAAAMMDD-HHMMSS,
+# que nada apaga), a versão anterior mais nova que abre vira o arquivo de agora e a tela conta (o voltou.json, até alguém tocar
+# em Entendi). Sem nenhuma versão boa, NAO_ABRIU fica marcado: nada é gravado por cima até restaurar, importar ou começar do
+# zero, e os outros apps recebem o erro, não uma lista vazia.
+VOLTOU_ARQ = os.path.join(DATA, "voltou.json")
+NAO_ABRIU = {}  # {"visto": (data, tamanho)} do config.json que não abriu e já foi procurado nas versões
+NAO_ABRIU_TXT = "Não consegui abrir os dados guardados, e nada foi gravado. Restaure um backup em Mais › Configurações › Dados."
+# os outros arquivos com o que a pessoa fez ou configurou: o que não abre recomeça vazio, com a cópia ao lado
+GUARDA_RUIM = {"ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json", "segredos.json", "uso_ia.json"}
+_RUINS = {}
+
+
+class DadosNaoAbriram(ErroBusca):
+    """Gravar por cima de um config.json que não abriu."""
+
+    def __init__(self):
+        super().__init__(NAO_ABRIU_TXT)
+
+
+def _guardar_ruim(caminho, porque):
+    """A cópia do arquivo que não abriu, ao lado, uma vez para cada arquivo ruim. Devolve se ela está lá."""
+    nome = os.path.basename(caminho)
+    try:
+        st = os.stat(caminho)
+        marca = (st.st_mtime_ns, st.st_size)
+        if _RUINS.get(nome) == marca:
+            return True
+        if not any(filecmp.cmp(x, caminho, shallow=False) for x in glob.glob(glob.escape(caminho) + ".ruim-*")):
+            destino = f"{caminho}.ruim-{datetime.now():%Y%m%d-%H%M%S}"
+            while os.path.exists(destino):  # dois no mesmo segundo
+                destino += "x"
+            shutil.copy2(caminho, destino)
+            log(f"dados: o {nome} {porque}; a cópia dele ficou em {destino}")
+        _RUINS[nome] = marca
+        return True
+    except OSError as e:
+        log(f"dados: o {nome} {porque}, e não consegui guardar a cópia ({e})")
+        return False
+
+
+def _abrir_config():
+    """O config.json num dicionário; ValueError quando ele não é um objeto JSON inteiro (cortado, vazio, outra coisa)."""
+    for k in range(5):
+        try:
+            with open(CONFIG, encoding="utf-8") as f:
+                v = json.load(f)
+            break
+        except FileNotFoundError:
+            raise
+        except OSError:  # outro programa com o arquivo na mão (o antivírus do Windows): de novo, por um instante
+            if k == 4:
+                raise
+            time.sleep(0.05)
+    if not isinstance(v, dict):
+        raise ValueError("não tem os dados do EconomIA")
+    return v
+
+
+def config_cru():
+    """O config.json como está gravado; {} quando ele não existe. O que existe e não abre: o _voltar_versao."""
+    try:
+        v = _abrir_config()
+    except FileNotFoundError:
+        v = {}
+    except (OSError, ValueError):
+        return _voltar_versao()
+    if NAO_ABRIU:
+        NAO_ABRIU.clear()
+    return v
+
+
+def dados_nao_abriram():
+    config_cru()
+    return bool(NAO_ABRIU)
+
+
+def _voltar_versao():
+    """O config.json que existe e não abriu: a versão anterior mais nova que abre, já gravada no lugar dele, ou {} (e aí nada
+    é gravado por cima)."""
+    with _trava_do_arquivo(CONFIG):
+        try:
+            v = _abrir_config()  # outro pedido, ao mesmo tempo, já voltou
+            NAO_ABRIU.clear()
+            return v
+        except FileNotFoundError:
+            NAO_ABRIU.clear()
+            return {}
+        except OSError as e:  # o cartão não leu desta vez: não é um arquivo estragado
+            if not NAO_ABRIU:
+                log(f"dados: não consegui ler o config.json ({e})")
+            NAO_ABRIU.setdefault("visto", None)
+            return {}
+        except ValueError as e:
+            erro = e
+        st = os.stat(CONFIG)
+        visto = (st.st_mtime_ns, st.st_size)
+        if NAO_ABRIU.get("visto") == visto:
+            return {}  # já procurou
+        NAO_ABRIU["visto"] = visto
+        if not _guardar_ruim(CONFIG, f"não abriu ({erro})"):
+            return {}
+        for x in listar_versoes():
+            try:
+                d = ler_json(os.path.join(VERSOES, x["nome"]))
+                if not isinstance(d, dict):
+                    continue
+                d.pop("_dados", None)
+                d["rev"] = _rev_nova()
+                gravar_json(CONFIG, d)
+                gravar_json(VOLTOU_ARQ, {"em": x["quando"], "versao": x["nome"]})
+            except OSError as e:
+                log(f"dados: não consegui voltar à versão {x['nome']} ({e})")
+                continue
+            NAO_ABRIU.clear()
+            # com a lista do Home Assistant, como na primeira vez: o que está lá e a versão não tem volta para a lista, em vez de
+            # sair de lá como se alguém tivesse tirado
+            _sem_temporario(SYNC_FILE)
+            log(f"dados: o config.json voltou à versão {x['nome']}")
+            return d
+        log("dados: nenhuma versão anterior do config.json abre; nada é gravado por cima até restaurar, importar ou começar do zero")
+        return {}
+
+
+def _rev_nova():
+    """Uma revisão maior que a de qualquer página aberta (a do arquivo que não abriu não se sabe): os segundos de agora."""
+    return int(time.time())
+
+
+def _rev_atual():
+    cfg = ler_config()
+    return _rev_nova() if NAO_ABRIU else int(cfg.get("rev") or 0)
+
+
+def dados_aviso():
+    """O que a tela conta do arquivo dos dados que estragou: {nao_abriu}, {voltou: de quando é a versão} ou {}."""
+    if dados_nao_abriram():
+        return {"nao_abriu": True}
+    v = ler_json(VOLTOU_ARQ)
+    return {"voltou": str(v["em"])} if isinstance(v, dict) and v.get("em") else {}
+
+
+def esquecer_volta():
+    """O Entendi do aviso, ou os dados trocados por outros (Importar, Restaurar, Começar do zero)."""
+    _sem_temporario(VOLTOU_ARQ)
+
+
 def ler_config():
-    cfg = ler_json(CONFIG, {}) or {}
+    cfg = config_cru()
     normalizar_listas_padrao(cfg)
     return cfg
 
 
-def gravar_config(cfg, por=None):
-    """Grava com a revisão nova. por: quem mudou de fora da tela (a CorrerIA), para o aviso da página."""
+def gravar_config(cfg, por=None, troca=False):
+    """Grava com a revisão nova. por: quem mudou de fora da tela (a CorrerIA), para o aviso da página. troca: os dados inteiros
+    vieram de outro lugar (restaurar, importar, começar do zero), o único jeito de gravar por cima de um que não abriu."""
+    if not troca and dados_nao_abriram():
+        raise DadosNaoAbriram()
     normalizar_listas_padrao(cfg)
     cfg["rev"] = int(cfg.get("rev") or 0) + 1
     cfg.pop("mudou_por", None)
@@ -565,6 +723,9 @@ def gravar_config(cfg, por=None):
         cfg["mudou_por"] = por
     cfg["atualizado_em"] = agora()
     gravar_json(CONFIG, cfg)
+    NAO_ABRIU.clear()
+    if troca:
+        esquecer_volta()
     correria_conferir(cfg)
     return cfg
 
@@ -613,11 +774,16 @@ DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.jso
 def guardar_versao(motivo="auto", forcar=False):
     if not os.path.exists(CONFIG) or (not forcar and time.time() - _versao["ultima"] < INTERVALO_VERSAO):
         return None
+    if dados_nao_abriram():  # a cópia do que não abre já está ao lado dele; aqui, ela seria uma versão que também não abre
+        for arq in DADOS_COPIA if motivo in ("zerar", "restaurar") else ():  # os outros, que vão ser trocados, também ao lado
+            if os.path.exists(os.path.join(DATA, arq)):
+                _guardar_ruim(os.path.join(DATA, arq), "vai ser trocado, sem uma versão de antes")
+        return None
     motivo = motivo if motivo in MOTIVOS_VERSAO else "auto"
     os.makedirs(VERSOES, exist_ok=True)
     nome = f"config-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{motivo}.json"
     if motivo in ("zerar", "restaurar"):
-        cfg = ler_json(CONFIG, {}) or {}
+        cfg = config_cru()
         cfg["_dados"] = {arq: ler_json(os.path.join(DATA, arq)) for arq in DADOS_COPIA}
         gravar_json(os.path.join(VERSOES, nome), cfg)
     else:
@@ -639,7 +805,9 @@ def listar_versoes():
         return []
     out = []
     for nome in sorted((f for f in os.listdir(VERSOES) if re.match(r"^config-\d{8}-\d{6}-[a-z]+\.json$", f)), reverse=True):
-        d = ler_json(os.path.join(VERSOES, nome), {}) or {}
+        d = ler_json(os.path.join(VERSOES, nome))
+        if not isinstance(d, dict):  # a que não abre não serve para voltar
+            continue
         m = re.match(r"^config-(\d{8})-(\d{6})-([a-z]+)\.json$", nome)
         quando = datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M%S").isoformat()
         out.append({"nome": nome, "quando": quando, "motivo": MOTIVOS_VERSAO.get(m.group(3), m.group(3)),
@@ -663,7 +831,7 @@ def restaurar_versao(nome):
                                        for arq in DADOS_COPIA})
             except OSError as e:
                 raise ErroBusca(f"Não deu para restaurar: {e}")
-        d["rev"] = int(ler_config().get("rev") or 0)
+        d["rev"] = _rev_atual()
         novo = _gravar_config_ou_desfazer(d, antes)
     log(f"versão restaurada: {nome}")
     return novo
@@ -714,7 +882,7 @@ def _desfazer_dados(antes):
 def _gravar_config_ou_desfazer(cfg, antes):
     """O config.json do restaurar; se ele não grava, os arquivos de dados voltam como estavam (tudo ou nada)."""
     try:
-        return gravar_config(cfg)
+        return gravar_config(cfg, troca=True)
     except OSError as e:
         _desfazer_dados(antes)
         raise ErroBusca(f"Não deu para restaurar: {e}")
@@ -755,6 +923,8 @@ def listar_backups():
 
 def criar_backup():
     """share/economia/economia-AAAAMMDD-HHMMSS.zip com a configuração e o resultado da busca; ficam os 10 mais recentes."""
+    if dados_nao_abriram():  # senão, os backups bons sairiam um a um para dar lugar a cópias vazias
+        raise DadosNaoAbriram()
     if not share_ok():
         raise ErroBusca(SEM_SHARE)
     nome = f"economia-{datetime.now().strftime('%Y%m%d-%H%M%S')}.zip"
@@ -792,7 +962,7 @@ def restaurar_backup(nome):
             antes = _voltar_dados({arq: dados.get(arq) for arq in DADOS_COPIA})  # tudo ou nada, também com o config.json
         except OSError as e:
             raise ErroBusca(f"Não deu para restaurar: {e}")
-        cfg["rev"] = int(ler_config().get("rev") or 0)
+        cfg["rev"] = _rev_atual()
         novo = _gravar_config_ou_desfazer(cfg, antes)
     log(f"backup restaurado: {nome}")
     return novo
@@ -845,8 +1015,8 @@ def zerar():
         guardar_versao("zerar", forcar=True)
         atual = ler_config()
         novo = {k: atual[k] for k in FICA_NO_ZERO if k in atual}
-        novo["rev"] = int(atual.get("rev") or 0)
-        novo = gravar_config(novo)
+        novo["rev"] = _rev_atual()
+        novo = gravar_config(novo, troca=True)
         for arq in DADOS_COPIA:
             try:
                 os.remove(os.path.join(DATA, arq))
@@ -1668,6 +1838,8 @@ def publica_sensor_uso():
     """Sensor no HA com as chamadas de hoje, para gráfico e automação (só com a opção ligada). 1.66.0 (PADROES.md: "se o
     usar IA tá desativado não faz sentido esse sensor de IA"): com o Usar IA desligado, só ele sai; os da lista ficam."""
     cfg = ler_config()
+    if NAO_ABRIU:  # 1.144.0: sem saber se estão ligados, os sensores ficam como estão
+        return
     ligado, antes = sensores_ligados(cfg), _sensor_dia["ligado"]
     com_ia = ligado and ia_ligada(cfg)
     _sensor_dia["ligado"] = ligado
@@ -9339,7 +9511,7 @@ def nomes_da_lista(cfg):
 
 
 def buscar():
-    cfg = ler_json(CONFIG, {}) or {}
+    cfg = config_cru()
     cats = [c for c in (cfg.get("categorias") or list(CATEGORIAS)) if c in CATEGORIAS]
     minha = BUSCA.get("vez")  # 1.109.0: a vez desta busca (a que passou do tempo não solta a da seguinte)
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 0, "total": len(cats), "etapa": None, "chamadas_ia": None})
@@ -9742,7 +9914,7 @@ def estado_busca():
 
 def buscar_itens(itens):
     """Busca só esses itens da lista e junta ao resultado."""
-    cfg = ler_json(CONFIG, {}) or {}
+    cfg = config_cru()
     cats = [c for c in (cfg.get("categorias") or list(CATEGORIAS)) if c in CATEGORIAS]
     _uso_local.chamadas = 0
     minha = BUSCA.get("vez")
@@ -9992,7 +10164,7 @@ def guarda_marcas(nome, dado):
 
 def buscar_marcas(nome):
     """A busca do Escolher a marca (na fila, como as outras): guarda o que as lojas têm para o item em marcas.json."""
-    cfg = ler_json(CONFIG, {}) or {}
+    cfg = config_cru()
     minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None, "etapa": "as marcas de " + nome.lower()})
     RESPOSTAS.update(ok=0, falhou=0)
@@ -10446,7 +10618,7 @@ def guarda_comparacao(oid, dado):
 
 
 def comparar_oferta(oid):
-    cfg = ler_json(CONFIG, {}) or {}
+    cfg = config_cru()
     _uso_local.chamadas = 0
     minha = BUSCA.get("vez")
     BUSCA.update({"rodando": True, "erro": None, "avisos": [], "atual": 1, "total": 1, "chamadas_ia": None, "etapa": None})
@@ -10744,7 +10916,7 @@ def redes_acompanhadas(cfg, of):
 
 
 def dados_lista(cfg=None, of=None):
-    cfg = (ler_json(CONFIG, {}) or {}) if cfg is None else cfg
+    cfg = config_cru() if cfg is None else cfg
     of = sem_odiados((ler_json(OFERTAS, {}) or {}) if of is None else of, cfg)  # 1.105.0
     info, acompanha = redes_acompanhadas(cfg, of)
     precos = precos_da_lista(cfg, of)
@@ -12356,6 +12528,8 @@ def correria_conferir(cfg):
 def publicar_correria(cfg=None):
     """Grava (ligado) ou apaga (desligado) share/economia/correria.json, só com permissão do dono e de uma vez."""
     cfg = ler_config() if cfg is None else cfg
+    if NAO_ABRIU:  # 1.144.0: o arquivo de antes fica, e o CorrerIA recebe o erro, em vez de perder o EconomIA
+        return
     with _CORRERIA_TRAVA:  # 1.79.0: a tela nova (um pedido da página) e a configuração gravada podem chegar juntas
         CORRERIA_VISTO["como"] = (correria_ligada(cfg), correria_novos(cfg), recursos(cfg))
         try:
@@ -12401,7 +12575,10 @@ def integracao_chave():
 def publicar_integracao(cfg=None):
     """Grava (com a chave do InventarIA ligada em Opções › Reposição) ou apaga share/economia/integracao.json."""
     try:
-        if not repor_ligado(ler_config() if cfg is None else cfg, "inventario"):
+        cfg = ler_config() if cfg is None else cfg
+        if NAO_ABRIU:
+            return
+        if not repor_ligado(cfg, "inventario"):
             if os.path.exists(INTEGRACAO_ARQ):
                 os.remove(INTEGRACAO_ARQ)
             return
@@ -13019,7 +13196,7 @@ def _anotar_precos(itens, hoje):
 def precos_da_tela(cfg=None, dias=120):
     """1.60.0: o histórico de preços dos itens da lista, para o gráfico de cada item: {produto sem acento: [[AAAA-MM-DD, preço,
     loja], ...]}, os últimos dias, só de quem tem dois ou mais."""
-    cfg = (ler_json(CONFIG, {}) or {}) if cfg is None else cfg
+    cfg = config_cru() if cfg is None else cfg
     hist = ler_json(PRECOS_DIA, {}) or {}
     out = {}
     for i in (cfg.get("lista") or []) if isinstance(hist, dict) else []:
@@ -13142,12 +13319,12 @@ def buscar_agora_correria(a):
     alvo, args, o_que = buscar, (), "a busca de ofertas e de preços"
     pedidos = a.get("itens")
     if pedidos is not None:
-        nomes = {norm(n): n for n in nomes_da_lista(ler_json(CONFIG, {}) or {})}
+        nomes = {norm(n): n for n in nomes_da_lista(config_cru())}
         itens = list(dict.fromkeys(nomes[norm(i)] for i in (pedidos if isinstance(pedidos, list) else []) if isinstance(i, str) and norm(i) in nomes))
         if not itens:
             raise ErroFerramenta("Nenhum desses itens está na lista. Veja os nomes em economia_lista.")
         alvo, args, o_que = buscar_itens, (itens[:MAX_FOCADA],), "a busca de " + ", ".join(itens[:MAX_FOCADA])
-    if not (ler_json(CONFIG, {}) or {}).get("cep"):
+    if not config_cru().get("cep"):
         raise ErroFerramenta("Falta o CEP da casa: salve em Configurações › Casa, no app, antes de buscar.")
     # 1.109.0: a mesma fila da tela (nunca recusa; com outra rodando, começa depois dela)
     if alvo is buscar_itens:
@@ -13856,7 +14033,7 @@ def _reais3(v):
 
 
 def combustivel_cidade(cfg=None):
-    cfg = cfg if cfg is not None else (ler_json(CONFIG, {}) or {})
+    cfg = cfg if cfg is not None else config_cru()
     cache = ler_json(FOLHETOS, {}) or {}
     c = cache.get("_cep") or {}
     if c.get("cidade") and c.get("uf"):
@@ -14839,6 +15016,9 @@ class Painel(BaseHTTPRequestHandler):
 
     def _ferramentas(self):
         """O CorrerIA, de outro contêiner do Home Assistant, com a chave de share/economia/correria.json (sem a IA daqui)."""
+        if dados_nao_abriram() and correria_autorizado(self.headers):  # 1.144.0: o erro, não uma lista vazia
+            self._corpo_pequeno(1)
+            return self._json(503, {"erro": NAO_ABRIU_TXT})
         if not correria_ligada() or not correria_autorizado(self.headers):
             return self._json(401, {"erro": "Chave inválida ou CorrerIA desligado no EconomIA."})
         if self.command == "GET":
@@ -14869,6 +15049,9 @@ class Painel(BaseHTTPRequestHandler):
 
     def _compras(self):
         """O InventarIA, de outro contêiner do Home Assistant, com a chave de share/economia/integracao.json."""
+        if dados_nao_abriram() and integracao_autorizada(self.headers):
+            self._corpo_pequeno(1)
+            return self._json(503, {"erro": NAO_ABRIU_TXT})
         if not repor_ligado(ler_config(), "inventario") or not integracao_autorizada(self.headers):
             return self._json(401, {"erro": "Chave inválida ou InventarIA desligado em Opções › Reposição do EconomIA."})
         if self.command == "GET":
@@ -14915,13 +15098,14 @@ class Painel(BaseHTTPRequestHandler):
                 return self._enviar(304, b"", tipo, "public, max-age=31536000, immutable", {"ETag": etag, "Vary": "Accept-Encoding"})
             self._enviar(200, corpo, tipo, "public, max-age=31536000, immutable", {"ETag": etag})
         elif rota == "/api/estado":
-            cfg_e = ler_json(CONFIG, {}) or {}
+            cfg_e = config_cru()
             # 1.105.0: os amados e os odiados do InventarIA; 1.144.0: sem esperar por ele (None: a página pede de novo depois)
             gostos_ja = gostos_casa(cfg_e, ja=True)
             gostos = gostos_ja or SEM_GOSTOS
             of_e = sem_odiados(ler_json(OFERTAS), cfg_e, gostos)
             self._json(200, {
-                "config": ler_json(CONFIG),
+                "config": cfg_e or None,
+                "dados": dados_aviso(),  # 1.144.0: o arquivo dos dados que estragou
                 "ofertas": of_e,
                 "amados": amados_da_lista(cfg_e, of_e, gostos),
                 "comparacoes": comparacoes(),
@@ -14932,7 +15116,7 @@ class Painel(BaseHTTPRequestHandler):
                 "uso_ia": uso_resumo(),
                 "clubes": ler_json(CLUBES_FILE, {}) or {},
                 "buscas": buscas_dos_sites(),
-                "similares": similares_salvos(ler_json(CONFIG, {}) or {}),
+                "similares": similares_salvos(cfg_e),
                 "parecidos": ler_json(PARECIDOS, {}) or {},  # 1.109.0: item -> lojas onde veio pela busca solta
                 "procurados": ler_json(PROCURADOS, {}) or {},  # 1.110.0: onde o Buscar item procurou cada item
                 "precos_dia": precos_da_tela(),
@@ -15068,6 +15252,8 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, LEITURAS[job])
         elif rota in ("/api/exportar/lista.xlsx", "/api/exportar/lista.json"):
             formato = "json" if rota.endswith(".json") else "xlsx"
+            if dados_nao_abriram():
+                return self._json(503, {"erro": NAO_ABRIU_TXT})
             corpo, tipo = exportar(formato)
             self.send_response(200)
             self.send_header("Content-Type", tipo)
@@ -15086,20 +15272,21 @@ class Painel(BaseHTTPRequestHandler):
         return re.sub(r"[^A-Za-z0-9_-]", "", str(self.headers.get("X-Pagina") or ""))[:40]
 
     @staticmethod
-    def _gravar_da_pagina(cfg, atual, base, cur, pagina):
-        """Com a _cfg_trava: junta o que o diário tem depois da revisão da página e grava. Devolve (novo, mesclado)."""
+    def _gravar_da_pagina(cfg, atual, base, cur, pagina, troca=False):
+        """Com a _cfg_trava: junta o que o diário tem depois da revisão da página e grava. Devolve (novo, mesclado). troca: o
+        Importar com o arquivo dos dados que não abriu (1.144.0)."""
         mesclado = False
         if cur > base:
             for d in DIARIO:
                 if d["rev"] > base:
                     aplicar_diario(cfg, d)
                     mesclado = True
-        cfg["rev"] = cur
+        cfg["rev"] = _rev_nova() if troca else cur
         try:
             guardar_versao("auto")
         except OSError as e:
             log(f"versão anterior: {e}")
-        novo = gravar_config(cfg)
+        novo = gravar_config(cfg, troca=troca)
         _da_pagina(novo["rev"], pagina)
         return novo, mesclado
 
@@ -15115,15 +15302,19 @@ class Painel(BaseHTTPRequestHandler):
                 base = int(cfg.get("rev") or 0)
             except (TypeError, ValueError):
                 return self._json(400, {"erro": "Revisão inválida."})
-            pagina = self._pagina()
+            pagina, importa = self._pagina(), cfg.pop("importar", None) is True
             try:
                 with _cfg_trava:
                     atual = ler_config()
                     cur = int(atual.get("rev") or 0)
+                    if NAO_ABRIU and not importa:
+                        raise DadosNaoAbriram()
                     if _sem_juntar(base, cur, pagina):
                         novo = None
                     else:
-                        novo, mesclado = self._gravar_da_pagina(cfg, atual, base, cur, pagina)
+                        novo, mesclado = self._gravar_da_pagina(cfg, atual, base, cur, pagina, troca=bool(NAO_ABRIU))
+            except DadosNaoAbriram as e:  # 503: a mudança espera na tela e entra depois do Restaurar
+                return self._json(503, {"erro": str(e)})
             except Exception as e:  # noqa: BLE001 (1.144.0: a conexão fechava, e a página dizia «Sem conexão» para o disco cheio)
                 log(f"gravar o config.json: {type(e).__name__}: {e}")
                 return self._json(500, {"erro": "Não consegui salvar. Veja se há espaço livre no Home Assistant e tente de novo."})
@@ -15228,7 +15419,10 @@ class Painel(BaseHTTPRequestHandler):
                 with _cfg_trava:  # 1.117.0: no diário, para a página que gravar com a revisão de antes não dar conflito
                     c = ler_config()
                     c["sentido"] = dado["sentido"]
-                    _no_diario([{"tipo": "cfg", "chave": "sentido", "valor": dado["sentido"]}], gravar_config(c)["rev"])
+                    try:
+                        _no_diario([{"tipo": "cfg", "chave": "sentido", "valor": dado["sentido"]}], gravar_config(c)["rev"])
+                    except DadosNaoAbriram as e:
+                        return self._json(503, {"erro": str(e)})
             if "instagram" in dado:
                 novo = dado.get("instagram")
                 chave = re.sub(r"\s", "", str((novo or {}).get("token") or ""))[:600]
@@ -15398,7 +15592,10 @@ class Painel(BaseHTTPRequestHandler):
             dado = self._corpo()
             if dado is None:
                 return
-            rev = gravar_cor(dado.get("cor"), dado.get("cor_dia"))
+            try:
+                rev = gravar_cor(dado.get("cor"), dado.get("cor_dia"))
+            except DadosNaoAbriram as e:
+                return self._json(503, {"erro": str(e)})
             _da_pagina(rev, self._pagina())  # a revisão completa: o Salvar seguinte desta página não dá conflito por causa da cor
             return self._json(200, {"ok": True, "rev": rev})
         if urllib.parse.urlsplit(self.path).path == "/api/graficos/ordem":  # 1.122.0: Mais › Gráficos › Ordem dos cartões
@@ -15409,8 +15606,14 @@ class Painel(BaseHTTPRequestHandler):
                 rev, novo = gravar_ordem_graficos(dado)
             except ValueError:
                 return self._json(400, {"erro": "Pedido inválido."})
+            except DadosNaoAbriram as e:
+                return self._json(503, {"erro": str(e)})
             _da_pagina(rev, self._pagina())
             return self._json(200, dict(novo, ok=True, rev=rev))
+        if urllib.parse.urlsplit(self.path).path == "/api/dados/entendi":  # 1.144.0: o aviso da versão que voltou sai para a casa toda
+            self._corpo_pequeno(2000)
+            esquecer_volta()
+            return self._json(200, {"ok": True, "dados": dados_aviso()})
         if urllib.parse.urlsplit(self.path).path == "/api/zerar":
             novo = zerar()
             if sync_ligado(novo):  # 1.66.0: o que o app pôs na lista do Home Assistant sai de lá agora, não na próxima volta
@@ -15503,7 +15706,7 @@ class Painel(BaseHTTPRequestHandler):
             # o Buscar item: o item com marca segue a busca de sempre (a página decide pelo generico: false)
             if dado.get("so_generico") and not item_generico(nome, ler_config()):
                 return self._json(200, {"item": nome, "generico": False})
-            if not (ler_json(CONFIG, {}) or {}).get("cep"):
+            if not config_cru().get("cep"):
                 return self._json(400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."})
             return self._json(202, dict(pedir_marcas(nome, de_novo=dado.get("de_novo") is True), generico=True))
         if rota == "/api/carrinho":  # 1.104.0: os itens de uma parada do roteiro no carrinho do site da loja
@@ -15533,13 +15736,13 @@ class Painel(BaseHTTPRequestHandler):
             dado = self._corpo()
             if dado is None:
                 return None
-            nomes = {norm(n): n for n in nomes_da_lista(ler_json(CONFIG, {}) or {})}
+            nomes = {norm(n): n for n in nomes_da_lista(config_cru())}
             pedidos = [i for i in dado.get("itens") or [] if isinstance(i, str)] if isinstance(dado.get("itens"), list) else []
             itens = list(dict.fromkeys(nomes[norm(i)] for i in pedidos if norm(i) in nomes))
             if not itens:
                 return self._json(400, {"erro": "Esse item não está na lista."})
             alvo, args = buscar_itens, (itens[:MAX_FOCADA],)
-        if not (ler_json(CONFIG, {}) or {}).get("cep"):
+        if not config_cru().get("cep"):
             return self._json(400, {"erro": "Salve o CEP em Configurações › Casa antes de buscar."})
         # 1.109.0: nada é recusado; o que não começa agora entra na fila (veja pedir_busca)
         if alvo is buscar_itens:
