@@ -73,6 +73,49 @@ class BuscaVtex(Base):
         self.assertTrue(c["link"].startswith("https://www.giassi.com.br/"))
         self.assertIn("regionId=v2.giassi", self.lojas.pedidos_de("product_search")[-1][1])
 
+    def test_o_preco_e_o_da_propria_loja(self):
+        """1.144.0 (a revisão final): na página do mercado que também vende de outras lojas, o arroz de R$ 3,00 do outro vendedor saía
+        como se fosse do Giassi."""
+        S = self.S
+        of, curto = lambda p, n=9: {"Price": p, "ListPrice": p, "AvailableQuantity": n}, []
+
+        def preco(*vendedores, regiao="v2.giassi"):
+            p = prod("Arroz Branco Serra Azul 5kg", 1.0, "Mercearia/Arroz")
+            p["items"][0]["sellers"] = [dict(v, commertialOffer=o) for v, o in vendedores]
+            self.lojas.catalogo["giassi"] = [p]
+            r = S.busca_vtex("giassi", "arroz", regiao)
+            curto[:] = [x["curto"] for x in r]
+            return r[0]["preco"] if r else None
+        fora, casa = {"sellerId": "zz", "sellerName": "Loja da Ana"}, {"sellerId": "1", "sellerName": "Principal"}
+        self.assertEqual(preco((casa, of(27.9)), (fora, of(3.0))), 27.9)
+        self.assertIsNone(preco((casa, of(27.9, 0)), (fora, of(3.0))), "sem estoque no mercado: ele não tem")
+        S.regiao_direta("giassi", CEP)  # o vendedor que atende o CEP é dele, com o código que for
+        self.lojas.regioes["giassi"] = "loja77"
+        S._regioes.clear()
+        S.regiao_direta("giassi", CEP)
+        self.assertEqual(preco(({"sellerId": "loja77", "sellerName": "Filial 77"}, of(26.5)), (fora, of(3.0))), 26.5)
+        self.assertEqual(preco((casa, of(22.0)), ({"sellerId": "loja77", "sellerName": "Filial 77"}, of(26.5))), 26.5, "o preço da loja do CEP vale mais que o geral")
+        S._vendedores["v2.giassi"] = ["loja77", "loja78"]
+        self.assertEqual(preco((casa, of(22.0, 0)), ({"sellerId": "loja78", "sellerName": "loja78"}, of(26.9)), (fora, of(3.0))), 26.9, "outra loja que atende o CEP")
+        self.assertNotIn("vendido por", curto[0], "código não é nome")
+        self.assertEqual(preco(({"sellerId": "x9", "sellerName": "Giassi Centro"}, of(25.0)), (fora, of(3.0)), regiao=None), 25.0, "pelo nome")
+        # sem saber quem é a loja: o que o site mostra; sem isso, o mais barato
+        self.assertEqual(preco(({"sellerId": "a1"}, of(20.0)), ({"sellerId": "b2", "sellerDefault": True}, of(22.0)), regiao=None), 22.0)
+        self.assertEqual(preco(({"sellerId": "a1"}, of(20.0)), ({"sellerId": "b2"}, of(22.0)), regiao=None), 20.0)
+        self.assertEqual((preco((fora, of(23.0)), regiao=None), curto), (23.0, ["Arroz 5 kg, vendido por Loja da Ana"]), "só o outro vende: diz quem é")
+        self.assertIsNone(preco(), "sem vendedor nenhum")
+
+    def test_o_preco_de_enfeite_nao_e_preco(self):
+        """1.144.0: o azeite a R$ 0,05 numa loja virava o mais barato, e o de R$ 39,90 é que ficava à parte, como kit."""
+        self.lojas.catalogo["giassi"] = [prod("Azeite Serra Azul 500ml", 39.9, "Mercearia/Azeites"), prod("Azeite Serra Azul Extra Virgem 500ml", 0.05, "Mercearia/Azeites")]
+        self.lojas.catalogo["angeloni"] = [prod("Azeite Serra Azul 500ml", 0.05, "Mercearia/Azeites")]
+        r = self.busca("Azeite 500 ml")["Azeite 500 ml"]
+        self.assertEqual({k: (v["preco"] if isinstance(v, dict) else v) for k, v in r["precos"].items()}, {"merc-giassi": 39.9})
+        S = self.S
+        cat, parcial = S.normalizar("mercados", {"lojas": [], "ofertas": [], "cupons": [], "lista": [{"produto": "Azeite 500 ml", "base": {"quantidade": 0.5, "unidade": "L"},
+            "precos": [{"rede": "Giassi", "preco": 0.01}, {"rede": "Angeloni", "preco": 41.0}]}]}, {"cep": CEP, "lista": [{"produto": "Azeite 500 ml"}]})
+        self.assertEqual(list(parcial["Azeite 500 ml"]["precos"].values()), [41.0], "o da IA também")
+
     def test_aprende_os_nomes(self):
         self.S.busca_vtex("giassi", "frango", None)
         self.assertIn("frango inteiro congelado kg", self.S.vocab()["set"])

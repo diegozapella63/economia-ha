@@ -11,6 +11,7 @@ from api_falsa import URL, ApiFalsa
 from base_e2e import check, espera, pagina, resumo, shot
 
 DESINF, SABAO, LEITE = "Desinfetante Serra Azul 360 ml", "Sabao em po Brilhex 1 kg", "Leite Vaca Feliz 1 L"
+AZEITE, CHA = "Azeite Serra Azul 500 ml", "Cha Flor 100 g"
 
 
 def item(nome):
@@ -20,13 +21,15 @@ def item(nome):
 async def main():
     async with async_playwright() as p:
         api = ApiFalsa("vazio")
-        api.estado["config"]["lista"] += [{"produto": n, "compras": []} for n in (DESINF, SABAO, LEITE)]
+        api.estado["config"]["lista"] += [{"produto": n, "compras": []} for n in (DESINF, SABAO, LEITE, AZEITE, CHA)]
         api.estado["ofertas"]["lista"] += [
             {"produto": DESINF, "base": {"quantidade": 0.36, "unidade": "L"}, "a_parte": {"shopee": "tamanho"},
              "precos": {"giassi": 9.9, "angeloni": 10.5, "shopee": {"preco": 38.99, "frete": None, "carrinho": True}}},
             {"produto": SABAO, "base": {"quantidade": 1, "unidade": "kg"}, "precos": {"condor": 39.9}},
             {"produto": LEITE, "base": {"quantidade": 1, "unidade": "L"}, "a_parte": {"mercadolivre": "kit"},
-             "precos": {"giassi": 4.49, "angeloni": 4.59, "mercadolivre": {"preco": 30.31, "frete": 0}}}]
+             "precos": {"giassi": 4.49, "angeloni": 4.59, "mercadolivre": {"preco": 30.31, "frete": 0}}},
+            {"produto": AZEITE, "base": {"quantidade": 0.5, "unidade": "L"}, "a_parte": {"angeloni": "baixo"}, "precos": {"giassi": 39.9, "angeloni": 3.99}},
+            {"produto": CHA, "base": {"quantidade": 0.1, "unidade": "kg"}, "a_parte": {"giassi": "confira"}, "precos": {"giassi": 39.9, "angeloni": 7.9}}]
         api.estado["parecidos"] = {SABAO.lower(): ["Condor"]}
         api.estado["procurados"] = {
             DESINF.lower(): {"achou": ["Giassi", "Angeloni"], "nada": ["Shopee"], "falhou": ["Condor"], "ia": {"mkts": ["Mercado Livre", "Amazon"], "estado": "ok"}},
@@ -69,6 +72,14 @@ async def main():
         ap = await l.locator(".i-aparte").text_content()
         check("Mercado Livre" in ap and "pode ser um kit" in ap, f"o kit à parte ({ap.strip()})")
         check((await l.locator(".i-procurado").text_content()).endswith("· a IA não respondeu"), "a IA não respondeu")
+        # 1.144.0: o preço baixo demais também fica à parte, com o porquê; o muito diferente do único outro pede para conferir
+        a = pg.locator(item(AZEITE))
+        best, ap = await a.locator(".i-best").first.text_content(), await a.locator(".i-aparte").text_content()
+        check("39,90" in best and "Angeloni" in ap and "3,99" in ap and ap.endswith("preço baixo demais: confira na loja"), f"o preço errado não ganha ({best.strip()[:40]} | {ap.strip()})")
+        await a.scroll_into_view_if_needed()
+        await shot(pg, "busca-certa-baixo")
+        ap = await pg.locator(item(CHA)).locator(".i-aparte").text_content()
+        check("Giassi" in ap and ap.endswith("os preços estão muito diferentes: confira"), f"dois preços muito diferentes ({ap.strip()})")
 
         # o Buscar de novo (1.130.1: o data-buscapreco): os sites acharam e a IA procura no online («Buscando online…»), com os preços dos sites já na tela
         api.respostas["POST api/marcas"] = (200, {"item": DESINF, "generico": False})

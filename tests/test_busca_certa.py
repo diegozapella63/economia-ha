@@ -2,6 +2,8 @@
 contra uma caixa de 12 (o pacote no tamanho, o preço sem tamanho e o fora do comum à parte), a Shopee que tapava o online
 da IA, o galão de 5 L que faltava, o «Procurado em» e o parecido que virou outro tipo de produto (tipo_nucleo). Produtos
 e marcas inventados."""
+import datetime
+
 from apoio import Cenario, prod
 
 LIMPEZA = "Limpeza/Desinfetantes"
@@ -85,6 +87,41 @@ class APartes(Cenario):
         self.assertEqual(S.item_ofertas("Leite", ent)["a_parte"], {"c": "kit"})
         self.assertEqual(S.fora_do_comum({"base": {"quantidade": 1, "unidade": "L"}, "precos": {"a": 4.49}}), {}, "sozinho: sem com o que comparar")
         self.assertEqual(S.fora_do_comum({"base": None, "precos": {"a": 4.49}}), {})
+
+    def test_o_preco_baixo_demais_sai_antes(self):
+        """1.144.0 (a revisão final): o preço errado para baixo ganhava, e o certo é que ficava à parte como kit."""
+        S = self.S
+        def f(precos, tams=(), **x):
+            return S.fora_do_comum({"base": {"quantidade": 0.5, "unidade": "L"}, "precos": precos, "tamanhos": [dict(zip(("rede", "quantidade", "preco"), t)) for t in tams]}, **x)
+        self.assertEqual(f({"merc-a": 0.9, "merc-b": 39.9}), {"merc-a": "baixo"}, "30 vezes menor: nenhum kit tem tanto")
+        self.assertEqual(f({"merc-a": 3.99, "merc-b": 39.9, "merc-c": 37.5}), {"merc-a": "baixo"}, "duas lojas de rua concordam")
+        self.assertEqual(f({"merc-a": 3.99, "merc-b": 39.9}, [("merc-c", 1, 78.0)]), {"merc-a": "baixo"}, "o outro tamanho também é prova")
+        self.assertEqual(f({"merc-a": 3.99, "merc-b": 39.9}), {"merc-b": "confira"}, "duas lojas de rua, sem histórico: não dá para saber")
+        # o kit do online continua sendo o kit, mesmo com dois deles
+        self.assertEqual(f({"merc-a": 4.49, "onli-shopee": {"preco": 53.9, "frete": None}}), {"onli-shopee": "kit"})
+        self.assertNotIn("merc-a", f({"merc-a": 4.49, "onli-shopee": {"preco": 53.9}, "onli-ml": {"preco": 54.0}}))
+        self.assertEqual(f({"merc-a": 4.49, "merc-b": 4.99, "merc-c": 30.31}), {"merc-c": "kit"}, "há outro preço perto do mais baixo")
+        # com o de costume do item, é ele que diz quem foge
+        self.assertEqual(f({"merc-a": 9.99, "merc-b": 39.9}, costume=38.0), {"merc-a": "baixo"})
+        self.assertEqual(f({"merc-a": 4.49, "merc-b": 53.9}, costume=4.6), {"merc-b": "kit"})
+        self.assertEqual(f({"merc-a": 4.49, "merc-b": 53.9, "merc-c": 52.0}, costume=4.6).get("merc-a"), None)
+        # todos fogem do de costume (o item mudou): ninguém fica à parte
+        ent = {"base": {"quantidade": 0.5, "unidade": "L"}, "precos": {"merc-a": 9.0}, "tamanhos": [], "links": {}, "vistos": {}}
+        self.assertNotIn("a_parte", S.item_ofertas("Azeite", ent, {"azeite": 90.0}))
+
+    def test_o_preco_de_costume_vem_do_historico(self):
+        S = self.S
+        hoje = S.hoje_br()
+        d = lambda n: (datetime.date.fromisoformat(hoje) - datetime.timedelta(days=n)).isoformat()  # noqa: E731
+        S.gravar_json(S.PRECOS_DIA, {"azeite 500 ml": {"nome": "Azeite 500 ml", "dias": {d(90): [5, "Giassi"], d(9): [38, "Giassi"], d(5): [40.5, "Giassi"], d(2): [39, "Fort"], hoje: [3.99, "Fort"]}},
+                                     "cafe": {"nome": "Café", "dias": {d(3): [20, "Giassi"], d(2): [20, "Giassi"]}}, "ruim": "x", "sem": {"dias": {d(1): []}}})
+        self.assertEqual(S.precos_de_costume(), {"azeite 500 ml": 39}, "a mediana dos últimos 60 dias, sem o de hoje; com menos de 3 dias, nada")
+        cfg = self.config(lista=[{"produto": "Azeite 500 ml"}])
+        self.ofertas({"categorias": [], "lista": [{"produto": "Azeite 500 ml", "base": {"quantidade": 0.5, "unidade": "L"}, "precos": {"merc-x": 3.99, "merc-y": 39.9}}]})
+        S.mesclar_resultado([], cfg)
+        self.assertEqual(S.ler_json(S.OFERTAS)["lista"][0]["a_parte"], {"merc-x": "baixo"}, "a busca usa o de costume")
+        S.gravar_json(S.PRECOS_DIA, [])
+        self.assertEqual(S.precos_de_costume(), {})
 
     def test_a_proxima_busca_guarda_o_sem_tamanho(self):
         S = self.S

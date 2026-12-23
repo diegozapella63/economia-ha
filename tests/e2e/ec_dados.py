@@ -175,5 +175,82 @@ async def main():
             await b.close()
 
 
+# 1.144.0 (a revisão final: quem trocava de Home Assistant levando o arquivo do Exportar perdia quase tudo): do JSON de uma casa
+# para outra, vazia, voltam a quantidade, o setor, as listas, o Histórico, a Reposição, os cupons e o perfil. Tudo inventado.
+CHEIA = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "opcoes": {"listas": True},
+         "listas": [{"id": "semana", "nome": "Compra semanal", "icone": "🛒", "comprados": []}, {"id": "mes", "nome": "Compra mensal", "padrao": True, "comprados": []}],
+         "lista": [{"produto": "Suco de uva", "compras": ["2026-10-01", "2026-10-15"], "qtd": 6, "listas": ["semana"], "similares": True},
+                   {"produto": "Fralda Tuim G", "compras": [], "setor": "farmacias", "listas": ["semana", "mes"], "ean": "7891234567895"},
+                   {"produto": "Café Sol 500 g", "compras": [], "qtd": 2, "listas": ["mes"]}],
+         "historico": [{"produto": "Chá Coral", "compras": ["2026-09-01"], "saiu": "2026-09-02"}],
+         "reposicao": [{"id": "abcd1", "nome": "Filtro de água", "cada": 3, "unidade": "mes", "desde": "2026-10-01"}, {"id": "abcd2", "nome": "Ração Rex", "cada": 20, "unidade": "dia", "desde": "2026-11-01"}],
+         "cupons_meus": [{"rede": "merc-giassi", "loja": "Giassi", "beneficio": "10% em sucos", "valido_ate": "2027-01-31"}, {"rede": "merc-giassi", "loja": "Giassi", "beneficio": "R$ 5 em café", "codigo": "CAFE5"}],
+         "perfil": {"adultos": 2, "criancas": 1, "bebes": 0, "restricoes": ["lactose"], "interesses": ["cafe"], "nunca": []}, "cotidiano": {"mercado": ["sab"], "farmacia": [], "estoque": "pouco"}}
+
+
+async def importa(pg, dado):
+    await abre_dados(pg)
+    await pg.evaluate("document.getElementById('impMsg').textContent = ''")
+    await pg.set_input_files("#impArq", {"name": "lista.json", "mimeType": "application/json", "buffer": json.dumps(dado).encode()})
+    await espera(pg, "() => document.getElementById('impMsg').textContent !== ''")
+    await pg.wait_for_timeout(700)
+    return await pg.text_content("#impMsg")
+
+
+async def outra_casa():
+    with App(CHEIA, buscar=False) as app:
+        arq = app.api("GET", "/api/exportar/lista.json")
+    casa = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "lista": []}
+    async with async_playwright() as p:
+        with App(casa, buscar=False) as app:
+            b, pg = await pagina(p)
+            await pg.goto(app.url)
+            await pg.wait_for_timeout(1200)
+            msg = await importa(pg, arq)
+            check(msg == "3 itens novos entraram na lista. Vieram também 1 item do Histórico, 2 itens da Reposição, 2 cupons e o perfil.", f"numa casa vazia: o que voltou ({msg})")
+            c = app.config_salva()
+            i = {x["produto"]: x for x in c["lista"]}
+            nomes = {x["id"]: x["nome"] for x in c["listas"]}
+            check([i[n].get("qtd", 1) for n in ("Suco de uva", "Fralda Tuim G", "Café Sol 500 g")] == [6, 1, 2], f"as quantidades ({i})")
+            check(i["Fralda Tuim G"].get("setor") == "farmacias" and i["Fralda Tuim G"].get("ean") == "7891234567895" and i["Suco de uva"].get("similares") is True and i["Suco de uva"]["compras"] == ["2026-10-01", "2026-10-15"],
+                  f"o onde comprar, o código, os similares e as compras ({i})")
+            check({n: sorted(nomes[k] for k in x["listas"]) for n, x in i.items()} == {"Suco de uva": ["Compra semanal"], "Fralda Tuim G": ["Compra mensal", "Compra semanal"], "Café Sol 500 g": ["Compra mensal"]}
+                  and c["opcoes"]["listas"] is True and [x["nome"] for x in c["listas"] if x.get("padrao")] == ["Compra mensal"] and [x.get("icone") for x in c["listas"]] == ["🛒", None], f"as listas, ligadas, com a padrão e o ícone ({c['listas']}, {i})")
+            check([x["nome"] for x in c["reposicao"]] == ["Filtro de água", "Ração Rex"] and c["reposicao"][0]["desde"] == "2026-10-01" and [x["produto"] for x in c["historico"]] == ["Chá Coral"]
+                  and sorted(x["beneficio"] for x in c["cupons_meus"]) == ["10% em sucos", "R$ 5 em café"], f"a Reposição, o Histórico e os cupons ({c['reposicao']})")
+            check(c["perfil"]["adultos"] == 2 and c["perfil"]["restricoes"] == ["lactose"] and c["cotidiano"]["mercado"] == ["sab"] and c["cotidiano"]["estoque"] == "pouco", f"o perfil ({c['perfil']}, {c['cotidiano']})")
+            check(await pg.locator("#opListas").is_checked(), "a chave Listas acompanha")
+            msg = await importa(pg, arq)
+            c2 = app.config_salva()
+            check(msg == "Não achei itens novos nesse arquivo." and all(len(c2[k]) == len(c[k]) for k in ("lista", "listas", "historico", "reposicao", "cupons_meus")), f"de novo, nada repete ({msg})")
+            await pg.locator("#mp-dados").screenshot(path=SHOTS + "/ecd-importou.png")
+            check(not pg.erros, f"sem erros na página {pg.erros}")
+            await b.close()
+        # numa casa que já tem as coisas dela: o que é igual fica como está, a lista de mesmo nome é a dela, e o perfil não muda
+        casa = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "opcoes": {"listas": True}, "listas": [{"id": "semana", "nome": "Farmácia", "padrao": True}, {"id": "outra", "nome": "compra SEMANAL"}],
+                "lista": [{"produto": "suco de UVA", "compras": ["2026-10-15"], "qtd": 3, "listas": ["outra"]}, {"produto": "Chá Coral", "compras": [], "listas": ["semana"]}],
+                "reposicao": [{"id": "abcd1", "nome": "Vela", "cada": 1, "unidade": "mes", "desde": "2026-10-01"}, {"id": "zzzz1", "nome": "ração rex", "cada": 5, "unidade": "dia", "desde": "2026-11-02"}],
+                "perfil": {"adultos": 4, "restricoes": []}}
+        with App(casa, buscar=False) as app:
+            b, pg = await pagina(p)
+            await pg.goto(app.url)
+            await pg.wait_for_timeout(1200)
+            msg = await importa(pg, arq)
+            check(msg == "2 itens novos entraram na lista, e 1 data de compra foi juntada. Vieram também 1 item da Reposição e 2 cupons.", f"numa casa cheia: só o que falta ({msg})")
+            c = app.config_salva()
+            i = {x["produto"]: x for x in c["lista"]}
+            nomes = {x["id"]: x["nome"] for x in c["listas"]}
+            check(sorted(nomes.values()) == ["Compra mensal", "Farmácia", "compra SEMANAL"] and len(nomes) == 3 and [x["nome"] for x in c["listas"] if x.get("padrao")] == ["Farmácia"], f"a lista de mesmo nome é a da casa ({c['listas']})")
+            check(i["suco de UVA"].get("qtd") == 3 and i["suco de UVA"]["listas"] == ["outra"] and sorted(nomes[k] for k in i["Fralda Tuim G"]["listas"]) == ["Compra mensal", "compra SEMANAL"], f"o item que já estava fica como está ({i})")
+            check(sorted(x["nome"] for x in c["reposicao"]) == ["Filtro de água", "Vela", "ração rex"] and len({x["id"] for x in c["reposicao"]}) == 3 and c["perfil"]["adultos"] == 4 and not c.get("historico"), f"a Reposição sem repetir, o perfil da casa ({c['reposicao']})")
+            # o arquivo de uma versão de antes: a quantidade que já ia nele volta
+            msg = await importa(pg, {"app": "EconomIA", "lista": [{"produto": "Esponja Coral", "quantidade": 4, "mais_barato": None, "precos": [], "economia": None, "compras": [], "compra_a_cada_dias": None}, {"produto": "Pão Sol", "quantidade": 1, "compras": []}]})
+            i = {x["produto"]: x for x in app.config_salva()["lista"]}
+            check(msg == "2 itens novos entraram na lista." and i["Esponja Coral"].get("qtd") == 4 and "qtd" not in i["Pão Sol"], f"o arquivo de antes também traz a quantidade ({msg}, {i.get('Esponja Coral')})")
+            check(not pg.erros, f"sem erros na página {pg.erros}")
+            await b.close()
+
+
 asyncio.run(main())
+asyncio.run(outra_casa())
 resumo()

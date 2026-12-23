@@ -65,10 +65,15 @@ async def main():
               L = {}; T.abreFoto(false); return r; }""")
             check(r[0] == "Não deu para enviar. As fotos podem estar grandes demais." and r[1].startswith("Sem conexão"), f"o envio recusado ({r[:2]})")
             check(r[2] == "A IA não leu de exemplo." and r[3] == "A leitura demorou demais. Tente de novo." and r[4].startswith("Não achei itens de compra"), f"a leitura falha ({r[2:5]})")
-            check(r[5].startswith("Achei 2 itens.") and "Já na lista" in r[6] and "Qtd. 2" in r[6] and r[7] is False, f"cai e volta; já na lista ({r[5:8]})")
+            # 1.144.0: a quantidade lida vem no − e + da linha (o que já está na lista não tem)
+            check(r[5].startswith("Achei 2 itens.") and "Já na lista" in r[6] and r[6].endswith("−2+") and r[6].count("−") == 1 and r[7] is False, f"cai e volta; já na lista ({r[5:8]})")
             check(r[8].startswith("Achei 1 item.") and r[9] is True, f"só um, já na lista ({r[8:]})")
             ex = await pg.evaluate("""() => [ECO_T.exemploLeitura('').length, ECO_T.exemploLeitura('Oi\\nLista:\\n- 2 pacotes de café, e leite; traz pão e 3x sabão\\nobrigado\\nx').map((i) => i.produto + '|' + i.quantidade)]""")
             check(ex[0] == 4 and ex[1] == ["Café|2 pacotes", "Leite|", "Pão|", "Sabão|3x"], f"o exemplo separa a mensagem ({ex})")
+            # 1.144.0: o que é quantidade e o que é medida (a medida vai para o nome)
+            q = await pg.evaluate("""() => ['3', '2 pacotes', '3x', '1 dúzia', '250', '0', '', null, 4, '2 kg', '1,5 L', '500g', 'meio quilo', '1/2 kg', 'alguns', '10 unidades', '2 latas', '3 garrafas de 2 L']
+              .map((t) => { const r = ECO_T.qtdLida(t); return r.n + (r.medida ? '|' + r.medida : ''); })""")
+            check(q == ["3", "2", "3", "1", "99", "1", "1", "1", "4", "1|2 kg", "1|1,5 L", "1|500g", "1|meio quilo", "1|1/2 kg", "1", "10", "2", "3"], f"a quantidade lida ({q})")
 
             # -- o encarte
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], ler = async (ms) => { document.getElementById('encLer').click(); await dorme(ms); return tx('encMsg'); };

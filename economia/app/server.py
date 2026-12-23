@@ -367,6 +367,11 @@ def qtd_ok(v):
     return q if q > 0 else None
 
 
+# 1.144.0 (a revisão final: o azeite a R$ 0,05 virava o mais barato): abaixo disto não é preço, é o R$ 0,01 que a loja põe no
+# produto que não está à venda
+PRECO_MINIMO = 0.10
+
+
 def numero(v):
     if isinstance(v, str):  # "R$ 12,90", "1.299,90"
         v = re.sub(r"[^\d,.]", "", v)
@@ -2558,7 +2563,7 @@ def normalizar(cat_id, bruto, cfg):
         if not isinstance(p, dict):
             return None, None
         rid, preco = rede_id(p.get("rede")), numero(p.get("preco"))
-        if not (rid and preco):
+        if not (rid and preco and preco >= PRECO_MINIMO):
             descarta("preço da lista sem loja ou valor")
             return None, None
         if cat_id != "online":
@@ -3074,9 +3079,26 @@ def sem_repetir_tamanhos(tams):
     return list(unicos.values())
 
 
-def fora_do_comum(ent, ja=()):
+def precos_de_costume():
+    """1.144.0: {produto sem acento: o preço de costume} do histórico de preços: a mediana do mais barato de cada dia, nos últimos 60
+    dias, de quem tem 3 dias ou mais (sem o de hoje, que é o que se confere)."""
+    hist, out, hoje = ler_json(PRECOS_DIA, {}) or {}, {}, hoje_br()
+    de = (datetime.strptime(hoje, "%Y-%m-%d") - timedelta(days=60)).strftime("%Y-%m-%d")
+    for k, h in hist.items() if isinstance(hist, dict) else []:
+        dias = (h.get("dias") if isinstance(h, dict) else None) or {}
+        ps = sorted(numero(v[0]) for d, v in dias.items() if de <= d < hoje and isinstance(v, list) and v and numero(v[0]))
+        if len(ps) > 2:
+            out[k] = ps[len(ps) // 2]
+    return out
+
+
+def fora_do_comum(ent, ja=(), costume=None):
     """1.110.0: {rede: "kit"} do preço por quilo ou litro mais de 3 vezes a mediana dos outros do item (as outras lojas e
-    os outros tamanhos): deve ser um kit ou uma caixa que a busca não entendeu; fica fora do mais barato e da economia."""
+    os outros tamanhos): deve ser um kit ou uma caixa que a busca não entendeu; fica fora do mais barato e da economia.
+    1.144.0 (a revisão final: o preço errado para baixo ganhava, e o certo é que ficava à parte como kit): e "baixo" o que não
+    chega a um terço de todos os outros e também foge do de costume do item (costume, do histórico); sem histórico, o que foge de
+    duas lojas de rua que concordam entre si, ou o 30 vezes menor (nenhum kit tem tanto). Entre duas lojas de rua sem histórico não
+    dá para saber qual está errado: "confira"."""
     q = qtd_ok((ent.get("base") or {}).get("quantidade"))
     if not q:
         return {}
@@ -3085,20 +3107,33 @@ def fora_do_comum(ent, ja=()):
         p = numero(v.get("preco") if isinstance(v, dict) else v)
         if p and rid not in ja:
             pus[rid] = p / q
-    tams = [numero(t.get("preco")) / qtd_ok(t.get("quantidade")) for t in ent.get("tamanhos") or []
+    tams = [(t.get("rede"), numero(t.get("preco")) / qtd_ok(t.get("quantidade"))) for t in ent.get("tamanhos") or []
             if isinstance(t, dict) and numero(t.get("preco")) and qtd_ok(t.get("quantidade"))]
-    out = {}
+    out, rua = {}, lambda r: cat_da_rede(r) != "online"
+    for rid, pu in sorted(pus.items(), key=lambda x: x[1]):  # do mais baixo para cima
+        outros = [(r, x) for r, x in list(pus.items()) + tams if r != rid and r not in out]
+        if not outros or min(x for _, x in outros) <= 3 * pu:
+            break
+        de_rua = [x for r, x in outros if rua(r)]
+        if costume:
+            baixo = pu < costume / q / 3
+        else:
+            baixo = min(x for _, x in outros) > 30 * pu or (len(de_rua) > 1 and max(de_rua) <= 3 * min(de_rua))
+        if not baixo:
+            break
+        out[rid] = "baixo"
+    pus = {r: x for r, x in pus.items() if r not in out}
     for rid, pu in pus.items():
-        outros = sorted([x for r, x in pus.items() if r != rid] + tams)
+        outros = sorted([(x, r) for r, x in pus.items() if r != rid] + [(x, r) for r, x in tams])
         if outros:
             n = len(outros)
-            med = outros[n // 2] if n % 2 else (outros[n // 2 - 1] + outros[n // 2]) / 2
+            med = outros[n // 2][0] if n % 2 else (outros[n // 2 - 1][0] + outros[n // 2][0]) / 2
             if pu > 3 * med:
-                out[rid] = "kit"
+                out[rid] = "confira" if n == 1 and not costume and rua(rid) and rua(outros[0][1]) and outros[0][1] != rid else "kit"
     return out
 
 
-def item_ofertas(prod, ent):
+def item_ofertas(prod, ent, costume=None):
     out = {"produto": prod, "precos": ent["precos"]}
     links = {r: u for r, u in (ent.get("links") or {}).items() if r in ent["precos"]}
     if links:
@@ -3109,7 +3144,7 @@ def item_ofertas(prod, ent):
     if ent.get("base"):
         out["base"] = ent["base"]
         ap = {r: v for r, v in (ent.get("a_parte") or {}).items() if r in ent["precos"] and v == "tamanho"}
-        ap.update(fora_do_comum(ent, ap))
+        ap.update(fora_do_comum(ent, ap, (costume or {}).get(norm(prod))))
         if ap and len(ap) < len(ent["precos"]):  # todos à parte: nenhum dá para comparar, ficam como estão
             out["a_parte"] = ap
         if ent["tamanhos"]:
@@ -3134,6 +3169,7 @@ LOJAS_DIRETAS = {
 }
 VTEX_TESTE = os.environ.get("OFERTAS_VTEX_TESTE")  # só para testes: um servidor falso no lugar dos sites
 _regioes = {}
+_vendedores = {}  # 1.144.0: id da região -> os vendedores (sellers) que atendem o CEP, na ordem do site: o primeiro é a loja
 VAZIAS_BUSCA = {"de", "da", "do", "das", "dos", "para", "com", "em", "e", "a", "o", "p", "c", "sem", "tipo", "ou"}
 UNIDADE_NOME = re.compile(r"(\d+(?:[.,]\d+)?)\s*(ml|l|lt|litros?|kg|g|gr|un|und|unid|unidades?|m|metros?)\b", re.I)
 
@@ -3368,6 +3404,8 @@ def regiao_direta(chave, cep):
         nome = ""
     val = (r.get("id") if vend else None, nome)
     _regioes[k] = (*val, time.time())
+    if val[0]:
+        _vendedores[val[0]] = [str(v.get("id") or "") for v in r["sellers"] if isinstance(v, dict)]
     return val
 
 
@@ -4492,6 +4530,28 @@ def mesma_secao(a, b):
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
+def oferta_da_loja(chave, it, regiao=None):
+    """1.144.0 (a revisão final: no site do mercado que também vende de outras lojas, o menor preço era o do outro vendedor, e saía
+    como se fosse do mercado): (a oferta com estoque, quem vende). Vale a da própria loja: a que atende o CEP, o vendedor 1 ou um com
+    o nome dela; depois, outra que atende o CEP. Sem a loja entre os vendedores, a que o site mostra (sellerDefault) ou a mais
+    barata, dizendo de quem é. (None, ""): a loja não tem."""
+    vs = [v for v in it.get("sellers") or [] if isinstance(v, dict)]
+    cod, da_regiao = lambda v: str(v.get("sellerId") or ""), _vendedores.get(regiao) or []
+    junto = lambda t: norm(str(t or "")).replace(" ", "").replace("-", "")  # noqa: E731
+    nomes = {n for n in (junto(chave), junto((todas_diretas().get(chave) or {}).get("nome"))) if len(n) > 2}
+    dela = [v for v in vs if cod(v) in ["1"] + da_regiao[:1] or any(n in junto(v.get(k)) for n in nomes for k in ("sellerId", "sellerName"))]
+    grupos = [[v for v in vs if cod(v) in da_regiao[:1]], dela, [v for v in vs if cod(v) in da_regiao]]
+    if not dela:
+        grupos += [[v for v in vs if v.get("sellerDefault") is True], vs]
+    for g in grupos:
+        tem = [v for v in g if numero((v.get("commertialOffer") or {}).get("Price")) and (v["commertialOffer"].get("AvailableQuantity") or 0) > 0]
+        if tem:
+            v = min(tem, key=lambda x: numero(x["commertialOffer"].get("Price")))
+            quem = "" if v in dela else str(v.get("sellerName") or "").strip()
+            return v["commertialOffer"], "" if re.fullmatch(r"[a-z]*\d*", quem) else quem[:24]  # "loja78": código, não nome
+    return None, ""
+
+
 def busca_vtex(chave, termo, regiao, count=12, facetas=None):
     params = {"query": termo, "count": count, "locale": "pt-BR"}
     if regiao:
@@ -4506,11 +4566,9 @@ def busca_vtex(chave, termo, regiao, count=12, facetas=None):
         busca_em = " ".join([nome, str(prod.get("brand") or "")] + [str(c) for c in (prod.get("categories") or [])][:4])
         aprende_nomes([nome], [prod.get("brand") or ""])
         for it in (prod.get("items") or [])[:1]:
-            ofs = [x.get("commertialOffer") or {} for x in it.get("sellers") or []]
-            ofs = [o for o in ofs if numero(o.get("Price")) and (o.get("AvailableQuantity") or 0) > 0]
-            if not ofs:
+            o, quem = oferta_da_loja(chave, it, regiao)
+            if not o:
                 continue
-            o = min(ofs, key=lambda x: numero(x.get("Price")))
             preco, de = numero(o.get("Price")), numero(o.get("ListPrice"))
             tam = tamanho_nome(nome)
             # produto vendido por peso ou volume: a VTEX dá o preço por kg (ou litro) e o unitMultiplier diz quanto vem
@@ -4524,6 +4582,8 @@ def busca_vtex(chave, termo, regiao, count=12, facetas=None):
                 tam = medida(1, un)
             marca = texto(prod.get("brand"), 30) or ""
             curto = (marca + " " + fmt_base({"quantidade": tam[0], "unidade": tam[1]})) if marca and tam else nome[:60]
+            if quem:
+                curto = f"{curto[:60 - 14 - len(quem)]}, vendido por {quem}"
             sec, sec_nome = secao_vtex(prod)
             img = next((str(x.get("imageUrl") or "") for x in it.get("images") or [] if isinstance(x, dict)), "")  # 1.110.0: a foto
             out.append({"nome": nome, "curto": curto, "busca_em": busca_em, "preco": preco, "de": de if de and de > preco + 0.004 else None, "tam": tam,
@@ -5146,7 +5206,7 @@ def unicos(cands):
 def montar_item(nome, por_rede, frete=None, similares=None):
     """Os produtos achados para um item da lista, de uma ou mais lojas, no formato da busca: o preço no tamanho de
     sempre, os outros tamanhos e as promoções. frete="carrinho" para loja online que só mostra o frete no carrinho."""
-    por_rede = {r: cs for r, cs in ((r, filtra_ml(nome, cs)) for r, cs in por_rede.items()) if cs}
+    por_rede = {r: cs for r, cs in ((r, filtra_ml(nome, [c for c in cs if c["preco"] >= PRECO_MINIMO])) for r, cs in por_rede.items()) if cs}
     # tamanho de sempre: o do nome do item ou o mais comum entre os produtos achados
     base = tamanho_nome(nome)
     if not base:
@@ -9800,7 +9860,8 @@ def buscar():
             relatorio["chamadas_ia"] = _uso_local.chamadas
             BUSCA["chamadas_ia"] = _uso_local.chamadas
             marca_fontes(novas)
-            itens_of = [item_ofertas(p, v) for p, v in lista.items()]
+            costume = precos_de_costume()
+            itens_of = [item_ofertas(p, v, costume) for p, v in lista.items()]
             guardar_similares(itens_of)
             gravar_json(OFERTAS, {
                 "versao": 2, "gerado_em": agora(), "origem": "ia_home_assistant",
@@ -9916,7 +9977,8 @@ def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, nov
         for k, v in (extra or {}).items():
             if k in ("diretas", "shopee", "aliexpress", "folhetos"):
                 relatorio[k] = v
-        itens_of = [item_ofertas(p, v) for p, v in lista.items()]
+        costume = precos_de_costume()
+        itens_of = [item_ofertas(p, v, costume) for p, v in lista.items()]
         guardar_similares(itens_of)
         gravar_json(OFERTAS, dict(anterior, versao=2, origem="ia_home_assistant", gerado_em=agora() if completa else anterior.get("gerado_em") or agora(),
                                   atualizado_em=agora(), lista=itens_of,
@@ -11146,7 +11208,19 @@ def xlsx(linhas, larguras, moeda):
 def exportar(formato):
     itens, ultima = dados_lista()
     if formato == "json":
-        dado = {"app": "EconomIA", "exportado_em": agora(), "ultima_busca": ultima, "lista": itens}
+        # 1.144.0 (a revisão final: quem levava o arquivo para outro Home Assistant perdia quase tudo): cada item vai com o setor,
+        # as listas e o código de barras, e o arquivo, com o que o Importar traz de volta (os nomes são os do config.json)
+        cfg = config_cru()
+        com_listas = (cfg.get("opcoes") or {}).get("listas") is True
+        crus = {norm(nome_item(i)): i for i in cfg.get("lista") or [] if isinstance(i, dict)}
+        for i in itens:
+            cru = crus.get(norm(i["produto"])) or {}
+            i.update({k: cru[k] for k in ("setor", "ean", "similares") if cru.get(k)})
+            if com_listas and cru.get("listas"):
+                i["listas"] = cru["listas"]
+        dado = {"app": "EconomIA", "exportado_em": agora(), "ultima_busca": ultima, "lista": itens,
+                **({"listas": cfg["listas"]} if com_listas and cfg.get("listas") else {}),
+                **{k: cfg[k] for k in ("historico", "reposicao", "cupons_meus", "perfil", "cotidiano") if cfg.get(k)}}
         return json.dumps(dado, ensure_ascii=False, indent=2).encode("utf-8"), "application/json; charset=utf-8"
     cab = ["Produto", "Quantidade", "Mais barato em", "Tipo de loja", "Preço", "Economia", "Outras lojas",
            "Compra a cada (dias)", "Última compra", "Datas de compra"]
@@ -13176,7 +13250,8 @@ def _bases_da_lista(of):
     return out
 
 
-A_PARTE_TXT = {"tamanho": "sem tamanho no nome, à parte", "kit": "parece caixa ou kit, à parte"}
+A_PARTE_TXT = {"tamanho": "sem tamanho no nome, à parte", "kit": "parece caixa ou kit, à parte", "baixo": "baixo demais, à parte",
+               "confira": "muito diferente do outro preço, à parte"}
 
 
 def _linha_precos(dados, of):

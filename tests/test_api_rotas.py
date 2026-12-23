@@ -519,6 +519,8 @@ class Dados(Rotas):
                       "lista": [{"produto": "Leite integral", "precos": {"merc-giassi": 4.89}}]})
         st, j = self.pede("GET", "/api/exportar/lista.json")
         self.assertEqual(j["lista"][0]["mais_barato"], {"loja": "Giassi", "tipo": "Mercado", "preco": 4.89})
+        # 1.144.0: com as listas desligadas (ou sem elas), o arquivo não leva lista nenhuma; o resto vai se existe
+        self.assertFalse({"listas", "historico", "reposicao", "cupons_meus"} & set(j))
         self.assertIn('filename="economia-minha-lista-', self.cab["Content-Disposition"])
         st, x = self.pede("GET", "/api/exportar/lista.xlsx")
         self.assertIn("Leite integral", zipfile.ZipFile(io.BytesIO(x)).read("xl/worksheets/sheet1.xml").decode())

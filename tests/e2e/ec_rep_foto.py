@@ -164,6 +164,53 @@ async def computador(p, inv):
         await b.close()
 
 
+async def voltar(p, inv):
+    """1.144.0 (a revisão final: com a foto aberta, o Voltar do celular saía do app): o Voltar fecha só a foto."""
+    aberta = "() => !document.getElementById('fotoLb').hidden"
+    fechada = "() => document.getElementById('fotoLb').hidden"
+    with App(dict(config(), lista=[{"produto": LONGO}]), buscar=False) as app:
+        casa(app, inv)
+        b, pg = await pagina(p, altura=800)
+        await pg.goto(app.url)
+        await espera(pg, "() => { const i = document.querySelector('#wish .i-foto-btn img'); return !!i && i.complete && i.naturalWidth > 0; }")
+        n0 = await pg.evaluate("history.length")
+        # no Agora, que é a primeira tela: o Voltar saía do app
+        await pg.click("#wish .i-foto-btn")
+        await espera(pg, aberta)
+        await pg.wait_for_timeout(200)
+        await pg.evaluate("history.back()")
+        await pg.wait_for_timeout(600)
+        check(pg.url.split("#")[0] == app.url and await pg.evaluate(fechada) and await pg.locator("#wish").is_visible(), f"no Agora, o Voltar fecha a foto e o app fica ({pg.url})")
+        # o × e o Esc não deixam uma entrada a mais para trás
+        for jeito in ("x", "esc", "fora"):
+            await pg.click("#wish .i-foto-btn")
+            await espera(pg, aberta)
+            await pg.wait_for_timeout(200)
+            if jeito == "x":
+                await pg.click("#fotoLbX")
+            elif jeito == "esc":
+                await pg.keyboard.press("Escape")
+            else:
+                await pg.mouse.click(6, 6)
+            await espera(pg, fechada)
+            await pg.wait_for_timeout(300)
+            st = await pg.evaluate("[!!(history.state && history.state.fotoLb), history.length]")
+            check(st[0] is False and st[1] <= n0 + 1, f"fechada pelo {jeito}, sem entrada a mais ({st}, {n0})")
+        # numa tela do Mais: o Voltar fecha a foto e a tela fica
+        await abrir_mais(pg, "reposicao")
+        await espera(pg, "() => { const i = document.querySelector('#repLista img.rep-foto'); return !!i && i.complete && i.naturalWidth > 0; }")
+        antes = await pg.evaluate("[...document.querySelectorAll('.view')].filter((v) => v.getClientRects().length).map((v) => v.id).join() + document.getElementById('mp-reposicao').hidden")
+        await pg.click("#repLista img.rep-foto")
+        await espera(pg, aberta)
+        await pg.wait_for_timeout(200)
+        await pg.evaluate("history.back()")
+        await pg.wait_for_timeout(600)
+        depois = await pg.evaluate("[...document.querySelectorAll('.view')].filter((v) => v.getClientRects().length).map((v) => v.id).join() + document.getElementById('mp-reposicao').hidden")
+        check(await pg.evaluate(fechada) and antes == depois and await pg.locator("#repLista img.rep-foto").is_visible(), f"na Reposição, o Voltar fecha só a foto ({antes}, {depois})")
+        check(not pg.erros, f"voltar: sem erros na página {pg.erros}")
+        await b.close()
+
+
 async def vazia(p):
     for largura in (1280, 390):
         pc, tag = largura >= 1000, f"[vazia {largura}]"
@@ -201,6 +248,7 @@ async def main():
             for largura in (390, 320):
                 await tela(p, inv, largura)
             await computador(p, inv)
+            await voltar(p, inv)
             await vazia(p)
     finally:
         inv.fecha()

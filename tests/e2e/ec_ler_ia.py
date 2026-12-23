@@ -54,7 +54,7 @@ async def main():
             check(await pg.text_content("#fotoMsg") == "Achei 3 itens. Confira, ajuste o nome se precisar e adicione.", "achou 3 itens")
             leite = pg.locator("#fotoItens li").nth(0)
             check((await leite.inner_text()).upper().count("JÁ NA LISTA") == 1 and await leite.locator("input[type=checkbox]").is_disabled(), "o leite já está na lista")
-            check("QTD. 2" in (await leite.inner_text()).upper(), "com a quantidade")
+            check(await leite.locator(".qtd").count() == 0 and await pg.locator("#fotoItens li .qtd b").all_inner_texts() == ["1", "1"], "1.144.0: o − e + só no que vai entrar")
             check('"""Amor, compra 2 leites, Lysoform e pão de forma. Bjs"""' in ha.chamadas_ia[-1]["instructions"], "o texto colado vai para a IA")
             await pg.locator("#fotoBox").screenshot(path=SHOTS + "/ecia-mensagem.png")
             await pg.locator("#fotoItens li").nth(1).locator("textarea").fill("Lysoform Original 500 ml")
@@ -81,9 +81,17 @@ async def main():
             check(c["entity_id"] == "ai_task.claude" and len(c["attachments"]) == 1 and c["attachments"][0]["media_content_type"] == "image/jpeg",
                   "a foto vai reduzida, em JPEG, para a IA de fotos")
             check("1 imagem(ns) em anexo" in c["instructions"], "o pedido diz quantas fotos")
+            # 1.144.0 (a revisão final: a tela dizia «Qtd. 2» e o item entrava com 1): a quantidade lida no − e +, e é ela que entra
+            qt = pg.locator("#fotoItens li .qtd")
+            check(await qt.locator("b").inner_text() == "2", "a quantidade lida na foto")
+            await qt.locator('[data-fq="1"]').click()
+            await qt.locator('[data-fq="1"]').click()
+            await qt.locator('[data-fq="-1"]').click()
+            await pg.locator("#fotoBox").screenshot(path=SHOTS + "/ecia-quantidade.png")
             await pg.click("#fotoAdd")
             await pg.wait_for_timeout(800)
-            check("Arroz Tio João 5 kg" in [i["produto"] for i in app.config_salva()["lista"]], "o item da foto entrou")
+            arroz = [i for i in app.config_salva()["lista"] if i["produto"] == "Arroz Tio João 5 kg"]
+            check(arroz and arroz[0].get("qtd") == 3, f"o item da foto entrou, com a quantidade da tela ({arroz})")
             # ----- erro da IA -----
             await novo_item(pg)
             await pg.click("#textoBtn")

@@ -86,13 +86,15 @@ async def main():
         await espera(pg, "() => document.querySelectorAll('#fotoItens li').length > 0")
         nomes = await pg.locator("#fotoItens textarea").evaluate_all("(ts) => ts.map((t) => t.value)")
         check(nomes == ["Café", "Pão de forma", "Lysoform"], f"os itens da mensagem, sem o oi e o obrigado ({nomes})")
-        check(await pg.locator("#fotoItens .chip").all_text_contents() == ["Qtd. 2 pacotes", "Já na lista"],
-              f"a quantidade e o que já está na lista ({await pg.locator('#fotoItens .chip').all_text_contents()})")
+        lin = await pg.evaluate("""() => [...document.querySelectorAll('#fotoItens li')].map((l) => { const q = l.querySelector('.qtd b'), c = l.querySelector('.chip'); return q ? Number(q.textContent) : c && c.textContent; })""")
+        check(lin == [2, 1, "Já na lista"], f"a quantidade no − e + e o que já está na lista ({lin})")
         check("No Home Assistant, a IA do seu HA lê a foto de verdade." in await pg.text_content("#fotoMsg"), "o aviso do exemplo")
         antes = await pg.locator("#wish li.item").count()
         await pg.click("#fotoAdd")
         await pg.wait_for_timeout(300)
         lista = await pg.evaluate("() => JSON.parse(localStorage.getItem('ofertas-bairro:v3')).lista.map((x) => x.produto)")
+        qs = await pg.evaluate("() => JSON.parse(localStorage.getItem('ofertas-bairro:v3')).lista.filter((x) => ['Café', 'Pão de forma'].includes(x.produto)).map((x) => x.qtd || 1)")
+        check(qs == [2, 1], f"1.144.0: e com a quantidade lida ({qs})")
         check(await pg.locator("#wish li.item").count() == antes + 2 and "Café" in lista and "Pão de forma" in lista,
               f"Adicionar à lista põe os dois que faltavam ({antes} → {await pg.locator('#wish li.item').count()})")
 

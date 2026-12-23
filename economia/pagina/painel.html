@@ -1236,6 +1236,7 @@ a.rep-ln{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .foto-itens{display:flex;flex-direction:column;gap:6px}
 .foto-itens li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .foto-itens .field{flex:1 1 160px}
+.foto-itens .qtd{flex:none;min-height:var(--altura);margin-left:auto}
 /* 1.20.0: o nome de cada item e o benefício de cada cupom mostram o texto todo (crescem com ele; o canto aumenta) */
 textarea.field.grow{field-sizing:content;min-height:var(--altura,50px);max-height:40vh;resize:vertical;line-height:1.4;padding-top:12px;padding-bottom:12px}
 
@@ -2868,7 +2869,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Exportar</h2></div>
       <ul class="opts">
         <li><div class="ot"><b>Planilha (Excel)</b><span>A lista com o preço em cada loja.</span></div><a class="ghost big" id="expXlsx" href="api/exportar/lista.xlsx" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar Excel</a></li>
-        <li><div class="ot"><b>Lista e perfil (JSON)</b><span>Backup: é o que o Importar traz de volta.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
+        <li><div class="ot"><b>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico. O Importar traz tudo de volta.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
         <li><div class="ot"><b>Ofertas da última busca (JSON)</b><span>Lojas, ofertas e preços.</span></div><a class="ghost big" id="expOf" href="api/exportar/ofertas.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
       </ul>
     </section>
@@ -2878,7 +2879,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <p class="hint" id="bkMsg" aria-live="polite"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-imp">
-      <div class="set-head"><h2 id="h-imp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg></span>Importar</h2><p class="sec-meta">Um .json ou a planilha do Excel exportados pelo EconomIA, sem repetir o que já está na lista.</p></div>
+      <div class="set-head"><h2 id="h-imp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg></span>Importar</h2><p class="sec-meta">Um .json ou a planilha do Excel exportados pelo EconomIA, sem repetir o que já está na lista. Para levar também os ajustes e os preços, use o Backup.</p></div>
       <div class="row-form">
         <label class="ghost big" for="impArq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Escolher arquivo</label>
         <input type="file" id="impArq" accept=".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -4307,6 +4308,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // 1.110.0 (o dono: a Shopee sem tamanho no título saía «R$ 108,31/L»): o preço que veio sem tamanho, ou com o preço por
   // litro mais de 3 vezes o dos outros (um kit), aparece numa linha à parte, com o porquê, fora das contas
+  // 1.144.0: e o preço baixo demais (o erro da loja) e o muito diferente do único outro, que pede para conferir
+  var PQ_A_PARTE = {kit:'preço fora do comum: pode ser um kit', baixo:'preço baixo demais: confira na loja', confira:'os preços estão muito diferentes: confira'};
   function aParteDe(produto){
     var item = itemDe(produto), ap = (item && item.a_parte) || {}, links = (item && item.links) || {};
     return Object.keys(ap).filter(function(id){ return item.precos[id] != null && catAtiva(id) && acompanha(id) && G[id]; })
@@ -4317,7 +4320,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var a = aParteDe(x.it.produto);
     return a.map(function(y){
       return '<p class="i-sub i-aparte num">' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-txtlink', esc(G[y.id].nome)) + ' · ' + brl.format(y.online ? y.preco : y.v)
-        + (y.online ? esc(freteTxt(y, true)) : '') + ' · <span class="i-aparte-por">' + (y.motivo === 'kit' ? 'preço fora do comum: pode ser um kit' : 'tamanho não informado') + '</span></p>';
+        + (y.online ? esc(freteTxt(y, true)) : '') + ' · <span class="i-aparte-por">' + (PQ_A_PARTE[y.motivo] || 'tamanho não informado') + '</span></p>';
     }).join('');
   }
   // 1.110.0 (o dono: «Sério que só encontrou o preço em uma farmácia?»): onde o Buscar item procurou, as lojas que não
@@ -4767,13 +4770,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       estado.historico = estado.historico.slice(-300);
     }
   }
-  function entraNaLista(nome, setor){  // item novo ou de volta do histórico, com as compras de antes (só com uma lista aberta: podePor)
+  function entraNaLista(nome, setor, qtd){  // item novo ou de volta do histórico, com as compras de antes (só com uma lista aberta: podePor)
     if (!podePor()) return null;
     var alvo = listaDoAdd(), k = norm(nome), h = estado.historico.filter(function(x){ return norm(x.produto) === k; })[0];
     estado.historico = estado.historico.filter(function(x){ return norm(x.produto) !== k; });
     estado.lista.push({produto:h ? h.produto : nome, compras:h ? h.compras.toSorted() : [], ean:h && h.ean ? h.ean : undefined, listas:alvo ? [alvo] : undefined, similares:h && h.similares ? true : undefined,
       desde:marcaDesde(),  // 1.36.0: o preço de antes (de quando estava na lista) não aparece
-      setor:SETORES[setor] ? setor : h && SETORES[h.setor] ? h.setor : undefined});  // 1.35.0: o setor escolhido ao adicionar (ou o de antes)
+      setor:SETORES[setor] ? setor : h && SETORES[h.setor] ? h.setor : undefined,  // 1.35.0: o setor escolhido ao adicionar (ou o de antes)
+      qtd:qtd > 1 ? qtd : undefined});
     return !!h;
   }
   var HIST_ABERTO = false;
@@ -4870,6 +4874,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function naListaAtual(it){ return !listasOn() || emLista(it, listaAtual()); }
   // 1.26.0: a lista pronta é fixa; o que já foi comprado nesta rodada fica marcado (lista.comprados) até Começar de novo
   function listaObj(id){ return estado.listas.filter(function(l){ return l.id === id; })[0] || null; }
+  function idLista(nome){ return (norm(nome).replace(/\s+/g, '-').slice(0, 24) || 'lista') + '-' + Date.now().toString(36).slice(-4); }
   function comprado(it, id){ var l = id && listaObj(id); return !!l && arr(l.comprados).indexOf(norm(it.produto)) >= 0; }
   // o que falta comprar na lista aberta: a análise (cupom, oportunidades, roteiro) olha só para isso
   function paraComprar(it){ return naListaAtual(it) && !comprado(it, listaAtual()); }
@@ -5053,7 +5058,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       garanteListaPadrao(querPad ? ed.renomear : null);
       LISTA_ED = null; salvar('Lista salva'); pintaLista(); return;
     }
-    var id = (norm(nome).replace(/\s+/g, '-').slice(0, 24) || 'lista') + '-' + Date.now().toString(36).slice(-4);
+    var id = idLista(nome);
     var nova = ed.icone ? {id:id, nome:nome, icone:ed.icone} : {id:id, nome:nome};
     estado.listas.push(nova);
     garanteListaPadrao(querPad || estado.listas.length === 1 ? id : null);
@@ -5869,16 +5874,37 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       return {produto:nome.charAt(0).toUpperCase() + nome.slice(1), quantidade:m[1] ? m[1].replace(/\s*de\s*$/i, '').trim() : ''};
     }).filter(function(i){ return i.produto.length > 1; }).slice(0, 15);
   }
+  /* 1.144.0 (a revisão final: a tela mostrava «Qtd. 3» e o item entrava com 1): a quantidade lida («3», «2 pacotes») vem no − e +,
+     e é ela que vai para a lista. A medida («2 kg», «meio quilo») não é quantidade: vai para o nome, onde a busca a lê */
+  function qtdLida(t){
+    t = String(t == null ? '' : t).trim();
+    var m = t.match(/^(\d+)(?![\d.,\/])\s*(.*)$/);
+    if (m && !/^(kg|quilo|kilo|g|gr|grama|mg|ml|l|lt|litro|cm|m|metro)s?\b/i.test(m[2])) return {n:Math.max(1, Math.min(99, Number(m[1]))), medida:''};
+    return {n:1, medida:/\d|^mei[oa]\b/i.test(t) ? t : ''};
+  }
+  function qtdLinha(n, nome){
+    return '<span class="qtd" role="group" aria-label="Quantidade de ' + esc(nome) + '"><button type="button" class="ghost qtd-b" data-fq="-1" aria-label="Menos"' + (n <= 1 ? ' disabled' : '') + '>−</button>'
+      + '<b class="num" aria-live="polite">' + n + '</b><button type="button" class="ghost qtd-b" data-fq="1" aria-label="Mais"' + (n >= 99 ? ' disabled' : '') + '>+</button></span>';
+  }
+  $('fotoItens').addEventListener('click', function(e){
+    var b = e.target.closest('[data-fq]'); if (!b) return;
+    var g = b.parentNode, n = Math.max(1, Math.min(99, Number(g.querySelector('b').textContent) + Number(b.dataset.fq)));
+    g.querySelector('b').textContent = n; g.firstChild.disabled = n <= 1; g.lastChild.disabled = n >= 99;
+  });
   function mostraLidos(itens){
     var msg = $('fotoMsg');
-    itens = arr(itens).map(function(i){ var n = String(i.produto || '').trim(); return {produto:n, quantidade:i.quantidade || '', ja:estado.lista.some(function(x){ return norm(x.produto) === norm(n); })}; })
+    itens = arr(itens).map(function(i){
+      var n = String(i.produto || '').trim(), q = qtdLida(i.quantidade), ja = estado.lista.some(function(x){ return norm(x.produto) === norm(n); });
+      if (n && !ja && q.medida && norm(n).indexOf(norm(q.medida)) < 0) n += ' ' + q.medida;
+      return {produto:n, qtd:q.n, ja:ja};
+    })
       .filter(function(i){ return i.produto; });
     if (!itens.length){ msg.className = 'hint err'; msg.textContent = 'Não achei itens de compra. Tente outra foto ou cole a mensagem.'; $('fotoItens').replaceChildren(); $('fotoAddRow').hidden = true; return; }
     msg.className = 'hint ok'; msg.textContent = (itens.length > 1 ? 'Achei ' + itens.length + ' itens.' : 'Achei 1 item.') + ' Confira, ajuste o nome se precisar e adicione.';
     $('fotoItens').innerHTML = itens.map(function(i){
       return '<li><input type="checkbox"' + (i.ja ? ' disabled' : ' checked') + ' aria-label="Adicionar ' + esc(i.produto) + '">'
         + '<textarea class="field grow" rows="1"' + (i.ja ? ' disabled' : '') + ' aria-label="Nome do item">' + esc(i.produto) + '</textarea>'
-        + (i.quantidade ? '<span class="chip">Qtd. ' + esc(i.quantidade) + '</span>' : '') + (i.ja ? '<span class="chip">Já na lista</span>' : '') + '</li>';
+        + (i.ja ? '<span class="chip">Já na lista</span>' : qtdLinha(i.qtd, i.produto)) + '</li>';
     }).join('');
     $('fotoAddRow').hidden = !itens.some(function(i){ return !i.ja; });
   }
@@ -7157,7 +7183,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     [].forEach.call($('fotoItens').querySelectorAll('li'), function(li){
       var c = li.querySelector('input[type=checkbox]'), nome = li.querySelector('textarea').value.trim().slice(0, 120);
       if (!c.checked || c.disabled || nome.length < 2 || estado.lista.some(function(x){ return norm(x.produto) === norm(nome); })) return;
-      entraNaLista(nome); novos++;
+      entraNaLista(nome, '', Number(li.querySelector('.qtd b').textContent)); novos++;
     });
     if (!novos){ $('fotoMsg').className = 'hint err'; $('fotoMsg').textContent = 'Marque pelo menos um item.'; return; }
     abreFoto(false);
@@ -9935,14 +9961,23 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function pedeFechar(){ if (mudouJn()){ $('sairJn').hidden = false; return; } fechaJanela(); }
   $('sairJn').addEventListener('click', function(e){ if (e.target === this) this.hidden = true; });
   $('sairDescartar').addEventListener('click', function(){ $('sairJn').hidden = true; if (JN) JN.foto = null; fechaJanela(); });
+  // 1.144.0 (a revisão final: com a foto aberta, o Voltar do celular saía do app): a foto põe a entrada dela no toque que a
+  // abriu, por cima do que estiver aberto (a tela, a janela), e o Voltar fecha só ela
+  function histFoto(){ try { return !!(history.state && history.state.fotoLb); } catch(e){ return false; } }
+  function fotoAberta(){ return !$('fotoLb').hidden; }
   function abreFotoLb(src, tit){
     if (!src) return;
     $('fotoLbTit').textContent = tit || 'Foto';
     $('fotoLbImg').src = src;
     $('fotoLbImg').alt = tit || '';
     $('fotoLb').hidden = false;
+    if (!histFoto()) poeEntrada(function(){ return Object.assign({}, history.state || {}, {fotoLb:true}); }, function(){ return fotoAberta() && !histFoto(); });
   }
-  function fechaFotoLb(){ $('fotoLb').hidden = true; $('fotoLbImg').src = ''; }
+  function fechaFotoLb(){
+    $('fotoLb').hidden = true; $('fotoLbImg').src = '';
+    if (histFoto()){ try { history.back(); } catch(e){ /* sem histórico */ } }  // pelo Voltar, a entrada já saiu
+  }
+  window.addEventListener('popstate', function(){ if (fotoAberta() && !histFoto()) fechaFotoLb(); });
   $('fotoLbX').addEventListener('click', fechaFotoLb);
   $('fotoLb').addEventListener('click', function(e){ if (e.target === this) fechaFotoLb(); });
   $('jnCorpo').addEventListener('error', function(e){
@@ -9965,7 +10000,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (JN && JN.clique) JN.clique(e);
   });
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && !$('fotoLb').hidden){ e.preventDefault(); fechaFotoLb(); return; }
+    if (e.key === 'Escape' && fotoAberta()){ e.preventDefault(); fechaFotoLb(); return; }
     if (e.key === 'Escape' && sairAberto()){ e.preventDefault(); $('sairJn').hidden = true; return; }
     if (e.key === 'Escape' && JN){ e.preventDefault(); pedeFechar(); }
   });
@@ -10518,25 +10553,52 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     };
     leitor.readAsDataURL(f);
   }
+  /* 1.144.0 (a revisão final: do arquivo do Exportar só voltavam o nome e as compras): voltam também a quantidade, o setor, as
+     listas, o Histórico, a Reposição, os cupons e o perfil. O que a casa já tem fica como está: a lista de mesmo nome é a dela, e
+     o perfil do arquivo só entra se o daqui está vazio */
   function importa(dado){
-    var msg = $('impMsg');
-    {
-      var itens = Array.isArray(dado) ? dado : arr(dado && dado.lista), novos = 0, juntados = 0;
-      itens.forEach(function(i){
-        var nome = typeof i === 'string' ? i : (i && i.produto);
-        if (!nome || String(nome).trim().length < 3) return;
-        nome = String(nome).trim().slice(0, 120);
-        var compras = arr(i && i.compras).filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d); });
-        var ex = estado.lista.filter(function(x){ return norm(x.produto) === norm(nome); })[0];
-        if (ex){ compras.forEach(function(d){ if (ex.compras.indexOf(d) < 0){ ex.compras.push(d); juntados++; } }); return; }
-        estado.lista.push({produto:nome, compras:compras}); novos++;
-      });
-      if (!novos && !juntados){ msg.className = 'hint err'; msg.textContent = 'Não achei itens novos nesse arquivo.'; return; }
-      msg.className = 'hint ok';
-      msg.textContent = (novos === 1 ? '1 item novo entrou' : novos + ' itens novos entraram') + ' na lista' + (juntados ? ', e ' + juntados + (juntados === 1 ? ' data de compra foi juntada' : ' datas de compra foram juntadas') : '') + '.';
-      IMPORTA = !!DADOS.nao_abriu;
-      salvar('Lista importada'); pintaLista(); pintaOfertasTela();
-    }
+    var msg = $('impMsg'), cru = Array.isArray(dado) ? {lista:dado} : dado && typeof dado === 'object' ? dado : {}, vazia = normaliza({});
+    var tem = function(l, campo, v){ return l.some(function(x){ return norm(x[campo]) === norm(v); }); };
+    var d = normaliza({listas:cru.listas, historico:cru.historico, reposicao:cru.reposicao, cupons_meus:cru.cupons_meus, perfil:cru.perfil, cotidiano:cru.cotidiano,
+      lista:arr(cru.lista).filter(Boolean).map(function(i){ return typeof i === 'string' ? i : Object.assign({}, i, {qtd:i.qtd || i.quantidade}); })});
+    var novos = 0, juntados = 0, mais = [], ids = {}, semListas = !estado.listas.length;
+    d.listas.forEach(function(l){
+      var daqui = estado.listas.filter(function(x){ return norm(x.nome) === norm(l.nome); })[0];
+      if (!daqui){
+        if (estado.listas.length >= 20) return;
+        daqui = Object.assign({}, l, {id:listaObj(l.id) ? idLista(l.nome) : l.id});
+        if (!semListas) delete daqui.padrao;  // a padrão é a da casa
+        estado.listas.push(daqui);
+      }
+      ids[l.id] = daqui.id;
+    });
+    if (semListas && estado.listas.length){ estado.opcoes.listas = true; garanteListaPadrao(); }
+    d.lista.forEach(function(i){
+      var nome = i.produto.trim().slice(0, 120);
+      if (nome.length < 3) return;
+      var compras = i.compras.filter(function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x); });
+      var ex = estado.lista.filter(function(x){ return norm(x.produto) === norm(nome); })[0];
+      if (ex){ compras.forEach(function(x){ if (ex.compras.indexOf(x) < 0){ ex.compras.push(x); juntados++; } }); return; }
+      var ls = arr(i.listas).map(function(id){ return ids[id]; }).filter(Boolean);
+      estado.lista.push({produto:nome, compras:compras, qtd:i.qtd, setor:i.setor, ean:i.ean, similares:i.similares, listas:ls.length ? ls : undefined}); novos++;
+    });
+    var junta = function(k, novos, um, varios){
+      novos = novos.map(function(x, i){ return x.id && estado[k].some(function(y){ return y.id === x.id; }) ? Object.assign({}, x, {id:'r' + i + Date.now().toString(36)}) : x; });
+      estado[k] = estado[k].concat(novos);
+      if (novos.length) mais.push(novos.length === 1 ? '1 ' + um : novos.length + ' ' + varios);
+    };
+    junta('historico', d.historico.filter(function(x){ return !tem(estado.historico, 'produto', x.produto) && !tem(estado.lista, 'produto', x.produto); }), 'item do Histórico', 'itens do Histórico');
+    junta('reposicao', d.reposicao.filter(function(x){ return !tem(estado.reposicao, 'nome', x.nome); }).slice(0, Math.max(0, 200 - estado.reposicao.length)), 'item da Reposição', 'itens da Reposição');
+    junta('cupons_meus', d.cupons_meus.filter(function(c){ return !estado.cupons_meus.some(function(x){ return x.rede === c.rede && norm(x.beneficio) === norm(c.beneficio) && (x.codigo || '') === (c.codigo || ''); }); }), 'cupom', 'cupons');
+    var vazio = function(c){ return ['perfil', 'cotidiano'].every(function(k){ return igual(copia(c[k]), copia(vazia[k])); }); };
+    if (vazio(estado) && !vazio(d)){ estado.perfil = d.perfil; estado.cotidiano = d.cotidiano; mais.push('o perfil'); }
+    if (!novos && !juntados && !mais.length){ msg.className = 'hint err'; msg.textContent = 'Não achei itens novos nesse arquivo.'; return; }
+    msg.className = 'hint ok';
+    var jt = juntados ? juntados + (juntados === 1 ? ' data de compra foi juntada' : ' datas de compra foram juntadas') : '';
+    msg.textContent = [novos ? (novos === 1 ? '1 item novo entrou' : novos + ' itens novos entraram') + ' na lista' + (jt ? ', e ' + jt : '') + '.' : jt && jt + '.',
+      mais.length ? (novos || jt ? 'Vieram também ' : 'Vieram ') + juntaE(mais) + '.' : ''].filter(Boolean).join(' ');
+    IMPORTA = !!DADOS.nao_abriu;
+    salvar('Lista importada'); tudo(); pintaAjustes();
   }
   var ALVO = {pRestr:function(){ return estado.perfil.restricoes; }, pInt:function(){ return estado.perfil.interesses; },
     pNunca:function(){ return estado.perfil.nunca; }, dMercado:function(){ return estado.cotidiano.mercado; }, dFarmacia:function(){ return estado.cotidiano.farmacia; }};

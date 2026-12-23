@@ -139,6 +139,13 @@ async def main():
         check("Vocês amam" in txt and "Mercado Verde e mais 1" in txt and "R$ 4,59/L" in txt, f"o coração, a loja e o preço por litro ({txt})")
         check(await vaca.locator("img.marca-foto").get_attribute("src") == "api/marcas/foto?id=0123456789abcdef", "a foto pela rota daqui")
         await espera(pg, "() => document.querySelector('#jnCorpo img.marca-foto').naturalWidth > 0")
+        # 1.144.0: a foto grande por cima da janela; o Voltar do celular fecha só a foto, e a janela fica
+        await vaca.locator("img.marca-foto").click()
+        await espera(pg, "() => !document.getElementById('fotoLb').hidden")
+        await pg.wait_for_timeout(200)
+        await pg.evaluate("history.back()")
+        await pg.wait_for_timeout(500)
+        check(await pg.evaluate("[document.getElementById('fotoLb').hidden, document.getElementById('janela').hidden]") == [True, False], "o Voltar fecha a foto e deixa a janela")
         campo = pg.locator("#jnCorpo .marca-l").nth(3)
         check("Vocês não gostam" in await campo.inner_text(), "o odiado diz")
         f = await campo.locator(".marca-esc").evaluate("e => getComputedStyle(e).filter + ' ' + getComputedStyle(e).opacity")
