@@ -71,7 +71,7 @@ async def main():
             r = await pg.evaluate(SALVA, "recusa")
             check(r[0] == "Não deu para salvar. Tente de novo.", f"o servidor recusou ({r})")
             r = await pg.evaluate(SALVA, "cai")
-            check(r[0] == "Sem conexão com o Home Assistant. Tente de novo.", f"sem conexão ({r})")
+            check(r[0] == "Sem conexão. A mudança vai quando ela voltar.", f"sem conexão ({r})")  # 1.144.0: a mudança espera a rede
             r = await pg.evaluate(SALVA, "sem-rev")
             check(r[0] == "", f"sem aviso ({r})")
             r = await pg.evaluate(SALVA, "junta")

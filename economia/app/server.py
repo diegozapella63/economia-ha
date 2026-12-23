@@ -1147,7 +1147,7 @@ def _sincronizar_lista():
         elif sumiram:
             log(f"lista do HA: {len(sumiram)} itens sumiram de uma vez; fica para a próxima volta")
         if mudancas:
-            _no_diario(mudancas, gravar_config(cfg)["rev"])
+            _no_diario(mudancas, gravar_config(cfg, por="Home Assistant")["rev"])
             log(f"lista do HA: {len(mudancas)} mudança(s)")
     # do EconomIA para a lista do HA
     pendentes = {norm(i.get("summary") or "") for i in itens if i.get("status") == "needs_action"}
@@ -12031,26 +12031,32 @@ def _gostos_limpos(d):
 
 
 def _ler_gostos():
-    f = consumiveis_inventario()
-    with _GOSTOS_TRAVA:
-        GOSTOS.update(em=time.time(), dados=f.get("gostos") or SEM_GOSTOS, lendo=False)
+    f = {}
+    try:
+        f = consumiveis_inventario()
+    finally:
+        with _GOSTOS_TRAVA:
+            GOSTOS.update(em=time.time(), dados=f.get("gostos") or SEM_GOSTOS, lendo=False)
     return GOSTOS["dados"]
 
 
-def gostos_casa(cfg=None, esperar=False):
+def gostos_casa(cfg=None, esperar=False, ja=False):
     """Os amados e os odiados da casa, só com os Consumíveis do InventarIA ligados (Opções › Reposição) e o InventarIA na
     casa. Lidos de novo depois de GOSTOS_SEG: com `esperar` (a rota da página) ou na primeira vez, na hora; senão, o que já
-    veio, e a leitura nova em segundo plano (as buscas, os sensores e as ferramentas não esperam o InventarIA)."""
+    veio, e a leitura nova em segundo plano (as buscas, os sensores e as ferramentas não esperam o InventarIA).
+    1.144.0: com `ja` (o api/estado), nem na primeira vez: devolve None, e a leitura fica em segundo plano. A página abria
+    só depois de o InventarIA responder, até 12 segundos, e desistia antes."""
     cfg = ler_config() if cfg is None else cfg
     if not repor_ligado(cfg, "inventario") or _integracao_de("inventario") is None:
         return SEM_GOSTOS
     with _GOSTOS_TRAVA:
         dados, velho, lendo = GOSTOS["dados"], time.time() - GOSTOS["em"] >= GOSTOS_SEG, GOSTOS["lendo"]
-        if dados is not None and velho and not esperar and not lendo:
+        atras = not lendo and (velho and not esperar if dados is not None else ja)
+        if atras:
             GOSTOS["lendo"] = True
-    if dados is None or (velho and esperar):
+    if (dados is None and not ja) or (velho and esperar):
         return _ler_gostos()
-    if velho and not lendo:
+    if atras:
         threading.Thread(target=_ler_gostos, daemon=True).start()
     return dados
 
@@ -14910,7 +14916,9 @@ class Painel(BaseHTTPRequestHandler):
             self._enviar(200, corpo, tipo, "public, max-age=31536000, immutable", {"ETag": etag})
         elif rota == "/api/estado":
             cfg_e = ler_json(CONFIG, {}) or {}
-            gostos = gostos_casa(cfg_e)  # 1.105.0: os amados e os odiados do InventarIA
+            # 1.105.0: os amados e os odiados do InventarIA; 1.144.0: sem esperar por ele (None: a página pede de novo depois)
+            gostos_ja = gostos_casa(cfg_e, ja=True)
+            gostos = gostos_ja or SEM_GOSTOS
             of_e = sem_odiados(ler_json(OFERTAS), cfg_e, gostos)
             self._json(200, {
                 "config": ler_json(CONFIG),
@@ -14930,6 +14938,7 @@ class Painel(BaseHTTPRequestHandler):
                 "precos_dia": precos_da_tela(),
                 "correria": {"ligada": correria_ligada(), "ultimo": CORRERIA_USO["ultimo"]},
                 "atalho": atalho(),
+                **({"gostos_depois": True} if gostos_ja is None else {}),
             })
         elif rota == "/api/todos":
             try:
@@ -15107,13 +15116,17 @@ class Painel(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 return self._json(400, {"erro": "Revisão inválida."})
             pagina = self._pagina()
-            with _cfg_trava:
-                atual = ler_config()
-                cur = int(atual.get("rev") or 0)
-                if _sem_juntar(base, cur, pagina):
-                    novo = None
-                else:
-                    novo, mesclado = self._gravar_da_pagina(cfg, atual, base, cur, pagina)
+            try:
+                with _cfg_trava:
+                    atual = ler_config()
+                    cur = int(atual.get("rev") or 0)
+                    if _sem_juntar(base, cur, pagina):
+                        novo = None
+                    else:
+                        novo, mesclado = self._gravar_da_pagina(cfg, atual, base, cur, pagina)
+            except Exception as e:  # noqa: BLE001 (1.144.0: a conexão fechava, e a página dizia «Sem conexão» para o disco cheio)
+                log(f"gravar o config.json: {type(e).__name__}: {e}")
+                return self._json(500, {"erro": "Não consegui salvar. Veja se há espaço livre no Home Assistant e tente de novo."})
             if novo is None:  # a revisão completa: antes, gravava por cima e o que o outro aparelho fez sumia
                 return self._json(409, {"erro": "A lista mudou em outro aparelho. Confira e tente de novo.", "config": atual})
             ligados = sensores_ligados(atual), ia_ligada(atual)
@@ -15546,6 +15559,7 @@ def main():
     publicar_correria()  # o endereço e a versão de agora (ou apaga o arquivo, se desligado)
     publicar_integracao()  # 1.47.0: o do InventarIA (Compras no EconomIA), com a chave dele ligada em Opções › Reposição
     gemini_migrar()  # 1.121.0: a chave própria do Gemini saiu
+    gostos_casa(ja=True)  # 1.144.0: já lendo, para a primeira página vir com os amados e os odiados
     servidor = _Servidor(("0.0.0.0", PORT), Painel)
     log(f"painel no ar na porta {PORT}; dados em {DATA}")
     servidor.serve_forever()

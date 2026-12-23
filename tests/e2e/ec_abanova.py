@@ -2,12 +2,15 @@
 # lateral»): dentro de um Home Assistant de mentira (o painel /a1b2c3d4_economia, com o app num iframe do ingress, na
 # mesma origem), o botão do meio ou o Ctrl + clique numa linha da barra lateral abre a aba nova no painel do app, já na
 # tela da linha (o Home Assistant passa o caminho por mensagem, home-assistant/properties); o clique comum fica no app.
-# A página é a do modo exemplo (ec_exemplo), servida pelo próprio Chromium: nenhum servidor nem porta.
+# A página e a api/estado de uma casa vazia (api_falsa) são servidas pelo próprio Chromium: nenhum servidor nem porta
+# (1.144.0: dentro do Home Assistant, a página espera os dados da casa; o Exemplo não entra no lugar).
 import asyncio
+import json
 import os
 
 from playwright.async_api import async_playwright
 
+from api_falsa import ApiFalsa
 from base_e2e import AQUI, SHOTS, check, espera, pagina, resumo
 
 PAGINA = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "economia", "app", "www", "index.html")
@@ -23,13 +26,14 @@ HA = """<!doctype html><html><body style="margin:0"><iframe id="app" src="/api/h
 async def no_painel(ctx, pg, caminho):
     """Abre o painel (com o caminho) e devolve o iframe do app pronto."""
     await pg.goto(PAINEL + caminho)
-    await espera(pg, "() => { const f = document.getElementById('app'); return f && f.contentDocument && f.contentDocument.getElementById('banner') && !f.contentDocument.getElementById('banner').hidden; }")
+    await espera(pg, "() => { const f = document.getElementById('app'); const d = f && f.contentDocument; return d && d.getElementById('v-carga') && d.getElementById('v-carga').hidden; }")
     return pg.frame_locator("#app"), [f for f in pg.frames if "/api/hassio_ingress/" in f.url][0]
 
 
 async def main():
     with open(PAGINA, "rb") as f:
         html = f.read()
+    estado = ApiFalsa("vazio").estado
     async with async_playwright() as p:
         b, pg = await pagina(p, largura=1280, altura=900, toque=False)
         ctx = pg.context
@@ -38,6 +42,8 @@ async def main():
             url = route.request.url.split("#")[0].split("?")[0]
             if url.startswith("http://ha.test/api/hassio_ingress/tok/") and url.rstrip("/").endswith("/tok"):
                 await route.fulfill(body=html, content_type="text/html")
+            elif url.startswith("http://ha.test/api/hassio_ingress/tok/api/"):
+                await route.fulfill(body=json.dumps(estado if url.endswith("/api/estado") else {}), content_type="application/json")
             elif url.startswith("http://ha.test/api/hassio_ingress/outro/"):
                 await route.fulfill(body="<!doctype html><iframe id='app' src='/api/hassio_ingress/tok/' style='width:1280px;height:900px;border:0'></iframe>",
                                     content_type="text/html")
@@ -111,7 +117,7 @@ async def main():
         await pg.goto("http://ha.test/api/hassio_ingress/outro/")
         await espera(pg, "() => { const f = document.getElementById('app'); return f && f.contentDocument && f.contentDocument.getElementById('lado'); }")
         fr = [f for f in pg.frames if f.url.endswith("/tok/")][0]
-        await espera(fr, "() => !document.getElementById('banner').hidden")
+        await espera(fr, "() => document.getElementById('v-carga').hidden")
         check(await fr.evaluate("() => window.abaNova.endereco('/ofertas')") is None, "dentro de outro app, não há aba nova")
         await fr.click('#lado [data-caminho="/roteiro"]', modifiers=["Control"])
         await pg.wait_for_timeout(300)

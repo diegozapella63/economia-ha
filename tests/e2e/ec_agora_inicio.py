@@ -37,11 +37,10 @@ async def main():
                 check(vis == mostra, f"casa {nome}: o Vamos começar {'aparece' if mostra else 'não aparece'}")
                 if mostra:
                     t = " ".join((await pg.inner_text("#comecar")).split())
-                    check("aqui embaixo" not in t and "toque em + e ponha o que você compra sempre" in t, f"o texto diz o + de baixo ({t})")
-                    await pg.set_viewport_size({"width": 1280, "height": 900})
-                    await pg.wait_for_timeout(300)
-                    t = " ".join((await pg.inner_text("#comecar")).split())
-                    check("toque em Adicionar e ponha" in t, f"no computador, o Adicionar do alto ({t})")
+                    # 1.144.0: os três passos, com o CEP desta casa já salvo, e o botão de cada um
+                    check(all(x in t for x in ("CEP salvo.", "Toque em Buscar ofertas.", "Adicione o primeiro item.")), f"os três passos ({t})")
+                    bt = [" ".join(x.split()) for x in await pg.locator("#comecar .row-form button").all_inner_texts()]
+                    check(bt == ["Preencher o perfil", "Adicionar item", "Importar lista"], f"os botões dos passos ({bt})")
                 await b.close()
 
         # o Buscar ofertas e o Ofertas para você, numa casa com a lista e as ofertas do exemplo

@@ -33,7 +33,7 @@ async def main():
             b, pg = await pagina(p, abertos=True)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
-            check("Salve o CEP em Configurações › Casa e toque em Buscar" in await pg.text_content("#bannerTxt"), "sem busca ainda: o exemplo, com o aviso")
+            check(await pg.text_content("#bannerTxt") == "As lojas e os preços daqui são inventados. Toque em Buscar ofertas para ver os do seu bairro.", "sem busca ainda: o exemplo, com o aviso")
             check(await pg.locator("#syncText").count() == 0, "1.98.0 (o dono: \"tirar essa info daqui\"): sem a linha da última busca no alto")
             await pg.click('.tabbar [data-view="lista"]')
             await pg.click("#buscar")

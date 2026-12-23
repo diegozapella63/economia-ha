@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="text-scale" content="scale">
 <meta name="claude:viewport-fit-sides" content="cover">
-<script>if(/[?&]janela=1(&|$)/.test(location.search)&&/[?&]novo=/.test(location.search))document.documentElement.classList.add('so-janela');try{var u=JSON.parse(localStorage.getItem('ofertas-bairro:ui'))||{},t=u.tema||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');var V={amarelo:'ouro',roxo:'lilas',magenta:'rosa',cinza:'grafite'},c=V[u.cor]||u.cor,L=['vermelho','coral','laranja','ouro','verde','menta','turquesa','azul','indigo','lilas','rosa'];if(u.corDia!==false){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);c=L[(n%11+11)%11];}if(L.indexOf(c)<0&&c!=='grafite')c='verde';document.documentElement.setAttribute('data-cor',c);}catch(e){}</script>
+<script>document.documentElement.classList.add('sem-dados');if(/[?&]janela=1(&|$)/.test(location.search)&&/[?&]novo=/.test(location.search))document.documentElement.classList.add('so-janela');try{var u=JSON.parse(localStorage.getItem('ofertas-bairro:ui'))||{},t=u.tema||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');var V={amarelo:'ouro',roxo:'lilas',magenta:'rosa',cinza:'grafite'},c=V[u.cor]||u.cor,L=['vermelho','coral','laranja','ouro','verde','menta','turquesa','azul','indigo','lilas','rosa'];if(u.corDia!==false){var d=new Date(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);c=L[(n%11+11)%11];}if(L.indexOf(c)<0&&c!=='grafite')c='verde';document.documentElement.setAttribute('data-cor',c);}catch(e){}</script>
 <style>
 @font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff) format("woff")}
 @font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff) format("woff")}
@@ -154,6 +154,15 @@ h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:34
 .top-acts .busca-top:disabled{cursor:progress;opacity:.8}
 .busca-msg{margin:0}
 .busca-msg[hidden]{display:none}
+/* 1.144.0: o que ainda não foi salvo fica à vista também com a lista rolada */
+#porSalvar{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:14}
+#porSalvar > .rot-aviso{background:color-mix(in srgb,var(--deal) 10%,var(--surface))}
+/* 1.144.0: enquanto os dados não chegam, só o «Carregando…» (depois de meio segundo, para não piscar); sem conexão, nada que grave */
+html.sem-dados .view:not(#v-carga){display:none}
+html.caiu .tabbar,html.caiu .top-acts,html.caiu .cab-topo .mic-top{display:none!important}
+#v-carga{animation:carga 0s .5s both}
+html.caiu #v-carga{animation:none}
+@keyframes carga{from{visibility:hidden}to{visibility:visible}}
 
 /* Mais: dados e ajustes */
 h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;line-height:1.05;letter-spacing:.005em}
@@ -178,6 +187,8 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;line-hei
 .seg button[aria-pressed="true"] > .pick-ic{color:inherit}
 .banner{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:12px;padding:11px 13px;font-size:14px}
 .banner strong{color:var(--warn)}
+.banner > .row-form{margin-top:12px}
+@media (min-width:1000px){.banner:has(> .row-form:not([hidden])){display:flex;align-items:center;gap:18px}.banner > p{flex:1;min-width:0}.banner > .row-form{margin:0;flex:none}} /* 1.144.0: o Salvar o CEP ao lado da frase */
 .view{display:flex;flex-direction:column;gap:18px}
 
 /* categorias */
@@ -577,7 +588,6 @@ li.deal > .price.so-preco{grid-column:2 / -1;justify-self:end}
 .opp.neutro .opp-val strong{color:var(--ink)}
 .opp-val small{font-size:12px;color:var(--muted);white-space:nowrap}
 .opp-seta{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.comecar{display:flex;flex-direction:column;gap:10px}
 @media (max-width:640px){.tag{padding-left:80px;min-height:140px}.tag::before{left:66px}.tag-hole{left:24px}.tag-wrap::before{left:37px}.tag-wrap{transform-origin:38px -34px}}
 
 /* minha lista */
@@ -970,6 +980,7 @@ li.escolhida{border-color:var(--accent) !important}
 .passos li{position:relative;padding-left:2em;font-size:14px;line-height:1.5;color:var(--muted);counter-increment:passo}
 .passos li::before{content:counter(passo);position:absolute;left:0;top:.1em;width:1.45em;height:1.45em;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .passos li b{color:var(--ink);font-weight:600}
+.passos li.feito::before{content:"✓"}
 /* 1.52.0: a Memória da IA: o campo de uma linha (aumenta puxando o canto) e a lista das frases, com a linha fina entre elas */
 .mem-campo > textarea.field{flex:1 1 100%;width:100%;height:auto;min-height:50px;max-height:40vh;field-sizing:content;resize:vertical}
 .mem-campo > textarea.field::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1223,9 +1234,11 @@ a.rep-ln{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rep-vez b{font-weight:600;overflow-wrap:anywhere}
 .rep-vez small{color:var(--muted);font-size:13px}
 .rep-vez > .row-form{flex-wrap:nowrap}
-@media (min-width:1000px){.rep-vez > .rep-ln{flex:1 1 auto;align-self:stretch}}
+@media (min-width:1000px){.rep-vez > .rep-ln{flex:999 1 220px;align-self:stretch}}
 .rep-vez > .row-form > :is(.btn, .ghost.big){flex:1 1 50% !important;box-sizing:border-box;min-width:0 !important;padding-left:8px;padding-right:8px} /* lado a lado também em 320 px */
-@media (min-width:1000px){.rep-vez{flex-direction:row;align-items:center;justify-content:space-between}.rep-vez > .row-form{flex:none}.rep-vez > .row-form > :is(.btn, .ghost.big){flex:none !important;width:170px !important}}
+/* 1.144.0 (a revisão final): os dois botões ao lado do nome só quando sobram 220 px para ele; senão, embaixo, na largura da coluna.
+   Entre 1000 e 1130 px (o notebook com o menu do Home Assistant aberto) o nome ficava com largura zero, uma letra por linha */
+@media (min-width:1000px){.rep-vez{flex-flow:row wrap;align-items:center}.rep-vez > .row-form{flex:1 1 348px;min-width:0}.rep-vez > .row-form > :is(.btn, .ghost.big){width:auto !important}}
 .foto-box{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--accent);border-radius:12px;padding:12px}
 .foto-box .hint,.cod-box .hint{margin:0}
 #fotoMsg:empty,#fotoItens:empty,#fotoPrev:empty,#codMsg:empty{display:none}
@@ -1544,7 +1557,7 @@ html.com-janela .toast .toast-a{pointer-events:auto}
 /* 1.79.0 (o Adicionar do CorrerIA): com ?novo=<tipo>&janela=1, só a janela de cadastro; a página é a janela (o CorrerIA põe
    a moldura): sem a barra de baixo, a barra lateral, o alto e a tela atrás; o fundo é o do cartão, sem a sombra escura */
 html.so-janela body{background:var(--surface)}
-html.so-janela #lado,html.so-janela .wrap > :not(.toast):not(.cam),html.so-janela #views,html.so-janela #selBar,html.so-janela #cmpBar,html.so-janela #chat,html.so-janela #chatFundo{display:none !important}
+html.so-janela #lado,html.so-janela .wrap > :not(.toast):not(.cam):not(#v-carga),html.so-janela #views,html.so-janela #selBar,html.so-janela #cmpBar,html.so-janela #chat,html.so-janela #chatFundo{display:none !important}
 html.so-janela .jn-fundo{background:none;align-items:stretch}
 html.so-janela .janela{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}
 html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -2025,7 +2038,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       "id": "farmacias",
       "nome": "Farmácias",
       "singular": "Farmácia",
-      "aviso": "Cupons e ofertas desta aba são reais, coletados em 18/10.",
+      "aviso": "Os preços desta aba são ilustrativos, só para mostrar como fica.",
       "redes": [
         {"id": "pp", "nome": "Preço Popular", "curto": "Preço Pop."},
         {"id": "dc", "nome": "Drogaria Catarinense", "curto": "Catarinense"},
@@ -2225,10 +2238,20 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 
   <div class="busca-msg" id="buscaMsg" role="status" aria-live="polite" hidden></div>
 
-  <p class="banner" id="banner" hidden><strong>Exemplo.</strong> <span id="bannerTxt">Algumas ofertas de farmácia são reais, de 18/10. O resto é ilustrativo.</span></p>
+  <!-- 1.144.0 (a revisão final): sem rede, o que a pessoa mudou fica na tela e neste aparelho, com esta linha, e vai sozinho -->
+  <div class="busca-msg" id="porSalvar" role="status" aria-live="polite" hidden></div>
+
+  <div class="banner" id="banner" hidden><p><strong>Exemplo.</strong> <span id="bannerTxt"></span></p><div class="row-form" id="bannerAcao" hidden><button type="button" class="ghost big" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Salvar o CEP</button></div></div>
+
+  <!-- 1.144.0 (a revisão final): a página que ainda não tem os dados da casa. Sem conexão, diz isso e tenta de novo sozinha; a
+       lista do Exemplo só aparece fora do Home Assistant -->
+  <section class="view" id="v-carga" aria-label="Carregando">
+    <div class="panel"><p class="hint" id="cargaTxt" role="status">Carregando…</p>
+    <div class="row-form" id="cargaAcao" hidden><button type="button" class="ghost big" id="cargaTentar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>Tentar de novo</button></div></div>
+  </section>
 
   <!-- OFERTAS -->
-  <section class="view" id="v-ofertas" aria-label="Ofertas">
+  <section class="view" id="v-ofertas" aria-label="Ofertas" hidden>
     <!-- 1.128.0 (o dono: "procrurar deve estar acima d aba farmacias, mercados..."): o Procurar acima das abas de categoria -->
     <div class="busca-linha" id="ofLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="ofBusca" placeholder="Procurar" aria-label="Procurar nas ofertas e nos cupons" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="ofDobrar" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-ofertas" data-min="1" hidden></button></div>
     <div class="catbar">
@@ -2298,11 +2321,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form agora-buscar"><button type="button" class="ghost big" id="buscar"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span id="buscarTxt">Buscar ofertas</span></button></div>
       <section class="panel opps" id="heroChips" aria-labelledby="h-opps" hidden></section>
     </div>
-    <div class="comecar" id="comecar" hidden>
-      <h2 class="big">Vamos começar</h2>
-      <p class="sec-meta">Já tem uma lista salva? Importe o arquivo .json. Ou toque em <span class="so-cel">+</span><span class="so-pc">Adicionar</span> e ponha o que você compra sempre.</p>
-      <div class="row-form"><button type="button" class="btn" data-ir="mais">Preencher o perfil</button><button type="button" class="ghost big" data-ir="importar">Importar lista</button></div>
-    </div>
+    <!-- 1.144.0 (a revisão final): um cartão com os três passos; o CEP vem primeiro, que sem ele nada é buscado -->
+    <section class="panel" id="comecar" aria-labelledby="h-comecar" hidden>
+      <div class="sec-head"><h2 id="h-comecar"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>Vamos começar</h2></div>
+      <ol class="passos">
+        <li id="passoCep"><b>Salve o CEP.</b> É com ele que o app acha as lojas perto de casa.</li>
+        <li><b>Toque em Buscar ofertas.</b> Os preços do seu bairro aparecem aqui.</li>
+        <li><b>Adicione o primeiro item.</b> O que vocês compram sempre, como café ou sabão.</li>
+      </ol>
+      <div class="row-form"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="btn nova" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Importar lista</button></div>
+    </section>
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
       <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Para repor</h2><span class="chip warn" id="repAgoraN"></span></div>
       <ul class="rep-lista" id="repAgoraLista"></ul>
@@ -5317,6 +5345,20 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   'use strict';
   var EX = JSON.parse(document.getElementById('dados').textContent);
   var TZ = 'America/Sao_Paulo';
+  /* 1.144.0 (a revisão final: a primeira vez mostrava tudo vencido, com as datas de outubro): as datas do exemplo contam a
+     partir de hoje (o gerado_em é o dia em que ele foi feito) */
+  (function(){
+    var hoje = new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+    var dia = function(iso){ return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)); }, anda = dia(hoje) - dia(EX.gerado_em);
+    var muda = function(o){
+      Object.keys(o).forEach(function(k){
+        var v = o[k];
+        if (v && typeof v === 'object') muda(v);
+        else if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}(T|$)/.test(v)) o[k] = new Date(dia(v) + anda).toISOString().slice(0, 10) + v.slice(10);
+      });
+    };
+    if (anda) muda(EX);
+  })();
   var brl = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
   function $(id){ return document.getElementById(id); }
   /* 1.79.0 (o dono, no CorrerIA: "não queria escrever as telas do zero no correria para inserir, ele deveria abrir a tela do
@@ -5631,32 +5673,149 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var t = $('toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, Math.min(9000, Math.max(2200, String(msg).length * 55)));
   }
-  function salvar(msg){  // devolve a promessa (1.28.0: o Buscar similares busca depois de gravar)
-    if (MODO === 'addon'){
-      return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(estado)})
-        .then(function(r){
-          if (r.status === 409) return r.json().then(function(j){  // outro aparelho gravou antes: mostra o que está gravado
-            if (j && j.config){ estado = normaliza(j.config); tudo(); }
-            toast((j && j.erro) || 'A lista mudou em outro aparelho. Confira e tente de novo.'); novoGravou(false);
-          });
-          if (!r.ok){ toast('Não deu para salvar. Tente de novo.'); novoGravou(false); return; }
-          return r.json().then(function(j){
-            if (j && j.config){
-              if (j.mesclado){ estado = normaliza(j.config); tudo(); toast('Salvo, junto com o que chegou do Home Assistant'); novoGravou(true); return; }
-              estado.rev = Number(j.config.rev) || estado.rev;
-            }
-            if (msg !== false) toast(msg || 'Salvo');  // false: sem aviso (a cor adotada na primeira vez)
-            novoGravou(true);
-          });
-        })
-        .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); novoGravou(false); });
-    } else {
-      var gravou = gravarLocal(KEY, estado);
-      if (msg !== false) toast(gravou ? (msg || 'Salvo') : 'Salvo só até fechar a página');
-      novoGravou(true);
-      return Promise.resolve();
-    }
+  /* 1.144.0 (a revisão final): o que a pessoa muda não se perde. A BASE é o config como o servidor o tem; o que ela mudou desde
+     então entra por cima do que outro aparelho gravou (juntaTres), sem recusar o toque. Um Salvar por vez: o que muda durante
+     um vai no seguinte. Sem rede, a mudança fica na tela e neste aparelho (KEY_PEND), com a linha «Sem conexão: 1 mudança por
+     salvar.» no alto, e vai sozinha quando a rede volta, também depois de fechar e abrir o app. */
+  var BASE = null, FILA = [], GRAVANDO = false, POR_SALVAR = 0, SALVA_ERRO = false, salvaT = null, KEY_PEND = 'ofertas-bairro:por-salvar';
+  var IC_SEM_REDE = '<path d="M12 20h.01"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M19 12.9a10 10 0 0 0-2-1.5"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M22 8.8a15 15 0 0 0-11.3-3.8"/><path d="m2 2 20 20"/>';
+  function copia(o){ return JSON.parse(JSON.stringify(o)); }
+  function tem(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
+  function igual(a, b){
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    var ka = Object.keys(a);
+    return ka.length === Object.keys(b).length && ka.every(function(k){ return tem(b, k) && igual(a[k], b[k]); });
   }
+  // o que não se junta por partes: a loja escolhida do item, a lista do Roteiro (uma só) e o desconto de cada loja
+  var JUNTA_INTEIRO = /(^|\.)escolha$|^roteiro\.(listas|carro)$|^descontos\.[^.]+$/;
+  function juntaTres(base, meu, deles, onde){
+    onde = onde || '';
+    if (igual(meu, base)) return deles;
+    if (igual(deles, base) || igual(meu, deles) || JUNTA_INTEIRO.test(onde)) return meu;
+    if (Array.isArray(meu) && Array.isArray(deles)) return juntaLista(arr(base), meu, deles, onde);
+    if (!meu || !deles || typeof meu !== 'object' || typeof deles !== 'object' || Array.isArray(meu) || Array.isArray(deles)) return meu;
+    return juntaChaves(base && typeof base === 'object' && !Array.isArray(base) ? base : {}, meu, deles, onde);
+  }
+  // cada chave: mudada só por um, fica a dele; tirada por um e intacta no outro, sai; mudada pelos dois, junta (e, no valor, fica o meu)
+  function juntaChave(b, m, d, k, onde){
+    if (tem(m, k) && tem(d, k)) return juntaTres(b[k], m[k], d[k], onde);
+    var o = tem(m, k) ? m : d;
+    return tem(b, k) && igual(o[k], b[k]) ? undefined : o[k];
+  }
+  function juntaChaves(b, m, d, onde){
+    var o = {};
+    Object.keys(d).concat(Object.keys(m)).forEach(function(k){
+      if (tem(o, k)) return;
+      var v = juntaChave(b, m, d, k, onde ? onde + '.' + k : k);
+      if (v !== undefined) o[k] = v;
+    });
+    return o;
+  }
+  function chavesLista(l){  // cada coisa da lista pela chave dela: o id, o produto, o nome (com a categoria) ou o próprio valor
+    var o = {}, ks = [];
+    l.forEach(function(x){
+      var ob = x && typeof x === 'object', n = ob ? x.produto || x.nome : '', k = !ob ? 'v:' + JSON.stringify(x)
+        : x.id ? 'i:' + x.id : n ? 'n:' + (norm(n) || String(n).toLowerCase()) + '|' + (x.categoria || '') : 'o:' + JSON.stringify(x), i = 1, k0 = k;
+      while (tem(o, k)) k = k0 + '#' + (++i);
+      o[k] = x; ks.push(k);
+    });
+    return {o:o, ks:ks};
+  }
+  function juntaLista(base, meu, deles, onde){
+    var B = chavesLista(base), M = chavesLista(meu), D3 = chavesLista(deles), v = {}, saida = [];
+    M.ks.concat(D3.ks).forEach(function(k){ if (!tem(v, k)) v[k] = juntaChave(B.o, M.o, D3.o, k, onde); });
+    var nosTres = function(l){ return l.filter(function(k){ return tem(B.o, k) && tem(M.o, k) && tem(D3.o, k); }).join('\n'); };
+    var guia = nosTres(M.ks) !== nosTres(B.ks) ? M : D3, outro = guia === M ? D3 : M;  // a ordem é a minha se fui eu que a mudei
+    guia.ks.forEach(function(k){ if (v[k] !== undefined) saida.push(k); });
+    outro.ks.forEach(function(k, i){  // o que só o outro tem entra logo depois de quem vinha antes dele
+      if (tem(guia.o, k) || v[k] === undefined) return;
+      var j = i - 1; while (j >= 0 && saida.indexOf(outro.ks[j]) < 0) j--;
+      saida.splice(j < 0 ? 0 : saida.indexOf(outro.ks[j]) + 1, 0, k);
+    });
+    return saida.map(function(k){ return v[k]; });
+  }
+  // o config que o servidor mandou vira a tela: inteiro (abrir, restaurar, Começar do zero) ou com o que mudei desde a BASE
+  function adota(cfg){ estado = normaliza(cfg); BASE = copia(estado); POR_SALVAR = 0; SALVA_ERRO = false; guardaPend(); pintaPorSalvar(); }
+  function juntaCom(cfg){
+    var deles = copia(normaliza(cfg));
+    estado = normaliza(BASE ? juntaTres(BASE, copia(estado), deles) : deles);
+    estado.rev = deles.rev; BASE = deles;
+  }
+  // gravado por outra rota (a cor, a ordem dos Gráficos): a BASE também tem
+  function gravadoFora(campos, rev){
+    if (BASE) Object.keys(campos).forEach(function(k){ BASE[k] = campos[k]; });
+    if (rev && rev === estado.rev + 1){ estado.rev = rev; if (BASE) BASE.rev = rev; }
+  }
+  function guardaPend(){
+    if (NOVO) return;  // a janela do CorrerIA diz que não salvou, e a pessoa tenta de novo lá
+    if (POR_SALVAR || GRAVANDO) gravarLocal(KEY_PEND, {n:POR_SALVAR || 1, base:BASE, estado:estado});
+    else { try { localStorage.removeItem(KEY_PEND); } catch(e){ /* sem o armazenamento */ } }
+  }
+  function pintaPorSalvar(){
+    var m = $('porSalvar'), n = POR_SALVAR;
+    m.hidden = !n;
+    m.innerHTML = n ? '<div class="rot-aviso ra-linha ra-err"><svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true">' + (SALVA_ERRO ? '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/>' : IC_SEM_REDE) + '</svg><span class="ra-t">'
+      + (SALVA_ERRO ? 'O Home Assistant não gravou' : 'Sem conexão') + ': ' + n + (n === 1 ? ' mudança' : ' mudanças') + ' por salvar.</span></div>' : '';
+  }
+  function salvar(msg){  // devolve a promessa (1.28.0: o Buscar similares busca depois de gravar)
+    if (MODO === 'addon') return new Promise(function(pronto){ FILA.push({msg:msg, pronto:pronto}); gravaFila(); });
+    var gravou = gravarLocal(KEY, estado);
+    if (msg !== false) toast(gravou ? (msg || 'Salvo') : 'Salvo só até fechar a página');
+    novoGravou(true);
+    return Promise.resolve();
+  }
+  function gravaFila(){
+    if (GRAVANDO || !FILA.length) return;
+    var lote = FILA, meus = lote.filter(function(x){ return !x.denovo; }).length;
+    FILA = []; GRAVANDO = true; clearTimeout(salvaT);
+    mandaConfig(0).then(function(x){
+      GRAVANDO = false;
+      if (x.como === 'cai' && !NOVO){
+        if (meus) toast(x.erro || 'Sem conexão. A mudança vai quando ela voltar.');
+        POR_SALVAR += meus; SALVA_ERRO = !!x.erro;
+        salvaT = setTimeout(tentaSalvar, x.erro ? 20000 : 5000);
+      } else if (x.como === 'ok' || x.como === 'junto'){
+        POR_SALVAR = 0; SALVA_ERRO = false;
+        var ms = lote.map(function(y){ return y.msg; }).filter(function(m){ return m !== false; });  // false: sem aviso
+        if (x.como === 'junto') toast('Salvo, junto com o que chegou do Home Assistant');
+        else if (ms.length) toast(ms[ms.length - 1] || 'Salvo');
+      } else toast(x.erro || (x.como === 'cai' ? 'Sem conexão com o Home Assistant. Tente de novo.' : 'Não deu para salvar. Tente de novo.'));
+      guardaPend(); pintaPorSalvar();
+      novoGravou(x.como === 'ok' || x.como === 'junto');
+      lote.forEach(function(y){ y.pronto(); });
+      gravaFila();
+    });
+  }
+  function mandaConfig(vez){
+    var foi = copia(estado), c = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (c) c.abort(); }, 20000);
+    return fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(foi), signal:c ? c.signal : undefined})
+      .then(function(r){
+        if (r.status === 409 && vez < 6) return r.json().then(function(j){  // outro aparelho gravou antes: o que mudei entra por cima e vai de novo
+          juntaCom(j.config); tudo();
+          return mandaConfig(vez + 1);
+        });
+        if (r.ok) return r.json().then(function(j){
+          var junto = !!(j && j.mesclado && j.config);
+          BASE = foi;
+          if (junto){ juntaCom(j.config); tudo(); }  // o servidor juntou o que chegou do Home Assistant ou do CorrerIA
+          else BASE.rev = estado.rev = Number(j && j.config && j.config.rev) || estado.rev;
+          return {como:junto ? 'junto' : 'ok'};
+        });
+        // o Home Assistant sem o app (reiniciando) ou o disco cheio: a mudança espera; o que ele recusa, não
+        var espera = r.status >= 500 || r.status === 401 || r.status === 404;
+        return r.json().catch(function(){ return null; }).then(function(j){ return {como:espera ? 'cai' : 'recusa', erro:(j && j.erro) || ''}; });
+      })
+      .catch(function(){ return {como:'cai', erro:''}; })
+      .then(function(x){ clearTimeout(t); return x; });
+  }
+  function tentaSalvar(){
+    if (!POR_SALVAR || GRAVANDO || !estado) return;
+    FILA.push({msg:'Salvo', denovo:true, pronto:function(){}}); gravaFila();
+  }
+  window.addEventListener('online', tentaSalvar);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) tentaSalvar(); });
+  window.addEventListener('pagehide', function(){ if (estado && MODO === 'addon' && (GRAVANDO || POR_SALVAR)) guardaPend(); });
 
   // ---------- regras ----------
   function acompanha(id){
@@ -5949,9 +6108,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // só a cor vai para o servidor (api/cor), sem mexer no resto da configuração; fora do add-on, fica no exemplo
   function gravaCor(msg){
     if (MODO !== 'addon'){ gravarLocal(KEY, estado); if (msg) toast(msg); return; }
-    fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify({cor:estado.cor, cor_dia:estado.cor_dia})})
+    var foi = {cor:estado.cor, cor_dia:estado.cor_dia};
+    fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(foi)})
       .then(function(r){ return r.json(); })
-      .then(function(j){ if (j && j.rev && j.rev === estado.rev + 1) estado.rev = j.rev; if (msg) toast(msg); })
+      .then(function(j){ if (j && j.rev) gravadoFora(foi, j.rev); if (msg) toast(msg); })
       .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
   }
   function corDaCasa(){
@@ -8389,7 +8549,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     ORD_FILA = ORD_FILA.then(function(){
       return fetch('api/graficos/ordem', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(muda)})
         .then(function(r){ if (!r.ok) throw new Error('Não deu para salvar. Tente de novo.'); return r.json(); })
-        .then(function(j){ if (j && j.rev && j.rev === estado.rev + 1) estado.rev = j.rev; })
+        .then(function(j){ if (j && j.rev) gravadoFora(copia(muda), j.rev); })
         .catch(function(e){
           Object.keys(muda).forEach(function(k){ if (estado[k] === muda[k]) estado[k] = antes[k]; });
           pintaGraficos(); toast(erroMsg(e));
@@ -9808,6 +9968,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // 1.25.3: o Vamos começar é só para quem começa: lista vazia e nada no Histórico (limpar a lista leva tudo para lá).
     // 1.108.0 (o dono: "Eu já uso faz tempo já e do nada apareceu esse preenche perfil"): só na instalação nova de verdade (o novoDeVerdade)
     $('comecar').hidden = !novoDeVerdade();
+    $('passoCep').classList.toggle('feito', !!estado.cep);  // 1.144.0: com o CEP salvo, o botão é o resto do perfil (as pessoas e os pets)
+    $('passoCep').innerHTML = estado.cep ? '<b>CEP salvo.</b> Preencha o perfil para ver só o que serve para vocês.' : '<b>Salve o CEP.</b> É com ele que o app acha as lojas perto de casa.';
+    $('comecarCepTxt').textContent = estado.cep ? 'Preencher o perfil' : 'Salvar o CEP';
     $('heroItens').hidden = true;
     $('heroItens').innerHTML = '';
     if (o.total > 0){
@@ -9839,7 +10002,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (ir === 'itens'){ $('wish').scrollIntoView({behavior:'smooth', block:'start'}); return; }
     if (ir === 'lojasSec'){ abrirMais('lojas'); return; }
     if (ir === 'importar'){ abrirMais('config', 'dados', 'h-imp'); return; }
-    if (ir === 'mais'){ abrirMais('config', 'casa'); return; }  // Preencher o perfil
+    if (ir === 'mais'){ abrirMais('config', 'casa'); return; }  // Salvar o CEP, Preencher o perfil
+    if (ir === 'item'){ abreAdd(); return; }
     if (b.dataset.cat){ ui.aba = b.dataset.cat; salvarUI(); filtro = 'todas'; pintaOfertasTela(); }
     irPara(ir); window.scrollTo(0, 0);
   });
@@ -11877,9 +12041,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   if (window.semCorte) window.semCorte.observar(document, { botoes: '.seg > button, .btn, .ghost.big, .i-actions > .ic-btn, .pick, .chip' });
   if (window.parent !== window && !NOVO) {
     var haVisto = null;
-    var abrirCaminho = function(p, vez){
-      vez = vez || 0;
-      if (!estado || !D){ if (vez < 50) setTimeout(function(){ abrirCaminho(p, vez + 1); }, 300); return; }
+    var abrirCaminho = function(p){
+      if (!estado || !D){ setTimeout(function(){ abrirCaminho(p); }, 300); return; }  // 1.144.0: sem limite (com o sinal ruim, os dados demoram)
       var m = /^\/ofertas\/(.+)$/.exec(p);
       if (m){ var id = m[1]; try { id = decodeURIComponent(id); } catch (e) {} ui.aba = id; salvarUI(); filtro = 'todas'; irPara('ofertas'); pintaOfertasTela(); }
       else if (/^\/(agora|roteiro|ofertas|mais)$/.test(p)) irPara(p === '/agora' ? 'lista' : p.slice(1));
@@ -11906,6 +12069,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // F2 (o dono: "se eu apertar f2 ele abrir o adicionar") e o /novo/item: o Agora, com o foco no campo do produto novo
   $('tabAdd').addEventListener('click', function(){ adicionarAgora(); });
   function adicionarAgora(){
+    if (!estado){ TOQUE_CEDO = $('tabAdd'); return; }  // 1.144.0: o F2 de antes de os dados chegarem
     if (naReposicao()){ abreRep(null); return; }
     if (naLojas()){ abreLoja(); return; }
     if (naOfertas() && iaOn()){ abreEnc(); return; }
@@ -12151,7 +12315,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     b.disabled = true;
     fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ estado = normaliza(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
+      .then(function(j){ adota(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
       .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:erroMsg(err), err:true})); });
   }
   $('verBtn').addEventListener('click', function(){
@@ -12193,7 +12357,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     b.disabled = true;
     fetch('api/backup/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
-      .then(function(j){ estado = normaliza(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado. Uma cópia de antes ficou em Versões anteriores.'); recarrega(true); })
+      .then(function(j){ adota(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado. Uma cópia de antes ficou em Versões anteriores.'); recarrega(true); })
       .catch(function(err){ bkConf = null; corpoJanela(htmlBackups({t:erroMsg(err), err:true})); });
   }
   $('bkVer').addEventListener('click', function(){
@@ -12228,7 +12392,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para apagar.'); return j; }); })
       .then(function(j){
         // sem a última busca, as ofertas voltam a ser as do exemplo, como numa instalação nova
-        estado = normaliza(j.config); D = EX; exemplo = true; COMP = {}; indexa(); fim(); pintaSync(); tudo();
+        adota(j.config); D = EX; exemplo = true; COMP = {}; indexa(); fim(); pintaSync(); tudo();
         toast('Tudo apagado. Uma cópia ficou em Versões anteriores.');
       })
       .catch(function(err){ fim(); $('zeroMsg').className = 'hint err'; $('zeroMsg').textContent = erroMsg(err); });
@@ -12467,7 +12631,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.sync){ ultimoSync = api.sync; pintaSyncInfo(); }
       if (api.correria){ CORRERIA_ST = api.correria; pintaCorreria(); }
-      if (api.config && Number(api.config.rev) > estado.rev){ estado = normaliza(api.config); tudo(); toast('Sua lista foi atualizada ' + (api.config.mudou_por === 'CorrerIA' ? 'pela CorrerIA' : 'pelo Home Assistant')); }
+      // 1.144.0: com um Salvar a caminho, a resposta dele já traz (ou junta) o que chegou
+      if (GRAVANDO || !api.config || !(Number(api.config.rev) > estado.rev)) return;
+      juntaCom(api.config); tudo();
+      toast('Sua lista foi atualizada ' + ({CorrerIA:'pela CorrerIA', InventarIA:'pelo InventarIA', 'Home Assistant':'pelo Home Assistant'}[api.config.mudou_por] || 'em outro aparelho'));
     }).catch(function(){});
   }
   function sincronizaAgora(){
@@ -12677,9 +12844,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // 1.98.0 (o dono, com o print da «Última busca há N dias · … · Buscar agora» embaixo do título: "tirar essa info
     // daqui"): a linha saiu do alto; a data da última busca fica só na barra lateral, embaixo do Buscar ofertas
     $('banner').hidden = !exemplo;
-    $('bannerTxt').textContent = MODO === 'addon'
-      ? 'Salve o CEP em Configurações › Casa e toque em Buscar. As lojas e as ofertas perto de você entram no lugar deste exemplo.'
-      : 'Algumas ofertas de farmácia são reais, de 18/10. O resto é ilustrativo. No Home Assistant, o botão Buscar traz as do seu CEP.';
+    $('bannerTxt').textContent = MODO !== 'addon'
+      ? 'As lojas, os preços e os itens são inventados. No Home Assistant, o Buscar ofertas traz os do seu bairro.'
+      : 'As lojas e os preços daqui são inventados. ' + (estado.cep ? 'Toque' : 'Salve o CEP e toque') + ' em Buscar ofertas para ver os do seu bairro.';
+    $('bannerAcao').hidden = MODO !== 'addon' || !!estado.cep;
   }
 
 
@@ -13198,12 +13366,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }
     }).catch(function(){ buscaT = setTimeout(function(){ acompanhaBusca(inicial); }, 5000); });
   }
-  function recarrega(comp){
+  function recarrega(comp, calado){  // calado (1.144.0): só os amados e os odiados do InventarIA, que chegaram depois
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
       COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
-      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp) toast('Ofertas atualizadas'); }
+      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp && !calado) toast('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
+      if (calado) pintaLista();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);
     }).catch(function(){ if (comp) pintaDeals(); });
   }
@@ -13354,6 +13523,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     });
   }
   function iniciar(){
+    telaCarga('');
     cfgParesObservar();
     if (haAndroid()) ['encArq', 'fotoArq', 'cupArq'].forEach(function(id){ var x = $(id); if (x) x.multiple = false; });  // 1.55.0: uma foto de cada vez lá
     iconesTitulos(); iconesGrupos(); iconesBotoes(); aplicaDobras(); marcaAbas();
@@ -13380,24 +13550,65 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       }
     }
     if (NOVO) abreNovo();
+    if (TOQUE_CEDO){ var cedo = TOQUE_CEDO; TOQUE_CEDO = null; if (cedo.isConnected && !cedo.disabled) cedo.click(); }
   }
   function usarExemplo(){
     MODO = 'exemplo'; D = EX; exemplo = true; indexa();
     estado = normaliza(lerLocal(KEY) || EX.config_exemplo); iniciar();
   }
-  // Dentro do Home Assistant, o add-on responde em api/estado. Fora dele (como aqui), usa o exemplo.
-  var ctrl = window.AbortController ? new AbortController() : null;
-  var limite = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 2500);
-  fetch('api/estado', {headers:{Accept:'application/json'}, cache:'no-store', signal:ctrl ? ctrl.signal : undefined})
-    .then(function(r){ var ct = r.headers.get('content-type') || ''; if (!r.ok || ct.indexOf('json') < 0) throw new Error('sem add-on'); return r.json(); })
-    .then(function(api){
-      clearTimeout(limite);
+  /* 1.144.0 (a revisão final: com o sinal ruim, a lista do Exemplo aparecia no lugar da casa e recebia o que a pessoa punha):
+     dentro do Home Assistant, o Exemplo nunca. Sem resposta, a tela diz «Sem conexão com o Home Assistant.», sem nada que
+     grave, e tenta de novo sozinha. Só a página solta (um arquivo, ou um endereço sem servidor do app: a 1ª resposta é um
+     404 ou outra página) usa o Exemplo. */
+  var NO_HA = location.pathname.indexOf('/hassio_ingress/') >= 0, CARGA_VEZ = 0, CARGA_T = null, TOQUE_CEDO = null;
+  function telaCarga(qual){  // '': os dados chegaram; 'caiu': sem conexão
+    var cls = document.documentElement.classList;
+    cls.toggle('sem-dados', !!qual); cls.toggle('caiu', qual === 'caiu');
+    $('v-carga').hidden = !qual;
+    $('cargaTxt').textContent = qual === 'caiu' ? 'Sem conexão com o Home Assistant.' : 'Carregando…';
+    $('cargaAcao').hidden = qual !== 'caiu';
+  }
+  // o toque de antes de os dados chegarem (o + logo ao abrir) espera por eles: o iniciar() toca de novo
+  document.addEventListener('click', function(e){
+    if (estado || !e.target.closest || e.target.closest('#v-carga')) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    TOQUE_CEDO = e.target.closest('button, a') || TOQUE_CEDO;
+  }, true);
+  $('cargaTentar').addEventListener('click', function(){ telaCarga('de novo'); carrega(); });
+  window.addEventListener('online', function(){ if (!estado) carrega(); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && !estado && CARGA_T) carrega(); });
+  function carrega(){
+    clearTimeout(CARGA_T); CARGA_T = null;
+    if (location.protocol === 'file:'){ usarExemplo(); return; }
+    if (CARGA_VEZ++){ if (ctrl) ctrl.abort(); ctrl = window.AbortController ? new AbortController() : null; }
+    var vez = CARGA_VEZ, meu = ctrl, limite = setTimeout(function(){ if (meu) meu.abort(); }, 20000);
+    fetch('api/estado', {headers:{Accept:'application/json'}, cache:'no-store', signal:meu ? meu.signal : undefined})
+      .then(function(r){
+        if (r.ok && (r.headers.get('content-type') || '').indexOf('json') >= 0) return r.json();
+        if (!NO_HA && vez === 1 && (r.ok || r.status === 404)) return null;
+        throw new Error('sem resposta');
+      })
+      .then(function(api){ clearTimeout(limite); if (estado || vez !== CARGA_VEZ) return; if (api) chegou(api); else usarExemplo(); },
+        function(){ clearTimeout(limite); if (estado || vez !== CARGA_VEZ) return; telaCarga('caiu'); CARGA_T = setTimeout(carrega, 5000); });
+  }
+  function chegou(api){
       MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null;
       pintaAtalho(api.atalho);
+      // 1.144.0: sem uma busca ainda, as ofertas do Exemplo são só para ver; a casa nova começa vazia (o Exemplo virava a lista dela no 1º Salvar)
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();
-      estado = normaliza(api.config || (exemplo ? EX.config_exemplo : null)); iniciar(); carregaRotas();
-    })
-    .catch(function(){ clearTimeout(limite); usarExemplo(); });
+      estado = normaliza(api.config); BASE = copia(estado);
+      var pend = NOVO ? null : lerLocal(KEY_PEND);
+      if (pend && pend.base && pend.estado){  // o app fechou com uma mudança por salvar: ela entra por cima do que o servidor tem
+        estado = normaliza(juntaTres(pend.base, pend.estado, BASE)); estado.rev = BASE.rev;
+        POR_SALVAR = igual(copia(estado), BASE) ? 0 : Number(pend.n) || 1;
+      }
+      iniciar(); carregaRotas();
+      if (pend){ guardaPend(); pintaPorSalvar(); tentaSalvar(); }
+      if (api.gostos_depois) setTimeout(function(){ recarrega(null, true); }, 8000);
+  }
+  // Dentro do Home Assistant, o add-on responde em api/estado.
+  var ctrl = window.AbortController ? new AbortController() : null;
+  carrega();
 })();
 </script>
 

@@ -213,13 +213,23 @@ class Config(Rotas):
         self.assertEqual(self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": [{"produto": "Café"}]}, cab=pc)[0], 409)
         self.assertEqual(self.pede("PUT", "/api/config", {"rev": "abc", "cep": CEP}), (400, {"erro": "Revisão inválida."}))
         self.assertEqual(self.pede("PUT", "/api/config", {"rev": [1], "cep": CEP})[0], 400)
-        # a página: manda o X-Pagina no Salvar e na cor, e no 409 mostra o que está gravado
+        # a página: manda o X-Pagina no Salvar e na cor, e no 409 junta o que está gravado com o que mudou e manda de novo
         with open(os.path.join(os.path.dirname(S.__file__), "..", "pagina", "painel.html"), encoding="utf-8") as f:
             pagina = f.read()
         self.assertIn("fetch('api/config', {method:'PUT', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}", pagina)
         self.assertIn("fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}", pagina)
-        self.assertIn("if (r.status === 409) return r.json().then(function(j){", pagina)
-        self.assertIn("if (j && j.config){ estado = normaliza(j.config); tudo(); }", pagina)
+        self.assertIn("if (r.status === 409 && vez < 6) return r.json().then(function(j){", pagina)
+        self.assertIn("juntaCom(j.config); tudo();", pagina)
+
+    def test_o_disco_cheio_responde_com_o_motivo(self):
+        """1.144.0: o erro ao gravar fechava a conexão, e a página dizia «Sem conexão»; agora 500 com o motivo, e nada muda."""
+        S = self.S
+        rev = S.ler_config()["rev"]
+        with mock.patch.object(S, "gravar_config", side_effect=OSError(28, "No space left on device")):
+            st, d = self.pede("PUT", "/api/config", {"rev": rev, "cep": CEP, "lista": []})
+        self.assertEqual((st, d), (500, {"erro": "Não consegui salvar. Veja se há espaço livre no Home Assistant e tente de novo."}))
+        self.assertTrue(any("gravar o config.json" in m and "No space left" in m for m in self.log), self.log)
+        self.assertEqual((S.ler_config()["rev"], len(S.ler_config()["lista"])), (rev, 2), "a lista fica como estava")
 
     def test_ferramenta_que_quebra_responde(self):
         """A revisão: um erro que não é ErroFerramenta (um tipo inesperado num argumento) fechava a conexão sem resposta."""

@@ -449,6 +449,27 @@ async def outras(p, inv):
             await b.close()
 
 
+async def no_notebook(p):
+    """1.144.0: em telas de 1000 a 1366 px, o Para repor em duas colunas escrevia o nome uma letra por linha, com os botões por
+    cima. O nome fica inteiro, e os botões descem para baixo dele quando não cabem ao lado."""
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [], "reposicao": [
+        {"id": "aaaa1", "nome": "Filtro de água da geladeira", "cada": 6, "unidade": "mes", "desde": dia(-200)},
+        {"id": "bbbb2", "nome": "Ração para cachorro adulto 15 kg", "cada": 1, "unidade": "semana", "desde": dia(-7)},
+        {"id": "cccc3", "nome": "Pilhas AA", "cada": 30, "unidade": "dia", "desde": dia(-31)}]}
+    mede = """() => [...document.querySelectorAll('#repAgoraLista .rep-vez')].map((l) => { const q = l.getBoundingClientRect(), b = l.querySelector('b').getBoundingClientRect(),
+      bt = [...l.querySelectorAll('.row-form > button')].map((x) => x.getBoundingClientRect());
+      return {nome: Math.round(b.width), linhas: Math.round(b.height / 24), fora: bt.some((x) => x.right > q.right + 1 || x.left < q.left - 1), porCima: bt.some((x) => x.left < b.right && x.top < b.bottom && x.bottom > b.top), alt: bt.map((x) => Math.round(x.height)), lado: Math.round(q.left)}; })"""
+    with App(cfg, buscar=False) as app:
+        for largura in (1000, 1024, 1110, 1280, 1366, 1600):
+            b, pg = await pagina(p, largura=largura, altura=900, toque=False)
+            await pg.goto(app.url)
+            await espera(pg, "() => document.querySelectorAll('#repAgoraLista .rep-vez').length === 3")
+            m = await pg.evaluate(mede)
+            check(all(x["linhas"] == 1 and x["nome"] >= 60 and not x["fora"] and not x["porCima"] and x["alt"] == [50, 50] for x in m), f"{largura} px: cada nome numa linha, com os botões inteiros ({m})")
+            check(len({x["lado"] for x in m}) == 2, f"{largura} px: em duas colunas")
+            await b.close()
+
+
 async def exemplo(p):
     """Fora do add-on (a página sozinha, com o exemplo): a Reposição funciona, com uma casa inventada para escolher."""
     b, pg = await pagina(p)
@@ -477,6 +498,7 @@ async def main():
         async with async_playwright() as p:
             await tudo(p, inv)
             await outras(p, inv)
+            await no_notebook(p)
             await exemplo(p)
     finally:
         inv.fecha()
