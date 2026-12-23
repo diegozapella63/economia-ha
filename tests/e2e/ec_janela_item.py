@@ -10,7 +10,7 @@ import zoneinfo
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, adicionar, check, espera, fecha_janela, novo_item, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_mais, adicionar, check, espera, fecha_janela, novo_item, pagina, resumo
 
 HOJE = datetime.datetime.now(zoneinfo.ZoneInfo("America/Sao_Paulo")).date()
 DIA = lambda n: (HOJE + datetime.timedelta(days=n)).isoformat()  # noqa: E731
@@ -99,6 +99,35 @@ async def main():
             b, pg = await pagina(p)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
+            # 1.144.0 (a revisão final): o Descartar descarta; o texto voltava na próxima vez, e a janela nem perguntava mais
+            for sair in ("x", "voltar"):
+                await novo_item(pg)
+                await pg.fill("#novoItem", "leite")
+                await pg.click('#novoSetorEsc [data-v="farmacias"]')
+                await (pg.click("#jnX") if sair == "x" else pg.go_back())
+                await espera(pg, "() => !document.getElementById('sairJn').hidden")
+                await (pg.click("#sairDescartar") if sair == "x" else pg.go_back())
+                await espera(pg, "() => document.getElementById('janela').hidden && !(history.state && history.state.janela)")
+                await novo_item(pg)
+                v = await pg.evaluate("() => [document.getElementById('novoItem').value, document.getElementById('novoSetor').value, (document.querySelector('#novoSetorEsc [aria-pressed=\"true\"]') || {dataset: {}}).dataset.v]")
+                check(v[:2] == ["", ""] and v[2] != "farmacias", f"descartado ({sair}): o Novo item volta limpo ({v})")
+                await pg.click("#jnX")
+                await espera(pg, "() => document.getElementById('janela').hidden")
+                check(await pg.is_hidden("#sairJn"), f"sem mudança, fecha sem perguntar ({sair})")
+            for tela, campo in (("reposicao", "#repNome"), ("lojas", "#novaLoja")):
+                await abrir_mais(pg, tela)
+                await pg.click("#tabAdd")
+                await espera(pg, "() => !document.getElementById('janela').hidden")
+                await pg.fill(campo, "leite")
+                await pg.click("#jnX")
+                await pg.click("#sairDescartar")
+                await espera(pg, "() => document.getElementById('janela').hidden")
+                await pg.click("#tabAdd")
+                await espera(pg, "() => !document.getElementById('janela').hidden")
+                check(await pg.input_value(campo) == "", f"e a janela de {tela} também")
+                await pg.click("#jnX")
+                await espera(pg, "() => document.getElementById('janela').hidden")
+            await pg.click('.tabbar [data-view="lista"]')
             await adicionar(pg, "Vela Brisa", outro=True)
             await pg.wait_for_timeout(600)
             check(await pg.locator("#janela").is_visible() and await pg.input_value("#novoItem") == "" and "Adicionado. Pode adicionar o próximo." in await pg.text_content("#toast"),

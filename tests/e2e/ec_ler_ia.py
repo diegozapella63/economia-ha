@@ -117,7 +117,8 @@ async def main():
             await espera(pg, "() => !document.getElementById('janela').hidden && document.getElementById('jnTitTxt').textContent === 'Novo item'")
             check(await pg.evaluate("() => !!(history.state && history.state.janela && !history.state.gravando)") and await pg.locator("#fotoBox #vozBox").count() == 1
                   and await pg.locator("#fotoBox").is_hidden(), "o segundo Voltar fecha a janela Falar e o Novo item volta; o círculo volta para ele, com a caixa fechada")
-            # o X gravando fecha a janela e tira as duas entradas do histórico
+            # o X gravando fecha a janela e tira as duas entradas do histórico (1.144.0: com o que já estava escrito no Item)
+            await pg.fill("#novoItem", "Granola")
             await pg.click("#falarBtn")
             await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")
             await pg.click("#jnX")
@@ -125,6 +126,8 @@ async def main():
             await pg.wait_for_timeout(400)
             check(await pg.evaluate("() => !!(history.state && history.state.janela && !history.state.gravando)") and await pg.locator("#janela").is_visible(),
                   "o X gravando: fecha o Falar, o Novo item volta, e não sobra entrada da gravação no histórico")
+            check(await pg.input_value("#novoItem") == "Granola", "o que já estava escrito no Item continua na volta do Falar")
+            await pg.fill("#novoItem", "")
             # o Pronto: fecha a janela, e o que foi dito vai para o Adicionar item
             await pg.click("#falarBtn")
             await espera(pg, "() => /Ouvindo/.test(document.getElementById('vozEstado').textContent)")

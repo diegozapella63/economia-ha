@@ -156,6 +156,20 @@ async def main():
                         return b.left >= s.left - 1 && b.right <= s.right + 1; }})()""")
                     check(t["paineis"] == ["mp-" + k] and sel == [k] and t["aba"] == k and t["titulo"] == "Configurações" and dentro and t["fora"] == 0,
                           f"{tag}: a aba {n} mostra só o painel dela, marcada e à vista ({t['paineis']}, {sel}, {dentro})")
+                # 1.144.0 (a revisão final): procurando, o primeiro cartão achado vem logo abaixo do campo (ficava uma tela abaixo)
+                await pg.click("#aba-dados")
+                for q in ("memória", "backup", "tema"):
+                    await pg.fill("#cfgBuscaIn", q)
+                    v = await pg.evaluate("""() => { const c = document.getElementById('cfgBuscaIn').getBoundingClientRect().bottom,
+                        s = [...document.querySelectorAll('#v-mais .mais-painel > section, #v-mais .mais-painel .col > section')].filter((x) => x.offsetParent !== null).map((x) => Math.round(x.getBoundingClientRect().top - c)).sort((a, b) => a - b),
+                        vazias = [...document.querySelectorAll('#v-mais .mais-painel')].filter((m) => m.offsetParent !== null && ![...m.querySelectorAll('section.panel')].some((x) => x.offsetParent !== null)).length;
+                        return [s[0], vazias]; }""")
+                    check(v[0] is not None and 0 <= v[0] <= 60 and v[1] == 0, f"{tag}: Procurar «{q}»: o achado logo abaixo do campo ({v})")
+                await pg.screenshot(path=f"{SHOTS}/ecmais-procurar-{'escuro' if escuro else 'claro'}-{w}.png")
+                await pg.fill("#cfgBuscaIn", "zzz")
+                check(await pg.locator("#cfgBuscaNada").is_visible() and await pg.locator("#v-mais .mais-painel:visible").count() == 0, f"{tag}: sem nada, só a frase")
+                await pg.click("#cfgBuscaX")
+                check((await tela(pg))["paineis"] == ["mp-dados"], f"{tag}: o X volta à aba")
                 await pg.click("#aba-dados")
                 if pc:  # 1.95.0 (o dono: "ao clicar nas abas com o campo procurar, já deve sempre estar focado no campo PROCURAR"): no computador
                     await espera(pg, "() => document.activeElement && document.activeElement.id === 'cfgBuscaIn'")

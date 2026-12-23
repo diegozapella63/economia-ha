@@ -1392,6 +1392,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 @media (max-width:400px){.mais-abas button{padding:0 6px;font-size:14px}}
 @media (max-width:360px){.mais-abas{gap:0;padding:3px}.mais-abas button{padding:0 4px;font-size:13.5px}}
 .mais-painel{display:flex;flex-direction:column;gap:18px;min-height:60vh}
+.mais-painel.achados{min-height:0}
 .painel-lead{color:var(--muted);font-size:15px;max-width:64ch}
 .foot{margin:12px 0 0;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
 .foot b{font-family:var(--font-display);font-weight:600;font-size:20px;color:var(--ink)}
@@ -6140,14 +6141,19 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('cfgBuscaX').hidden = !CFG_Q;
     var abas = $('maisAbas').parentElement.classList.contains('abas-wrap') ? $('maisAbas').parentElement : $('maisAbas');
     if (na) abas.hidden = !!q;
+    // 1.144.0 (a revisão final: o resultado ficava uma tela abaixo do campo): procurando, a aba só tem a altura dos cartões
+    // achados, e a que não tem nenhum some
     CONFIG_ABAS.forEach(function(x){
-      var mp = $('mp-' + x);
+      var mp = $('mp-' + x), aqui = false;
       if (na) mp.hidden = q ? false : x !== ui.maisAba;
+      mp.classList.toggle('achados', !!q);
       [].forEach.call(mp.querySelectorAll('section.panel'), function(sec){
         var ok = !q || dobraTxt(sec.textContent).indexOf(q) >= 0;
         sec.classList.toggle('busca-fora', !ok);
-        if (ok && q && sec.offsetParent !== null) algum = true;
+        if (ok && q && sec.offsetParent !== null) aqui = true;
       });
+      if (na && q) mp.hidden = !aqui;
+      algum = algum || aqui;
     });
     $('cfgBuscaNada').hidden = !na || !q || algum;
   }
@@ -6577,7 +6583,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function abreFala(){
     if (!vozPronta()) return;
     // 1.108.0: aberto do Novo item, o Falar toma o lugar dele e, ao fechar, ele volta (com o que foi dito para conferir)
-    var doAdd = !!(JN && JN.add);
+    // (1.144.0: com o que já estava escrito nele)
+    var doAdd = !!(JN && JN.add), escrito = doAdd ? [$('novoItem').value, $('novoSetor').value, ADD_LISTA] : null;
     abreJanela('Falar', 'icFalar', '', function(e){ if (e.target.closest('#vozPronto')) prontoFala(); });
     // 1.121.0 (o dono: "a tela do falar pode ficar bem menor, para todos os apps"): no computador, até 440 px, no meio
     document.querySelector('#janela .janela').classList.add('falar');
@@ -6595,7 +6602,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       }
       VOZ_PRONTO = false;
       $('fotoBox').hidden = !manda; if (!manda) b.hidden = true;  // o X, o Voltar ou nada gravado: a caixa some
-      if (manda || doAdd) depoisDaJanela(function(){ ADD_FALA = manda; abreAdd(true); ADD_FALA = false; if (manda){ abreCampoAdd('trazer'); $('fotoBox').scrollIntoView({block:'nearest'}); } });
+      if (manda || doAdd) depoisDaJanela(function(){ ADD_FALA = manda; abreAdd(true); ADD_FALA = false; if (escrito && JN){ $('novoItem').value = escrito[0]; poeSetorAdd(escrito[1]); ADD_LISTA = escrito[2]; pintaListaAdd(); dicaGosto(); } if (manda){ abreCampoAdd('trazer'); $('fotoBox').scrollIntoView({block:'nearest'}); } });
       // a entrada da gravação e a da janela saem num Voltar só (dois history.back seguidos se atropelam)
       if (dois){ GRAV_VOLTA = true; JN_VOLTA = true; try { history.go(-2); } catch(e){ GRAV_VOLTA = false; JN_VOLTA = null; } return true; }
       return false;
@@ -9963,6 +9970,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       sugFechar(); ADD_OUTRO = false;
       fechaPaineis();
       $('addCasa').appendChild($('addArea')); ADD_LISTA = null;
+      $('novoItem').value = ''; $('novoSetor').value = '';  // 1.144.0: o Descartar descarta (o texto voltava na próxima vez)
     };
     JN.fotoDe = function(){ return [$('novoItem').value, $('novoSetor').value, $('novoLista').value].join('|'); };
     JN.foto = fotoJn(); JN.salvar = function(){ $('addForm').requestSubmit(); };
