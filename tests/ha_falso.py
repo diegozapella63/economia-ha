@@ -57,6 +57,7 @@ class HAFalso:
         self.stt = (200, {"result": "success", "text": "leite integral e café"})
         self.pipelines = {"pipelines": [], "preferred_pipeline": None}
         self.ws_aceita = True        # False: recusa o token no WebSocket
+        self.opcoes = {}             # as opções que o Supervisor guarda do app (a aba Configuração)
         self.pedidos = []            # (método, caminho, cabeçalhos, corpo)
         self.chamadas_ia = []        # corpos de ai_task/generate_data
         self.ws_comandos = []
@@ -168,6 +169,8 @@ class HAFalso:
     # ----- REST -----
     def _get(self, h):
         caminho = urllib.parse.urlsplit(h.path).path
+        if caminho == "/addons/self/info":  # o Supervisor: todo app lê o que ele guarda dele
+            return h._out({"result": "ok", "data": {"slug": "local_ofertas_do_bairro", "options": dict(self.opcoes)}})
         if caminho == "/api/states":
             return h._out(list(self.estados.values()))
         if caminho.startswith("/api/states/"):

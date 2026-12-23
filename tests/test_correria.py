@@ -374,7 +374,7 @@ class Ferramentas(Cenario):
         self.assertEqual(self.usa("nunca_mostrar", palavra=longa, tirar=True), f"Volta a aparecer: {longa[:40].strip()}.")
         with open(os.path.join(os.path.dirname(S.__file__), "..", "pagina", "painel.html"), encoding="utf-8") as f:
             pagina = f.read()
-        self.assertIn(f"nunca_produtos:arr(p.nunca_produtos).map(function(t){{ return String(t).trim().slice(0, {S.NUNCA_MAX}); }})", pagina)
+        self.assertIn(f"nunca_produtos:arr(p.nunca_produtos).map(function(t){{ return corta(String(t).trim(), {S.NUNCA_MAX}); }})", pagina)
         self.assertIn(f'id="nuncaProdIn" placeholder="Ex.: energético" maxlength="{S.NUNCA_MAX}"', pagina)
         # clube e a loja escolhida
         self.assertEqual(self.usa("clube", loja="angeloni", ligado=True), "Preço de clube ligado: Angeloni.")
@@ -713,12 +713,52 @@ class Ferramentas(Cenario):
         self.assertEqual(self.usa("reposicao"), "A Reposição está vazia.")
         self.prepara(reposicao=json.loads(json.dumps(self.REPOR)))
         self.assertEqual(self.usa("reposicao").split("\n"), [
-            "Reposição (4 itens; 2 na hora de repor).",
+            "Reposição (4 itens; 2 para repor).",
             "- Filtro de água: a cada 6 meses; na hora de repor, desde 30/10/2026",
             "- Vitamina D (remédio do CronologIA): a cada 2 semanas; na hora de repor",
             "- Ração 15 kg: a cada 30 dias; volta em 19/11/2026",
             "- Pilhas AA (consumível do InventarIA): a cada 30 dias; volta em 01/12/2026"])
         self.assertEqual(self.S.ler_config()["reposicao"], self.REPOR, "ler não grava nada")
+
+    def test_1_144_0_a_reposicao_diz_o_mesmo_que_o_agora(self):
+        """1.144.0 (a revisão final): dizia «1 na hora de repor», e o Pôr todos do Agora (economia_por_acabando) punha seis: os
+        que vencem em até 7 dias e os que acabam no InventarIA não apareciam."""
+        rep = [{"id": "r1", "nome": "Café", "cada": 2, "unidade": "semana", "desde": "2026-10-19"},  # hoje
+               {"id": "r2", "nome": "Detergente", "cada": 30, "unidade": "dia", "desde": "2026-10-10"},  # 09/11: daqui a 7 dias
+               {"id": "r3", "nome": "Arroz", "cada": 1, "unidade": "mes", "desde": "2026-08-15"},  # venceu, e já está na lista
+               {"id": "r4", "nome": "Sabonete", "cada": 30, "unidade": "dia", "desde": "2026-10-11"}]  # 10/11: daqui a 8 dias
+        self.prepara(reposicao=rep, lista=[{"produto": "Fio dental"}, {"produto": "Arroz"}], repor={"inventario": True})
+        with self._cons():
+            t = self.usa("reposicao").split("\n")
+            linhas = [x for x in json.loads(self.usa("agora"))["linhas"] if x["tipo"] != "compras"]
+            texto = self.usa("por_acabando")
+        self.assertEqual(t, [
+            "Reposição (4 itens; 2 para repor).",
+            "- Arroz: a cada 1 mês; na hora de repor, desde 15/09/2026; já está na lista",
+            "- Café: a cada 2 semanas; na hora de repor",
+            "- Detergente: a cada 30 dias; volta em 09/11/2026, já no Para repor",
+            "- Sabonete: a cada 30 dias; volta em 10/11/2026",
+            "Acabando no InventarIA (4): Vitamina D (acabou em 01/10), Pilhas AA (acabou em 25/10), Pasta térmica (acaba hoje), Esponja (acaba em 09/11)."])
+        self.assertEqual(len(linhas), 6, "o Agora mostra os mesmos 2 + 4")
+        self.assertTrue(texto.startswith("Pus 6 itens na lista: Café, Detergente, Vitamina D, Pilhas AA, Pasta térmica, Esponja."), texto)
+        self.prepara(reposicao=[], lista=[], repor={"inventario": True})
+        with self._cons([{"nome": "Esponja", "dura_ate": "2026-11-09"}]):
+            self.assertEqual(self.usa("reposicao"), "A Reposição está vazia.\nAcabando no InventarIA (1): Esponja (acaba em 09/11).")
+
+    def test_1_144_0_argumento_que_a_ferramenta_nao_tem(self):
+        """FA-L02: a IA mandava a quantidade no por_na_lista, o app respondia «Pus …» e a quantidade se perdia. A frase do
+        InventarIA e do OdisseIA, com o que vale: a IA corrige na hora."""
+        S = self.S
+        antes = S.ler_config()
+        for nome, a, msg in (("por_na_lista", {"produto": "Leite", "quantidade": 3}, "Argumento desconhecido: quantidade. Valem: produto, lista."),
+                             ("lista", {"cor": "azul", "agora": 1}, "Argumento desconhecido: agora, cor. Valem: nenhum."),
+                             ("ler_arquivo", {"foto": "x"}, "Argumento desconhecido: foto. Valem: dica, nota."),
+                             ("fazer_backup", {"nome": "x"}, "Argumento desconhecido: nome. Valem: nenhum.")):
+            with self.subTest(nome=nome), self.assertRaises(S.ErroFerramenta) as e:
+                S.usar_ferramenta(nome, a, "Claude")
+            self.assertEqual(str(e.exception), msg)
+        self.assertEqual(S.ler_config(), antes, "nada foi gravado")
+        self.assertIn("lista", self.usa("por_na_lista", produto="Pão de queijo"))
 
     def test_1_65_agora(self):
         """1.65.0: o agora do Agora do CorrerIA: o que está na hora de repor (e não está na lista) e, 1.97.0, cada item da lista
@@ -921,7 +961,7 @@ class Ferramentas(Cenario):
         self.assertEqual(self.usa("reposto", item="filtro"), "Filtro de água: a contagem recomeçou hoje; volta em 02/05/2027.")
         self.assertEqual(next(x for x in S.ler_config()["reposicao"] if x["id"] == "aaaa1")["desde"], HOJE)
         self.assertEqual(self.usa("reposto", item="Filtro de água"), "A contagem de Filtro de água já começou hoje: volta em 02/05/2027.")
-        self.assertIn("1 na hora de repor", self.usa("reposicao"))
+        self.assertIn("; 1 para repor)", self.usa("reposicao"))
         for nome, msg in (("Arroz", '"Arroz" não está na Reposição. Veja os nomes em economia_reposicao.'),
                           ("a", 'Falta "item": o nome do produto, como "Café Pilão 500 g".')):
             with self.assertRaises(S.ErroFerramenta) as e:

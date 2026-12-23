@@ -125,7 +125,7 @@ VERSAO = ler_versao()
 PORT = int(os.environ.get("OFERTAS_PORT", "8099"))
 CONFIG = os.path.join(DATA, "config.json")
 OFERTAS = os.path.join(DATA, "ofertas.json")
-OPTIONS = os.path.join(DATA, "options.json")
+OPCAO_IA = os.path.join(DATA, "opcao_ia.json")  # 1.144.0: a opção antiga da aba Configuração já foi lida (opcao_ia_migrar)
 USO_FILE = os.path.join(DATA, "uso_ia.json")
 VERSOES = os.path.join(DATA, "versoes")
 MAX_VERSOES = 3
@@ -335,8 +335,14 @@ def _trocar(tmp, path, vezes=20):
             time.sleep(0.05)
 
 
+def json_bytes(dado, indent=None):
+    """O JSON em UTF-8. 1.144.0: sem as metades de emoji (um nome que a página cortou no meio de um): sozinhas elas não têm
+    UTF-8, o gravar falhava e, com ela na lista, nada mais era gravado."""
+    return json.dumps(dado, ensure_ascii=False, indent=indent).encode("utf-8", "ignore")
+
+
 def gravar_json(path, dado, modo=None):
-    _gravar_bytes(path, json.dumps(dado, ensure_ascii=False, indent=2).encode("utf-8"), modo)
+    _gravar_bytes(path, json_bytes(dado, 2), modo)
     if path == OFERTAS:  # 1.58.0: o preço de hoje de cada item da lista entra no histórico de preços
         try:
             anotar_precos(of=dado)
@@ -530,9 +536,16 @@ def data_ok(v):
     return v if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else None
 
 
+# uma letra ou um desenho de fora do nosso alfabeto (os sinais de pontuação não contam); a mesma conta da página (FORA_AZ)
+_FORA_AZ = re.compile("[^\x00-\xbf\u2000-\u206f\u3000-\u303f\ufe00-\ufe0f]")
+
+
 def norm(s):
+    """O nome para comparar: sem acento, sem maiúsculas e só com letras e números. 1.144.0: o que é só emoji ou noutro alfabeto
+    (japonês, russo) ficava vazio, igual a qualquer outro assim: é ele mesmo, em minúsculas."""
     t = unicodedata.normalize("NFD", str(s)).encode("ascii", "ignore").decode("ascii").lower()
-    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
+    return t or (" ".join(str(s).lower().split()) if _FORA_AZ.search(str(s)) else "")
 
 
 # ---------- configuração com revisão ----------
@@ -832,7 +845,7 @@ def restaurar_versao(nome):
         antes = None
         if isinstance(dados, dict):  # a versão de antes do Começar do zero ou de restaurar: os arquivos voltam como eram
             try:
-                antes = _voltar_dados({arq: (None if dados.get(arq) is None else json.dumps(dados[arq], ensure_ascii=False, indent=2).encode("utf-8"))
+                antes = _voltar_dados({arq: (None if dados.get(arq) is None else json_bytes(dados[arq], 2))
                                        for arq in DADOS_COPIA})
             except OSError as e:
                 raise ErroBusca(f"Não deu para restaurar: {e}")
@@ -1140,6 +1153,9 @@ def aplicar_diario(cfg, d):
         outros = [r for r in cfg.get("reposicao") or [] if not (isinstance(r, dict) and (r.get("id") == novo["id"] or norm(r.get("nome")) == norm(novo["nome"])))]
         cfg["reposicao"] = outros + [dict(novo)]
         return
+    if d["tipo"] == "nome":  # 1.144.0: renomeado na lista do Home Assistant
+        renomear_item(cfg, d["produto"], d["para"])
+        return
     lista = cfg.setdefault("lista", [])
     k = norm(d["produto"])
     idx = {norm(nome_item(i)): i for i in lista if isinstance(i, dict)}
@@ -1162,6 +1178,31 @@ def aplicar_diario(cfg, d):
         item["compras"].append(d["data"])
     if d["tipo"] == "campos":  # 1.51.0: a quantidade e o setor mudados pela CorrerIA
         _aplicar_campos(item, d["campos"])
+
+
+def renomear_item(cfg, de, para):
+    """1.144.0: o item `de` da Minha lista passa a se chamar `para` (renomeado na lista do Home Assistant): continua o mesmo,
+    com as compras, a quantidade e as listas; a loja escolhida, os similares e o código de barras eram do nome de antes (a
+    regra do Trocar da página: trocaPorSimilar). Se `para` já está na lista, o de antes sai para o histórico. Devolve o item
+    que ficou, ou None se `de` não está na lista."""
+    lista, kd, kp = cfg.get("lista") or [], norm(de), norm(para)
+    item = next((i for i in lista if isinstance(i, dict) and norm(nome_item(i)) == kd), None)
+    if item is None or not kp:
+        return None
+    outro = next((i for i in lista if isinstance(i, dict) and i is not item and norm(nome_item(i)) == kp), None)
+    if outro is not None:
+        lista.remove(item)
+        vai_pro_historico(cfg, item, hoje_br())
+        return outro
+    item["produto"] = para
+    if kd != kp:
+        for campo in ("escolha", "similares", "ean"):
+            item.pop(campo, None)
+        cfg["historico"] = [h for h in cfg.get("historico") or [] if not (isinstance(h, dict) and norm(h.get("produto")) == kp)]
+        for l in cfg.get("listas") or []:
+            if isinstance(l, dict) and isinstance(l.get("comprados"), list):
+                l["comprados"] = [kp if k == kd else k for k in l["comprados"]]
+    return item
 
 
 def vai_pro_historico(cfg, item, hoje):
@@ -1281,12 +1322,28 @@ def _sincronizar_lista():
         cfg = ler_config()
         lista = cfg.setdefault("lista", [])
         idx = {norm(nome_item(i)): i for i in lista if isinstance(i, dict)}
+        a_fazer_la = {norm(it.get("summary") or "") for it in itens if it.get("status") == "needs_action"}
         for it in itens:
             nome = str(it.get("summary") or "").strip()[:120]
-            if len(nome) < 2:
+            if len(nome) < 2 and nome.isascii():  # 1.144.0: um emoji sozinho é um nome
                 continue
             uid, situacao, k = str(it.get("uid") or nome), it.get("status"), norm(nome)
             antes = estado["status"].get(uid)
+            de = estado["nomes"].get(uid)
+            if de and k and de != k and de not in a_fazer_la:
+                # 1.144.0: o mesmo item (o uid) com outro nome foi renomeado lá: troca o nome aqui também. Antes ficavam os dois,
+                # e o Comprei de lá valia só para o novo
+                velho = nome_item(idx[de]) if de in idx else ""
+                if velho and renomear_item(cfg, velho, nome):
+                    idx = {norm(nome_item(i)): i for i in lista if isinstance(i, dict)}
+                    mudancas.append({"tipo": "nome", "produto": velho, "para": nome, "data": hoje})
+                    enviados.add(k)
+                    for guardado in ("comprado", "acabando"):
+                        if de in estado[guardado]:
+                            estado[guardado][k] = estado[guardado].pop(de)
+                elif k not in idx:  # o de antes já tinha saído daqui: o nome novo entra como um item novo de lá
+                    antes = None
+                enviados.discard(de)
             # (1.43.0: um que o EconomIA conhecia e saiu da Minha lista não volta: sai do HA logo abaixo)
             if situacao == "needs_action" and antes is None and k not in idx and k not in enviados:
                 idx[k] = {"produto": nome, "compras": [], "origem": "ha"}
@@ -1311,7 +1368,7 @@ def _sincronizar_lista():
         if sumiram and not (len(sumiram) > 3 and len(sumiram) * 2 > a_fazer):
             for u in sumiram:
                 k = estado["nomes"].get(u)
-                item = idx.get(k) if k else None
+                item = idx.get(k) if k and k not in a_fazer_la else None  # 1.144.0: apagado um repetido, o outro continua lá
                 if item is not None and item in lista:
                     lista.remove(item)
                     vai_pro_historico(cfg, item, hoje)
@@ -1402,8 +1459,43 @@ def laco_sincronizacao():
 
 
 # ---------- IA do Home Assistant ----------
-def opcoes():
-    return ler_json(OPTIONS, {}) or {}
+def opcao_ia_migrar():
+    """1.144.0 (a revisão final), ao iniciar: a «Tarefa de IA (opcional)» da aba Configuração do Home Assistant saiu (nos outros
+    sete apps essa aba é vazia, e tudo se escolhe dentro do app). Quem a preencheu continua com a mesma IA: o valor passa, uma
+    vez só, para o Para conversar (uma tarefa de IA) ou o Para buscar ofertas (um assistente de conversa) de Mais ›
+    Configurações › Integrações, onde ela valia: só se nada foi escolhido lá. O Supervisor regrava o options.json sem o que o
+    config.yaml não declara, então o valor vem do que ele guarda do app (/addons/self/info)."""
+    raiz, sup, _ = HA_API.partition("/core/api")
+    token = token_ha()
+    if not sup or not token or os.path.exists(OPCAO_IA):
+        return
+    try:
+        req = urllib.request.Request(raiz + "/addons/self/info", headers={"Authorization": "Bearer " + token})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            velha = str(((json.loads(r.read().decode("utf-8")).get("data") or {}).get("options") or {}).get("ai_task_entity") or "").strip()
+    except (OSError, ValueError, AttributeError) as e:
+        log(f"opção antiga da IA: não consegui ler ({e}); fica para a próxima vez que o app abrir")
+        return
+    try:
+        if velha:
+            with _cfg_trava:
+                c = ler_config()
+                if not c.get("rev"):  # a casa ainda não gravou nada: fica para quando ela existir
+                    return
+                ia = c.get("ia") if isinstance(c.get("ia"), dict) else {}
+                conv = str(ia.get("conversa") or "").strip()
+                if velha.startswith("ai_task.") and not conv:
+                    c["ia"] = dict(ia, conversa=velha)
+                elif not str(ia.get("busca") or "").strip() and (not conv or (central_ia.eh_central(conv) and not central_pesquisa(conv, c))):
+                    c["ia"] = dict(ia, busca=velha)
+                else:
+                    velha = ""
+                if velha:
+                    _no_diario([{"tipo": "cfg", "chave": "ia", "valor": c["ia"]}], gravar_config(c)["rev"])
+                    log(f"opção antiga da IA: {velha} passou para as Configurações do app")
+        gravar_json(OPCAO_IA, {"em": agora()})
+    except (OSError, DadosNaoAbriram) as e:
+        log(f"opção antiga da IA: não consegui guardar ({e}); fica para a próxima vez que o app abrir")
 
 
 COMO_BUSCA_ANTHROPIC = ("Na Anthropic, marque \"Enable web search\" na engrenagem da tarefa de IA escolhida em Para buscar ofertas "
@@ -1436,21 +1528,16 @@ def sem_busca():
 
 
 def ia_conversa():
-    """1.41.0: a IA Para conversar (só uma tarefa de IA: gera texto e não mexe na casa): a escolhida ou a opção antiga
-    do add-on; sem nenhuma, a tarefa de IA preferida do Home Assistant (vazio). 1.119.0: ou o Claude e o Gemini do CorrerIA
-    (correria.claude, correria.gemini)."""
-    for ent in ((ler_config().get("ia") or {}).get("conversa"), opcoes().get("ai_task_entity")):
-        ent = str(ent or "").strip()
-        if ent.startswith("ai_task.") or central_ia.eh_central(ent):
-            return ent
-    return ""
+    """1.41.0: a IA Para conversar (só uma tarefa de IA: gera texto e não mexe na casa): a escolhida; sem ela, a tarefa de IA
+    preferida do Home Assistant (vazio). 1.119.0: ou o Claude e o Gemini do CorrerIA (correria.claude, correria.gemini)."""
+    ent = str((ler_config().get("ia") or {}).get("conversa") or "").strip()
+    return ent if ent.startswith("ai_task.") or central_ia.eh_central(ent) else ""
 
 
 def ia_escolhida(uso):
     """A IA de cada uso (Mais › Configurações › Integrações › IA), como nos outros apps: conversa, fotos (ler fotos e PDFs)
-    ou busca (pesquisar na internet); a de fotos ou de pesquisar em branco é a de conversar (e, sem ela, a opção antiga do
-    add-on, que pode ser um assistente de conversa). 1.125.0 (o dono: «nao aparece a opção no pesquisar na internet para o
-    claude direto pelo correria»): o Claude e o Gemini do CorrerIA que pesquisa (o CorrerIA 1.138.0) entram na de pesquisar,
+    ou busca (pesquisar na internet); a de fotos ou de pesquisar em branco é a de conversar. 1.125.0 (o dono: «nao aparece a
+    opção no pesquisar na internet para o claude direto pelo correria»): o Claude e o Gemini do CorrerIA que pesquisa (o CorrerIA 1.138.0) entram na de pesquisar,
     como no InventarIA 1.188.0; a escolhida vale sempre (se o CorrerIA deixou de pesquisar, o pedido diz que ela saiu); em
     branco, a de conversar pelo CorrerIA só vale se ele pesquisa (sem isso, a padrão do Home Assistant, e a caixa diz isso)."""
     if uso in ("conversa", "avaliar", "conversa-fotos"):
@@ -1458,7 +1545,7 @@ def ia_escolhida(uso):
     ent, conv = str(((ler_config().get("ia") or {}).get(uso)) or "").strip(), ia_conversa()
     if uso == "busca" and central_ia.eh_central(conv) and not central_pesquisa(conv):
         conv = ""
-    return ent or conv or str(opcoes().get("ai_task_entity") or "").strip()
+    return ent or conv
 
 
 def ia_da_conversa(web=False, fotos=False):
@@ -3312,12 +3399,10 @@ def candidatos_site(cfg):
     for a in ((cfg.get("lojas") or {}).get("adicionar") or []):
         if isinstance(a, dict) and url_ok(a.get("site")) and a.get("categoria") in ("mercados", "farmacias", "petshops") and texto(a.get("nome"), 60):
             out[origem_de(a["site"])] = (texto(a["nome"], 60).split(",")[0].strip(), a["categoria"])
-    cidade = ((ler_json(FOLHETOS, {}) or {}).get("_cep") or {}).get("cidade") or ""
-    if not cidade and cfg.get("cep"):
-        try:
-            cidade = cidade_do_cep(cfg.get("cep"), {})[0] or ""
-        except Exception:  # noqa: BLE001
-            cidade = ""
+    try:
+        cidade = cidade_da_casa(cfg)
+    except Exception:  # noqa: BLE001
+        cidade = ""
     for c in (ler_json(OFERTAS, {}) or {}).get("categorias") or []:
         if not isinstance(c, dict) or c.get("id") not in ("mercados", "farmacias", "petshops"):
             continue
@@ -6414,18 +6499,34 @@ def paginas_grandes(miniaturas):
 
 
 def cidade_do_cep(cep, cache):
+    """(cidade, UF) do CEP: a da última leitura dos encartes, só se é a deste CEP; senão (1.144.0) a do endereço que o app já
+    guardou dele (cep.json) e, por último, a do ViaCEP, que fica guardada lá também. (None, None) sem resposta."""
     cep = re.sub(r"\D", "", str(cep or ""))
     c = cache.get("_cep") or {}
-    if c.get("cep") == cep and c.get("cidade"):
-        return c["cidade"], c.get("uf")
-    try:
-        d = {"localidade": "Exemplópolis", "uf": "SC"} if FOLHETOS_TESTE else http_json(f"https://viacep.com.br/ws/{cep}/json/", timeout=10)
-    except Exception:  # noqa: BLE001
-        return None, None
-    cidade, uf = (d or {}).get("localidade"), (d or {}).get("uf")
+    if c.get("cep") == cep and c.get("cidade") and c.get("uf"):
+        return c["cidade"], c["uf"]
+    g = cep_endereco(cep, rede=False) or {}
+    if g.get("cidade") and g.get("uf"):
+        cidade, uf = g["cidade"], g["uf"]
+    else:
+        try:
+            d = {"localidade": "Exemplópolis", "uf": "SC"} if FOLHETOS_TESTE else http_json(f"https://viacep.com.br/ws/{cep}/json/", timeout=10)
+        except Exception:  # noqa: BLE001
+            return None, None
+        d = d if isinstance(d, dict) else {}
+        cidade, uf = texto(d.get("localidade"), 80), texto(d.get("uf"), 2)
+        if cidade and uf and cep_digitos(cep) and not FOLHETOS_TESTE:
+            _guarda_cep(cep, {"cep": f"{cep[:5]}-{cep[5:]}", "rua": texto(d.get("logradouro"), 120) or "", "bairro": texto(d.get("bairro"), 80) or "",
+                              "cidade": cidade, "uf": uf})
     if cidade:
         cache["_cep"] = {"cep": cep, "cidade": cidade, "uf": uf}
     return cidade, uf
+
+
+def cidade_da_casa(cfg):
+    """1.144.0: a cidade do CEP que está salvo agora, ou «» (sem CEP, ou sem resposta). O nome guardado na última leitura dos
+    encartes valia mesmo depois de a casa mudar de CEP."""
+    return (cidade_do_cep(cfg["cep"], ler_json(FOLHETOS, {}) or {})[0] or "") if cfg.get("cep") else ""
 
 
 # 1.109.0 (o dono escolheu a BrasilAPI: "o endereço da casa e das lojas pelo CEP, para o Roteiro e as lojas perto de casa"):
@@ -6484,11 +6585,15 @@ def cep_endereco(cep, rede=True):
             pass
     else:
         g["nada"] = True
+    _guarda_cep(d, g)
+    return g
+
+
+def _guarda_cep(d, g):
     with _cep_trava:
         cache = ler_json(CEPS, {}) or {}
         cache[d] = dict(g, em=agora())
         gravar_json(CEPS, cache)
-    return g
 
 
 def endereco_txt(g):
@@ -8471,7 +8576,7 @@ def localiza_sem_local(cfg, maximo=10):
         return 0
     cache = ler_json(LOCAIS, {}) or {}
     mes = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds")
-    cidade = ((ler_json(FOLHETOS, {}) or {}).get("_cep") or {}).get("cidade") or ""
+    cidade = cidade_da_casa(cfg)
     achadas, consultas = 0, 0
     with _mescla_trava:
         of = ler_json(OFERTAS, {}) or {}
@@ -11221,7 +11326,7 @@ def exportar(formato):
         dado = {"app": "EconomIA", "exportado_em": agora(), "ultima_busca": ultima, "lista": itens,
                 **({"listas": cfg["listas"]} if com_listas and cfg.get("listas") else {}),
                 **{k: cfg[k] for k in ("historico", "reposicao", "cupons_meus", "perfil", "cotidiano") if cfg.get(k)}}
-        return json.dumps(dado, ensure_ascii=False, indent=2).encode("utf-8"), "application/json; charset=utf-8"
+        return json_bytes(dado, 2), "application/json; charset=utf-8"
     cab = ["Produto", "Quantidade", "Mais barato em", "Tipo de loja", "Preço", "Economia", "Outras lojas",
            "Compra a cada (dias)", "Última compra", "Datas de compra"]
     linhas = [cab]
@@ -11366,11 +11471,10 @@ def contexto_chat(tela, cfg=None, of=None):
     # 1.46.2: a Reposição (o que a casa compra de tempos em tempos), para a IA saber o que está na hora
     rep = sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"])))
     if rep:
-        vez = sum(1 for r in rep if repor_proxima(r) <= hoje)
-        linhas.append(f"\nReposição, o que a casa compra de tempos em tempos ({vez} na hora de repor):")
+        vez = sum(1 for r in rep if repor_no_agora(r, hoje))  # 1.144.0: a conta do Para repor do Agora
+        linhas.append(f"\nReposição, o que a casa compra de tempos em tempos ({vez} para repor):")
         for r in rep[:MAX_REPOR_CHAT]:
-            prox = repor_proxima(r)
-            linhas.append(f'- {r["nome"]}: {_repor_cada(r)}; ' + ("na hora de repor" if prox <= hoje else f"volta em {br_data(prox)}"))
+            linhas.append(f'- {r["nome"]}: {_repor_cada(r)}; ' + _repor_situacao(r, hoje))
     return "\n".join(linhas)
 
 
@@ -11823,7 +11927,7 @@ FERRAMENTAS_CORRERIA = [
     # 1.46.1: a Reposição (Mais › Reposição)
     {"nome": "reposicao", "titulo": "Reposição", "grava": False, "apaga": False,
      "descricao": "O que a casa compra de tempos em tempos: cada item com o seu intervalo (a cada N dias, semanas ou meses) e "
-                  "quando volta; primeiro os que estão na hora de repor.",
+                  "quando volta; primeiro os que estão na hora de repor. No fim, o que está acabando no InventarIA.",
      "entrada": _obj({})},
     {"nome": "repor", "titulo": "Pôr na reposição", "grava": True, "apaga": False,
      "descricao": "Põe um item na Reposição com o intervalo dado, ou muda o intervalo de um que já está lá (o tempo dele "
@@ -14083,17 +14187,32 @@ def _agora_detalhe(i):
     return " · ".join(partes)
 
 
+def _repor_situacao(r, hoje, na=()):
+    """«na hora de repor, desde 30/10/2026», «volta em 08/11/2026, já no Para repor» ou «volta em 19/11/2026», e se já está na
+    lista. O quadro Compras da semana do CorrerIA lê o começo daqui (quadro.py: REPOR_RE)."""
+    prox = repor_proxima(r)
+    t = "na hora de repor" + (f", desde {br_data(prox)}" if prox < hoje else "") if prox <= hoje else \
+        f"volta em {br_data(prox)}" + (", já no Para repor" if repor_no_agora(r, hoje) else "")
+    return t + ("; já está na lista" if norm(r["nome"]) in na else "")
+
+
 def _ferr_reposicao(a, cfg, of):
+    """A Reposição para a IA. 1.144.0: o para repor é o do Agora e do por_acabando (repor_no_agora: o vencido, o do dia e o que
+    vence em até 7 dias, fora da lista), e no fim vem o cartão Acabando no InventarIA: antes a pessoa ouvia «1 na hora de
+    repor», e o Pôr todos punha seis."""
     hoje = hoje_br()
     itens = sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"])))
-    if not itens:
-        return "A Reposição está vazia."
-    vez = [r for r in itens if repor_proxima(r) <= hoje]
-    linhas = [f"Reposição ({len(itens)} {'item' if len(itens) == 1 else 'itens'}; {len(vez)} na hora de repor)."]
+    na = _nomes_na_lista(cfg, lista_padrao(cfg) if listas_ligadas(cfg) else None)
+    vez = [r for r in itens if repor_no_agora(r, hoje)]
+    falta = sum(1 for r in vez if norm(r["nome"]) not in na)
+    linhas = [f"Reposição ({len(itens)} {'item' if len(itens) == 1 else 'itens'}; {falta} para repor)."] if itens else ["A Reposição está vazia."]
     for r in itens:
-        prox = repor_proxima(r)
         de = {"cronologia": " (remédio do CronologIA)", "inventario": " (consumível do InventarIA)"}.get(r.get("origem"), "")
-        linhas.append(f'- {r["nome"]}{de}: {_repor_cada(r)}; ' + ("na hora de repor" + (f", desde {br_data(prox)}" if prox < hoje else "") if prox <= hoje else f"volta em {br_data(prox)}"))
+        linhas.append(f'- {r["nome"]}{de}: {_repor_cada(r)}; ' + _repor_situacao(r, hoje, na))
+    fora = na | {norm(r["nome"]) for r in vez}
+    inv = [c for c in consumiveis_acabando(cfg, _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []) if norm(c["nome"]) not in fora]
+    if inv:
+        linhas.append(f"Acabando no InventarIA ({len(inv)}): " + ", ".join(f'{c["nome"]} ({_acaba_txt(c["dura_ate"], hoje)})' for c in inv) + ".")
     return "\n".join(linhas)
 
 
@@ -14251,12 +14370,9 @@ def _reais3(v):
 
 
 def combustivel_cidade(cfg=None):
+    """(cidade, UF) da casa pelo CEP de agora (1.144.0: a guardada só vale se é a deste CEP), ou (None, None)."""
     cfg = cfg if cfg is not None else config_cru()
-    cache = ler_json(FOLHETOS, {}) or {}
-    c = cache.get("_cep") or {}
-    if c.get("cidade") and c.get("uf"):
-        return c["cidade"], c["uf"]
-    return cidade_do_cep(cfg.get("cep"), {}) if cfg.get("cep") else (None, None)
+    return cidade_do_cep(cfg["cep"], ler_json(FOLHETOS, {}) or {}) if cfg.get("cep") else (None, None)
 
 
 def combustivel_buscar(cidade, uf, raio=0, so_mapa=False):
@@ -14300,7 +14416,9 @@ def combustivel_estado(buscar=False, esperar=False, mapa=True):
                 "erro": "Os Postos de combustível estão desligados em Configurações › Casa › Onde."}
     cidade, uf = combustivel_cidade(cfg)
     if not cidade:
-        return {"cidade": "", "produtos": [], "buscando": False, "erro": "Falta o CEP da casa, em Configurações › Casa."}
+        # 1.144.0: com o CEP salvo, o que faltou foi a resposta (antes, a tela pedia o CEP que já estava lá)
+        return {"cidade": "", "produtos": [], "buscando": False,
+                "erro": "Não consegui achar a cidade do seu CEP. Tente de novo." if cfg.get("cep") else "Falta o CEP da casa, em Configurações › Casa."}
     raio = comb_raio(cfg)
     m = postos_mapa_ler(raio) if raio else None
     c = ler_json(COMBUSTIVEL, {}) or {}
@@ -14692,9 +14810,8 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("sensores: true ou false.")
         cfg["sensores"] = a["sensores"]
         mud.append(f"sensores {'ligados' if a['sensores'] else 'desligados'}")
-    # 1.109.0 (o dono: "Essa parte de combustível no roteiro pode tirar por hora"): o carro do Roteiro saiu; o guardado fica
-    if any(a.get(k) is not None for k in ("carro", "consumo_km_l", "combustivel", "preco_litro")):
-        raise ErroFerramenta("O combustível saiu do Roteiro por enquanto. O preço dos postos fica em economia_combustivel.")
+    # 1.109.0 (o dono: "Essa parte de combustível no roteiro pode tirar por hora"): o carro do Roteiro saiu; o guardado fica (o
+    # campo de antes é recusado com os outros que a ferramenta não tem: conferir_argumentos)
     if a.get("combustiveis") is not None:
         lista = a["combustiveis"] if isinstance(a["combustiveis"], list) else []
         ks = [anp.produto(x) for x in lista if isinstance(x, str)]
@@ -15034,10 +15151,26 @@ def ler_arquivo_correria(a, anexo, anexos=None):
             + "\nNada foi posto na lista. Mostre à pessoa e use economia_por_na_lista com os que ela quiser.")
 
 
+def conferir_argumentos(nome, a):
+    """1.144.0 (FA-L02): um campo que a ferramenta não tem é recusado, com os que valem, para a IA corrigir na hora (a frase do
+    InventarIA e do OdisseIA). Antes a ferramenta dizia que fez e o campo se perdia: «quantidade» no por_na_lista."""
+    campos = next(f["entrada"]["properties"] for f in FERRAMENTAS_CORRERIA if f["nome"] == nome)
+    sobra = sorted(str(k) for k in a if k not in campos)
+    if sobra:
+        raise ErroFerramenta(f"Argumento desconhecido: {', '.join(sobra)}. Valem: {', '.join(campos) or 'nenhum'}.")
+
+
+def _lista_que_o_ha_ve(cfg):
+    """O que a lista do Home Assistant acompanha da Minha lista: os nomes e os comprados hoje."""
+    hoje = hoje_br()
+    return {(norm(nome_item(i)), isinstance(i, dict) and hoje in (i.get("compras") or [])) for i in cfg.get("lista") or [] if nome_item(i)}
+
+
 def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=None):
     """Uma ferramenta chamada pelo CorrerIA. As de gravar mudam a lista com a revisão nova e entram no diário, para a
     página que estava aberta com a revisão velha juntar ao gravar (como a lista do Home Assistant)."""
     a = argumentos if isinstance(argumentos, dict) else {}
+    conferir_argumentos(nome, a)
     if nome == "ler_arquivo":
         return ler_arquivo_correria(a, anexo, anexos)
     if nome == "fazer_backup":  # 1.64.0: o Backup de Mais › Configurações › Dados
@@ -15063,6 +15196,7 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
         fora = {"cons": consumiveis_inventario()["itens"] if repor_ligado(ler_config(), "inventario") and a.get("de") not in ("reposicao",) else []}
     with _cfg_trava:
         cfg = ler_config()
+        lista_antes = _lista_que_o_ha_ve(cfg)
         texto, mudanca = FERR_IMPL[nome](a, cfg, of, **fora)
         if mudanca:
             try:
@@ -15079,8 +15213,9 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
             publicar_integracao(cfg)
         if "sensores" in a:
             threading.Thread(target=publica_sensor_uso, daemon=True).start()
-    if gravar and mudanca and mudanca["tipo"] != "repor" and sync_ligado(cfg):
-        # 1.43.0: com a Lista do Home Assistant ligada, vai para lá na hora (sem esperar a volta de cada minuto)
+    if gravar and mudanca and sync_ligado(cfg) and _lista_que_o_ha_ve(cfg) != lista_antes:
+        # 1.43.0: com a Lista do Home Assistant ligada, vai para lá na hora (sem esperar a volta de cada minuto). 1.144.0: só
+        # quando a lista mudou (a frase vinha também ao guardar um cupom, deixar uma loja ou mudar uma opção)
         _sincronizar_logo()
         texto += " A lista do Home Assistant acompanha."
     return texto
@@ -15163,7 +15298,7 @@ class Painel(BaseHTTPRequestHandler):
             self.wfile.write(corpo)
 
     def _json(self, codigo, dado):
-        self._enviar(codigo, json.dumps(dado, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+        self._enviar(codigo, json_bytes(dado), "application/json; charset=utf-8")
 
     ESPERA_DESCARTE = 2  # segundos por pedaço do corpo que se joga fora
 
@@ -15448,7 +15583,7 @@ class Painel(BaseHTTPRequestHandler):
         elif rota == "/api/versoes":
             self._json(200, {"versoes": listar_versoes()})
         elif rota == "/api/exportar/ofertas.json":
-            corpo = json.dumps(ler_json(OFERTAS, {}) or {}, ensure_ascii=False, indent=2).encode("utf-8")
+            corpo = json_bytes(ler_json(OFERTAS, {}) or {}, 2)
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Disposition", f'attachment; filename="economia-ofertas-{hoje_br()}.json"')
@@ -15979,6 +16114,7 @@ def main():
     publicar_correria()  # o endereço e a versão de agora (ou apaga o arquivo, se desligado)
     publicar_integracao()  # 1.47.0: o do InventarIA (Compras no EconomIA), com a chave dele ligada em Opções › Reposição
     gemini_migrar()  # 1.121.0: a chave própria do Gemini saiu
+    threading.Thread(target=opcao_ia_migrar, daemon=True).start()  # 1.144.0: a opção da aba Configuração saiu (à parte: o Supervisor pode demorar)
     gostos_casa(ja=True)  # 1.144.0: já lendo, para a primeira página vir com os amados e os odiados
     servidor = _Servidor(("0.0.0.0", PORT), Painel)
     log(f"painel no ar na porta {PORT}; dados em {DATA}")

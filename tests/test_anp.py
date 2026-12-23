@@ -115,9 +115,45 @@ class Servidor(Base):
         S.combustivel_estado(buscar=True, esperar=True)
         self.assertGreater(len(self.anp.pedidos), n, "velho, baixa de novo")
         # outra cidade: o guardado não vale
-        S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "1", "cidade": "Blumenau", "uf": "SC"}})
+        S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "89010000", "cidade": "Blumenau", "uf": "SC"}})
+        S.gravar_config(dict(S.ler_config(), cep="89010-000"))
         e = S.combustivel_estado(buscar=True, esperar=True)
         self.assertEqual((e["produtos"], e["erro"]), ([], "A ANP não tem postos pesquisados em Blumenau nas últimas semanas."))
+
+    def test_mudou_de_cep_os_postos_mudam_na_hora(self):
+        """1.144.0 (a revisão final): a cidade guardada na última leitura dos encartes valia mesmo depois de a casa mudar de CEP,
+        e os postos seguiam os da cidade antiga até a leitura seguinte."""
+        S, pedidos = self.S, []
+        S.FOLHETOS_TESTE = None
+        S.http_json = lambda u, timeout=15: pedidos.append(u) or {"localidade": "Blumenau", "uf": "SC", "logradouro": "Rua do Exemplo", "bairro": "Centro"}
+        self.assertEqual(S.combustivel_cidade(), ("Exemplópolis", "SC"))
+        self.assertEqual(pedidos, [], "a do CEP salvo: sem perguntar de novo")
+        S.gravar_config(dict(S.ler_config(), cep="89010-000"))
+        self.assertEqual(S.combustivel_cidade(), ("Blumenau", "SC"), "o CEP mudou, os encartes ainda não foram lidos de novo")
+        self.assertEqual(S.cidade_da_casa(S.ler_config()), "Blumenau", "os sites das lojas e o mapa também")
+        self.assertEqual(S.combustivel_cidade(), ("Blumenau", "SC"))
+        self.assertEqual(pedidos, ["https://viacep.com.br/ws/89010000/json/"], "uma pergunta só: a resposta fica guardada com o endereço")
+        self.assertEqual(S.cep_endereco("89010-000", rede=False), {"cep": "89010-000", "rua": "Rua do Exemplo", "bairro": "Centro", "cidade": "Blumenau", "uf": "SC"})
+        # o endereço que a tela já achou (o CEP escrito em Configurações › Casa) serve, sem o ViaCEP
+        S._guarda_cep("01001000", {"cep": "01001-000", "rua": "", "bairro": "", "cidade": "Exemplópolis", "uf": "EX"})
+        S.gravar_config(dict(S.ler_config(), cep="01001-000"))
+        self.assertEqual((S.combustivel_cidade(), len(pedidos)), (("Exemplópolis", "EX"), 1))
+
+    def test_com_o_cep_salvo_nao_pede_o_cep(self):
+        """1.144.0: a cidade não veio (o ViaCEP fora do ar): a tela e o CorrerIA dizem isso, em vez de pedir o CEP que já está lá."""
+        S = self.S
+        S.FOLHETOS_TESTE = None
+        S.http_json = lambda u, timeout=15: (_ for _ in ()).throw(OSError("sem rede"))
+        S.gravar_config(dict(S.ler_config(), cep="89010-000"))
+        e = S.combustivel_estado(buscar=True)
+        self.assertEqual((e["cidade"], e["buscando"], e["erro"]), ("", False, "Não consegui achar a cidade do seu CEP. Tente de novo."))
+        with self.assertRaisesRegex(S.ErroFerramenta, "Não consegui achar a cidade do seu CEP"):
+            S.usar_ferramenta("combustivel", {}, "Claude")
+        S.http_json = lambda u, timeout=15: {"erro": "true"}
+        self.assertEqual(S.combustivel_estado()["erro"], "Não consegui achar a cidade do seu CEP. Tente de novo.")
+        self.assertIsNone(S.cep_endereco("89010-000", rede=False), "sem cidade, nada fica guardado")
+        S.gravar_config(dict(S.ler_config(), cep=""))
+        self.assertEqual(S.combustivel_estado()["erro"], "Falta o CEP da casa, em Configurações › Casa.")
 
     def test_erros_sem_cep_robots_e_arquivo(self):
         S = self.S
@@ -127,6 +163,7 @@ class Servidor(Base):
         with self.assertRaises(S.ErroFerramenta):
             S._ferr_combustivel({}, {}, {})
         S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "SC"}})
+        S.gravar_config({"cep": "01000-000", "raio_km": 2, "categorias": ["mercados"], "lista": []})
         self.anp.robots = b"User-agent: *\nDisallow: /\n"
         self.assertEqual(S.combustivel_estado(buscar=True, esperar=True)["erro"], "O site da ANP não deixa programas abrirem esse arquivo agora.")
         S._robots_agreg.clear()

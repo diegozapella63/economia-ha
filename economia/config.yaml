@@ -20,7 +20,3 @@ map:
     read_only: false
   - type: share
     read_only: false
-options:
-  ai_task_entity: ""
-schema:
-  ai_task_entity: str?

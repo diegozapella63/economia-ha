@@ -19,14 +19,17 @@ POSTOS = [{"nome": "Posto da Ana", "operador": "", "rua": "Rua das Flores", "num
           {"nome": "Posto do Beto", "operador": "", "rua": "Rua do Sol", "numero": "20", "cidade": "Exemplópolis", "km": 3.4}]
 
 
+CASA = {"cep": CEP.replace("-", ""), "cidade": "Exemplópolis", "uf": "EX"}  # 1.144.0: a cidade guardada só vale para o CEP salvo
+
+
 def antes(S):
-    S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "EX"}})
+    S.gravar_json(S.FOLHETOS, {"_cep": CASA})
     S.gravar_json(S.COMBUSTIVEL, {"cidade": "Exemplópolis", "uf": "EX", "buscado_em": S.agora(), "linhas": LINHAS})
     S.gravar_json(S.POSTOS_MAPA, {"em": S.agora(), "raio_km": 5, "postos": POSTOS, "cidades": []})
 
 
 def vazio(S):
-    S.gravar_json(S.FOLHETOS, {"_cep": {"cep": "01000000", "cidade": "Exemplópolis", "uf": "EX"}})
+    S.gravar_json(S.FOLHETOS, {"_cep": CASA})
 
 
 CARTOES = "[...document.querySelectorAll('#combCorpo > section h2')].map((h) => h.textContent.trim())"

@@ -47,21 +47,79 @@ class ChamarIA(Cenario):
         self.assertIn("return_response", p[1])
         self.assertEqual(p[2].get("Authorization"), "Bearer " + ha.token, "a chave do Supervisor vai no cabeçalho")
 
-    def test_ia_escolhida_e_a_opcao_antiga_do_add_on(self):
+    def test_ia_escolhida(self):
         S, ha = self.S, self.ha
         ha.tarefa_ia("ai_task.claude", "Claude")
         ha.tarefa_ia("ai_task.velha", "Velha")
         ha.responde_ia("x", {"ok": True})
         self.config()
-        S.gravar_json(S.OPTIONS, {"ai_task_entity": "ai_task.velha"})
+        S.gravar_json(os.path.join(self.pasta, "options.json"), {"ai_task_entity": "ai_task.velha"})
         S.chamar_ai_task("EconomIA: x", "i")
-        self.assertEqual(ha.chamadas_ia[-1]["entity_id"], "ai_task.velha", "em branco em Mais: a opção do add-on")
+        self.assertNotIn("entity_id", ha.chamadas_ia[-1], "em branco: a preferida do Home Assistant (1.144.0: a opção da aba Configuração saiu)")
         self.config(ia={"busca": "ai_task.claude", "fotos": "ai_task.velha"})
         S.chamar_ai_task("EconomIA: x", "i")
         self.assertEqual(ha.chamadas_ia[-1]["entity_id"], "ai_task.claude")
         S.chamar_ai_task("EconomIA: x", "i", [{"media_content_id": "media-source://x", "media_content_type": "image/jpeg"}], uso="fotos")
         self.assertEqual(ha.chamadas_ia[-1]["entity_id"], "ai_task.velha", "fotos: a IA de fotos")
         self.assertEqual(ha.chamadas_ia[-1]["attachments"][0]["media_content_id"], "media-source://x")
+
+    def _migra(self, opcao, **ia):
+        """A casa que vem da versão de antes, com esta opção na aba Configuração do Home Assistant; devolve as escolhas."""
+        S = self.S
+        if os.path.exists(S.OPCAO_IA):
+            os.remove(S.OPCAO_IA)
+        self.ha.opcoes = {"ai_task_entity": opcao} if opcao is not None else {}
+        self.config(**({"ia": ia} if ia else {}))
+        S.opcao_ia_migrar()
+        return S.ler_config().get("ia")
+
+    def test_a_opcao_antiga_passa_para_dentro_do_app(self):
+        """1.144.0 (a revisão final): a «Tarefa de IA (opcional)» da aba Configuração do Home Assistant saiu. Quem a preencheu
+        continua com a mesma IA, uma vez só; o que já foi escolhido no app fica."""
+        S, ha = self.S, self.ha
+        S.HA_API = ha.base + "/core/api"  # como no Home Assistant: http://supervisor/core/api
+        self.assertEqual(self._migra("ai_task.velha"), {"conversa": "ai_task.velha"}, "uma tarefa de IA: a de conversar, que vale para as outras")
+        self.assertEqual((S.ia_conversa(), S.ia_escolhida("busca"), S.ia_escolhida("fotos")), ("ai_task.velha",) * 3)
+        self.assertEqual(ha.pedidos_de("/addons/self/info")[-1][2].get("Authorization"), "Bearer " + ha.token)
+        self.assertEqual([(m["tipo"], m["chave"], m["valor"], m["rev"]) for m in S.DIARIO[-1:]],
+                         [("cfg", "ia", {"conversa": "ai_task.velha"}, S.ler_config()["rev"])], "no diário: a página aberta não perde a troca")
+        # uma vez só: escolher «Automático» depois não traz a opção de volta, nem pergunta de novo ao Supervisor
+        n = len(ha.pedidos_de("/addons/self/info"))
+        self.config(ia={"conversa": "", "voz": "stt.x"})
+        rev = S.ler_config()["rev"]
+        S.opcao_ia_migrar()
+        self.assertEqual((S.ler_config()["ia"], S.ler_config()["rev"], len(ha.pedidos_de("/addons/self/info"))), ({"conversa": "", "voz": "stt.x"}, rev, n))
+        # um assistente de conversa só servia para buscar
+        self.assertEqual(self._migra("conversation.gemini", voz="stt.x"), {"voz": "stt.x", "busca": "conversation.gemini"})
+        self.assertEqual((S.ia_conversa(), S.ia_escolhida("busca")), ("", "conversation.gemini"))
+        # o que já foi escolhido no app vale
+        self.assertEqual(self._migra("ai_task.velha", conversa="ai_task.claude"), {"conversa": "ai_task.claude"})
+        self.assertEqual(self._migra("conversation.gemini", busca="ai_task.claude"), {"busca": "ai_task.claude"})
+        # sem nada preenchido, nada muda, e fica anotado que já foi lida
+        for vazia in ("", None):
+            self.assertIsNone(self._migra(vazia))
+            self.assertTrue(os.path.exists(S.OPCAO_IA))
+
+    def test_a_opcao_antiga_sem_resposta_fica_para_depois(self):
+        S, ha = self.S, self.ha
+        self.assertIsNone(self._migra("ai_task.velha"), "fora do Supervisor (o endereço é outro): nada")
+        self.assertFalse(os.path.exists(S.OPCAO_IA))
+        S.HA_API = "http://127.0.0.1:9/core/api"
+        self.assertIsNone(self._migra("ai_task.velha"))
+        self.assertFalse(os.path.exists(S.OPCAO_IA), "sem resposta: tenta de novo na próxima vez que abrir")
+        self.assertTrue(any("opção antiga da IA: não consegui ler" in str(m) for m in self.log), self.log)
+        S.HA_API = ha.base + "/core/api"
+        os.remove(S.CONFIG)
+        S.opcao_ia_migrar()
+        self.assertFalse(os.path.exists(S.CONFIG) or os.path.exists(S.OPCAO_IA), "a casa ainda sem nada gravado: não cria uma pela metade")
+
+    def test_a_aba_configuracao_do_home_assistant_fica_vazia(self):
+        """1.144.0: como nos outros sete apps, tudo se escolhe dentro do app."""
+        from pathlib import Path
+        raiz = Path(__file__).resolve().parent.parent / "economia"
+        linhas = (raiz / "config.yaml").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([x for x in linhas if x.startswith(("options:", "schema:")) or "ai_task" in x], [])
+        self.assertFalse((raiz / "translations").exists(), "sem opções, não há o que traduzir")
 
     def test_resposta_em_texto(self):
         S, ha = self.S, self.ha

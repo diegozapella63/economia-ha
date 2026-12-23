@@ -69,13 +69,9 @@ class Conversa(Cenario):
         self.assertEqual((S.ia_da_conversa(), S.ia_escolhida("fotos"), S.ia_escolhida("busca")), ("ai_task.velha", "ai_task.fotos", "ai_task.busca"))
         self.prepara(ia={"conversa": "ai_task.velha"})
         self.assertEqual((S.ia_escolhida("fotos"), S.ia_escolhida("busca")), ("ai_task.velha", "ai_task.velha"), "vazias: a de conversar")
-        self.prepara(ia={"fotos": "", "busca": "conversation.gemini"})
-        S.gravar_json(S.OPTIONS, {"ai_task_entity": "ai_task.velha"})
-        self.assertEqual(S.ia_da_conversa(), "ai_task.velha", "sem a de conversar: a opção do add-on")
-        S.gravar_json(S.OPTIONS, {"ai_task_entity": "conversation.gemini"})
-        self.prepara(ia={"conversa": "conversation.gemini"})
+        self.prepara(ia={"conversa": "conversation.gemini", "fotos": "", "busca": "conversation.gemini"})
         self.assertEqual(S.ia_da_conversa(), "", "só assistentes de conversa: nenhum deles")
-        self.assertEqual(S.ia_escolhida("busca"), "conversation.gemini", "a de pesquisar vazia, sem a de conversar: a opção antiga do add-on")
+        self.assertEqual((S.ia_escolhida("busca"), S.ia_escolhida("fotos")), ("conversation.gemini", ""), "o assistente só pesquisa")
         self.assertEqual(self.conversa("oi")["resposta"], "Oi!")
         self.assertEqual(ha.pedidos_de("/services/conversation/process"), [], "a conversa nunca vai para um assistente que mexe na casa")
         self.assertEqual(ha.chamadas_ia[-1]["task_name"], "EconomIA: Conversa por chat")
@@ -108,7 +104,7 @@ class Conversa(Cenario):
         cfg["reposicao"] = [{"id": "aaaa1", "nome": "Ração 15 kg", "cada": 30, "unidade": "dia", "desde": "2026-10-20"},
                             {"id": "bbbb2", "nome": "Filtro de água", "cada": 6, "unidade": "mes", "desde": "2026-04-30"}]
         r = S.contexto_chat("lista", cfg)
-        self.assertIn("Reposição, o que a casa compra de tempos em tempos (1 na hora de repor):\n- Filtro de água: a cada 6 meses; na hora de repor\n- Ração 15 kg: a cada 30 dias; volta em 19/11/2026", r)
+        self.assertIn("Reposição, o que a casa compra de tempos em tempos (1 para repor):\n- Filtro de água: a cada 6 meses; na hora de repor, desde 30/10/2026\n- Ração 15 kg: a cada 30 dias; volta em 19/11/2026", r)
         self.assertIn("- Café Pilão 500 g; mais barato no Giassi por R$ 19,90 (também Angeloni R$ 21,50); comprado 2 vezes, "
                       "a última em 19/10/2026, costuma comprar a cada 14 dias", t)
         self.assertIn("- Leite integral; sem preço na última busca", t)

@@ -187,6 +187,118 @@ class Sincronizar(BaseSincronizar):
             S.sincronizar_lista()
             self.assertEqual(len(ha.pedidos), n, f"{sync}: não fala com o HA")
 
+    def _com_banana(self, **item):
+        """A Banana criada na lista do Home Assistant e já na Minha lista, com estes campos; devolve o item de lá."""
+        S = self.S
+        self.config(sync=self.sync(), lista=[], listas=[{"id": "sem", "nome": "Semanal", "comprados": ["banana", "leite"]}])
+        la = self.ha.item(self.ENT, "Banana")
+        S.sincronizar_lista()
+        cfg = S.ler_config()
+        next(i for i in cfg["lista"] if i["produto"] == "Banana").update(item)
+        S.gravar_config(cfg)
+        return la
+
+    def test_renomear_no_home_assistant_troca_o_nome_aqui(self):
+        """1.144.0 (a revisão final): «Banana» virou «Banana prata» na lista do Home Assistant: é o mesmo item (o uid). Antes
+        ficavam os dois na Minha lista, e o Comprei de lá valia só para o novo."""
+        S, hoje = self.S, self.S.hoje_br()
+        la = self._com_banana(qtd=3, listas=["sem"], compras=["2026-01-10"], ean="7891000000000", similares=True, escolha={"rede": "giassi"})
+        pagina = S.ler_config()  # aberta desde antes
+        la["summary"] = "Banana prata"
+        S.sincronizar_lista()
+        lista = self.lista()
+        self.assertNotIn("Banana", lista)
+        self.assertEqual(lista["Banana prata"], {"produto": "Banana prata", "compras": ["2026-01-10"], "origem": "ha", "qtd": 3, "listas": ["sem"]},
+                         "o mesmo item, com as compras, a quantidade e a lista; a loja escolhida e o código eram do outro nome")
+        self.assertEqual(S.ler_config()["listas"][0]["comprados"], ["banana prata", "leite"])
+        self.assertFalse(S.ler_config().get("historico"), "não é um item que saiu")
+        self.assertEqual([x for x in self.no_ha() if "Banana" in x[0]], [("Banana prata", "needs_action")], "lá, um só")
+        self.assertEqual((S.DIARIO[-1]["tipo"], S.DIARIO[-1]["produto"], S.DIARIO[-1]["para"]), ("nome", "Banana", "Banana prata"))
+        # a página que estava aberta junta a troca ao gravar
+        for d in [x for x in S.DIARIO if x["rev"] > pagina["rev"]]:
+            S.aplicar_diario(pagina, d)
+        self.assertEqual([i["produto"] for i in pagina["lista"] if "Banana" in i["produto"]], ["Banana prata"])
+        # concluída lá, é a compra dela
+        la["status"] = "completed"
+        S.sincronizar_lista()
+        self.assertEqual(self.lista()["Banana prata"]["compras"], ["2026-01-10", hoje])
+        n = len(self.ha.pedidos_de("/services/todo/"))
+        S.sincronizar_lista()
+        self.assertEqual(len(self.ha.pedidos_de("/services/todo/")) - n, 1, "depois, nada a mandar: só a leitura")
+
+    def test_renomear_e_concluir_na_mesma_volta(self):
+        S, hoje = self.S, self.S.hoje_br()
+        la = self._com_banana()
+        la.update(summary="Banana prata", status="completed")
+        S.sincronizar_lista()
+        self.assertEqual([(n, i["compras"]) for n, i in self.lista().items() if "Banana" in n], [("Banana prata", [hoje])])
+
+    def test_renomear_para_um_nome_que_ja_esta_na_lista(self):
+        """O nome novo já é de outro item: o de antes sai da Minha lista, para o histórico, e fica um só. Apagar um dos dois
+        repetidos lá não tira o que sobrou."""
+        S = self.S
+        la = self._com_banana(compras=["2026-01-10"])
+        self.ha.item(self.ENT, "Maçã")
+        S.sincronizar_lista()
+        la["summary"] = "Maçã"
+        S.sincronizar_lista()
+        self.assertEqual(sorted(n for n in self.lista() if n in ("Banana", "Maçã")), ["Maçã"])
+        self.assertEqual([(h["produto"], h["compras"]) for h in S.ler_config()["historico"]], [("Banana", ["2026-01-10"])])
+        self.ha.todos[self.ENT] = [i for i in self.ha.todos[self.ENT] if i is not la]
+        S.sincronizar_lista()
+        self.assertIn("Maçã", self.lista(), "a outra Maçã continua lá")
+        self.assertIn(("Maçã", "needs_action"), self.no_ha())
+
+    def test_renomear_um_que_ja_saiu_daqui(self):
+        S = self.S
+        la = self._com_banana()
+        cfg = S.ler_config()
+        cfg["lista"] = [i for i in cfg["lista"] if i["produto"] != "Banana"]
+        S.gravar_config(cfg)
+        la["summary"] = "Banana prata"
+        S.sincronizar_lista()
+        self.assertIn("Banana prata", self.lista(), "entra como um item novo de lá")
+        self.assertIn(("Banana prata", "needs_action"), self.no_ha())
+        self.assertIsNone(S.renomear_item(S.ler_config(), "Não existe", "Outro"))
+
+    def test_o_repetido_ja_concluido_nao_muda_o_que_esta_a_fazer(self):
+        """O mesmo nome duas vezes na lista de lá, um concluído há tempos: renomear o antigo não mexe no que está a fazer."""
+        S = self.S
+        velho = self.ha.item(self.ENT, "Banana", "completed")
+        self._com_banana()
+        velho["summary"] = "Banana da terra"
+        S.sincronizar_lista()
+        self.assertEqual([n for n in self.lista() if "Banana" in n], ["Banana"])
+
+    def test_nome_so_com_emoji(self):
+        """1.144.0: um emoji sozinho é um nome: entra, e dois diferentes são dois itens."""
+        S, hoje = self.S, self.S.hoje_br()
+        self.config(sync=self.sync(), lista=[])
+        a = self.ha.item(self.ENT, "🍌")
+        self.ha.item(self.ENT, "🍎")
+        S.sincronizar_lista()
+        self.assertEqual([n for n in self.lista() if n in ("🍌", "🍎")], ["🍌", "🍎"])
+        a["status"] = "completed"
+        S.sincronizar_lista()
+        self.assertEqual([self.lista()[n]["compras"] for n in ("🍌", "🍎")], [[hoje], []])
+
+    def test_a_frase_da_lista_so_quando_a_lista_muda(self):
+        """1.144.0: «A lista do Home Assistant acompanha.» vinha também ao guardar um cupom ou deixar uma loja."""
+        S = self.S
+        self.config(sync=self.sync(), lista=[{"produto": "Leite", "compras": []}], correria=True)
+        S.sincronizar_lista()
+        from unittest import mock
+        feitas = []
+        with mock.patch.object(S, "_sincronizar_logo", lambda: feitas.append(1)):
+            usa = lambda n, **a: S.usar_ferramenta(n, a, "WhatsApp")  # noqa: E731
+            for t in (usa("nunca_mostrar", palavra="cigarro"), usa("mudar_item", produto="Leite", quantidade=3), usa("mudar_opcoes", raio_km=3),
+                      usa("repor", item="Leite", a_cada=30), usa("comprei", produto="Leite", data="2026-01-10")):
+                self.assertNotIn("Home Assistant acompanha", t)
+            self.assertEqual(feitas, [], "nada muda lá")
+            for t in (usa("comprei", produto="Leite"), usa("tirar_da_lista", produto="Leite"), usa("por_na_lista", produto="Café 500 g")):
+                self.assertTrue(t.endswith("A lista do Home Assistant acompanha."), t)
+        self.assertEqual(len(feitas), 3)
+
     def test_trocar_de_lista_comeca_de_novo(self):
         S, ha = self.S, self.ha
         self.config(sync=self.sync(), lista=[])

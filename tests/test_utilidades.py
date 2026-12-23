@@ -116,6 +116,22 @@ class Links(Base):
         self.assertEqual(S.slug("Açougue & Aves!"), "acougue-aves")
         self.assertEqual(S.slug(""), "item")
         self.assertEqual(S.norm("  Álcool 46°  "), "alcool 46")
+        # 1.144.0: só emoji ou outro alfabeto não é «nada»: cada um é ele mesmo (dois assim contavam como o mesmo item)
+        self.assertEqual([S.norm(x) for x in ("🍌", "🍎 ", "寿司", "Молоко  Цельное", "Banana 🍌", "ß")], ["🍌", "🍎", "寿司", "молоко цельное", "banana", "ß"])
+        self.assertEqual([S.norm(x) for x in ("", "  ", "--", "…", "—", "°", "「」")], [""] * 7, "a pontuação sozinha continua nada")
+
+    def test_metade_de_emoji_nao_trava_o_gravar(self):
+        """1.144.0: um nome que a página cortou no meio de um emoji vinha com a metade dele, que não tem UTF-8: o gravar falhava
+        e, com ele no histórico, nada mais era gravado."""
+        import os
+        S = self.S
+        metade = json.loads('"' + "a" * 119 + '\\ud83c"')
+        arq = os.path.join(self.pasta, "x.json")
+        S.gravar_json(arq, {"produto": metade, "outro": "🍌 inteiro"})
+        self.assertEqual(S.ler_json(arq), {"produto": "a" * 119, "outro": "🍌 inteiro"})
+        S.gravar_config({"lista": [], "historico": [{"produto": metade, "compras": []}]})
+        self.assertEqual(S.ler_config()["historico"][0]["produto"], "a" * 119)
+        self.assertEqual(json.loads(S.json_bytes({"n": metade})), {"n": "a" * 119}, "e a resposta para a página também sai")
 
     def test_texto_url_e_cara_de_produto(self):
         S = self.S

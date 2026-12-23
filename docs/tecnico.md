@@ -707,8 +707,8 @@ em cada oferta) manda `POST api/comparar` com o `id` da oferta; o servidor acha 
 ## A IA de cada uso (1.41.0)
 
 Como nos outros apps da família, **Mais › Configurações › Integrações › IA** tem a IA **Para conversar** (`ia.conversa`,
-`ia_conversa()`: só tarefa de IA; vazia, a opção antiga `ai_task_entity` do add-on se for tarefa de IA, senão a preferida
-do Home Assistant), **Para ler fotos e PDFs** (`ia.fotos`) e **Para pesquisar na internet** (`ia.busca`, a busca das ofertas,
+`ia_conversa()`: só tarefa de IA; vazia, a preferida do Home Assistant. A opção antiga `ai_task_entity`, da aba Configuração
+do Home Assistant, saiu na 1.144.0: `opcao_ia_migrar()` passa uma vez o que estava lá para cá), **Para ler fotos e PDFs** (`ia.fotos`) e **Para pesquisar na internet** (`ia.busca`, a busca das ofertas,
 que pode ser um assistente de conversa com a Pesquisa Google). `ia_escolhida(uso)`: a de fotos ou de pesquisar vazia é a
 de conversar. A Conversa vai pela de conversar; com um arquivo (`uso="conversa-fotos"`), pela de fotos, se for tarefa de IA;
 o **Vale a pena?** (`uso="avaliar"`), pela de pesquisar, se for tarefa de IA.

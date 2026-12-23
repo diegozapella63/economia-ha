@@ -3130,7 +3130,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function arr(v){ return Array.isArray(v) ? v : []; }
   function tira(a, v){ var i = a.indexOf(v); if (i >= 0) a.splice(i, 1); }
   function alterna(a, v){ if (a.indexOf(v) >= 0) tira(a, v); else a.push(v); }
-  function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  // o nome para comparar: sem acento, sem maiúsculas e só com letras e números. 1.144.0: o que é só emoji ou noutro alfabeto
+  // (japonês, russo) ficava vazio, igual a qualquer outro assim: é ele mesmo, em minúsculas (a mesma conta do servidor)
+  var FORA_AZ = /[^\x00-\xbf\u2000-\u206f\u3000-\u303f\ufe00-\ufe0f]/;
+  function norm(s){
+    s = String(s).toLowerCase();
+    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() || (FORA_AZ.test(s) ? s.replace(/\s+/g, ' ').trim() : '');
+  }
+  // 1.144.0: corta um texto por letra inteira. O slice parte ao meio o emoji que cai bem no corte, e a metade não se grava
+  function corta(t, n){ t = String(t === null || t === undefined ? '' : t); return t.length > n ? Array.from(t).slice(0, n).join('') : t; }
   function chave(s){ return norm(s).split(' ').slice(0, 3).join(' '); }
 
   // ---------- datas (fuso de São Paulo) ----------
@@ -3305,7 +3313,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // as listas prontas (Compra semanal, Compra mensal…): {id, nome, padrao?}; sempre há uma lista padrão (1.132.0)
     var listas = arr(c.listas).filter(function(x){ return x && /^[a-z0-9-]{1,40}$/.test(String(x.id || '')) && String(x.nome || '').trim(); })
       .map(function(x){
-        var l = {id:String(x.id), nome:String(x.nome).trim().slice(0, 30), comprados:arr(x.comprados).filter(function(k){ return typeof k === 'string' && k; }).slice(0, 300)};
+        var l = {id:String(x.id), nome:corta(String(x.nome).trim(), 30), comprados:arr(x.comprados).filter(function(k){ return typeof k === 'string' && k; }).slice(0, 300)};
         if (ICONES_LISTA.indexOf(x.icone) >= 0) l.icone = x.icone;  // 1.26.0: o ícone da lista, um dos de ICONES_LISTA
         if (x.padrao === true) l.padrao = true;
         return l;
@@ -3331,11 +3339,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         similares:i.similares ? true : undefined, ean:/^\d{8,14}$/.test(String(i.ean || '')) ? String(i.ean) : undefined, qtd:qtdDe(i) > 1 ? qtdDe(i) : undefined, setor:SETORES[i.setor] ? i.setor : undefined,
         desde:/^\d{4}-\d{2}-\d{2}T/.test(String(i.desde || '')) ? String(i.desde) : undefined,
         listas:arr(i.listas).filter(function(id){ return idsListas[id]; }).length ? arr(i.listas).filter(function(id, k, a){ return idsListas[id] && a.indexOf(id) === k; }) : undefined,
-        escolha:i.escolha && i.escolha.rede ? {rede:String(i.escolha.rede), q:Number(i.escolha.q) || null, obs:String(i.escolha.obs || '').slice(0, 120), sim:i.escolha.sim ? true : undefined} : undefined}; }).filter(function(i){ return i.produto; }),
+        escolha:i.escolha && i.escolha.rede ? {rede:String(i.escolha.rede), q:Number(i.escolha.q) || null, obs:corta(i.escolha.obs || '', 120), sim:i.escolha.sim ? true : undefined} : undefined}; }).filter(function(i){ return i.produto; }),
       // itens que saíram da lista, com as compras, para voltar com um toque
-      historico: arr(c.historico).filter(function(i){ return i && i.produto; }).map(function(i){ return {produto:String(i.produto).slice(0, 120), compras:arr(i.compras).filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d); }), saiu:String(i.saiu || ''), ean:/^\d{8,14}$/.test(String(i.ean || '')) ? String(i.ean) : undefined, similares:i.similares === true ? true : undefined, setor:SETORES[i.setor] ? i.setor : undefined}; }).slice(-300),
+      historico: arr(c.historico).filter(function(i){ return i && i.produto; }).map(function(i){ return {produto:corta(i.produto, 120), compras:arr(i.compras).filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d); }), saiu:String(i.saiu || ''), ean:/^\d{8,14}$/.test(String(i.ean || '')) ? String(i.ean) : undefined, similares:i.similares === true ? true : undefined, setor:SETORES[i.setor] ? i.setor : undefined}; }).slice(-300),
       perfil: {adultos:n0(p.adultos, 1), criancas:n0(p.criancas, 0), bebes:n0(p.bebes, 0), pets:petsDe(p.pets), restricoes:arr(p.restricoes), interesses:arr(p.interesses), nunca:arr(p.nunca),
-        nunca_produtos:arr(p.nunca_produtos).map(function(t){ return String(t).trim().slice(0, 40); }).filter(function(t){ return norm(t); }).slice(0, 100)},
+        nunca_produtos:arr(p.nunca_produtos).map(function(t){ return corta(String(t).trim(), 40); }).filter(function(t){ return norm(t); }).slice(0, 100)},
       cotidiano: {mercado:arr(r.mercado), farmacia:arr(r.farmacia), avisar:r.avisar || 'vespera', estoque:['mes', 'pouco', 'normal', 'bastante'].indexOf(r.estoque) >= 0 ? r.estoque : 'normal'},
       ia: {conversa:String((c.ia || {}).conversa || ''), busca:String((c.ia || {}).busca || ''), fotos:String((c.ia || {}).fotos || ''), voz:String((c.ia || {}).voz || '')},
       clubes: arr(c.clubes),
@@ -3349,7 +3357,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       lojas_cada: LOJAS_CADA.indexOf(Number(c.lojas_cada)) >= 0 ? Number(c.lojas_cada) : 0, lojas_aviso: c.lojas_aviso === true, lojas_para: pessoasDe(c.lojas_para),
       ben_cada: BEN_CADA.indexOf(Number(c.ben_cada)) >= 0 ? Number(c.ben_cada) : 0, ben_aviso: c.ben_aviso === true, ben_para: pessoasDe(c.ben_para),
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
-      descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:String(x.como || '').trim().slice(0, 40)}; }); return o; })(c.descontos),
+      descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:corta(String(x.como || '').trim(), 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
       roteiro: {paradas:Math.min(4, Math.max(1, Math.round(Number(ro.paradas)) || 2)), escopo:ro.escopo === 'acabando' ? 'acabando' : 'tudo',
         // 1.133.0 (o dono: "pode tirar fora essa opção do roteiro"; "tirar essa opção daqui"): o Pedir online e o Incluir o que acabou
@@ -3372,7 +3380,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // em que o tempo começou a contar, origem?: cronologia|inventario}) e as chaves de Opções (repor), desligadas de início
       reposicao: arr(c.reposicao).filter(function(x){ return x && String(x.nome || '').trim(); }).map(function(x, i){
         var n = Math.round(Number(x.cada));
-        var r = {id:/^[a-z0-9]{4,20}$/.test(String(x.id || '')) ? String(x.id) : 'r' + i + Date.now().toString(36), nome:String(x.nome).trim().slice(0, 120),
+        var r = {id:/^[a-z0-9]{4,20}$/.test(String(x.id || '')) ? String(x.id) : 'r' + i + Date.now().toString(36), nome:corta(String(x.nome).trim(), 120),
           cada:n >= 1 && n <= 365 ? n : 30, unidade:x.unidade === 'semana' || x.unidade === 'mes' ? x.unidade : 'dia',
           desde:/^\d{4}-\d{2}-\d{2}$/.test(String(x.desde || '')) ? String(x.desde) : hojeSP()};
         if (x.origem === 'cronologia' || x.origem === 'inventario') r.origem = x.origem;
@@ -3629,7 +3637,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return (norm(prod).split(' ')[0] || '').slice(0, 40);
   }
   function nuncaProduto(t){
-    t = String(t || '').trim().slice(0, 40);
+    t = corta(String(t || '').trim(), 40);
     if (!norm(t)) return false;
     if (!estado.perfil.nunca_produtos.some(function(x){ return norm(x) === norm(t); })) estado.perfil.nunca_produtos.push(t);
     return true;
@@ -4863,7 +4871,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function naListaAtual(it){ return !listasOn() || emLista(it, listaAtual()); }
   // 1.26.0: a lista pronta é fixa; o que já foi comprado nesta rodada fica marcado (lista.comprados) até Começar de novo
   function listaObj(id){ return estado.listas.filter(function(l){ return l.id === id; })[0] || null; }
-  function idLista(nome){ return (norm(nome).replace(/\s+/g, '-').slice(0, 24) || 'lista') + '-' + Date.now().toString(36).slice(-4); }
+  function idLista(nome){ return (norm(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'lista') + '-' + Date.now().toString(36).slice(-4); }
   function comprado(it, id){ var l = id && listaObj(id); return !!l && arr(l.comprados).indexOf(norm(it.produto)) >= 0; }
   // o que falta comprar na lista aberta: a análise (cupom, oportunidades, roteiro) olha só para isso
   function paraComprar(it){ return naListaAtual(it) && !comprado(it, listaAtual()); }
@@ -5038,7 +5046,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (e.target.id !== 'listaForm') return;
     e.preventDefault();
     var outro = !!(e.submitter && e.submitter.dataset.loutro);
-    var nome = $('listaNome').value.trim().slice(0, 30), ed = LISTA_ED || {};
+    var nome = corta($('listaNome').value.trim(), 30), ed = LISTA_ED || {};
     var querPad = $('listaPadrao') ? $('listaPadrao').checked : !!ed.padrao;
     if (!nome){ recusar($('listaNome')); return; }
     if (estado.listas.some(function(l){ return norm(l.nome) === norm(nome) && l.id !== ed.renomear; })){ toast('Já tem uma lista ' + nome + '.'); return; }
@@ -6592,7 +6600,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (MODO !== 'addon'){
       if (corpo.acao === 'apagar') MEM.lista = MEM.lista.filter(function(x){ return x.id !== corpo.id; });
       else {
-        var t = String(corpo.texto || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+        var t = corta(String(corpo.texto || '').replace(/\s+/g, ' ').trim(), 240);
         if (t.length < 3){ toast('Escreva o que é para lembrar.'); return; }
         MEM.lista.push({id:'m' + Date.now(), texto:t, em:new Date().toISOString(), app:'EconomIA', quem:'Ana'});
       }
@@ -6772,7 +6780,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var c = lerLocal(KEY_CHAT);
     CHAT.msgs = arr(c && c.msgs).filter(function(m){ return m && (m.de === 'eu' || m.de === 'ia') && typeof m.texto === 'string'; })
       .map(function(m){ var an = m.de === 'eu' ? arr(m.anexos).filter(function(x){ return typeof x === 'string' && x; }).slice(0, CHAT_MAX_ARQ) : [];
-        return {de:m.de, texto:m.texto.slice(0, 6000), acoes:m.de === 'ia' ? arr(m.acoes).filter(acaoOk).slice(0, 6) : undefined, web:m.web === true || undefined, anexos:an.length ? an : undefined}; }).slice(-CHAT_MAX);
+        return {de:m.de, texto:corta(m.texto, 6000), acoes:m.de === 'ia' ? arr(m.acoes).filter(acaoOk).slice(0, 6) : undefined, web:m.web === true || undefined, anexos:an.length ? an : undefined}; }).slice(-CHAT_MAX);
   })();
   function guardaChat(){ gravarLocal(KEY_CHAT, {msgs:CHAT.msgs.filter(function(m){ return m.de !== 'erro'; }).slice(-CHAT_MAX)}); }
   function textoAcao(a, feito){ return ACAO_CHAT[a.tipo][feito ? 'feito' : 'faz'] + (a.tipo === 'abrir' ? TITULOS[a.tela] : a.produto); }
@@ -6947,7 +6955,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       acoes:(novo ? [{tipo:'por_na_lista', produto:novo}] : []).concat([{tipo:'abrir', tela:'ofertas'}])};
   }
   function enviaChat(texto, web){
-    texto = String(texto || '').trim().slice(0, 2000);
+    texto = corta(String(texto || '').trim(), 2000);
     var arqs = web ? [] : CHAT.arqs;
     if ((!texto && !arqs.length) || CHAT.esperando) return;
     CHAT.msgs = CHAT.msgs.filter(function(m){ return m.de !== 'erro'; });
@@ -7036,7 +7044,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('chatQ').addEventListener('click', function(){ CHAT.rapidas = !(CHAT.rapidas || CHAT.ed); CHAT.ed = null; CHAT.menu = false; pintaSug(); pintaArqs(); });
   function perguntaNova(){
     var ed = CHAT.ed, t = ed && String(ed.rascunho || '').trim(); if (!t) return;
-    ed.lista.push(t.slice(0, 120)); ed.rascunho = ''; pintaSug();
+    ed.lista.push(corta(t, 120)); ed.rascunho = ''; pintaSug();
     var i = $('chatEdTxt'); if (i) i.focus();
   }
   $('chatSug').addEventListener('input', function(e){
@@ -7063,7 +7071,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     else if (o === 'padrao'){ guardaPerguntas(null); CHAT.ed = {lista:perguntasPadrao().slice(), rascunho:''}; }
     else if (o === 'pronto'){
       // uma pergunta mudada vale como ficou; uma apagada até ficar vazia sai
-      var t = String(CHAT.ed.rascunho || '').trim(), l = CHAT.ed.lista.map(function(q){ return String(q || '').trim(); }).filter(Boolean).concat(t ? [t.slice(0, 120)] : []);
+      var t = String(CHAT.ed.rascunho || '').trim(), l = CHAT.ed.lista.map(function(q){ return String(q || '').trim(); }).filter(Boolean).concat(t ? [corta(t, 120)] : []);
       guardaPerguntas(l.join('\n') === perguntasPadrao().join('\n') ? null : l);  // as da tela: seguem a tela
       CHAT.ed = null;
     }
@@ -7177,7 +7185,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var novos = 0;
     if (!podePor()){ $('fotoMsg').className = 'hint err'; $('fotoMsg').textContent = porBloqueado(); return; }
     [].forEach.call($('fotoItens').querySelectorAll('li'), function(li){
-      var c = li.querySelector('input[type=checkbox]'), nome = li.querySelector('textarea').value.trim().slice(0, 120);
+      var c = li.querySelector('input[type=checkbox]'), nome = corta(li.querySelector('textarea').value.trim(), 120);
       if (!c.checked || c.disabled || nome.length < 2 || estado.lista.some(function(x){ return norm(x.produto) === norm(nome); })) return;
       entraNaLista(nome, '', Number(li.querySelector('.qtd b').textContent)); novos++;
     });
@@ -8345,7 +8353,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var jaNa = estado.reposicao.some(function(r){ return norm(r.nome) === norm(nomeV); });
       if (jaNa) toast('"' + nomeV + '" já está na reposição');
       else if (REP_VARIOS.some(function(x){ return norm(x.nome) === norm(nomeV); })) toast('"' + nomeV + '" já está aqui');
-      else { REP_VARIOS.push({nome: nomeV.slice(0, 120), origem: origemV}); pintaVarios(); }
+      else { REP_VARIOS.push({nome: corta(nomeV, 120), origem: origemV}); pintaVarios(); }
       if (antes || jaNa){ this.value = ''; return; }  // o A cada vem do primeiro escolhido; os outros vão com ele
       REP_ORIGEM = origemV;
     } else { $('repNome').value = v.slice(i + 1); REP_ORIGEM = v.slice(0, i); }
@@ -8371,7 +8379,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('repForm').addEventListener('submit', function(e){
     e.preventDefault();
     var outro = REP_OUTRO && !REP_EDIT; REP_OUTRO = false;
-    var nome = $('repNome').value.replace(/\s+/g, ' ').trim().slice(0, 120), n = Math.round(Number(String($('repCada').value).replace(',', '.'))), un = $('repUn').value;
+    var nome = corta($('repNome').value.replace(/\s+/g, ' ').trim(), 120), n = Math.round(Number(String($('repCada').value).replace(',', '.'))), un = $('repUn').value;
     if (!REP_EDIT && REP_VARIOS.length){ salvarVarios(nome, n, un, outro); return; }
     if (!nome){ toast('Escreva o item.'); recusar($('repNome')); return; }
     if (!(n >= 1 && n <= 365)){ toast('A cada quanto? De 1 a 365.'); recusar($('repCada')); return; }
@@ -8920,7 +8928,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function salvaDesconto(rid){
     var outro = !$('descOutro').hidden, n = Math.round(Number(outro ? $('descOutro').value.replace(',', '.') : $('descPct').value) * 10) / 10;
     if (!(n >= 0.5 && n <= 50)){ $('descErro').textContent = 'Escolha o desconto: de 0,5% a 50%.'; $('descErro').hidden = false; return; }
-    descTira(rid); estado.descontos[rid] = {pct:n, como:$('descComo').value.trim().slice(0, 40)};
+    descTira(rid); estado.descontos[rid] = {pct:n, como:corta($('descComo').value.trim(), 40)};
     JN.foto = null; fechaJanela();
     salvar('Desconto de ' + pctTxt(n) + '% em ' + descNome(rid));
     rotVer = null; tudo();
@@ -9232,7 +9240,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('cupAdd').addEventListener('click', function(){
     var lidos = JSON.parse($('cupItens').dataset.lidos || '[]'), novos = 0;
     [].forEach.call($('cupItens').querySelectorAll('li'), function(li){
-      var c = lidos[Number(li.dataset.k)], rede = li.querySelector('select').value, ben = li.querySelector('textarea').value.trim().slice(0, 60);
+      var c = lidos[Number(li.dataset.k)], rede = li.querySelector('select').value, ben = corta(li.querySelector('textarea').value.trim(), 60);
       if (!c || !li.querySelector('input[type=checkbox]').checked || !rede || ben.length < 2) return;
       if (estado.cupons_meus.some(function(k){ return k.rede === rede && norm(k.beneficio) === norm(ben) && (k.codigo || null) === (c.codigo || null); })) return;
       estado.cupons_meus.push({id:'meu-' + Date.now().toString(36) + '-' + novos, rede:rede, beneficio:ben, codigo:c.codigo || null, condicao:c.condicao || '', valido_ate:c.valido_ate || null, produto:c.produto || '', criado:hojeSP()});
@@ -10570,7 +10578,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     });
     if (semListas && estado.listas.length){ estado.opcoes.listas = true; garanteListaPadrao(); }
     d.lista.forEach(function(i){
-      var nome = i.produto.trim().slice(0, 120);
+      var nome = corta(i.produto.trim(), 120);
       if (nome.length < 3) return;
       var compras = i.compras.filter(function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x); });
       var ex = estado.lista.filter(function(x){ return norm(x.produto) === norm(nome); })[0];

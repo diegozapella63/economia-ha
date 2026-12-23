@@ -100,7 +100,7 @@ class RoteiroSemCombustivel(Rotas):
         self.config(roteiro={"carro": dict(carro)}, lista=[{"produto": "Café Sol 500 g"}])
         with self.assertRaises(S.ErroFerramenta) as e:
             S.usar_ferramenta("mudar_opcoes", {"carro": False}, "Claude")
-        self.assertEqual(str(e.exception), "O combustível saiu do Roteiro por enquanto. O preço dos postos fica em economia_combustivel.")
+        self.assertRegex(str(e.exception), r"^Argumento desconhecido: carro\. Valem: cep, raio_km, ", "1.144.0: recusado como qualquer campo que não existe")
         for k, v in (("consumo_km_l", 10), ("combustivel", "diesel"), ("preco_litro", 5)):
             self.assertRaises(S.ErroFerramenta, S.usar_ferramenta, "mudar_opcoes", {k: v}, "Claude")
         self.assertEqual(S.ler_config()["roteiro"]["carro"], carro, "o guardado fica, para voltar")
