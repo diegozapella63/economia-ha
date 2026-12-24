@@ -2381,7 +2381,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <li><b>Toque em Buscar ofertas.</b> Os preços do seu bairro aparecem aqui.</li>
         <li><b>Adicione o primeiro item.</b> O que vocês compram sempre, como café ou sabão.</li>
       </ol>
-      <div class="row-form"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="btn nova" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Importar lista</button></div>
+      <div class="row-form"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="btn nova" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" id="comecarImp" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Importar lista</button></div>
     </section>
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
       <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Para repor</h2><span class="chip warn" id="repAgoraN"></span></div>
@@ -2914,13 +2914,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </div>
     <div class="mais-painel cfg-pares" id="mp-dados" role="tabpanel" aria-labelledby="aba-dados" hidden>
       <section class="panel settings" id="dadosNao" aria-labelledby="h-dadosNao" hidden>
-        <div class="set-head"><h2 id="h-dadosNao"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>Os dados não abriram</h2><p class="sec-meta">Não consegui abrir os dados guardados. Nada foi apagado. Restaure um backup ou importe um arquivo. Até lá, o Exportar e o Criar backup ficam desligados, para não guardar uma cópia vazia.</p></div>
+        <div class="set-head"><h2 id="h-dadosNao"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>Os dados não abriram</h2><p class="sec-meta">Não consegui abrir os dados guardados. Nada foi apagado. <span id="dadosComo">Restaure um backup ou importe um arquivo.</span> Até lá, o Exportar e o Criar backup ficam desligados, para não guardar uma cópia vazia.</p></div>
       </section>
       <section class="panel settings" aria-labelledby="h-exp">
       <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>Exportar</h2></div>
       <ul class="opts">
         <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12M15 9v12"/></svg>Planilha (Excel)</b><span>A lista com o preço em cada loja.</span></div><a class="ghost big" id="expXlsx" href="api/exportar/lista.xlsx" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar Excel</a></li>
-        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico. O Importar traz tudo de volta. As chaves das Integrações não vão junto.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar JSON</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico.<span id="expVolta"> O Importar traz tudo de volta.</span> As chaves das Integrações não vão junto.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar JSON</a></li>
         <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Ofertas da última busca (JSON)</b><span>Lojas, ofertas e preços.</span></div><a class="ghost big" id="expOf" href="api/exportar/ofertas.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar JSON</a></li>
       </ul>
     </section>
@@ -2929,7 +2929,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="row-form dois"><button type="button" class="btn" id="bkCriar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Criar backup</button><button type="button" class="ghost big" id="bkVer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Ver backups</button></div>
       <p class="hint" id="bkMsg" aria-live="polite"></p>
     </section>
-    <section class="panel settings" aria-labelledby="h-imp">
+    <section class="panel settings" id="cfgImportar" aria-labelledby="h-imp">
       <div class="set-head"><h2 id="h-imp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></span>Importar</h2><p class="sec-meta">Um .json ou a planilha do Excel exportados pelo EconomIA, sem repetir o que já está na lista. Para levar também os ajustes e os preços, use o Backup.</p></div>
       <div class="row-form">
         <label class="ghost big" for="impArq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Escolher arquivo</label>
@@ -2937,14 +2937,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
       <p class="hint" id="impMsg" aria-live="polite"></p>
     </section>
-    <section class="panel settings" aria-labelledby="h-ver">
+    <section class="panel settings" id="cfgVersoes" aria-labelledby="h-ver">
       <div class="set-head"><h2 id="h-ver"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg></span>Versões anteriores</h2><p class="sec-meta">O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar, limpar a lista ou começar do zero.</p></div>
       <div class="row-form"><button type="button" class="ghost big" id="verBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Ver versões</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-dados">
       <div class="set-head"><h2 id="h-dados"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>Onde ficam os dados</h2><p class="sec-meta">Em arquivos JSON dentro do app (<code>config.json</code>, <code>ofertas.json</code>, <code>segredos.json</code>…), no backup do Home Assistant.</p></div>
     </section>
-    <section class="panel settings" aria-labelledby="h-zero">
+    <section class="panel settings" id="cfgZerar" aria-labelledby="h-zero">
       <div class="set-head"><h2 id="h-zero"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span>Começar do zero</h2><p class="sec-meta">Apaga a lista, a reposição, o histórico, o perfil, as lojas, os cupons e as ofertas. O que o app pôs na lista do Home Assistant sai de lá também. As configurações ficam. Antes, o app guarda uma cópia em Versões anteriores.</p></div>
       <div class="row-form"><button type="button" class="btn perigo" id="zeroBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Apagar tudo</button></div>
       <div class="confirma" id="zeroConf" hidden>
@@ -6062,14 +6062,28 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      fica até alguém da casa tocar em Entendi) ou, sem nenhuma, não grava nada por cima até restaurar, importar ou começar do
      zero; até lá, o Exportar e o Criar backup, que guardariam uma casa vazia, ficam apagados. */
   var DADOS = {}, IMPORTA = false;
+  /* 1.145.0 (o combinado dos 8 apps; o dono: "sim para todos"): importar, restaurar e começar do zero são de quem administra o
+     Home Assistant. Para os outros, esses cartões e botões não aparecem; sem saber quem é, aparecem, e o servidor decide */
+  function administra(){
+    return ![window.parent, window.top].some(function(w){
+      try {
+        var ha = w && w !== window && w.document.querySelector('home-assistant');
+        return !!(ha && ha.hass && ha.hass.user && ha.hass.user.is_admin === false);
+      } catch (e) { return false; }  // fora do Home Assistant
+    });
+  }
   function pintaDados(d){
     DADOS = d || {};
-    var nao = !!DADOS.nao_abriu;
+    var nao = !!DADOS.nao_abriu, dono = administra(), como = dono ? 'Restaure um backup ou importe um arquivo.' : 'Quem administra o Home Assistant pode restaurar uma versão.';
+    ['cfgImportar', 'cfgVersoes', 'cfgZerar', 'comecarImp', 'expVolta', 'bkVer'].forEach(function(id){ $(id).hidden = !dono; });
+    $('bkVer').parentNode.classList.toggle('dois', dono);  // sozinho, o Criar backup é como os outros botões da aba
+    $('dadosComo').textContent = como;
     $('dadosAviso').hidden = !nao && !DADOS.voltou;
-    $('dadosTxt').textContent = nao ? 'Não consegui abrir os dados guardados. Nada foi apagado. Restaure um backup ou importe um arquivo.'
+    $('dadosTxt').textContent = nao ? 'Não consegui abrir os dados guardados. Nada foi apagado. ' + como
       : DADOS.voltou ? 'O arquivo dos dados estragou. Voltei à versão de ' + dataAs(DADOS.voltou).replace(' às ', ', ') + '. O que mudou depois dela se perdeu.' : '';
-    $('dadosVer').hidden = $('dadosEntendi').hidden = nao;
-    $('dadosBackups').hidden = !nao; $('dadosNao').hidden = !nao;
+    $('dadosEntendi').hidden = nao; $('dadosVer').hidden = nao || !dono;
+    $('dadosBackups').hidden = !nao || !dono; $('dadosNao').hidden = !nao;
+    $('dadosEntendi').parentNode.hidden = nao && !dono;
     ['expXlsx', 'expJson', 'expOf'].forEach(function(id){
       var a = $(id);
       if (!a.dataset.href) a.dataset.href = a.getAttribute('href');
@@ -6336,7 +6350,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.144.1';
+  var VERSAO = '1.145.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -12529,7 +12543,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // ----- Versões anteriores: as 3 cópias mais recentes do config.json -----
   function guardarVersao(motivo){
     if (MODO !== 'addon') return Promise.resolve();
-    return fetch('api/versoes/guardar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({motivo:motivo})}).catch(function(){});
+    return fetch('api/versoes/guardar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({motivo:motivo})}).then(function(r){
+      // 1.145.0: antes de importar, o servidor confere se a pessoa administra o Home Assistant; a recusa dele para a importação
+      return r.status !== 403 && r.status !== 503 ? null : r.json().catch(function(){ return {}; }).then(function(j){ if (j.codigo === 'so_adm') throw new Error(j.erro); });
+    }, function(){});
   }
   // ----- 1.66.0: a janela da família (Backups, Versões anteriores), com uma entrada no histórico: o Voltar, o X, o Esc
   // e o toque fora fecham -----
@@ -13219,7 +13236,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       inp.value = '';
       var dado;
       try { dado = JSON.parse(leitor.result); } catch(e){ msg.className = 'hint err'; msg.textContent = 'Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar.'; return; }
-      guardarVersao('importar').then(function(){ importa(dado); });
+      guardarVersao('importar').then(function(){ importa(dado); }).catch(function(err){ msg.className = 'hint err'; msg.textContent = erroMsg(err); });
     };
     leitor.readAsText(f);
   });

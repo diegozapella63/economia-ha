@@ -57,6 +57,7 @@ class HAFalso:
         self.stt = (200, {"result": "success", "text": "leite integral e café"})
         self.pipelines = {"pipelines": [], "preferred_pipeline": None}
         self.ws_aceita = True        # False: recusa o token no WebSocket
+        self.usuarios = None         # 1.145.0: as pessoas do Home Assistant (config/auth/list); None: ele não responde
         self.opcoes = {}             # as opções que o Supervisor guarda do app (a aba Configuração)
         self.pedidos = []            # (método, caminho, cabeçalhos, corpo)
         self.chamadas_ia = []        # corpos de ai_task/generate_data
@@ -295,6 +296,8 @@ class HAFalso:
                 self.ws_comandos.append(cmd)
                 if cmd.get("type") == "assist_pipeline/pipeline/list":
                     manda({"id": cmd["id"], "type": "result", "success": True, "result": self.pipelines})
+                elif cmd.get("type") == "config/auth/list" and self.usuarios is not None:
+                    manda({"id": cmd["id"], "type": "result", "success": True, "result": self.usuarios})
                 else:
                     manda({"id": cmd["id"], "type": "result", "success": False, "error": {"code": "unknown_command", "message": "Unknown command."}})
         except (OSError, ValueError):

@@ -92,6 +92,7 @@ import copy
 import shutil
 import zipfile
 
+import administra
 import anp
 import avisos
 import central_ia
@@ -15425,6 +15426,16 @@ class Painel(BaseHTTPRequestHandler):
         finally:
             self.connection.settimeout(antes)
 
+    def _recusado(self, acao, corpo_lido=False):
+        """1.145.0 (o combinado dos 8 apps; o dono: "sim para todos"): importar, restaurar e apagar tudo (zerar), só quem administra
+        o Home Assistant. Quem não administra recebe a recusa daqui (True), antes de o app olhar o que veio."""
+        nao = administra.recusa(lambda comando: voz._ws_comando(HA_WS, token_ha(), comando), str(self.headers.get("X-Remote-User-Id") or ""), acao, ALLOW_ALL) if acao else None
+        if nao:
+            if not corpo_lido:
+                self._corpo_pequeno(1)  # o que veio é jogado fora, para a resposta chegar
+            self._json(nao[0], {"erro": nao[1], "codigo": "so_adm"})
+        return bool(nao)
+
     def _corpo_pequeno(self, limite):
         """O corpo de uma rota que aceita o pedido vazio ou estragado como {}: lido (ou jogado fora, se passa do limite)
         sempre antes da resposta. Responder sem ler deixava o corpo na conexão, e no Windows ela caía (RST)."""
@@ -15761,6 +15772,8 @@ class Painel(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 return self._json(400, {"erro": "Revisão inválida."})
             pagina, importa = self._pagina(), cfg.pop("importar", None) is True
+            if importa and self._recusado("importar", corpo_lido=True):
+                return None
             try:
                 with _cfg_trava:
                     atual = ler_config()
@@ -15914,6 +15927,9 @@ class Painel(BaseHTTPRequestHandler):
             return self._compras()
         if not self._permitido():
             return
+        if self._recusado({"/api/importar/planilha": "importar", "/api/versoes/restaurar": "restaurar", "/api/backup/restaurar": "restaurar",
+                           "/api/zerar": "zerar"}.get(urllib.parse.urlsplit(self.path).path)):
+            return
         if urllib.parse.urlsplit(self.path).path == "/api/sincronizar-lista":
             try:
                 sincronizar_lista()
@@ -16023,6 +16039,9 @@ class Painel(BaseHTTPRequestHandler):
         if urllib.parse.urlsplit(self.path).path == "/api/versoes/guardar":
             dado = self._corpo(opcional=True)
             if dado is None:
+                return
+            # o Importar junta o arquivo à lista na tela: é aqui, na cópia de antes, que o servidor diz se a pessoa pode
+            if dado.get("motivo") == "importar" and self._recusado("importar", corpo_lido=True):
                 return
             try:
                 return self._json(200, {"nome": guardar_versao(str(dado.get("motivo") or "auto"), forcar=True)})

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.145.0
+
+- **Dados**: **Importar**, **Versões anteriores**, **Ver backups** e **Começar do zero** aparecem só para quem administra o Home Assistant. Exportar e criar backup continuam para todos.
+
 ## 1.144.1
 
 - **Exportar**: com a letra grande no aparelho, o nome comprido passa para a linha de baixo ao lado do ícone, e não embaixo dele.
