@@ -24,7 +24,7 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "
         oferta("o-protetor", "farm-panvel", "Protetor solar Nivea FPS 50 · 200 ml", 59.9, 79.9, tags=["skincare"], fonte="https://www.panvel.com/panvel/protetor-solar-nivea-fps-50/p-12345"),
         oferta("o-dipirona", "farm-nissei", "Dipirona 1 g · 10 comprimidos", 8.9, 12.9, receita="mip", fonte="https://www.farmaciasnissei.com.br/"),
         oferta("o-fralda", "farm-nissei", "Fralda Pampers Confort Sec G", 79.9, 99.9, tags=["bebe"]),
-        oferta("o-shampoo", "farm-panvel", "Shampoo Seda 325 ml", 11.9, 15.9, tipo="clube", fonte="https://www.panvel.com/ofertas/"),
+        oferta("o-shampoo", "farm-panvel", "Shampoo Seda 325 ml", 11.9, 15.9, tipo="clube", fonte="https://www.panvel.com/ofertas/", tamanho={"quantidade": 0.325, "unidade": "L"}),
         oferta("o-rivotril", "farm-nissei", "Rivotril 2 mg", 9.9, receita="tarja")],
         cupons=[{"rede": "farm-panvel", "codigo": "PANVEL20", "valor": 20, "beneficio": "R$ 20 de desconto", "condicao": "Acima de R$ 100", "valido_ate": D(2), "status": "confirmado"},
                 {"rede": "farm-nissei", "codigo": "NISSEI10", "valor": 10, "beneficio": "10% em tudo", "condicao": "No app", "valido_ate": None, "status": "testar"},
@@ -45,8 +45,9 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "
 
 # cada oferta: a altura, o nome na largura toda, o preço, o «De» e o desconto numa linha, e nada para fora
 OFERTA = """() => [...document.querySelectorAll('#deals .deal')].map((d) => { const r = d.getBoundingClientRect(), m = (s) => { const e = d.querySelector(s); return e && e.getBoundingClientRect(); };
-  const t = m('.d-txt'), por = m('.por'), off = m('.off');
+  const t = m('.d-txt'), por = m('.por'), de = m('.price > .de'), off = m('.off'), un = d.querySelector('.por + .de');
   return {alto: Math.round(r.height), nome: t.width >= r.width - 2, preco: !off || off.top < por.bottom && off.bottom > por.top,
+    selo: off ? Math.round(off.left - Math.max(por.right, de.right)) : 0, un: un ? un.textContent : '',
     cabe: [...d.querySelectorAll('*')].every((e) => { const q = e.getBoundingClientRect(); return !q.width || q.right <= r.right + 1 && q.left >= r.left - 1; })}; })"""
 
 
@@ -179,6 +180,8 @@ async def main():
                   "cada oferta com as Ações, fechadas")
             alt = await pg.evaluate(OFERTA)
             check(all(x["alto"] <= 215 and x["nome"] and x["preco"] for x in alt), f"390 px: o nome na largura toda, o preço e o desconto numa linha e a oferta baixa ({alt})")
+            check(all(x["selo"] <= 14 for x in alt) and [x["un"].replace("\xa0", " ") for x in alt if x["un"]] == ["R$ 36,62/L"],
+                  f"390 px: o desconto ao lado do preço, também na oferta com o preço por litro na linha de baixo ({[(x['selo'], x['un']) for x in alt]})")
             bts = linha.locator(".d-acts .d-btn")
             check([x.strip() for x in await bts.all_inner_texts()] == ["Abrir na loja", "Ações"], "Abrir na loja e Ações")
             await abre_acoes(linha)

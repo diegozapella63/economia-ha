@@ -11,7 +11,8 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | `pagos.json` | a ferramenta `comprei` do CorrerIA (1.61.0) | o preço pago de cada compra: `{produto: [[AAAA-MM-DD, preço, loja]]}`, as últimas 40 de cada (`anotar_pago`, `pagos_de`); fora do `config.json`, que a página regrava; vai no backup; o `historico_precos` diz «Você pagou» |
 | `precos_dia.json` | a busca de ofertas (1.58.0) | o menor preço de cada item da lista em cada dia: `{produto: {nome, dias: {AAAA-MM-DD: [preço, loja]}}}`, até 400 dias e 600 itens (`anotar_precos`, chamado pelo `gravar_json` do `ofertas.json`); vai no backup; a ferramenta `historico_precos` do CorrerIA lê; 1.60.0: vai para a página no `precos_dia` do `api/estado` (`precos_da_tela`: só os itens da lista com dois dias ou mais, os últimos 120), que desenha o `blocoHistorico` no cartão do item |
 
-Sem `ofertas.json`, o painel mostra um exemplo embutido.
+Sem `ofertas.json`, o painel mostra as lojas e os preços de um exemplo embutido, com o aviso no alto. A lista é sempre a da
+casa: a do exemplo só aparece fora do Home Assistant (1.144.0).
 
 A fonte da página é `economia/pagina/painel.html` (a mesma da demonstração, com o Google Fonts); `python3 tools/montar_pagina.py`
 gera `economia/app/www/index.html` com as fontes embutidas e o `economia/pagina/selectsheet.js` dentro da página (no
@@ -38,7 +39,7 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | --- | --- | --- |
 | GET | `/` | Página do painel. |
 | GET | `/api/estado` | `{config, ofertas, usuario}`. `usuario` vem do cabeçalho `X-Remote-User-Display-Name` do ingress. |
-| PUT | `/api/config` | Grava `config.json`. |
+| PUT | `/api/config` | Grava `config.json`. Com a `rev` velha, 409 com o `config` de agora, e a página junta as duas mudanças (1.144.0, `juntaTres`); com o arquivo que não abriu, 503. |
 | GET | `/api/reposicao/fontes` | Reposição: de cada app (`cronologia`, `inventario`), `{tem, ligado, itens: [{nome, detalhe}], aviso}`. Os itens só com a chave do app ligada (`config.repor`). |
 | POST | `/api/reposicao/comprado` | `{nome, dias?}`: o Comprei hoje avisa o InventarIA (o consumível com esse nome volta a contar de hoje; com `dias`, 1 a 3650, a duração muda). `{ok, dura_ate?, aviso?}`; só com `repor.inventario` ligado. |
 | GET, POST | `/api/integracao/compras` | Para o InventarIA (fora do ingress, com a chave de `share/economia/integracao.json`, só com `repor.inventario` ligado): `?nome=` → `{na_lista, vezes, ultima, compras, reposicao}`; `POST {nome, acao: lista ou repor, dias?}` faz e devolve o mesmo com `texto`. |
@@ -297,7 +298,7 @@ Para lojas sem busca direta e sem sitemap, `testa_preco_loja` lê a página do s
 
 - **Escolha:** `lista[i].escolha = {rede, q, obs}`, com `q` nulo para o tamanho de sempre. `botaoEscolher` vai nos chips das lojas e nas linhas de `melhorTamanho`; `ehEscolha` compara loja, quantidade (`igualQ`) e nome. `escolhaDe(it, p)` acha a opção na busca atual (`precosDe` ou `opcoesTamanho`). `caixaEscolha` mostra "Sua escolha", a mais barata e o Desfazer. `itensDoRoteiro` troca o `p` do item pela escolha.
 - **Economia do item:** `p[1].v - p[0].v`, ou `best.v - dc.porBase` com o tamanho que compensa. `oportunidades` soma a mesma diferença.
-- **Preço antigo:** a busca pelo site (`_via: "site"`) devolve na categoria `_buscados` (itens) e `_redes_buscadas`. `mesclar_resultado` tira do resultado anterior o preço, o link, o visto e os tamanhos dessas lojas para esses itens antes de juntar o novo. `juntar_focada` apaga os dois campos antes de gravar.
+- **Preço antigo:** a busca pelo site (`_via: "site"`) devolve na categoria `_buscados` (itens) e `_redes_buscadas`. `mesclar_resultado` tira do resultado anterior o preço, o link, o visto e os tamanhos dessas lojas para esses itens antes de juntar o novo, menos os da loja que não respondeu pelo item (1.144.0, `_mudo`). `juntar_focada` apaga os dois campos antes de gravar.
 - **Abas da Lojas:** `ui.lojasAba` (no navegador). Com `TERMO_LOJA`, todas as categorias aparecem.
 
 ## Histórico da lista
@@ -575,14 +576,15 @@ O que se compra de tempos em tempos. Tudo na página (a configuração inteira v
 Como no GerencIA e no InventarIA, Mais é um menu (`#maisMenu`, `.menu-list` com um `.menu-row` por linha: o ícone no
 `.h-ic`, o título e a linha em `.mb`, a seta `.chev`), e cada linha (`data-mais`) abre a sua tela: **Casa** (`#mp-casa`),
 **Lojas** (`#mp-lojas`), **Configurações** (as abas `#maisAbas`: `#mp-integracoes`, `#mp-casa` desde a 1.98.0, `#mp-dados`, `#mp-aparencia` e
-`#mp-opcoes`) e, por último, **Sobre** (`#sobreBtn`, `#mp-sobre`). Desde a 1.46.0, **Reposição** (`#mp-reposicao`) depois de Lojas. Nada de função do app misturada com as configurações.
+`#mp-opcoes`) e, por último, **Sobre** (`#sobreBtn`, `#mp-sobre`). Desde a 1.46.0, **Reposição** (`#mp-reposicao`) depois de Lojas, e depois dela Combustíveis, Gráficos e Relatório. Nada de função do app misturada com as configurações.
 
 - **Estado**: `ui.maisTela` (`MAIS_IDS`: `lojas`, `reposicao`, `combustivel`, `config`, `sobre`; `''` é o menu; até a 1.97, `casa`, que agora abre Configurações › Casa) e `ui.maisAba` (`CONFIG_ABAS`;
   `integracoes` de começo), guardados em `ofertas-bairro:ui`. Recarregar volta na mesma tela e aba.
 - **`irPara(v, tela)`**: só com `v === 'mais'` e uma tela de `MAIS_IDS` abre a tela; sem ela, Mais abre no menu, e
   qualquer outro caminho (abas de baixo, barra lateral, arrastar, ‹ Mais) sai da tela; o `data-lado="reposicao"` da barra
   lateral (1.134.0, antes do Mais, `data-caminho="/mais/reposicao"`) é o `abrirMais('reposicao')`, marcado com o
-  `aria-current` quando aberta (e o Mais, não), e no computador (1000 px ou mais) a linha da Reposição some do Mais. Põe no `<html>` `na-menu` (sem a
+  `aria-current` quando aberta (e o Mais, não), e no computador (1000 px ou mais) a linha da Reposição some do Mais. As três telas que estão na barra lateral (`LADO_MAIS`:
+  Reposição, Gráficos e Relatório) não têm o ‹ Mais no computador (1.144.0, `na-lateral`). Põe no `<html>` `na-menu` (sem a
   linha da busca e o aviso de exemplo), `na-tela` (mostra o `#maisVolta`, ‹ Mais; no computador, o título desce uma
   linha) e `na-sobre` (também sem a linha e o aviso; sem o rodapé `#maisPe`, porque a versão está em Este app).
   `abaConfig(k)` troca a aba (setas do teclado também) e carrega o Uso da IA, a Shopee e as lojas diretas como antes.
@@ -605,7 +607,7 @@ Como no GerencIA e no InventarIA, Mais é um menu (`#maisMenu`, `.menu-list` com
   `comparacoes.json`; sem `segredos.json` nem `correria.key`) e fica com os `MAX_BACKUPS` = 10 mais recentes
   (`GET /api/backups`, `POST /api/backup`); `restaurar_backup` guarda uma versão antes (`POST /api/backup/restaurar`).
   `zerar` (`POST /api/zerar`) guarda a versão `zerar` e deixa só `FICA_NO_ZERO` (IA, sensores, CorrerIA, opções, a
-  sincronização e a cor), apagando também o `ofertas.json` e o `comparacoes.json`; a página volta ao exemplo. O
+  sincronização e a cor), apagando também o `ofertas.json` e o `comparacoes.json`; a página volta às ofertas do exemplo, com a lista vazia. O
   Importar aceita a planilha do Exportar: `ler_planilha` (`POST /api/importar/planilha {"xlsx": base64}`) lê a coluna
   Produto e as Datas de compra (texto em linha ou compartilhado) e devolve `{lista}`, que segue pelo mesmo `importa`.
 - **Aparência**: o tema (`ui.tema`, no aparelho) começa em `auto`. A cor do app é da casa: `config.json` `cor` e
@@ -650,9 +652,8 @@ abre a escolha da foto (`#codArq`, sem `capture`: no app do Home Assistant, o se
 Botões (`.btn`, `.ghost.big`), campos (`input.field`, `select.field`), botões de escolha (`.seg`, as abas de
 Configurações em `.mais-abas`, o Tema em `.seg.temas`, com o ícone ao lado) e as escolhas em botões (`.pick`) têm a altura
 da família, 50 px (`--altura`, no fim do `<style>` do `painel.html`), a mesma dos outros apps. Ficam de fora os botões só
-com ícone, os quadrinhos da IA (`.ler-tile`), os botões pequenos das linhas da lista (Comprei hoje, remover), os preços
-das lojas, os interruptores e as cores. `tests/e2e/ec_alturas.py` confere na Minha lista, em Casa, Lojas e nas quatro abas
-de Configurações, em 390, 320 e 1280 px.
+com ícone (com 40 px de área de toque, 1.144.0), os preços das lojas, os interruptores e as cores.
+`tests/e2e/ec_alturas.py` confere na Minha lista, em Casa, Lojas e nas abas de Configurações, em 390, 320 e 1280 px.
 
 ## Cor do dia (1.4.0)
 
@@ -726,6 +727,8 @@ o **Vale a pena?** (`uso="avaliar"`), pela de pesquisar, se for tarefa de IA.
 1.56.0: o bloco `#listaAgrupar` (depois da `.lista-barra`) é pintado pelo `pintaAgrupar(itens)` a cada `pintaLista`, só com dois itens ou mais e fora do Selecionar. As escolhas vêm do `opcoesAgrupar()`: Nenhum, **Onde comprar** (só com mais de um setor em `setoresLigados()`) e **Loja**. O `gruposLista(itens, como)` monta os grupos: Onde comprar pelo `setorDe` (na ordem de `SETORES`; sem setor, Qualquer lugar, no fim); Loja pelo `lojaDe(x, p)` (a `escolhaDe`, a dica do `melhorTamanho` ou o mais barato, a mesma regra do `precoResumido`; a loja com mais itens primeiro; sem preço no fim). No `#wish`, cada grupo é um `li.wish-grp` (o `.grp-h` com `data-grupo="<como>:<chave>"`); desde a 1.88.0 ele é um cartão (o fundo, a borda e os cantos do `.panel`; fechado, `.fechado`) com os cartões do grupo (o `cartao(x)` de sempre) dentro do `ul.grp-itens`: sem a borda deles, a linha fina pelo `box-shadow` (em cima e à esquerda) e, no último, o `::after` que leva a linha de cima até o fim (o `overflow: clip` corta). O `contextmenu` acha o item por `#wish li[data-k]`. O que fica no aparelho: `ui.agrupar`, `ui.agruparFechado` e `ui.gruposLista` (os grupos fechados).
 
 1.57.0 (PADROES.md, "O alto das listas"): o `opcoesAgrupar()` põe o Nenhum por último (`nenhum`) e o `agruparLista` começa na primeira (Onde comprar ou Loja) quando o aparelho não tem escolha; o `.agrupar-l` é a linha igual à dos outros apps (40 px, 15 px, peso 500, o ícone de 18 px na cor do app, o escolhido em cinza). Nos testes visuais, o `pagina()` do `base_e2e.py` deixa a lista sem grupos (`agrupar="nenhum"`, um `add_init_script` no `ofertas-bairro:ui`), a menos que o teste passe `agrupar=None` (o `ec_agrupar`).
+
+1.144.0 (PADROES.md, «O alto das listas»): o `altoFechado(k)` diz se o Agrupar por (`agruparFechado`), o Ver como (`verFechado`), o Agrupar por da Reposição (`repAgruparFechado`) e o Filtros das Lojas (`lojasFiltrosFechado`) estão fechados: o que o `ui` guarda ou, na primeira vez, fechados no celular e abertos no computador. Nos testes visuais, o `pagina()` já os abre; `alto=False` é a primeira vez (`primeira_vez`, no `ec_agrupar`).
 
 ## Combustível (ANP)
 
@@ -870,7 +873,7 @@ desconto deve valer para qualquer loja"; "deixar isso numa sessão de filtros, n
   `combustivel_estado` devolve `desligado` com o erro que diz onde ligar.
 - **A distância**: o `comb_raio(cfg)` é o `raio_km` do Onde (1 a 30); o `comb_raio_km` e o `COMB_RAIOS` saíram. Mudar o
   raio no Onde zera o `COMB` da página (o mapa é outro).
-- **O preço a cada**: `config.comb_cada` (`COMB_CADA` 0, 7, 15, 30; `comb_cada(cfg)`), o `#opCombCada` de Opções ›
+- **O preço a cada**: `config.comb_cada` (0 a 365, `CADA_MAX`; `comb_cada(cfg)`; os prontos são 7, 15 e 30, e o **Outro** é da 1.144.0), o `#opCombCada` de Opções ›
   Combustíveis. O `combustivel_na_hora()` roda no `laco_sincronizacao`: com um prazo, os postos ligados e o CEP, começa a
   busca (`_comb_comecar`) quando o `combustivel.json` é de outra cidade ou passou do prazo.
 - **Só o mapa**: com a ANP em dia e sem o mapa do raio, a busca é `so_mapa` (o `combustivel_buscar(..., so_mapa=True)` lê o
@@ -902,8 +905,8 @@ quanto tempo vai rodar e quem vai avisar que tem lojas novas".
   (`Avisos.enviar`: o título com «EconomIA · », o `notification_icon` do app, o `group` e o `channel`, a `url` do painel
   mais o caminho). `texto_lojas(nomes)` e `texto_beneficios(linhas)`: até 5 linhas e «e mais N». O `endereco_app` lê o nome
   do contêiner (`ECONOMIA_HOST` nos testes). No server.py, `AVISOS` com o `ha_api` e o `voz._ws_comando`.
-- **Config**: `lojas_cada` (`LOJAS_CADA` 0, 7, 15, 30; `lojas_cada(cfg)`), `ben_cada` (`BEN_CADA` 0, 30, 60, 90;
-  `ben_cada(cfg)`), `lojas_aviso`/`ben_aviso` e `lojas_para`/`ben_para` (os `person.*`). O `avisar(cfg, k, texto, grupo,
+- **Config**: `lojas_cada` (`lojas_cada(cfg)`; os prontos são 7, 15 e 30) e `ben_cada` (`ben_cada(cfg)`; 30, 60 e 90), de 0 a
+  365 (1.144.0, `_cada` e `CADA_MAX`), `lojas_aviso`/`ben_aviso` e `lojas_para`/`ben_para` (os `person.*`). O `avisar(cfg, k, texto, grupo,
   canal)` manda só com a chave ligada e alguém escolhido.
 - **Encontrar lojas a cada**: o `lojas_na_hora()` no `laco_sincronizacao`, fora de uma busca, do teste das lojas e de outra
   rodada (`ROTINA`), quando o `lojas_mapa.json` passou do prazo; numa thread, o `lojas_rodar`: o `atualizar_lojas_mapa({})`
@@ -1195,9 +1198,10 @@ letras ou mais e `_variedade_outra` (a variedade do produto quase nunca vem com 
 ### Os Gráficos e o Relatório (1.112.0)
 
 `graficos.py` é puro (sem o servidor): `dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb, lista,
-hora_de_repor)` faz as contas (`comparacoes`, `pago_acima`, `economia`, `gasto`, `reposicao`, `combustivel`), os blocos
-(`blocos`: id, título, pergunta, sinal, frase, «Ainda juntando dados», desenho, legenda) e o `resumo`. `para_tela` desenha
-o SVG (`svg`, com `var(--accent)` e `var(--deal)`, as cores do tema), `gerar_pdf` faz o PDF pelo `pdf.py` (A4, o cartão do
+hora_de_repor, para_repor=…)` faz as contas (`comparacoes`, `pago_acima`, `economia`, `gasto`, `reposicao`, `combustivel`), os blocos
+(`blocos`: id, título, pergunta, sinal, frase, «Ainda juntando dados», desenho, legenda) e o `resumo`. `para_tela(d, larg,
+cheia)` desenha o SVG (`svg`, com `var(--accent)` e `var(--deal)`, as cores do tema) na largura do cartão da página (1.144.0:
+a letra fica com 12 px em qualquer tela), `gerar_pdf` faz o PDF pelo `pdf.py` (A4, o cartão do
 app, os números, os blocos, os itens com `itens=True`, a marca da CorrerIA Code no pé) e `indicadores(d, com_graficos)` o
 JSON do CorrerIA (com `graficos`, as séries em poucas linhas; menos de 6 KB).
 
@@ -1207,7 +1211,7 @@ arquivo, começa dos preços pagos), as compras da lista e do histórico, a Repo
 sem os que já estão na lista) e, com `postos_on`, `combustivel_mes.json`. `gasto_registrar(data, loja, total, fonte,
 produto)` é chamado pelo `comprei` (`item`) e pela nota lida pelo CorrerIA (`nota`; a mesma nota não soma duas vezes, o
 mesmo item no mesmo dia e loja fica com o último preço); `comb_mes_registrar` pela busca da ANP (a leitura com mais
-postos fica; outra cidade começa de novo). As rotas: `GET /api/graficos` (o `para_tela`) e `GET /api/relatorio.pdf?itens=1&cor=%23RRGGBB`
+postos fica; outra cidade começa de novo). As rotas: `GET /api/graficos?larg=&cheia=` (o `para_tela`) e `GET /api/relatorio.pdf?itens=1&cor=%23RRGGBB&tinta=%23RRGGBB`
 (`Content-Disposition: attachment`). A ferramenta `indicadores` não marca o uso sem `graficos: true`.
 
 Na página, `carregaGraficos` busca `api/graficos` ao abrir Mais › Gráficos ou Relatório; enquanto carrega, o que está à
@@ -1487,7 +1491,7 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
 ## 1.139.0, a cor das pessoas no Quem recebe
 
 - O dono: "igual fizemos nas cores dos comodos, também termos cores para as pessoas e pets e os botões se entenderem nessas
-  cores em todos os apps". A cor mora na CronologIA, no `pessoas` (`[{nome, pet, cor}]`) do
+  cores em todos os apps". A cor mora no CronologIA, no `pessoas` (`[{nome, pet, cor}]`) do
   `share/cronologia/integracao.json` (`CRONOLOGIA_ARQ`; `OFERTAS_CRONOLOGIA` nos testes). O `economia/app/pessoas_cor.py`
   (o mesmo arquivo nos apps em Python da família) lê o campo (`ler`, de novo quando o arquivo muda; só os com nome e uma
   das 12 cores) e acha a pessoa pelo nome (`cor_de`: o inteiro sem acento nem maiúsculas; senão, o primeiro nome que só
@@ -1497,3 +1501,102 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
 - Testes: `tests/test_pessoas_cor.py`, `test_pessoas_com_a_cor_da_cronologia` no `tests/test_avisos.py` e
   `tests/e2e/ec_pessoas_cor.py` (o pontinho, o fundo marcado na cor, a sem cor na cor do app, a régua contra a pessoa sem
   cor, a cor do app igual, 390 e 1280 px, escuro e claro).
+
+## 1.144.0, a revisão final
+
+O dono: "Tudo que é [bug] e padrão pode ajustar, somente novos recursos deixa de lado". Nada de recurso novo: o que falhava e o
+que estava fora do padrão da família.
+
+### Abrir, gravar e juntar
+
+- **Abrir** (`carrega`, `chegou`, `telaCarga`): até o `/api/estado` chegar, a página só diz «Carregando…»; sem conexão, diz isso
+  e tenta de novo sozinha. O exemplo só aparece fora do Home Assistant (`NO_HA`, o `/hassio_ingress/` do endereço). Um toque no
+  **+** antes dos dados fica guardado (`TOQUE_CEDO`) e vale quando eles chegam. O `gostos_casa(ja=True)` do servidor não espera o
+  InventarIA: devolve o que já leu, e a página pede os amados e os odiados depois (`recarrega(comp, calado)`).
+- **Gravar**: a `BASE` é o config como o servidor o tem, e a `FILA` são as mudanças a caminho (`mandaConfig`, `tentaSalvar`). Sem
+  conexão, a mudança fica na tela e no aparelho (`KEY_PEND`, `guardaPend`), com a linha «Sem conexão: 1 mudança por salvar.»
+  (`pintaPorSalvar`), e vai quando a rede volta, também depois de fechar o app.
+- **Juntar**: no 409, o `juntaTres(base, meu, deles)` junta as duas mudanças campo a campo; numa lista, cada coisa pela chave
+  dela (`chavesLista`: o id, o produto, o nome). O que os dois mudaram na mesma coisa fica com o de quem gravou por último
+  (`JUNTA_INTEIRO`: o que não se divide). O servidor continua respondendo 409.
+- **O arquivo que estragou**: `ler_config` passa pelo `_abrir_config`; se o `config.json` existe e não abre, o `_voltar_versao`
+  guarda uma cópia dele (`_guardar_ruim`) e põe no lugar a versão mais nova que abre (`/data/versoes`). Sem nenhuma, nada é
+  gravado por cima: o `gravar_config` levanta `DadosNaoAbriram` (503), a não ser com `troca=True` (Restaurar, Importar, Começar do
+  zero). O `dados` do `/api/estado` (`dados_aviso`) leva o que a tela conta (`pintaDados`, `#dadosAviso`, `#dadosNao`); o
+  **Entendi** é o `POST /api/dados/entendi` (`esquecer_volta`, o `voltou.json`).
+- **Os nomes**: `corta(t, n)` corta por letra inteira, e o `json_bytes` tira a metade de emoji que já estiver guardada. O `norm`
+  (na página, no servidor e nos gráficos) de um nome só com emoji ou noutro alfabeto é o próprio nome em minúsculas: dois assim
+  não são mais o mesmo item. O item renomeado na lista do Home Assistant é o mesmo item daqui (`renomear_item`; no diário,
+  `{"tipo": "nome", "produto", "para"}`).
+
+### A busca de preços
+
+- **A loja que não responde** (`CONSULTA`, `MUDAS`, `DESISTE`, `zera_consulta` a cada busca): o `_consultou(item, loja,
+  respondeu)` anota cada pergunta; com 3 erros seguidos, ou duas esperas estouradas (`_peso_erro`), a loja fica para a próxima
+  busca (`_emudeceu`). O preço de antes só sai quando a loja dele respondeu pelo item (`_mudo` no `mesclar_resultado`), e a busca
+  com a IA guarda o que não pôde conferir (`_o_que_fica`). Se nenhuma respondeu (`_ninguem_respondeu`), nada muda e o erro diz
+  isso; senão, o `_aviso_mudas` diz quais. O `preco_produto` não guarda mais o erro como resposta.
+- **O preço errado para baixo**: na VTEX, o `oferta_da_loja` fica com a oferta da própria loja (a que atende o CEP, o vendedor 1
+  ou um com o nome dela), e não com a mais barata de quem vende no site. Abaixo de `PRECO_MINIMO` (R$ 0,10) não é preço. O
+  `fora_do_comum(ent, ja, costume)` põe à parte também o `baixo` (menos de um terço dos outros e do preço de costume, os
+  `precos_de_costume()` do histórico) e o `confira` (só dois preços de rua, muito diferentes, sem histórico). Os textos são o
+  `A_PARTE_TXT` do servidor e o `PQ_A_PARTE` da página.
+- **A cidade** é a do CEP de agora (`cidade_do_cep`, `cidade_da_casa`, `combustivel_cidade`), e não a da última leitura dos
+  encartes.
+
+### A tela
+
+- **A cor do app** são duas: a cheia (`--accent`, os fundos, com `--on-accent` em cima) e a da letra (`--accent-text`, os textos,
+  os ícones e os contornos), com o `--accent-soft` do marcado. As 12 cores têm a mesma tabela dos outros apps. O PDF recebe a
+  cheia em `cor` e a da letra em `tinta`. O `selectsheet.js` lê a da letra pelo `window.__selectSheet.theme`.
+- **Um desenho para cada papel**: os botões de ação (`.btn`, `.ghost.big`) têm uma regra só; as escolhas são `picks` com o ícone;
+  as abas das Ofertas, das Lojas e das Configurações são `.mais-abas` (`marcaAbas`, `pontasDasAbas`). As janelas têm o respiro
+  num lugar só (`.jn-corpo`).
+- **Ações** que abrem embaixo: `botaoAcoes(cls, id, aberta)`, nas Ofertas (`OF_ACOES`) e nas Lojas (`LOJA_ACOES`).
+- **Desfazer** (`mudaLista(fazer)`, `SELL_DESFAZ`, `SELL_DEPOIS`, `toastDesfazer`): volta só o que aquele toque mudou; o que outra
+  pessoa pôs no meio fica.
+- **Fechar e abrir**: só o toque no título conta (`aoAbrir`). O que nasce aberto não fica guardado como escolha da pessoa.
+- **O Outro** (`ligaPrazo(id, c)`, `pintaPrazo`, `prazoTxt`, `PRAZOS`): as escolhas de tempo com os prontos e o **Outro**, com o
+  número e a unidade. O servidor aceita de 0 a `CADA_MAX` (365) dias (`_cada`, `mudar_opcoes`). O Espaço para estoque guarda o
+  id de antes (`ESTOQUE_ID`) ou o número com a unidade (`outroEstoque`).
+- **O número do Agora** (`pedemAcao`, `pintaConta`): as linhas do Para repor (`repNoAgoraLista`) e do Acabando no InventarIA
+  (`invAcabando`) que não estão em nenhuma lista para comprar (`vaiComprar`). No servidor, o `nomes_para_comprar` e o `_ferr_agora`
+  fazem a mesma conta. O comprado nesta rodada de uma lista pronta não conta como «na lista» (`_nomes_na_lista`).
+- **A busca que não acha nada**: `NADA_ACHADO` e `nadaAchado(campo)`, com o **Limpar** (`data-limpa-busca`). As listas de resultado
+  têm o `data-resultados`, e o `teclas.js` anda nelas com a seta.
+- **O desenho do item** é o da palavra que vem primeiro no nome (`iconeItem`, `ICONES_ITEM`).
+- **A foto aberta** tem a entrada dela no histórico (`histFoto`, `abreFotoLb`, `fechaFotoLb`): o Voltar do celular fecha só a foto.
+- **Ler com IA**: a quantidade lida vai num campo ao lado do nome (`qtdLida`, `qtdLinha`).
+- **Exportar e Importar**: o JSON leva também o setor, o código de barras, as listas, o Histórico, a Reposição, os cupons, o perfil
+  e a rotina; o `importa(dado)` junta tudo sem repetir, e o perfil só entra numa casa que não tem um.
+
+### Os gráficos
+
+- O `para_tela(d, larg, cheia)` desenha na largura do cartão (`larg`) e na da fileira inteira (`cheia`), que a página mede
+  (`largGr`) e pede de novo quando a tela muda. A letra tem 12 px (`LETRA`) em qualquer tela; os meses e os números que não cabem
+  saem de forma regular (`_meses_que_cabem`, `_numeros_que_cabem`), e a margem é a do maior número da escala (`_margem`). O
+  número da linha é o valor dela (`no_eixo`). No computador, os cartões ficam em fileiras de dois (`blocoGr`).
+- O `resumo(d)` conta o Para repor do Agora (`para_repor`). O sensor e o indicador do CorrerIA continuam com a `hora_de_repor`.
+- Sem conexão, os Gráficos, o Relatório e os Combustíveis dizem o que houve, com o **Tentar de novo**, e carregam sozinhos quando
+  a rede volta (`semResposta`, `tentaGraficos`, `tentaComb`).
+
+### As mensagens de erro
+
+- O texto do programa e o código do erro vão para o Registro; a tela diz o que houve e o que fazer. No servidor, as frases são
+  constantes (`HA_MUDO`, `IA_MUDA`, `IA_COTA`…), o `com_motivo(frase, motivo)` manda o motivo ao Registro, o `ErroCota` leva o
+  motivo dele, e o `_ha_falhou` escreve a mesma falha do Home Assistant uma vez só.
+- Na página, o `lida(r, frase)` lê toda resposta do app: de 502 a 504 sem o JSON do app é «sem conexão» (o app reiniciando, o
+  Home Assistant respondendo uma página).
+- `tests/test_textos.py` confere as frases combinadas para os 8 apps e que nenhum texto de exceção chega à tela.
+
+### A instalação e o CorrerIA
+
+- O `config.yaml` diz o Home Assistant mais velho em que o app funciona inteiro (`homeassistant: "2025.8.0"`), igual nos 8 e na
+  Instalação do `README.md`.
+- O `Dockerfile` diz a imagem de base (`ARG BUILD_FROM`), o `build.yaml` e o `armv7` saíram, como nos outros apps. A opção de IA da
+  aba **Configuração** do Home Assistant saiu: o `opcao_ia_migrar()` passa a escolha para dentro do app, uma vez.
+- As ferramentas recusam o argumento que não existe e dizem os que valem (`conferir_argumentos`). A `reposicao` marca o que já
+  está no Para repor (`repor_no_agora`) e o que já está na lista, e termina com o que está acabando no InventarIA.
+
+Testes novos: `tests/test_textos.py`, `ec_abertura`, `ec_por_salvar`, `ec_dados_estragados`, `ec_notebook` (de 1000 a 1199 px),
+`ec_outro`, `ec_casa_escolhas`, `ec_nomes`, `ec_busca_nada` e `ec_janelas` (as 18 janelas em quatro larguras).

@@ -106,17 +106,19 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
   de fora, outro tamanho pelo preço por quilo, medidas diferentes, online com frete, o que guarda e os erros.
 - `test_reposicao.py`: a Reposição no servidor: os remédios do `share/cronologia/integracao.json`, os consumíveis pela rota do InventarIA
   (de mentira), cada app com a sua chave (desligada, nada é lido) e a rota `/api/reposicao/fontes`.
-- `test_correria.py`: a CorrerIA pelas ferramentas: o arquivo em share (só ligado, modo 600, chave guardada), a rota com
+- `test_correria.py`: o CorrerIA pelas ferramentas: o arquivo em share (só ligado, modo 600, chave guardada), a rota com
   a chave (401, 404, 400), cada ferramenta com as regras da tela, o diário que junta a gravação da página e as lojas
   desligadas em Online; 1.79.0: os `novos` e o `tela` (o `X-Ingress-Path`, o `/data/tela.txt`) no arquivo.
 - `test_api_rotas.py`: cada rota no mesmo processo, com os casos de sucesso e de erro (corpo inválido ou grande, IA
   desligada, HA fora, busca ou teste já rodando) e o acesso só pelo ingress.
-- `test_pessoas_cor.py` (1.139.0): o `pessoas_cor.py` (o mesmo nos outros apps): o `pessoas` da CronologIA, lido de novo
+- `test_textos.py` (1.144.0): o que a tela diz quando algo falha: as frases combinadas para os 8 apps, os nomes dos botões,
+  nenhum texto de exceção na tela (vai para o Registro) e nenhuma função definida duas vezes no servidor.
+- `test_pessoas_cor.py` (1.139.0): o `pessoas_cor.py` (o mesmo nos outros apps): o `pessoas` do CronologIA, lido de novo
   quando o arquivo muda, e a pessoa achada pelo nome.
 
 ## Visuais
 
-- `e2e/ec_busca_velha.py`: a última busca com mais de 3 dias em alerta no alto (há N dias, Buscar agora) e na barra lateral; até 3 dias, como antes.
+- `e2e/ec_busca_velha.py`: com a última busca de mais de 3 dias, nenhuma linha de status embaixo do título nem na barra lateral (1.98.0); o Buscar ofertas à vista.
 - `e2e/ec_lista.py`: a lista com preços (busca de verdade contra lojas falsas), similares, escolher, roteiro, adicionar,
   "Quis dizer…?", Comprei hoje, histórico, limpar.
 - `e2e/ec_codigo.py`: código de barras por foto (deitada, em pé, de ponta-cabeça, borrada, com ruído, pequena, EAN-8,
@@ -195,7 +197,17 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
   (o Restaurar, o Cancelar, o backup que não restaura e a versão que volta).
 - `e2e/ec_textareas.py`: os campos que aumentam puxando o canto (o `textareas.js`) dentro do Shadow DOM (e o que
   cresce sozinho, de fora), sem como guardar (a navegação privada) e sem o `ResizeObserver`: a página segue sem erro.
-- `e2e/ec_pessoas_cor.py` (1.139.0): no Quem recebe, a pessoa com a cor da CronologIA com o pontinho e, marcada, o fundo
+- `e2e/ec_pessoas_cor.py` (1.139.0): no Quem recebe, a pessoa com a cor do CronologIA com o pontinho e, marcada, o fundo
   e a borda na cor; a sem cor como antes; a régua; a cor do app igual; 390 e 1280 px, escuro e claro.
+- `e2e/ec_abertura.py` (1.144.0, como os seguintes): com o sinal ruim, sem conexão ou com o InventarIA travado, a lista do
+  Exemplo nunca aparece no lugar da casa; a casa nova começa vazia.
+- `e2e/ec_por_salvar.py`: sem rede, a mudança espera na tela e vai sozinha; duas pessoas na mesma lista; o disco cheio.
+- `e2e/ec_dados_estragados.py`: o `config.json` cortado pela metade, com e sem uma versão boa: o aviso, o Restaurar e o Importar.
+- `e2e/ec_notebook.py`: de 1000 a 1199 px, o alto da tela numa linha só e as Configurações em duas colunas sem nada espremido.
+- `e2e/ec_outro.py`: o Outro nas cinco escolhas de tempo, as Opções no fim da janela e os botões de escolha até a borda.
+- `e2e/ec_casa_escolhas.py`: a Casa e as escolhas em botões, com o ícone de cada uma, e o respiro dos cartões.
+- `e2e/ec_nomes.py`: nomes com emoji ou noutro alfabeto: o corte por letra inteira e dois itens diferentes na lista.
+- `e2e/ec_busca_nada.py`: a busca que não acha nada, com o Limpar, em cada tela; os Combustíveis sem resposta; o Exportar.
+- `e2e/ec_janelas.py`: as 18 janelas em quatro larguras: o título, os 18 px dos quatro lados, as escolhas e o contraste.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.

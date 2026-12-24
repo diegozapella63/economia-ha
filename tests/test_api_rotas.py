@@ -332,7 +332,11 @@ class Config(Rotas):
 
     def test_corpo_invalido_em_cada_rota(self):
         for metodo, rota in (("PUT", "/api/integracoes"), ("PUT", "/api/ofertas"), ("POST", "/api/ler-encarte"), ("POST", "/api/ler-lista"),
-                             ("POST", "/api/integracoes/ml/conectar")):
+                             ("POST", "/api/integracoes/ml/conectar"), ("POST", "/api/memoria-ia"), ("POST", "/api/cor"), ("POST", "/api/graficos/ordem"),
+                             ("POST", "/api/backup/restaurar"), ("POST", "/api/versoes/restaurar"), ("POST", "/api/versoes/guardar"),
+                             ("POST", "/api/importar/planilha"), ("POST", "/api/testar-ia"), ("POST", "/api/chat"), ("POST", "/api/reposicao/comprado"),
+                             ("POST", "/api/limpar-preco"), ("POST", "/api/avaliar"), ("POST", "/api/marcas"), ("POST", "/api/marcas/escolher"),
+                             ("POST", "/api/gostos"), ("POST", "/api/carrinho"), ("POST", "/api/comparar"), ("POST", "/api/buscar-itens")):
             with self.subTest(rota=rota):
                 self.assertEqual(self.pede(metodo, rota, bruto=b'["nao", "objeto"]'), (400, {"erro": "Conteúdo inválido."}))
         self.assertEqual(self.S.segredos(), {}, "nada gravado")
@@ -342,6 +346,39 @@ class Config(Rotas):
         self.assertEqual(self.pede("PUT", "/api/ofertas", {"lista": []}), (400, {"erro": "Faltou a lista de categorias."}))
         self.assertEqual(self.pede("PUT", "/api/ofertas", {"categorias": [], "lista": []}), (200, {"ok": True}))
         self.assertEqual(self.S.ler_json(self.S.OFERTAS), {"categorias": [], "lista": []})
+
+    def test_limpar_o_preco_de_um_item(self):
+        """1.130.3: o item volta a ficar sem preço, e só ele."""
+        S = self.S
+        S.gravar_json(S.OFERTAS, {"categorias": [], "lista": [{"produto": "Leite integral", "precos": {}}, {"produto": "Café Pilão 500 g", "precos": {}}],
+                                  "relatorio": {"sem_preco": ["LEITE integral", "Arroz"], "sugestoes": {"Leite integral": ["Leite"], "Arroz": ["Arroz 5 kg"]}}})
+        guardados = (S.PARECIDOS, S.PROCURADOS, S.MARCAS, S.SIMILARES_FILE)
+        for arq in guardados:
+            S.gravar_json(arq, {"leite integral": {"x": 1}, "cafe pilao 500 g": {"x": 2}})
+        self.assertEqual(self.pede("POST", "/api/limpar-preco", {"produto": "  Leite   integral "}), (200, {"ok": True, "produto": "Leite integral"}))
+        of = S.ler_json(S.OFERTAS)
+        self.assertEqual([i["produto"] for i in of["lista"]], ["Café Pilão 500 g"])
+        self.assertEqual(of["relatorio"], {"sem_preco": ["Arroz"], "sugestoes": {"Arroz": ["Arroz 5 kg"]}})
+        self.assertEqual([list(S.ler_json(arq)) for arq in guardados], [["cafe pilao 500 g"]] * 4)
+        self.assertEqual(self.pede("POST", "/api/limpar-preco", {"produto": " "}), (400, {"erro": "Mande o produto."}))
+
+    def test_a_memoria_da_ia(self):
+        st, d = self.pede("POST", "/api/memoria-ia", {"acao": "nova", "texto": "O café é sempre o da marca azul"}, cab={"X-Remote-User-Name": "ana"})
+        self.assertEqual((st, [x["texto"] for x in d["lista"]]), (200, ["O café é sempre o da marca azul"]))
+        self.assertEqual(self.pede("POST", "/api/memoria-ia", {"acao": "nova", "texto": " "}), (400, {"erro": "Escreva o que é para lembrar."}))
+
+    def test_o_inventaria_pela_rota_das_compras(self):
+        S = self.S
+        self.config(lista=[{"produto": "Leite integral"}], repor={"inventario": True})
+        S.publicar_integracao()
+        cab = {"Authorization": "Bearer " + S.ler_json(S.INTEGRACAO_ARQ)["chave"]}
+        st, d = self.pede("POST", "/api/integracao/compras", {"nome": "Creme de mãos", "acao": "lista"}, cab=cab)
+        self.assertEqual((st, d["na_lista"], bool(d["texto"])), (200, True, True))
+        self.assertIn("Creme de mãos", [i["produto"] for i in S.ler_config()["lista"]])
+        self.assertEqual(self.pede("POST", "/api/integracao/compras", {"nome": "Creme de mãos", "acao": "outra"}, cab=cab)[0], 400)
+        self.assertEqual(self.pede("POST", "/api/integracao/compras", bruto=b"[1]", cab=cab), (400, {"erro": "Conteúdo inválido."}))
+        self.assertEqual(self.pede("GET", "/api/integracao/compras?nome=", cab=cab), (400, {"erro": "Mande nome."}))
+        self.assertEqual(self.pede("POST", "/api/integracao/compras", {"nome": "Creme de mãos", "acao": "lista"})[0], 401, "sem a chave")
 
 
 class Integracoes(Rotas):
@@ -373,6 +410,19 @@ class Integracoes(Rotas):
         self.assertEqual(self.pede("PUT", "/api/integracoes", {"aliexpress": {"app_key": "", "secret": "x"}}), (400, {"erro": "Falta o App Key do AliExpress."}))
         self.pede("PUT", "/api/integracoes", {"aliexpress": None})
         self.assertNotIn("aliexpress", S.segredos())
+
+    def test_serpapi_guarda_mantem_e_apaga(self):
+        S = self.S
+        self.assertEqual(self.pede("PUT", "/api/integracoes", {"serpapi": {"key": " "}}), (400, {"erro": "Falta a chave do SerpApi."}))
+        st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"key": " chave 123 "}})
+        self.assertEqual(S.segredos()["serpapi"], {"key": "chave123", "amazon": True, "shopping": True})
+        self.assertNotIn("chave123", json.dumps(d), "a chave nunca volta para a página")
+        self.pede("PUT", "/api/integracoes", {"serpapi": {"amazon": False}})
+        self.assertEqual(S.segredos()["serpapi"], {"key": "chave123", "amazon": False, "shopping": True}, "sem a chave no pedido, vale a guardada")
+        S.gravar_json(S.SERPAPI_CACHE, {"leite": {}})
+        self.pede("PUT", "/api/integracoes", {"serpapi": None})
+        self.assertNotIn("serpapi", S.segredos())
+        self.assertIsNone(S.ler_json(S.SERPAPI_CACHE), "sem a chave, os preços guardados dele saem")
 
     def test_google_brave_e_instagram(self):
         S = self.S
@@ -661,6 +711,63 @@ class DadosEstragados(Rotas):
         self.assertEqual(self.pede("PUT", "/api/config", {"rev": 0, "lista": []})[0], 503)
         S._abrir_config = abre
         self.assertEqual((self.pede("GET", "/api/estado")[1]["dados"], self.le(S.CONFIG), self.ruins()), ({}, antes, []), "abriu depois: nada voltou")
+
+    def test_outra_coisa_no_lugar_dos_dados(self):
+        """Um JSON inteiro que não é a casa (uma lista) também não abre, nem como versão."""
+        S = self.S
+        boa = S.guardar_versao("importar", forcar=True)
+        with open(S.CONFIG, "w", encoding="utf-8") as f:
+            f.write("[1, 2]")
+        with mock.patch.object(S, "listar_versoes", lambda: [{"nome": "config-29991231-235959-auto.json", "quando": "x"}, {"nome": boa, "quando": "2026-12-22T22:10:00"}]):
+            with open(os.path.join(S.VERSOES, "config-29991231-235959-auto.json"), "w", encoding="utf-8") as f:
+                f.write('["outra coisa"]')
+            self.assertEqual(self.produtos(S.config_cru()), ["Leite integral", "Café Pilão 500 g"])
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["dados"], {"voltou": "2026-12-22T22:10:00"})
+
+    def test_o_disco_cheio_na_hora_de_voltar(self):
+        """Sem lugar para a cópia do estragado, nada muda; sem lugar para gravar a versão, ela espera a próxima vez."""
+        S = self.S
+        S.guardar_versao("importar", forcar=True)
+        cortado = self.corta()
+
+        def cheio(*a, **k):
+            raise OSError(28, "sem espaço")
+        with mock.patch.object(S.shutil, "copy2", cheio):
+            self.assertEqual((S.config_cru(), S.dados_nao_abriram(), self.ruins()), ({}, True, []))
+        S.NAO_ABRIU.clear()
+        with mock.patch.object(S, "gravar_json", cheio):
+            self.assertEqual((S.config_cru(), S.dados_nao_abriram()), ({}, True))
+        self.assertEqual((self.le(S.CONFIG), len(self.ruins())), (cortado, 1), "o estragado continua no lugar dele, com a cópia ao lado")
+        S.NAO_ABRIU.clear()
+        self.assertEqual(self.produtos(S.config_cru()), ["Leite integral", "Café Pilão 500 g"])
+
+    def test_dois_pedidos_ao_mesmo_tempo(self):
+        """O primeiro já voltou a versão (ou apagou o arquivo) quando o segundo consegue a trava."""
+        S, abre = self.S, self.S._abrir_config
+        for depois, espera in ((abre, ["Leite integral", "Café Pilão 500 g"]), (mock.Mock(side_effect=FileNotFoundError()), None)):
+            vezes = []
+
+            def le_config():
+                vezes.append(1)
+                if len(vezes) == 1:
+                    raise ValueError("cortado")
+                return depois()
+            with mock.patch.object(S, "_abrir_config", le_config):
+                v = S.config_cru()
+            self.assertEqual((self.produtos(v) if v else None, bool(S.NAO_ABRIU), self.ruins()), (espera, False, []))
+
+    def test_o_arquivo_em_uso_por_um_instante(self):
+        """O antivírus do Windows com o arquivo na mão: lê de novo, sem dizer que os dados não abriram."""
+        S, vezes = self.S, []
+
+        def abre_depois(caminho, *a, **k):
+            vezes.append(caminho)
+            if len(vezes) < 3:
+                raise PermissionError(13, "em uso")
+            return open(caminho, *a, **k)
+        with mock.patch.object(S, "open", abre_depois, create=True):
+            self.assertEqual(self.produtos(S.config_cru()), ["Leite integral", "Café Pilão 500 g"])
+        self.assertEqual((len(vezes), S.dados_nao_abriram()), (3, False))
 
     def test_os_outros_arquivos_deixam_a_copia(self):
         S = self.S

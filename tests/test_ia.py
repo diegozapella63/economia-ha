@@ -121,6 +121,13 @@ class ChamarIA(Cenario):
         self.assertEqual([x for x in linhas if x.startswith(("options:", "schema:")) or "ai_task" in x], [])
         self.assertFalse((raiz / "translations").exists(), "sem opções, não há o que traduzir")
 
+    def test_o_home_assistant_mais_velho(self):
+        """1.144.0: o mesmo nos 8 apps, no config.yaml (a loja não oferece o app num mais velho) e na Instalação do README."""
+        from pathlib import Path
+        raiz = Path(__file__).resolve().parent.parent
+        self.assertIn('homeassistant: "2025.8.0"', (raiz / "economia" / "config.yaml").read_text(encoding="utf-8").splitlines())
+        self.assertIn("Precisa do Home Assistant 2025.8 ou mais novo.", (raiz / "README.md").read_text(encoding="utf-8"))
+
     def test_resposta_em_texto(self):
         S, ha = self.S, self.ha
         self.config()

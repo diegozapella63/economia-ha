@@ -410,6 +410,7 @@ li.deal > *{grid-column:1 / -1;min-width:0}
 li.deal > .price{grid-column:1;flex-flow:row wrap;align-items:baseline;gap:2px 8px}
 li.deal > .price.so-preco{grid-column:1 / -1}
 li.deal > .price > .por{order:-1}
+li.deal > .price > .por + .de{width:0;min-width:100%;margin-right:-8px}  /* o preço por kg na linha de baixo, sem afastar o desconto do preço */
 li.deal > .off{grid-column:2;justify-self:start}
 .d-prod{font-weight:600;line-height:1.3}
 .why{font-size:13px;font-weight:600;color:var(--accent-text);margin-top:2px}
@@ -445,6 +446,7 @@ li.deal > .off{grid-column:2;justify-self:start}
   /* 1.36.0: sem desconto, o preço fica na direita (antes, um espaço vazio no lugar do desconto o deixava no meio) */
   li.deal > .price.so-preco{grid-column:2 / 4}
   li.deal > .price > .por{order:0}
+  li.deal > .price > .por + .de{width:auto;min-width:0;margin-right:0}
   li.deal > .off{grid-column:3}
   .d-acts{grid-template-columns:repeat(auto-fill,250px)}
   .d-acts > :last-child:nth-child(odd){grid-column:auto}
@@ -769,7 +771,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
    contagem, logo à esquerda do Selecionar): o Abrir tudo e o Fechar tudo dos grupos do Agrupar por; no celular, só o ícone */
 .lista-barra > .dobrar-tudo{flex:none;white-space:nowrap}
 @media (max-width:430px){.lista-barra{gap:4px}.lista-barra > .dobrar-tudo .dt-l{display:none}.lista-barra > .dobrar-tudo{padding:0 6px}.lista-barra > .ghost.big.cmp-btn{padding:0 6px}.lista-barra .seg.vis-lista button{width:36px}}
-@media (max-width:380px){.lista-barra{flex-wrap:wrap;row-gap:0}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn{padding:0 6px}}  /* até 380 px, o Selecionar só com o ícone (o nome fica no texto, para o leitor de tela) */  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
+@media (max-width:380px){.lista-barra{flex-wrap:wrap;justify-content:flex-end;row-gap:0}.lista-barra:has(> .dobrar-tudo:not([hidden])) > .ghost.big.sel-btn{padding:0 6px}}  /* até 380 px, o Selecionar só com o ícone (o nome fica no texto, para o leitor de tela) */  /* no celular, o Comparar só com o ícone (o nome fica no aria-label) */
 /* 1.56.0: Agrupar por, no padrão da família (o dos Consumíveis do InventarIA): o título pequeno que fecha o bloco (fechado, o
    escolhido ao lado), as escolhas numa barra só, do mesmo tamanho; cada grupo com o ícone, o nome e quantos */
 /* 1.57.0 (PADROES.md, "O alto das listas"): a linha igual nos apps: 40 px, o ícone de 18 px na cor do app, o nome em 15 px,
@@ -795,6 +797,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 .agrupar-l::after,:is(.i-det,.fonte-det,.inativas) > summary::after,.abre-acoes::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;background:var(--muted);transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat}
 .agrupar.fechado > .agrupar-l::after,:is(.i-det,.fonte-det,.inativas):not([open]) > summary::after,.abre-acoes[aria-expanded="false"]::after{transform:rotate(-90deg)}
 .agrupar-l .agrupar-val{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-weight:500}
+.agrupar-l > span:not(.agrupar-val){flex:none}  /* 1.144.0: em 320 px, o nome partia em duas linhas; quem encolhe é o escolhido */
 .seg.agrupar-seg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));width:100%}
 .seg.agrupar-seg button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 6px}
 .seg.agrupar-seg button{min-height:var(--altura)}
@@ -6169,7 +6172,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.143.0';
+  var VERSAO = '1.144.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6600,13 +6603,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   aoAbrir($('ticketsInat'), function(d, abriu){ if (d.dataset.inat === 'cupons') VENCIDOS_ABERTO = abriu; });
   document.addEventListener('click', function(e){
     var b = e.target.closest('.copy'); if (!b) return;
-    function volta(){ setTimeout(function(){ b.textContent = 'Copiar'; }, 1600); }
+    var ic = b.querySelector('svg'), diz = function(t){ b.textContent = t; if (ic) b.prepend(ic); };  // 1.144.0: o ícone fica (sumia depois do primeiro toque)
+    function volta(){ setTimeout(function(){ diz('Copiar'); }, 1600); }
     function seleciona(){
       var r = document.createRange(); r.selectNodeContents($(b.dataset.target));
       var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-      b.textContent = 'Selecionado'; volta();
+      diz('Selecionado'); volta();
     }
-    try { navigator.clipboard.writeText(b.dataset.code).then(function(){ b.textContent = 'Copiado'; volta(); }, seleciona); } catch(err){ seleciona(); }
+    try { navigator.clipboard.writeText(b.dataset.code).then(function(){ diz('Copiado'); volta(); }, seleciona); } catch(err){ seleciona(); }
   });
 
   // ===== Minha lista =====
@@ -7676,6 +7680,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     cards: '<rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/>'
   };
   function icAg(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC_AG[k] || k) + '</svg>'; }  // 1.144.0: ou o desenho, direto (o do setor)
+  // 1.144.0 (o PADROES.md, «O alto das listas»): na primeira vez, o Agrupar por, o Ver como e o Filtros das Lojas nascem fechados no
+  // celular (a lista aparece logo, com o escolhido ao lado do nome) e abertos no computador; depois, vale o que o aparelho lembra
+  function altoFechado(k){ return typeof ui[k] === 'boolean' ? ui[k] : !noComputador(); }
   // 1.57.0 (PADROES.md): de início, a que mais ajuda (a primeira); o Nenhum por último
   function opcoesAgrupar(){
     return (setoresLigados().length > 1 ? [['setor', 'Onde comprar', 'tag']] : []).concat([['loja', 'Loja', 'store'], ['nenhum', 'Nenhum', 'list']]);
@@ -7711,7 +7718,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var el = $('listaAgrupar'), ok = itens.length >= 1 && !(SELL && !SELL.rep); // 1.71.0 (o dono: "O agrupar por deve sempre aparecer, mesmo quando só tem 1 item")
     el.hidden = !ok; $('listaAlto').hidden = !ok;  // 1.74.0: o cartão do alto da lista (.alto-lista) some junto
     if (!ok){ el.replaceChildren(); return; }
-    var ops = opcoesAgrupar(), cur = agruparLista(itens) || 'nenhum', shut = !!ui.agruparFechado;
+    var ops = opcoesAgrupar(), cur = agruparLista(itens) || 'nenhum', shut = altoFechado('agruparFechado');
     var nome = (ops.filter(function(o){ return o[0] === cur; })[0] || ops[0])[1];
     el.className = 'agrupar' + (shut ? ' fechado' : '');
     el.innerHTML = '<button type="button" class="agrupar-l" id="listaAgruparL" tabindex="-1" data-agrupar-dobra aria-expanded="' + !shut + '">' + icAg('layers') + '<span>Agrupar por</span>' + (shut ? '<span class="agrupar-val">· ' + esc(nome) + '</span>' : '') + '</button>'
@@ -7723,7 +7730,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var el = $('visLista'), ok = itens.length >= 2 && !(SELL && !SELL.rep);
     el.hidden = !ok;
     if (!ok){ el.replaceChildren(); return; }
-    var shut = !!ui.verFechado, nome = resumida ? 'Resumida' : 'Completa';
+    var shut = altoFechado('verFechado'), nome = resumida ? 'Resumida' : 'Completa';
     el.className = 'agrupar' + (shut ? ' fechado' : '');
     el.innerHTML = '<button type="button" class="agrupar-l" id="listaVerL" tabindex="-1" data-ver-dobra aria-expanded="' + !shut + '">' + icAg('grid') + '<span>Ver como</span>' + (shut ? '<span class="agrupar-val">· ' + nome + '</span>' : '') + '</button>'
       + (shut ? '' : '<div class="seg agrupar-seg" role="group" aria-labelledby="listaVerL" data-n="2" style="--n:2">'
@@ -7961,7 +7968,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   $('visLista').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-ver-dobra')){ ui.verFechado = !ui.verFechado; salvarUI(); pintaLista(); return; }
+    if (b.hasAttribute('data-ver-dobra')){ ui.verFechado = !altoFechado('verFechado'); salvarUI(); pintaLista(); return; }
     ui.lista = b.dataset.vis; salvarUI(); RES_ABERTO = {}; pintaLista();
   });
   $('wishComprados').addEventListener('click', function(e){
@@ -7973,7 +7980,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   aoAbrir($('wishComprados'), function(d, abriu){ if (d.dataset.inat === 'comprados') COMPRADOS_ABERTO = abriu; });
   $('listaAgrupar').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-agrupar-dobra')) ui.agruparFechado = !ui.agruparFechado;
+    if (b.hasAttribute('data-agrupar-dobra')) ui.agruparFechado = !altoFechado('agruparFechado');
     else ui.agrupar = b.dataset.agrupar || '';
     salvarUI(); pintaLista();
   });
@@ -10544,7 +10551,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var REP_IC = {mercados:IC_PICK.mercados, farmacias:IC_PICK.farmacias, petshops:IC_PICK.petshops, outros:'tag', hora:'clock', semana:IC_PICK.cal, mes:IC_PICK.cal, depois:IC_PICK.cal, voce:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', cronologia:IC_PICK.farmacias, inventario:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
   var REP_ORDEM = {mercados:1, farmacias:2, petshops:3, outros:9, hora:1, semana:2, mes:3, depois:4, voce:1, cronologia:2, inventario:3};
   function pintaRepAgrupar(){
-    var el = $('repAgrupar'), cur = repAgrupar(), shut = !!ui.repAgruparFechado, nome = REP_AGRUPAR.filter(function(o){ return o[0] === cur; })[0][1];
+    var el = $('repAgrupar'), cur = repAgrupar(), shut = altoFechado('repAgruparFechado'), nome = REP_AGRUPAR.filter(function(o){ return o[0] === cur; })[0][1];
     el.className = 'agrupar' + (shut ? ' fechado' : '');
     el.innerHTML = '<button type="button" class="agrupar-l" id="repAgruparL" tabindex="-1" data-rep-agrupar-dobra aria-expanded="' + !shut + '">' + icAg('layers') + '<span>Agrupar por</span>' + (shut ? '<span class="agrupar-val">· ' + esc(nome) + '</span>' : '') + '</button>'
       + (shut ? '' : '<div class="seg agrupar-seg" role="group" aria-labelledby="repAgruparL" data-n="' + REP_AGRUPAR.length + '" style="--n:' + REP_AGRUPAR.length + '">' + REP_AGRUPAR.map(function(o){
@@ -10793,7 +10800,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('repBusca').addEventListener('input', function(){ REP_Q = this.value; pintaReposicao(); });
   $('repAgrupar').addEventListener('click', function(e){
     var b = e.target.closest('[data-rep-agrupar]');
-    if (e.target.closest('[data-rep-agrupar-dobra]')) ui.repAgruparFechado = !ui.repAgruparFechado;
+    if (e.target.closest('[data-rep-agrupar-dobra]')) ui.repAgruparFechado = !altoFechado('repAgruparFechado');
     else if (b) ui.repAgrupar = b.dataset.repAgrupar;
     else return;
     salvarUI(); pintaReposicao();
@@ -11570,14 +11577,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('soSemFonte').addEventListener('change', function(){ SO_SEM_FONTE = this.checked; ui.soSemFonte = SO_SEM_FONTE; salvarUI(); pintaLojas(); });
   // 1.100.0: o Filtros das Lojas fecha pelo título; fechado, «· Só sem fonte de preço» ou «· Todas» ao lado
   function pintaFiltrosLojas(){
-    var shut = !!ui.lojasFiltrosFechado;
+    var shut = altoFechado('lojasFiltrosFechado');
     $('lojasFiltros').classList.toggle('fechado', shut);
     $('lojasFiltrosL').setAttribute('aria-expanded', String(!shut));
     $('lojasFiltrosCorpo').hidden = shut;
     $('lojasFiltrosVal').hidden = !shut;
     $('lojasFiltrosVal').textContent = '· ' + (SO_SEM_FONTE ? 'Só sem fonte de preço' : 'Todas');
   }
-  $('lojasFiltrosL').addEventListener('click', function(){ ui.lojasFiltrosFechado = !ui.lojasFiltrosFechado; salvarUI(); pintaFiltrosLojas(); });
+  $('lojasFiltrosL').addEventListener('click', function(){ ui.lojasFiltrosFechado = !altoFechado('lojasFiltrosFechado'); salvarUI(); pintaFiltrosLojas(); });
   $('lojasCats').addEventListener('change', function(e){
     var mk = e.target.closest('input[data-mkt]');
     if (mk){
@@ -13240,10 +13247,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('ondeMsg').addEventListener('click', function(e){ if (e.target.closest('[data-buscar-ja]')) $('buscar').click(); });
 
   // ---------- início ----------
-  // 1.31.0: há quantos dias foi a última busca completa (0 no exemplo); com mais de 3, os preços podem ter mudado
+  // O aviso do Exemplo, embaixo do título. 1.98.0 (o dono, com o print da «Última busca há N dias · … · Buscar agora» ali:
+  // "tirar essa info daqui"): a data da última busca saiu da tela
   function pintaSync(){
-    // 1.98.0 (o dono, com o print da «Última busca há N dias · … · Buscar agora» embaixo do título: "tirar essa info
-    // daqui"): a linha saiu do alto; a data da última busca fica só na barra lateral, embaixo do Buscar ofertas
     $('banner').hidden = !exemplo;
     $('bannerTxt').textContent = MODO !== 'addon'
       ? 'As lojas, os preços e os itens são inventados. No Home Assistant, o Buscar ofertas traz os do seu bairro.'

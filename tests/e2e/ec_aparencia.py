@@ -86,12 +86,14 @@ async def main():
                 await pg.click(f'#tema [data-v="{tema}"]')
                 r = await pg.evaluate(DOZE_JS)
                 check(r == [], f"no {tema}, as 12 cores: o fundo na cheia, o texto na da letra e tudo se lê ({r})")
-                # 1.144.0 (o PADROES.md, «O texto de um botão nunca é cortado»): o ícone de cada tema também no celular estreito, sem cortar
+                # 1.144.0 (o PADROES.md, «O texto de um botão nunca é cortado»): o ícone de cada tema também no celular estreito, sem
+                # cortar; em 320 px, com o nome a menos de 6 px da borda, o semcorte.js diminui a letra dos três juntos, nunca abaixo de 12
                 for w in (320, 360, 390):
                     await pg.set_viewport_size({"width": w, "height": 844})
                     await pg.wait_for_timeout(350)
                     m = await pg.evaluate(TEMA_JS)
-                    check(m == [[17, 50, "14px", False]] * 3, f"no {tema}, em {w} px: os três temas com o ícone e o nome inteiro ({m})")
+                    letra = float(m[0][2][:-2])
+                    check(m == [[17, 50, m[0][2], False]] * 3 and (letra == 14 or w == 320 and 12 <= letra < 14), f"no {tema}, em {w} px: os três temas com o ícone e o nome inteiro ({m})")
             outra = "lilas" if hoje != "lilas" else "azul"
             acento = await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent')")
             await pg.click(f'#cores [data-v="{outra}"]')

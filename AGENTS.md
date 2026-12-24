@@ -34,8 +34,8 @@ e CorrerIA (os apps no WhatsApp, no Claude e no Gemini: com a opção ligada, us
 ## Rodar e testar
 
 ```bash
-tests/run.sh                                              # unitários e integração (550, ~1 min, só Python)
-tests/e2e/run.sh                                          # visuais (21 telas a 390 px; pip install playwright; python3 -m playwright install chromium)
+tests/run.sh                                              # unitários e integração (só Python)
+tests/e2e/run.sh                                          # visuais (um arquivo por assunto; pip install playwright; python3 -m playwright install chromium)
 tests/run.sh --cobertura                                  # cobertura de linhas do servidor (98%; o GitHub exige 97%)
 python3 tools/cobertura_tela.py [ec_lista ...]            # cobertura da tela (linhas, caminhos e funções), pelos visuais
 python3 tools/montar_pagina.py --conferir                 # a página do add-on está em dia com a fonte?
@@ -153,8 +153,14 @@ O que o dono pediu e ainda vale só aqui (entre parênteses, a versão de origem
 - O histórico de preços (`/data/precos_dia.json`) e os preços pagos (`/data/pagos.json`) ficam fora do `config.json` (a página o regrava) e entram no backup, na restauração e no Começar do zero. (1.58.0, 1.61.0)
 - Gráficos e Relatório (1.112.0): as contas e os desenhos ficam no `graficos.py` (puro; o PDF pelo `pdf.py`, o mesmo do InventarIA e do GerencIA); o servidor junta os dados em `dados_graficos`. Os registros novos, `/data/gastos.json` (o total de cada compra, 400 dias, 600) e `/data/combustivel_mes.json` (a ANP de cada mês, 36 meses, 600), estão no `DADOS_COPIA` e no `ARQ_BACKUP`. O **Mostrar itens** do Relatório começa desligado (`ui.relItens`, no aparelho). O combustível (gráfico e `gasolina` do indicadores) só com `postos_on(cfg)`.
 - **Gráficos › Ordem dos cartões** (1.122.0, como no ResolvIA, no GerencIA e no InventarIA): o botão no fim da própria tela (`#grOrdem`, `.ordem-fim`), nunca em Configurações; a janela (`abreOrdemGraficos`) tem uma linha por gráfico que a tela tem (ícone, nome, alça `.grip[data-arrasta]`, chave `[data-mostrar]`) e o «Voltar à ordem de sempre» (desativado na ordem de sempre; volta só a ordem). No `config.json`, `graficos_ordem` (vazia: a de sempre) e `graficos_ocultos`, gravados só pelo `POST /api/graficos/ordem` (no diário) e guardados no Começar do zero; a conta no `graficos.py` (`GRAF_CARTOES`, `ordem_graficos`, `graficos_a_mostrar`) e no espelho da página (`grafIds`, `ordemGraficos`, `graficosAMostrar`): um gráfico novo entra nos dois. O Relatório e o PDF ficam na ordem de sempre, com todos.
-- `PUT /api/config` responde 409 com o `config` gravado quando a revisão da página não está no `DIARIO` nem veio da mesma página (`X-Pagina`); a página passa a mostrar o gravado. (1.94.14)
+- `PUT /api/config` responde 409 com o `config` gravado quando a revisão da página não está no `DIARIO` nem veio da mesma página (`X-Pagina`); a página junta o que mudou por cima do gravado (`juntaTres`) e manda de novo. (1.94.14, 1.144.0)
 - Rota que responde cedo (403, 409, «espere») lê ou descarta o corpo antes (`_corpo_pequeno`, `_descartar`, `_permitido`); senão a conexão cai no Windows. Gravação de JSON: trava por arquivo, atômica, `fsync`. (1.94.13, 1.94.16, 1.94.19)
 - O **Adicionar** do CorrerIA abre a tela do próprio app (`?novo=item|reposicao&janela=1`, `/novo/item`, `/novo/reposicao`; o `X-Ingress-Path` fica em `/data/tela.txt`). (1.79.0)
 - Na **Reposição**, o **Agrupar por**, o Procurar e o Abrir tudo ficam no alto; apagar é dentro da janela, com Desfazer; **Adicionar e abrir outro** na janela. (1.98.0, 1.105.0)
 - O **Grupo Nenhum** do Agrupar por é um grupo só, «Itens», com o `#listaDobrar` sempre à vista. (1.105.0)
+- O **Exemplo** só existe fora do Home Assistant (`NO_HA`). Sem resposta do servidor, a página diz que está sem conexão e tenta de novo: a lista do exemplo nunca aparece no lugar da casa nem é gravada. A casa nova começa vazia. (1.144.0)
+- O `config.json` que não abre nunca é gravado por cima: volta a versão boa mais nova (`_abrir_config`, `_voltar_versao`) ou a tela pede para restaurar. Toda leitura dele passa pelo `ler_config`. (1.144.0)
+- O preço guardado só sai quando a loja dele respondeu pelo item: loja fora do ar não apaga preço (`_consultou`, `_mudo`). (1.144.0)
+- O texto do programa e o código de um erro vão para o Registro, nunca para a tela: a frase é uma constante do servidor (`com_motivo`) e a página lê a resposta pelo `lida`. O `tests/test_textos.py` confere, com as frases combinadas para os 8 apps. (1.144.0)
+- A cor do app são duas: a `--accent` só em fundo, com a `--on-accent` em cima, e a `--accent-text` em letra, ícone e contorno. No tema claro, trocar uma pela outra não se lê. (1.144.0)
+- A IA se escolhe só dentro do app: o `config.yaml` não tem opções (`opcao_ia_migrar` passou a antiga, uma vez). (1.144.0)

@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, categoria, check, pagina, resumo, shot
+from base_e2e import CEP, App, abrir_mais, categoria, check, espera, pagina, resumo, shot
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00",
            "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)]),
@@ -28,8 +28,65 @@ CARTAO = """() => { const c = document.getElementById('listaAlto'), s = getCompu
 GRUPOS = "() => [...document.querySelectorAll('#wish > li.wish-grp')].map(g => [g.querySelector('b').textContent, g.querySelector('.grp-n').textContent, [...g.querySelectorAll(':scope > .grp-itens > li .i-prod')].map(p => p.textContent)])"  # 1.88.0: os itens dentro do cartão do grupo
 
 
+ALTO = """(id) => { const e = document.getElementById(id), v = e.querySelector('.agrupar-val');
+  return [e.classList.contains('fechado'), e.querySelector('.agrupar-l').getAttribute('aria-expanded'), v && !v.hidden ? v.textContent.trim() : '']; }"""
+
+
+async def alto_das_listas(pg, pc):
+    """O Agrupar por e o Ver como da Minha lista, o Agrupar por da Reposição e o Filtros das Lojas: fechado, aria-expanded e o escolhido."""
+    fim = {}
+    await pg.click('#lado [data-lado="lista"]' if pc else '.tabbar [data-view="lista"]')
+    await espera(pg, "() => document.querySelectorAll('#wish li.item').length === 5")
+    fim["lista"], fim["ver"] = await pg.evaluate(ALTO, "listaAgrupar"), await pg.evaluate(ALTO, "visLista")
+    fim["alto"] = await pg.evaluate("Math.round(document.querySelector('#wish > li.wish-grp').getBoundingClientRect().top - document.getElementById('listaAlto').getBoundingClientRect().top)")
+    fim["linhas"] = await pg.evaluate("[...document.querySelectorAll('#listaAlto .agrupar-l')].map((e) => Math.round(e.getBoundingClientRect().height))")
+    # em 320 px, a contagem quebra a linha: o botão de baixo fica à direita, como os de cima
+    fim["fim"] = await pg.evaluate("""() => { const b = document.querySelector('.lista-barra').getBoundingClientRect(), v = [...document.querySelectorAll('.lista-barra > button')].filter((x) => x.getClientRects().length);
+      return Math.round(b.right - v[v.length - 1].getBoundingClientRect().right); }""")
+    if not pc:
+        await shot(pg, "alto-das-listas")
+    await abrir_mais(pg, "reposicao", pc)
+    await espera(pg, "() => document.querySelectorAll('#repLista .hist-row').length === 1")
+    fim["rep"] = await pg.evaluate(ALTO, "repAgrupar")
+    await abrir_mais(pg, "lojas", pc)
+    await espera(pg, "() => document.getElementById('lojasFiltrosL').getClientRects().length > 0")
+    fim["lojas"] = await pg.evaluate(ALTO, "lojasFiltros")
+    return fim
+
+
+async def primeira_vez(p, app):
+    """1.144.0 (o PADROES.md, «O alto das listas»): na primeira vez, fechados no celular, com o escolhido ao lado do nome (a
+    lista começa logo embaixo das duas linhas); no computador, abertos. Depois, vale o que o aparelho lembra."""
+    fechados = {"lista": [True, "false", "· Onde comprar"], "ver": [True, "false", "· Completa"], "rep": [True, "false", "· Categoria"], "lojas": [True, "false", "· Todas"]}
+    abertos = {k: [False, "true", ""] for k in fechados}
+    for w, pc, nasce in ((390, False, fechados), (320, False, fechados), (1280, True, abertos)):
+        b, pg = await pagina(p, w, 844, agrupar=None, alto=False, toque=not pc)
+        await pg.goto(app.url)
+        await espera(pg, "() => !document.querySelector('.tabbar, #lado').closest('[hidden]')")
+        a = await alto_das_listas(pg, pc)
+        alto, linhas, fim = a.pop("alto"), a.pop("linhas"), a.pop("fim")
+        check(linhas == [40, 40] and fim <= 2, f"{w}: o nome do Agrupar por e o do Ver como numa linha só, e os botões da contagem à direita ({linhas}, {fim})")
+        check(a == nasce, f"{w}: na primeira vez, {'abertos' if pc else 'fechados, com o escolhido ao lado'} ({a})")
+        if not pc:
+            check(alto <= (160 if w == 390 else 200), f"{w}: a lista começa logo embaixo das duas linhas fechadas ({alto} px do cartão ao primeiro grupo)")
+        # o toque no título vale daí para a frente, também depois de abrir o app de novo
+        await pg.click("#lojasFiltrosL")
+        await abrir_mais(pg, "reposicao", pc)
+        await pg.click("#repAgruparL")
+        await pg.click('#lado [data-lado="lista"]' if pc else '.tabbar [data-view="lista"]')
+        await pg.click("#listaAgruparL")
+        await pg.click("#listaVerL")
+        await pg.reload()
+        await espera(pg, "() => !document.querySelector('.tabbar, #lado').closest('[hidden]')")
+        a = await alto_das_listas(pg, pc)
+        for x in ("alto", "linhas", "fim"):
+            a.pop(x)
+        check(a == (fechados if pc else abertos), f"{w}: depois do toque, o aparelho lembra ({a})")
+        await b.close()
+
+
 async def main():
-    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"],
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "reposicao": [{"id": "aaaa1", "nome": "Sabão Coral", "cada": 30, "unidade": "dia", "desde": "2099-01-01"}],
            "lista": [{"produto": "Arroz 5 kg"}, {"produto": "Café torrado em grãos", "escolha": {"rede": "merc-giassi", "q": None, "obs": ""}},
                      {"produto": "Feijão preto 1 kg"}, {"produto": "Protetor solar"}, {"produto": "Bolacha recheada"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
@@ -106,6 +163,7 @@ async def main():
                 await pg.wait_for_timeout(300)
                 check(len((await pg.evaluate(GRUPOS))[0][2]) == 5, f"{w}: o Abrir tudo abre de novo")
                 await b.close()
+            await primeira_vez(p, app)
     resumo()
 
 

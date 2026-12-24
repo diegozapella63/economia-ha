@@ -3,6 +3,7 @@
 # os benefícios achados ficam recolhidos em cada loja.
 import asyncio
 import re
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -36,8 +37,12 @@ def antes(S):
         S.chave_loja("Droga Raia"): {"loja": "Droga Raia", "clube": "", "beneficios": [], "em": (AGORA - timedelta(days=90)).isoformat()}})
 
 
+PAROU = threading.Event()
+
+
 def responde(corpo):
-    time.sleep(0.6)  # dá tempo de tocar em Parar
+    PAROU.wait(20)  # 1.144.0: a primeira loja só responde depois do Parar (com a máquina ocupada, os 0,6 s passavam antes)
+    time.sleep(0.6)
     nome = loja_do(corpo)
     clube = CLUBES.get(nome)
     if not clube:
@@ -100,6 +105,7 @@ async def main():
                 await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecbt-andamento.png")
                 await todas.click()
                 check("Parando depois desta loja" in await pg.text_content("#benTodasMsg"), "Parar: avisa que para depois desta loja")
+                PAROU.set()
                 await espera(pg, "() => /Benefícios procurados/.test(document.getElementById('benTodasMsg').textContent)")
                 msg = await pg.text_content("#benTodasMsg")
                 check(msg == "Benefícios procurados em 1 loja. Nenhuma com clube.", f"parou depois da primeira ({msg})")

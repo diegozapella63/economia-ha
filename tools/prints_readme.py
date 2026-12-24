@@ -32,8 +32,9 @@ class Pagina(http.server.SimpleHTTPRequestHandler):
 
 
 def calma(pg):
-    """Espera as animações (o cupom saindo da impressora, a troca de tela) terminarem."""
-    pg.wait_for_function("document.getAnimations().every(a => a.playState !== 'running'"
+    """Espera as animações (o cupom saindo da impressora, a troca de tela) terminarem. A barra do alto, que anda com a
+    rolagem (outra linha do tempo), não termina nunca: fica de fora."""
+    pg.wait_for_function("document.getAnimations().every(a => a.playState !== 'running' || a.timeline !== document.timeline"
                          " || (a.effect && a.effect.getTiming().iterations === Infinity))", timeout=15000)
     pg.wait_for_timeout(300)
 
@@ -65,7 +66,7 @@ def main():
         pg.on("pageerror", lambda e: erros.append(str(e)))
         pg.clock.set_fixed_time(DIA_DO_EXEMPLO)
         pg.goto(url)
-        pg.wait_for_function("document.getElementById('syncText').textContent.indexOf('Carregando') < 0")
+        pg.wait_for_selector("#wish > li")  # a lista do exemplo na tela
         pg.add_style_tag(content="#banner{display:none!important}")
         calma(pg)
 

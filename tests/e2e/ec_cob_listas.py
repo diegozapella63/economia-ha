@@ -22,10 +22,12 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "opcoes": {"listas"
                  {"produto": "Feijão de Exemplo", "listas": ["mensal"]}]}
 
 # toca no botão (pelo seletor, dentro do #listasWrap) e devolve o aviso que apareceu (ou "")
-TOCA = """() => { window.toca = async (sel, raiz = '#listasWrap') => {
+TOCA = """() => { window.toca = async (sel, raiz = '#listasWrap', avisa = false) => {
   const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
   const b = document.querySelector(raiz + ' ' + sel) || document.querySelector('#jnCorpo ' + sel); if (!b) return 'sem ' + sel;  // 1.107.0: ou na janela
-  b.click(); await dorme(120); return t.hidden ? '' : t.textContent.trim(); };
+  b.click(); await dorme(120);
+  for (let i = 0; avisa && i < 19 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);  // 1.144.0: como no envia()
+  return t.hidden ? '' : t.textContent.trim(); };
   window.envia = async (nome) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
     document.getElementById('listaNome').value = nome; document.getElementById('listaForm').requestSubmit(); await dorme(120);
     // 1.138.0: com a máquina ocupada, o aviso pode chegar depois dos 120 ms: espera até 2 s por ele
@@ -130,11 +132,11 @@ async def main():
               ni.value = 'zzz'; ni.dispatchEvent(new Event('input', {bubbles: true})); await dorme(50); r.push(document.getElementById('histMeta').textContent);
               ni.value = ''; ni.dispatchEvent(new Event('input', {bubbles: true})); await dorme(50);
               r.push([...document.querySelectorAll('#histLista small')].slice(0, 2).map((s) => s.textContent));
-              r.push(await toca('.hist-tirar', '#histLista'));
+              r.push(await toca('.hist-tirar', '#histLista', true));
               const b = document.createElement('button'); b.dataset.hist = '999'; document.getElementById('histLista').appendChild(b);
               r.push(await toca('[data-hist="999"]', '#histLista'));
               T.estado.listas = [{id: 'a', nome: 'A'}]; T.ui.listaAtual = ''; T.pintaHist();
-              r.push(await toca('.hist-add', '#histLista'));
+              r.push(await toca('.hist-add', '#histLista', true));
               T.estado.historico = []; T.pintaHist(); r.push(document.getElementById('histMeta').textContent, document.getElementById('histN').hidden, document.getElementById('histBtn').hidden);
               T.estado.historico = h0; T.HIST_ABERTO = false; T.pintaHist(); return r; }""")
             check(r[0] == "99+", f"mais de 99 no histórico ({r[0]})")

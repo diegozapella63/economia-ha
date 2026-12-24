@@ -126,14 +126,15 @@ async def main():
               Object.defineProperty(navigator, 'clipboard', {value: {writeText: () => { throw new Error('sem'); }}, configurable: true});
               const c = document.querySelector('#tickets .copy'); c.click(); await dorme(30); const a = c.textContent;
               Object.defineProperty(navigator, 'clipboard', {value: {writeText: () => Promise.reject(new Error('não'))}, configurable: true});
-              c.click(); await dorme(50); const b = c.textContent;
+              c.click(); await dorme(50); const b = c.textContent, ic = [c.querySelectorAll('svg').length]; await dorme(1800); ic.push(c.querySelectorAll('svg').length, c.textContent);
               const cm = T.estado.cupons_meus, cc = T.CAT.cupons; T.estado.cupons_meus = []; T.CAT.cupons = [cc[1]]; T.pintaCupons();
               const v1 = document.getElementById('tickets').textContent; T.CAT.cupons = []; T.pintaCupons(); const v2 = document.getElementById('tickets').textContent;
-              T.estado.cupons_meus = cm; T.CAT.cupons = cc; T.pintaCupons(); return [tk, inat, a, b, v1, v2]; }""")
+              T.estado.cupons_meus = cm; T.CAT.cupons = cc; T.pintaCupons(); return [tk, inat, a, b, v1, v2, ic]; }""")
             check(any("Em Arroz" in t and "Seu cupom" in t for t in r[0]), f"o seu cupom, com o produto ({r[0]})")
             check("Vencidos (1)" in r[1] and "Brinde" not in r[1], f"os vencidos (o seu vencido nem aparece) ({r[1][:80]})")
             check(r[2] == "Selecionado" and r[3] == "Selecionado", f"o Copiar sem a área de transferência ({r[2:4]})")
-            check(r[4] == "Nenhum cupom válido agora." and r[5] == "Nenhum cupom das lojas que você acompanha.", f"sem cupons ({r[4:]})")
+            check(r[6] == [1, 1, "Copiar"], f"1.144.0: o Copiar volta com o ícone (sumia no primeiro toque) ({r[6]})")
+            check(r[4] == "Nenhum cupom válido agora." and r[5] == "Nenhum cupom das lojas que você acompanha.", f"sem cupons ({r[4:6]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()
