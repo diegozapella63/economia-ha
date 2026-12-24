@@ -7,6 +7,7 @@
 # Itens e pessoas inventados (Ana e Beto).
 import asyncio
 import datetime
+import urllib.error
 import zoneinfo
 
 from playwright.async_api import async_playwright
@@ -23,6 +24,18 @@ AVISO = "() => { const t = document.getElementById('toast'); return t.hidden ? '
 
 def nomes(app):
     return [i["produto"] for i in app.config_salva()["lista"]]
+
+
+def grava_ana(app, muda):
+    """A Ana muda a lista no computador dela. O celular, ao fechar, às vezes ainda consegue mandar o que faltava: aí o servidor recusa
+    a revisão velha dela (409), e ela lê de novo e manda outra vez, como a página faz."""
+    for vez in range(6):
+        c = app.config_salva()
+        try:
+            return app.api("PUT", "api/config", dict(c, lista=muda(c["lista"])))
+        except urllib.error.HTTPError as e:
+            if e.code != 409 or vez == 5:
+                raise
 
 
 async def sem_rede(p):
@@ -57,8 +70,7 @@ async def sem_rede(p):
         await espera(pg, "() => !document.getElementById('porSalvar').hidden")
         ctx = pg.context
         await pg.close()
-        c = app.config_salva()
-        app.api("PUT", "api/config", dict(c, lista=[i for i in c["lista"] if i["produto"] != "Azeite de Exemplo"] + [{"produto": "Item da Ana"}]))
+        grava_ana(app, lambda lista: [i for i in lista if i["produto"] != "Azeite de Exemplo"] + [{"produto": "Item da Ana"}])
         await ctx.set_offline(False)
         pg2 = await ctx.new_page()
         await pg2.goto(app.url)
