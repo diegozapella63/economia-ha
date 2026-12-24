@@ -1,7 +1,8 @@
 # 1.109.0, escolhas em botões (o PADROES.md, «Escolhas em botões»). O dono: "deixar em formato de botões, igual os outros
 # apps" (o Onde comprar e a Lista do Novo item, que eram caixas); "padronizar tamanho dos botões ali do mover para e o TODOS"
 # (o Mover itens); e, na Preparação do Roteiro no computador, "a lista deixa em uma linha exclusiva só para ela abaixo".
-# Os botões: 50 px, do mesmo tamanho, numa grade até a borda do campo, o escolhido cheio na cor do app, sem o ✓. Inventado.
+# Os botões: 50 px, do mesmo tamanho, numa grade até a borda do campo, o escolhido cheio na cor do app, sem o ✓. 1.144.0 (o dono:
+# "botões devem ocupar a largura inteira da tela."): o que sobra sozinho na última fileira ocupa a linha. Inventado.
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -12,14 +13,14 @@ LISTAS = [{"id": "semana", "nome": "Compra semanal"}, {"id": "mes", "nome": "Com
 CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "opcoes": {"listas": True}, "listas": LISTAS,
        "lista": [{"produto": "Café Sol 500 g", "listas": ["semana"]}, {"produto": "Sabão Coral", "listas": ["semana"]},
                  {"produto": "Ração Rex", "listas": ["mes"]}]}
-# a grade de escolhas em `sel`: as alturas e as larguras dos botões, a folga até a borda do campo, as fileiras, se o escolhido
-# está cheio na cor do app e se tem o ✓ antes do nome
+# a grade de escolhas em `sel`: as alturas e as larguras dos botões (sem o que está sozinho na última fileira), a folga de cada
+# fileira até a borda do campo, as fileiras, se o escolhido está cheio na cor do app e se tem o ✓ antes do nome
 MEDE = """(sel) => { const g = document.querySelector(sel), bs = [...g.querySelectorAll(':scope > button')], R = (e) => e.getBoundingClientRect();
   const d = document.createElement('div'); d.style.background = 'var(--accent)'; document.body.appendChild(d); const ac = getComputedStyle(d).backgroundColor; d.remove();
   const p = bs.find((b) => b.getAttribute('aria-pressed') === 'true'), antes = p ? getComputedStyle(p.querySelector('span') || p, '::before').content : 'none';
-  const campo = R(g.parentElement), fil = [...new Set(bs.map((b) => Math.round(R(b).top)))];
-  return {alturas: [...new Set(bs.map((b) => Math.round(R(b).height)))], larguras: [...new Set(bs.map((b) => Math.round(R(b).width)))],
-    borda: Math.round(campo.right - Math.max(...bs.map((b) => R(b).right))), fileiras: fil.length, n: bs.length,
+  const campo = R(g.parentElement), fil = [...new Set(bs.map((b) => Math.round(R(b).top)))], na = (t) => bs.filter((b) => Math.round(R(b).top) === t), so = fil.length > 1 && na(fil[fil.length - 1]).length === 1 ? bs[bs.length - 1] : null;
+  return {alturas: [...new Set(bs.map((b) => Math.round(R(b).height)))], larguras: [...new Set(bs.filter((b) => b !== so).map((b) => Math.round(R(b).width)))],
+    borda: Math.max(...fil.map((t) => Math.round(campo.right - Math.max(...na(t).map((b) => R(b).right))))), fileiras: fil.length, n: bs.length,
     cheio: !!p && getComputedStyle(p).backgroundColor === ac, sem_check: antes === 'none' || antes === 'normal', escolhido: p ? p.textContent.trim() : null,
     letra: (() => { const q = bs.find((b) => b !== p), c = q && getComputedStyle(q), m = document.createElement('div'); m.style.color = 'var(--muted)'; document.body.appendChild(m);
       const mu = getComputedStyle(m).color; m.remove(); return q ? [c.fontSize, c.fontWeight, p ? getComputedStyle(p).fontWeight : '600', ['1px', '1.5px'].includes(c.borderTopWidth), c.color === mu] : null; })()}; }"""

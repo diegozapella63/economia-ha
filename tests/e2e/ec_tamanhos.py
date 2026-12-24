@@ -91,7 +91,7 @@ async def main():
             await pg.wait_for_timeout(600)
             # pouco espaço para estoque: o galão dura demais
             await abrir_mais(pg, "casa")
-            await pg.select_option("#estoque", "pouco")
+            await pg.click('#estoque [data-v="pouco"]')
             await pg.wait_for_timeout(500)
             check(app.config_salva()["cotidiano"]["estoque"] == "pouco", "estoque: pouco")
             await pg.click('.tabbar [data-view="lista"]')

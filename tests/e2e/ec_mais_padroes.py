@@ -126,7 +126,7 @@ async def main():
             # as escolhas em botões como as do CorrerIA: a borda, sem o fundo, o ícone, a marcada cheia e sem o ✓
             e = await pg.evaluate("""() => [...document.querySelectorAll('#opCombCada .pick, #opComb .pick')].map((b) => { const c = getComputedStyle(b);
               return [b.textContent.trim(), !!b.querySelector('svg.pick-ic'), c.borderTopLeftRadius, c.backgroundColor, getComputedStyle(b.querySelector('span'), '::before').content, Math.round(b.getBoundingClientRect().height)]; })""")
-            check(len(e) == 10 and all(x[1] and x[2] == "12px" and x[4] in ("none", "normal") and x[5] == 50 for x in e)
+            check(len(e) == 11 and all(x[1] and x[2] == "12px" and x[4] in ("none", "normal") and x[5] == 50 for x in e)
                   and all(x[3] == "rgba(0, 0, 0, 0)" for x in e if x[0] in ("7 dias", "15 dias", "30 dias")), f"Combustíveis e Buscar o preço a cada: o ícone, a borda, sem fundo e sem o ✓ ({e[:3]})")
             await abrir_mais(pg, "casa")
             g7 = await pg.evaluate("""() => [...document.querySelectorAll('#mp-casa .group > h3')].filter((h) => h.getClientRects().length).map((h) => { let n = h.nextElementSibling;

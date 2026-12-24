@@ -66,9 +66,10 @@ async def main():
             await pg.wait_for_timeout(700)
             # ----- Só o do mês -----
             await abrir_mais(pg, "casa")
-            ops = [limpo(x) for x in await pg.locator("#estoque option").all_inner_texts()]
-            check(ops == ["Só o do mês: até 1 mês de estoque", "Pouco: até 2 meses", "Normal: até 6 meses", "Bastante: até 1 ano"], f"o espaço para estoque ({ops})")
-            await pg.select_option("#estoque", "mes")
+            # 1.144.0 (o PADROES.md, «O Outro em toda escolha de tempo»): os prazos em botões, com o Outro no fim (era a caixa de seleção)
+            ops = [limpo(x) for x in await pg.locator("#estoque .pick").all_inner_texts()]
+            check(ops == ["1 mês", "2 meses", "6 meses", "1 ano", "Outro"], f"o espaço para estoque ({ops})")
+            await pg.click('#estoque [data-v="mes"]')
             await pg.wait_for_timeout(600)
             check(app.config_salva()["cotidiano"]["estoque"] == "mes", "Só o do mês fica guardado")
             # 1.136.0 (a skill padroes-tela, «Proibido» 5): Quem mora é texto com inputmode="numeric" (sem as setas do navegador), com

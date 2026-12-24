@@ -50,20 +50,20 @@ async def main():
             await pg.evaluate("(f) => { ECO_T.REP_F = f; window.fetch0 = window.fetch; window.fetch = (u, o) => String(u).indexOf('api/reposicao') >= 0 ? Promise.resolve({json: () => Promise.resolve(f)}) : window.fetch0(u, o); }", FONTES)
 
             # -- o Comprei hoje: da Reposição (a cada semanas), de um consumível (com e sem a duração) e de nada
-            r = await pg.evaluate("""() => { const T = ECO_T, c = (p) => { T.repComprou(p); return T.REP_COMP && [T.REP_COMP.rep, T.REP_COMP.con, T.REP_COMP.dias]; };
+            r = await pg.evaluate("""() => { const T = ECO_T, c = (p) => { T.repComprou(p); return T.REP_COMP && [T.REP_COMP.rep, T.REP_COMP.con, T.REP_COMP.n, T.REP_COMP.un]; };
               return [c('Café de Exemplo'), c('Filtro de Exemplo'), c('Lâmpada de Exemplo'), c('Nada de Exemplo'), document.getElementById('repComprou').hidden]; }""")
-            check(r[0][0] and r[0][1:] == [None, 14] and r[1:] == [[None, "Filtro de Exemplo", 60], [None, "Lâmpada de Exemplo", 0], None, True], f"o Comprei hoje ({r})")
+            check(r[0][0] and r[0][1:] == [None, 2, "semana"] and r[1:] == [[None, "Filtro de Exemplo", 2, "mes"], [None, "Lâmpada de Exemplo", 0, "dia"], None, True], f"o Comprei hoje ({r})")
             # o Dura quanto tempo?
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], n0 = T.estado.reposicao.length;
-              T.REP_COMP = null; T.repEscolheDur(30); r.push(T.estado.reposicao.length === n0);
-              T.repComprou('Filtro de Exemplo'); T.repEscolheDur(31); r.push(!!T.REP_COMP);
+              T.REP_COMP = null; T.repEscolheDur(1, 'mes'); r.push(T.estado.reposicao.length === n0);
+              T.repComprou('Filtro de Exemplo'); document.querySelector('#repComprouOp [data-v="outro"]').click(); document.getElementById('repComprouOk').click(); r.push(!!T.REP_COMP);
               const rp = T.estado.reposicao; T.estado.reposicao = Array.from({length: 200}, (_, i) => ({id: 'x' + i, nome: 'Item ' + i, cada: 1, unidade: 'mes', desde: '2026-01-01'}));
-              r.push(await aviso(async () => T.repEscolheDur(30))); T.estado.reposicao = rp;
-              r.push(await aviso(async () => { document.querySelector('#repComprouOp [data-rep-dur="60"]').click(); }));
+              r.push(await aviso(async () => T.repEscolheDur(1, 'mes'))); T.estado.reposicao = rp;
+              r.push(await aviso(async () => { document.querySelector('#repComprouOp [data-v="2mes"]').click(); }));
               const f = T.estado.reposicao.find((x) => x.nome === 'Filtro de Exemplo'); r.push(f && [f.origem, f.cada, f.unidade]);
               T.repComprou('Café de Exemplo'); document.getElementById('repComprouNao').click(); r.push(T.REP_COMP, document.getElementById('repComprou').hidden);
               return r; }""")
-            check(r[0] is True and r[1] is True and r[2] == "A Reposição chegou a 200 itens.", f"sem o cartão, a duração que não existe, cheia ({r[:3]})")
+            check(r[0] is True and r[1] is True and r[2] == "A Reposição chegou a 200 itens.", f"sem o cartão, o Outro sem o número, cheia ({r[:3]})")
             check(r[3].startswith('"Filtro de Exemplo" volta') and r[4] == ["inventario", 2, "mes"], f"um item novo do InventarIA ({r[3:5]})")
             check(r[5] is None and r[6] is True, "o Agora não")
 
@@ -75,8 +75,8 @@ async def main():
               return r; }""")
             check(r[1] == ["Remédio de Exemplo", "30", "dia"] and r[2] == ["Filtro de Exemplo", "2", "mes"] and r[3] == ["Pilha de Exemplo", "2", "semana"],
                   f"o remédio, os meses e as semanas ({r[1:4]})")
-            check(r[4] == ["Vela de Exemplo", "12", "mes"] and r[5] == ["Bucha de Exemplo", "10", "dia"] and r[6] == ["Tinta de Exemplo", "365", "dia"],
-                  f"um ano, dias e mais de um ano ({r[4:7]})")
+            check(r[4] == ["Vela de Exemplo", "12", "mes"] and r[5] == ["Bucha de Exemplo", "10", "dia"] and r[6] == ["Tinta de Exemplo", "17", "mes"],
+                  f"um ano, dias e mais de um ano: os meses mais próximos, como no servidor ({r[4:7]})")
             check(r[7] == "", f"o nome mudado à mão deixa de ser do outro app ({r[7]})")
 
             # -- o Salvar

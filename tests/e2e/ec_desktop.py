@@ -39,7 +39,8 @@ async def main():
             nav = [t.strip() for t in await pg.locator("#lado .side-link span:not(.sl-num):not(.side-badge)").all_inner_texts()]
             # 1.134.0 (o dono: "e cade no economia o reposição direto no menu da direita na tela grande?"): a Reposição, antes do Mais
             check(nav == ["Agora", "Roteiro", "Ofertas", "Reposição", "Gráficos", "Relatório", "Mais"], f"as telas na barra lateral ({nav})")
-            check(await pg.text_content('#lado [data-lado="lista"] .side-badge') == "1", "1 item acabando na Minha lista")
+            # 1.144.0 (o PADROES.md, «O número do Agora»): só o que espera uma ação (era o item da lista acabando ou, em cinza, o total)
+            check(await pg.locator('#lado [data-lado="lista"] :is(.side-badge, .sl-num)').count() == 0, "nada para repor nem acabando: o Agora sem número")
             # 1.98.0 (o dono: "aqui deve estar os itens nas listas para comprar com a opção de procurar"): Para comprar
             itens = [await x.locator(".sl-nome").inner_text() for x in await pg.locator("#lado .side-item").all()]
             check(sorted(itens) == ["Café", "Leite integral"] and await pg.text_content("#lado .side-h small") == "2", f"os itens para comprar ({itens})")

@@ -103,7 +103,7 @@ h1{font-family:var(--font-display);font-stretch:72%;font-weight:800;font-size:34
 /* menu fixo embaixo, com a busca no centro */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
 .tabbar-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
-.tab{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:13px;font-weight:600;min-width:0;white-space:nowrap}
+.tab{position:relative;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;font-size:13px;font-weight:600;min-width:0;white-space:nowrap}
 .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current="page"]{color:var(--ink)}
 .tab[aria-current="page"] svg{stroke:var(--accent-text)}
@@ -296,12 +296,26 @@ button.btn.nova{background:var(--nova,#c83c0a)}
 .track input:focus-visible,.foto-itens input[type=checkbox]:focus-visible,.set-line > input[type=checkbox]:not(.switch):focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
 .group{display:flex;flex-direction:column;gap:7px}  /* 1.123.0 (o PADROES.md, «Espaçamentos»): o título do campo a 7 px (era 8 na Casa) */
 /* 1.144.0 (a revisão final): duas por linha a partir de 258 px (no cartão de meia largura a 1000 px eram uma embaixo da outra) e três
-   só a partir de 466; os dias (Nunca, 7, 15 e 30), dois a dois ou os quatro numa linha. Com o data-sc-grade (a função picks), o
-   semcorte.js não põe todas numa linha só: ali ele deixava o nome colado na borda («Vegetariano», «Nunca») */
+   só a partir de 466. Com o data-sc-grade (a função picks), o semcorte.js não põe todas numa linha só: ali ele deixava o nome
+   colado na borda («Vegetariano», «Nunca») */
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(125px,min(40%,150px))),1fr));gap:8px}
-.op-campo{container-type:inline-size}
-.op-campo > .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
-@container (min-width:390px){.op-campo > .picks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 1.144.0 (o PADROES.md: «a grade estica até a borda do campo, sem vão no fim da linha»): quatro escolhas são duas por linha ou, quando
+   cabem (624 px), as quatro; seis, no máximo três por linha. No monitor, sobravam uma ou duas na última fileira */
+.picks:where(:has(> :nth-child(4):last-child)){grid-template-columns:repeat(auto-fit,minmax(max(min(100%,125px),(100% - 25px)/4,min((100% - 9px)/2,(624px - 100%)*99)),1fr))}
+.picks:where(:has(> :nth-child(6):last-child)){grid-template-columns:repeat(auto-fit,minmax(max(min(100%,125px),min(40%,150px),(100% - 17px)/3),1fr))}
+/* 1.144.0 (o PADROES.md, «O Outro em toda escolha de tempo»): os prazos prontos e, no fim, o Outro (a ligaPrazo). Dois por linha, e
+   o último, sozinho, ocupa a linha; cinco numa linha só quando cabem; nove, três por linha. Embaixo, o número e a unidade */
+.prazo{container-type:inline-size}
+.prazo > .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.prazo > .picks > :last-child:nth-child(odd){grid-column:1 / -1}
+@container (min-width:300px){.prazo > .picks:has(> :nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}.prazo > .picks > :nth-child(9):last-child{grid-column:auto}.prazo > .picks:has(> :nth-child(9)) > .pick{padding:6px 4px}}
+@container (min-width:480px){.prazo > .picks:not(:has(> :nth-child(6))){grid-template-columns:repeat(5,minmax(0,1fr))}.prazo > .picks > :nth-child(5):last-child{grid-column:auto}}
+.prazo-outro{margin-top:8px}
+.prazo-outro > .hint{margin:7px 0 0}
+.prazo-outro > .hint:empty{display:none}
+/* na grade de duas colunas, o último sozinho ocupa a linha */
+#catsCfg{grid-template-columns:repeat(2,minmax(0,1fr))}
+#catsCfg > :last-child:nth-child(odd),#rotListas > :last-child:nth-child(odd){grid-column:1 / -1}
 .picks.dias{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .picks.quem{grid-template-columns:repeat(2,minmax(0,1fr))}
 .picks.quem .pick{flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.2}
@@ -312,7 +326,7 @@ button.btn.nova{background:var(--nova,#c83c0a)}
    e dele ao Testar no meu celular. Antes, o vão de 14 px do .panel somava com as margens do .sub-lbl (21 e 46 px) */
 .panel.campos{gap:18px}
 .op-campo > .sub-lbl{margin:0 0 7px}
-.op-campo > .picks + .sub-op{margin-top:14px}
+.op-campo > .prazo + .sub-op{margin-top:14px}
 .op-campo > .sub-op{padding-bottom:0}
 .aviso-op{padding-bottom:0}
 .aviso-op .sub-box{display:grid;gap:18px}
@@ -332,14 +346,11 @@ button.btn.nova{background:var(--nova,#c83c0a)}
 .pick > .b-ic{width:17px;height:17px;margin:0;color:var(--accent-text)}
 .pick[aria-pressed="true"] > .b-ic{color:inherit}
 .picks.dias .pick{padding:6px 2px}
-/* 1.49.0: depois do Comprei hoje de um item da Reposição (ou um consumível do InventarIA): por quanto tempo vai ter */
-.rep-dur{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-.rep-agora-nao,.rep-todos{width:100%}
+.rep-todos{width:100%}
 .rep-todos{margin-top:12px}
 .rep-vez .ghost.big[aria-pressed="true"]{border-color:var(--accent-text);background:var(--accent-soft)}
 /* 1.134.0 (o dono: "colocar em largura completa"): o Pôr todos na lista na largura do cartão também no computador, nos dois
    cartões do Agora (o PADROES.md: «Todos» na largura toda do cartão) */
-@media (min-width:1000px){.rep-dur{grid-template-columns:repeat(4,minmax(0,1fr))}.rep-agora-nao{width:250px}}
 .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 /* 1.139.0 (o PADROES.md, «O tema prevalece»): a pessoa com a cor da CronologIA: o pontinho de 10 px e, marcada, o fundo com
    18% da cor e a borda na cor, não na cor do app */
@@ -877,13 +888,14 @@ html.selecionando #listaBarra{display:none}
 .listas-bar .pick{flex:none;padding:6px 16px;white-space:nowrap;gap:6px}
 .listas-bar .pick small{flex:none;font-size:13px;color:var(--muted);font-weight:500}
 .listas-bar .pick[aria-pressed="true"] small{color:inherit}
-.lista-pad-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
-.lista-pad-row .hint{margin:2px 0 0;font-size:13px}
+.jn-campo > .set-row{padding:0;border-top:0} /* 1.144.0: as chaves de uma janela, no campo Opções */
 /* 1.107.0 (o dono, com o print das Listas: "Botão nova deve estar alinhado com os outros botões"): no cartão Listas, uma grade
    de botões do mesmo tamanho, de 50 px, que estica até a borda; o Nova lista é um deles. 1.126.0 (o dono: "Deixa o nova lista
    na cor normal"; o PADROES.md, «Nova e Adicionar em laranja»: o adicionar dentro de um cartão tem contorno): de contorno, como os
    outros botões da grade */
 .listas-wrap > .listas-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+.listas-wrap > .listas-bar:where(:has(> :nth-child(4):last-child)){grid-template-columns:repeat(auto-fit,minmax(max(min(100%,140px),(100% - 25px)/4,min((100% - 9px)/2,(624px - 100%)*99)),1fr))}
+.listas-wrap > .listas-bar:where(:has(> :nth-child(6):last-child)){grid-template-columns:repeat(auto-fit,minmax(max(min(100%,140px),(100% - 17px)/3),1fr))}
 .listas-wrap > .listas-bar .pick{width:100%;min-height:var(--altura);padding:6px 12px;white-space:normal}
 .listas-wrap > .listas-bar .lista-nova{gap:6px}
 .listas-bar .lista-nova svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1100,7 +1112,10 @@ li.escolhida{border-color:var(--accent-text) !important}
 /* 1.109.0: as escolhas em botões de uma janela (o Onde comprar e a Lista do Novo item, o Mover para e o Todos do Mover itens):
    50 px, do mesmo tamanho, numa grade até a borda do campo; a escolhida cheia na cor do app, sem o ✓ */
 .seg.escolhas,.jn-campo > .seg.escolhas{display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr));gap:8px;width:100%}
-@media (max-width:599px){.seg.escolhas:has(> button:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}} /* 1.144.0: quatro opções são dois pares, como no Agrupar por (a quarta ficava sozinha) */
+/* 1.144.0: no celular, quatro opções são dois pares, como no Agrupar por (a quarta ficava sozinha); com mais, também dois por linha, e
+   o último sozinho ocupa a linha (a Lista, com cinco listas; com três, só no celular estreito) */
+@media (max-width:599px){.seg.escolhas:has(> button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.seg.escolhas:has(> button:nth-child(4)) > :last-child:nth-child(odd){grid-column:1 / -1}}
+@media (max-width:363px){.jn-campo > .seg.escolhas > :last-child:nth-child(odd){grid-column:1 / -1}}
 .seg.escolhas > button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:6px 8px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center}
 @media (max-width:359px){.seg.escolhas > button{padding:6px 5px}} /* 1.144.0: «Automático» inteiro, sem diminuir a letra, também em 320 px */
 .seg.escolhas > button span{min-width:0} /* 1.144.0: sem o overflow-wrap:anywhere, que partia a palavra («Automá-tico») onde cabia noutra linha; em último caso, o semcorte.js quebra */
@@ -1112,8 +1127,14 @@ li.escolhida{border-color:var(--accent-text) !important}
 .rep-varios{display:grid;gap:8px;margin-bottom:8px}
 .rep-vario{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 8px 0 14px}
 .rep-vario-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rep-cada{display:grid;grid-template-columns:minmax(0,1fr);gap:8px} /* 1.144.0: o número e, embaixo, dias, semanas e meses em botões; no computador, na mesma linha */
-@media (min-width:600px){.rep-cada{grid-template-columns:4.6em minmax(0,1fr)}.rep-cada > input.field{text-align:center}}
+/* 1.144.0: o número e, embaixo, dias, semanas e meses em botões; com espaço no campo (a .prazo em volta), os três numa linha e, com
+   mais, ao lado do número */
+.rep-cada{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.rep-cada > .escolhas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rep-cada > .escolhas > :last-child:nth-child(odd){grid-column:1 / -1}
+@container (min-width:300px){.rep-cada > .escolhas{grid-template-columns:repeat(3,minmax(0,1fr))}.rep-cada > .escolhas > :last-child:nth-child(odd){grid-column:auto}}
+@container (min-width:400px){.rep-cada{grid-template-columns:5.5em minmax(0,1fr)}.rep-cada > input.field{text-align:center}}
+.rep-cada.uma{grid-template-columns:5.5em auto;justify-content:start;align-items:center}.rep-cada.uma > input.field{text-align:center} /* 1.144.0: uma unidade só: «[10] dias» */
 /* os campos de uma janela (o padrão da família): o título com 14 px, peso 500, na cor secundária e o ícone de 18 px na cor do
    app; o campo que fecha mostra o escolhido ao lado do título */
 .jn-campo{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -1657,7 +1678,9 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .side-link:hover,.side-item:hover{background:var(--surface)}
 .side-link[aria-current="page"],.side-item[aria-current="page"]{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
 .side-link[aria-current="page"] svg{stroke:var(--accent-text)}
-.side-badge{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:11px;background:var(--deal);color:var(--surface);font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+/* o número do Agora, na barra lateral e na de baixo: o .side-badge e o .badge do ResolvIA */
+.side-badge{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:11px;background:var(--deal);color:var(--surface);font-family:var(--font-display);font-size:13px;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.tab .badge{position:absolute;top:0;left:calc(50% + 5px);display:flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:11px;background:var(--deal);color:var(--surface);font-family:var(--font-display);font-size:13px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--surface)}
 .side-h{display:flex;align-items:baseline;justify-content:space-between;padding:22px 10px 8px}
 .side-h span{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--ink)}
 .side-h small{font-size:13px;color:var(--muted)}
@@ -1821,7 +1844,7 @@ input.field,select.field{min-height:var(--altura)}
 .sensor-row code{font-size:13px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
 .t-ic{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:8px;flex:none;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .set-t:has(> .t-ic){display:flex;align-items:center}
-.set-t:has(> .t-ic) + .sec-meta,.set-t:has(> .t-ic) + .ia-st{padding-left:26px}
+.set-t:has(> .t-ic) ~ :is(.sec-meta,.ia-st){padding-left:26px} /* 1.144.0: também o que vem depois da frase (o «Todas as 2 lojas com preço direto.») */
 .abas-wrap{position:sticky;top:0;z-index:12}
 .abas-wrap > .mais-abas{position:relative;top:auto;z-index:0}
 .abas-fim{position:absolute;top:1px;bottom:1px;z-index:1;width:48px;display:none;align-items:center;pointer-events:none;color:var(--ink)}
@@ -2351,8 +2374,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <section class="panel" id="repComprou" aria-labelledby="h-repcomprou" hidden>
       <div class="sec-head"><h2 id="h-repcomprou"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Dura quanto tempo?</h2></div>
       <p class="hint" id="repComprouTxt"></p>
-      <div class="rep-dur" id="repComprouOp" role="group" aria-labelledby="h-repcomprou"></div>
-      <button type="button" class="ghost big rep-agora-nao" id="repComprouNao"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Agora não</button>
+      <div class="prazo"><div class="picks" id="repComprouOp" role="group" aria-labelledby="h-repcomprou"></div><div class="prazo-outro" id="repComprouOpOutro" hidden></div></div>
+      <div class="row-form"><button type="button" class="ghost big" id="repComprouNao"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Agora não</button><button type="button" class="btn" id="repComprouOk" hidden><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Salvar</button></div>
     </section>
     <section class="panel" aria-labelledby="h-lista">
       <div class="sec-head"><h2 id="h-lista"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Itens da lista</h2></div>
@@ -2374,6 +2397,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div id="addCasa" hidden>
       <div id="addArea">
       <p class="hint add-bloq" id="addBloq" hidden></p>
+      <!-- 1.144.0 (o dono: "deixar o nome por primeiro"; o PADROES.md, «O nome principal nunca fecha»): o Item é o primeiro campo, antes do
+           Trazer. Fica fora do formulário (os campos do Trazer têm o Enter deles) e o form="addForm" grava com o Enter, como antes -->
+      <div class="jn-campo"><label class="jn-tit" for="novoItem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
+        <input class="field" id="novoItem" name="novoItem" form="addForm" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
+        <p class="hint" id="addGosto" aria-live="polite" hidden></p></div>
       <div class="jn-campo dobravel" data-acampo="trazer"><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="trazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Trazer de foto, mensagem ou histórico<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
       <div class="ler-tiles"><label class="ghost big ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ghost big ler-tile so-ia" id="textoBtn" aria-expanded="false" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ghost big ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ghost big ler-tile" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n num" id="histN" hidden></span></button><button type="button" class="ghost big ler-tile" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
       <input type="file" id="fotoArq" class="arq" accept="image/*" multiple>
@@ -2414,9 +2442,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
       </div>
       <form class="add-form" id="addForm" novalidate>
-        <div class="jn-campo"><label class="jn-tit" for="novoItem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
-          <input class="field" id="novoItem" name="novoItem" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
-          <p class="hint" id="addGosto" aria-live="polite" hidden></p></div>
         <div class="jn-campo dobravel" data-acampo="onde" id="addOnde" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="onde"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-6h4v6"/></svg>Onde comprar<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="seg escolhas" id="novoSetorEsc" role="group" aria-label="Onde comprar"></div><input type="hidden" id="novoSetor" value=""></div>
         <div class="jn-campo dobravel" data-acampo="lista" id="addLista" hidden><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista<span class="fl-val"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
@@ -2519,14 +2544,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <div class="group"><h3>Dias de mercado</h3><div class="picks dias" id="dMercado"></div></div>
           <div class="group"><h3>Dias de farmácia</h3><div class="picks dias" id="dFarmacia"></div></div>
           <div class="group">
-            <h3><label for="estoque">Espaço para estoque</label></h3>
+            <h3 id="lbl-estoque">Espaço para estoque</h3>
             <p class="sec-meta">Embalagem maior só é sugerida se acabar dentro desse prazo.</p>
-            <select class="field" id="estoque">
-              <option value="mes">Só o do mês: até 1 mês de estoque</option>
-              <option value="pouco">Pouco: até 2 meses</option>
-              <option value="normal">Normal: até 6 meses</option>
-              <option value="bastante">Bastante: até 1 ano</option>
-            </select>
+            <div class="prazo"><div class="picks" id="estoque" role="group" aria-labelledby="lbl-estoque"></div><div class="prazo-outro" id="estoqueOutro" hidden></div></div>
           </div>
         </section>
       </div><div class="col">
@@ -2563,7 +2583,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <div class="rep-varios" id="repVarios" hidden></div>
           <input class="field" id="repNome" data-sug="repor" aria-required="true" autocomplete="off" maxlength="120" placeholder="Ex.: Filtro de água, Ração 15 kg" enterkeyhint="done">
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
-        <div class="jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="prazo jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><div class="seg escolhas" id="repUnEsc" role="group" aria-label="Dias, semanas ou meses"></div><input type="hidden" id="repUn" value="dia"></div></div>
         <div class="row-form jn-acoes"><button type="button" class="ghost big perigo so-ic" id="repApagar" aria-label="Apagar" title="Apagar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button><button type="button" class="ghost big outro" id="repOutro" hidden>Adicionar e abrir outro</button><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
       </form></div>
@@ -2955,7 +2975,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="set-head"><h2 id="h-oplojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18"/></svg></span>Lojas</h2><p class="sec-meta">O app encontra as lojas perto de casa sozinho e avisa no celular o que é novo.</p></div>
       <div class="op-campo">
       <div class="sub-lbl" id="lbl-lojasCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Encontrar lojas a cada</div>
-      <div class="picks" id="opLojasCada" role="group" aria-labelledby="lbl-lojasCada"></div>
+      <div class="prazo"><div class="picks" id="opLojasCada" role="group" aria-labelledby="lbl-lojasCada"></div><div class="prazo-outro" id="opLojasCadaOutro" hidden></div></div>
       <div class="sub-op aviso-op" id="opLojasAvisoOp" hidden><div class="sub-box">
         <div class="set-row">
           <div><h3 class="set-t"><label for="opLojasAviso">Avisar no celular</label></h3><p class="sec-meta">Avisa quando aparece uma loja nova perto de casa.</p></div>
@@ -2966,7 +2986,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
       <div class="op-campo so-ia">
         <div class="sub-lbl" id="lbl-benCada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>Procurar os benefícios a cada</div>
-        <div class="picks" id="opBenCada" role="group" aria-labelledby="lbl-benCada"></div>
+        <div class="prazo"><div class="picks" id="opBenCada" role="group" aria-labelledby="lbl-benCada"></div><div class="prazo-outro" id="opBenCadaOutro" hidden></div></div>
         <div class="sub-op aviso-op" id="opBenAvisoOp" hidden><div class="sub-box">
           <div class="set-row">
             <div><h3 class="set-t"><label for="opBenAviso">Avisar no celular</label></h3><p class="sec-meta">Avisa quando aparece um clube de vantagens ou um benefício novo.</p></div>
@@ -2992,7 +3012,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="picks" id="opComb" role="group" aria-label="Combustíveis que aparecem"></div>
       <div class="op-campo">
       <div class="sub-lbl" id="lbl-combCada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Buscar o preço a cada</div><!-- 1.100.0; a distância dos postos é a do Onde -->
-      <div class="picks" id="opCombCada" role="group" aria-labelledby="lbl-combCada"></div>
+      <div class="prazo"><div class="picks" id="opCombCada" role="group" aria-labelledby="lbl-combCada"></div><div class="prazo-outro" id="opCombCadaOutro" hidden></div></div>
       </div>
     </section>
       <section class="panel settings" id="opAtalho" aria-labelledby="h-opatalho" hidden>
@@ -3309,7 +3329,70 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function n0(v, d){ v = Number(v); return isFinite(v) && v >= 0 ? Math.min(Math.round(v), 20) : d; }
   // 1.35.0: os setores de cada item (Minha lista: onde comprar)
   var SETORES = {mercados:'Mercado', farmacias:'Farmácia', petshops:'Pet shop'};
-  var LOJAS_CADA = [0, 7, 15, 30], BEN_CADA = [0, 30, 60, 90];  // 1.101.0: os do servidor (dias; 0: Nunca)
+  /* ----- 1.144.0 (o dono: "todos esses casos deve ter uma opção 'Outros' para que a pessoa tenha a libverdade total de indicar a
+     cada quantos dias ela quer fazer/ quantas horas, etc..."; o PADROES.md, «O Outro em toda escolha de tempo»): os prazos prontos
+     em botões e, no fim, o Outro, com o lápis. Marcado, ele abre embaixo o número e a unidade; o guardado que não é um dos prontos
+     abre com o Outro marcado; fora da faixa (PRAZO_MAX), a tela diz qual é e nada muda. A escolha é o `#id` (as .picks) e o
+     `#idOutro`, numa .prazo.
+     c: prontos ([{id, n, un}]; n 0 é Nunca), un (as unidades do Outro), rot (o nome do número, para o leitor de tela), valor() (o de
+     agora, {n, un}), guarda(p) ({n, un, id: o do pronto}) e, com `ok` (o botão que confirma), o número só vale por ele ----- */
+  var REP_UN = {dia:['dia', 'dias'], semana:['semana', 'semanas'], mes:['mês', 'meses']};
+  var PRAZO_MAX = {dia:365, semana:104, mes:120}, PRAZOS = {};
+  function prazoTxt(n, un){ return un === 'mes' && n % 12 === 0 ? n / 12 + (n > 12 ? ' anos' : ' ano') : n + ' ' + REP_UN[un][n > 1 ? 1 : 0]; }
+  function prontosDias(l){ return l.map(function(n){ return {id:String(n), n:n, un:'dia'}; }); }
+  function ligaPrazo(id, c){
+    var o = $(id + 'Outro'), um = c.un.length < 2;
+    PRAZOS[id] = c; c.unOutro = c.un[0];
+    o.innerHTML = '<div class="rep-cada' + (um ? ' uma' : '') + '"><input class="field num" id="' + id + 'N" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="done" placeholder="Ex.: 10" aria-label="' + c.rot + '" aria-describedby="' + id + 'Faixa">'
+      + (um ? '<span>' + REP_UN[c.un[0]][1] + '</span>' : '<div class="seg escolhas" role="group" aria-label="Dias, semanas ou meses">' + escolhasHtml(c.un.map(function(k){ return [k, cap(REP_UN[k][1]), IC_PICK.cal]; }), c.unOutro) + '</div>') + '</div><p class="hint err" id="' + id + 'Faixa" aria-live="polite"></p>';
+    c.escolhe = function(n, un){
+      var v = c.valor(), tinha = document.activeElement === $(id + 'N');
+      c.aberto = false;
+      if (c.ok || n !== v.n || (n && un !== v.un)) c.guarda(c.prontos.filter(function(p){ return p.n === n && (!n || p.un === un); })[0] || {n:n, un:un});
+      pintaPrazo(id);
+      if (tinha && o.hidden){ var m = $(id).querySelector('[aria-pressed="true"]'); if (m) m.focus({preventScroll:true}); }
+    };
+    c.tenta = function(){
+      var t = $(id + 'N').value.trim(), n = /^\d+$/.test(t) ? Number(t) : 0, max = PRAZO_MAX[c.unOutro], bom = n >= 1 && n <= max;
+      $(id + 'Faixa').textContent = bom ? '' : 'De 1 a ' + max + ' ' + REP_UN[c.unOutro][1] + '.';
+      if (bom) c.escolhe(n, c.unOutro); else { c.aberto = true; $(id + 'N').setAttribute('aria-invalid', 'true'); }
+      return bom;
+    };
+    $(id).addEventListener('click', function(e){
+      var b = e.target.closest('.pick'); if (!b) return;
+      if (b.dataset.v === 'outro'){ if (o.hidden){ c.aberto = true; pintaPrazo(id); } $(id + 'N').focus({preventScroll:true}); return; }
+      var p = c.prontos.filter(function(x){ return x.id === b.dataset.v; })[0];
+      c.escolhe(p.n, p.un);
+    });
+    o.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-v]'); if (!b) return;
+      c.unOutro = b.dataset.v; marcaPrazo(b.parentNode, c.unOutro);
+      if (!c.ok && $(id + 'N').value.trim()) c.tenta();
+    });
+    $(id + 'N').addEventListener('input', function(){ this.removeAttribute('aria-invalid'); $(id + 'Faixa').textContent = ''; });
+    $(id + 'N').addEventListener('change', function(){ if (!c.ok && !o.hidden) c.tenta(); });
+    $(id + 'N').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); c.tenta(); } });
+    if (c.ok) $(c.ok).addEventListener('click', c.tenta);
+  }
+  // só a marca muda: refazer os botões perdia o toque que tirou o foco do número (o change grava antes do clique)
+  function marcaPrazo(g, v){ Array.prototype.forEach.call(g ? g.children : [], function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+  function pintaPrazo(id){
+    var c = PRAZOS[id], v = c.valor(), p = c.prontos.filter(function(x){ return x.n === v.n && (!x.n || x.un === v.un); })[0], N = $(id + 'N');
+    var ab = !!c.aberto || (!p && v.n > 0);
+    if (!$(id).firstChild) picks(id, c.prontos.map(function(x){ return {id:x.id, nome:x.n ? prazoTxt(x.n, x.un) : 'Nunca', ic:x.n ? IC_PICK.cal : IC_PICK.nunca}; }).concat({id:'outro', nome:'Outro', ic:T_IC.edit}), []);
+    marcaPrazo($(id), ab ? 'outro' : p ? p.id : '');
+    $(id + 'Outro').hidden = !ab;
+    if (c.ok) $(c.ok).hidden = !ab;
+    // o número que a pessoa está escrevendo fica; sem isso, o guardado
+    if (!ab || (!c.aberto && document.activeElement !== N)){
+      N.value = ab ? v.n : ''; N.removeAttribute('aria-invalid'); $(id + 'Faixa').textContent = '';
+      c.unOutro = ab ? v.un : c.un[0];
+    }
+    marcaPrazo($(id + 'Outro').querySelector('.escolhas'), c.unOutro);
+  }
+  // quem abriu o Outro e saiu da tela sem escrever o número acha a escolha de antes
+  function fechaPrazos(){ Object.keys(PRAZOS).forEach(function(id){ if (PRAZOS[id].aberto){ PRAZOS[id].aberto = false; pintaPrazo(id); } }); }
+  function diasCada(v){ v = Math.round(Number(v)); return v >= 1 && v <= PRAZO_MAX.dia ? v : 0; }  // 1.100.0 e 1.101.0: o CADA_MAX do servidor (dias; 0: Nunca)
   function pessoasDe(v){ return arr(v).filter(function(x, i, a){ return /^person\.[a-z0-9_]+$/.test(x) && a.indexOf(x) === i; }); }
   // 1.123.0 (o PADROES.md: «todo botão com texto tem ícone»): o desenho do ícone (o miolo do <svg>) de cada escolha em botões
   var IC_PICK = {cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', nunca:'<path d="M18 6 6 18M6 6l12 12"/>',
@@ -3341,7 +3424,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     geriatrico:'<path d="M3 5h18v5c-4.5 0-7 3.5-7 9h-4c0-5.5-2.5-9-7-9zM3 8h4M17 8h4"/>'};
   function icPick(d){  // 1.144.0: o emoji de uma lista entra no lugar do ícone (o icLista)
     return !d ? '' : d.charAt(0) === '<' ? '<svg class="pick-ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>' : '<span class="pick-em" aria-hidden="true">' + esc(d) + '</span>'; }
-  var COMB_CADA = [0, 7, 15, 30];  // 1.100.0: o Buscar o preço a cada, em dias (0: Nunca), o COMB_CADA do servidor
   var COMB_TIPOS = [['gasolina', 'Gasolina'], ['gasolina aditivada', 'Gasolina aditivada'], ['etanol', 'Etanol'], ['diesel', 'Diesel'], ['diesel s10', 'Diesel S10'], ['gnv', 'GNV']];
   function normaliza(c){
     c = c && typeof c === 'object' ? structuredClone(c) : {};
@@ -3380,7 +3462,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       historico: arr(c.historico).filter(function(i){ return i && i.produto; }).map(function(i){ return {produto:corta(i.produto, 120), compras:arr(i.compras).filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d); }), saiu:String(i.saiu || ''), ean:/^\d{8,14}$/.test(String(i.ean || '')) ? String(i.ean) : undefined, similares:i.similares === true ? true : undefined, setor:SETORES[i.setor] ? i.setor : undefined}; }).slice(-300),
       perfil: {adultos:n0(p.adultos, 1), criancas:n0(p.criancas, 0), bebes:n0(p.bebes, 0), pets:petsDe(p.pets), restricoes:arr(p.restricoes), interesses:arr(p.interesses), nunca:arr(p.nunca),
         nunca_produtos:arr(p.nunca_produtos).map(function(t){ return corta(String(t).trim(), 40); }).filter(function(t){ return norm(t); }).slice(0, 100)},
-      cotidiano: {mercado:arr(r.mercado), farmacia:arr(r.farmacia), avisar:r.avisar || 'vespera', estoque:['mes', 'pouco', 'normal', 'bastante'].indexOf(r.estoque) >= 0 ? r.estoque : 'normal'},
+      cotidiano: {mercado:arr(r.mercado), farmacia:arr(r.farmacia), avisar:r.avisar || 'vespera', estoque:ESTOQUE_ID.some(function(p){ return p.id === r.estoque; }) || outroEstoque(r.estoque) ? r.estoque : 'normal'},
       ia: {conversa:String((c.ia || {}).conversa || ''), busca:String((c.ia || {}).busca || ''), fotos:String((c.ia || {}).fotos || ''), voz:String((c.ia || {}).voz || '')},
       clubes: arr(c.clubes),
       // 1.98.0: os combustíveis que aparecem (vazio: todos), as chaves do anp.PRODUTOS
@@ -3388,10 +3470,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // 1.100.0 (o dono: "adicionar a opção de postos de combustiveis aqui e também o range deve respeitar este daqui"): os
       // Postos de combustível ligam no Onde (de início, ligados), com a distância dele; o preço buscado sozinho a cada comb_cada dias
       postos: c.postos !== false,
-      comb_cada: COMB_CADA.indexOf(Number(c.comb_cada)) >= 0 ? Number(c.comb_cada) : 0,
+      comb_cada: diasCada(c.comb_cada),
       // 1.101.0: o Encontrar lojas a cada e o Procurar os benefícios a cada (dias; 0: Nunca), com o Avisar no celular e o Quem recebe
-      lojas_cada: LOJAS_CADA.indexOf(Number(c.lojas_cada)) >= 0 ? Number(c.lojas_cada) : 0, lojas_aviso: c.lojas_aviso === true, lojas_para: pessoasDe(c.lojas_para),
-      ben_cada: BEN_CADA.indexOf(Number(c.ben_cada)) >= 0 ? Number(c.ben_cada) : 0, ben_aviso: c.ben_aviso === true, ben_para: pessoasDe(c.ben_para),
+      lojas_cada: diasCada(c.lojas_cada), lojas_aviso: c.lojas_aviso === true, lojas_para: pessoasDe(c.lojas_para),
+      ben_cada: diasCada(c.ben_cada), ben_aviso: c.ben_aviso === true, ben_para: pessoasDe(c.ben_para),
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:corta(String(x.como || '').trim(), 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
@@ -3718,6 +3800,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function irPara(v, tela){
     if (CMP && v !== 'lista'){ CMP = null; pintaCmp(); }  // o Comparar é só da Minha lista
     if (SELL && (SELL.rep ? !(v === 'mais' && tela === 'reposicao') : v !== 'lista')){ var rs = SELL.rep; SELL = null; pintaSel(); if (rs) pintaReposicao(); }  // o Selecionar também (1.54.0; 1.123.0: o da Reposição acaba ao sair dela)
+    fechaPrazos();
     var de = ui.view, antes = ui.view === 'mais' ? ui.maisTela : '';
     ui.view = v; ui.maisTela = v === 'mais' && MAIS_IDS.indexOf(tela) >= 0 ? tela : ''; salvarUI();
     var t = ui.maisTela, menu = v === 'mais' && !t, cls = document.documentElement.classList;
@@ -3759,7 +3842,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // Configurações em abas, como nos outros apps: Integrações, Dados, Aparência e Opções (a aba fica guardada)
   function abaConfig(k){
     if (CONFIG_ABAS.indexOf(k) < 0) k = 'integracoes';
-    ui.maisAba = k; salvarUI();
+    ui.maisAba = k; salvarUI(); fechaPrazos();
     CONFIG_ABAS.forEach(function(x){
       var b = $('aba-' + x), on = x === k;
       b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('mp-' + x).hidden = !on;
@@ -4447,8 +4530,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<div class="i-online">' + chip + '<p>' + esc(linha) + '</p>' + (nota ? '<p class="i-nota">' + esc(nota) + '</p>' : '') + '</div>';
   }
   // ===== Melhor tamanho: 1 L, 5 L ou 5 × 1 L? =====
-  var ESTOQUE = {mes:30, pouco:60, normal:180, bastante:365};  // 1.36.9: mes, para quem compra só para o mês
-  var ESTOQUE_TXT = {mes:'1 mês', pouco:'2 meses', normal:'6 meses', bastante:'1 ano'};
+  // 1.36.9: mes, para quem compra só para o mês. 1.144.0: o do Outro fica como o número e a unidade («45dia», «3mes»)
+  var ESTOQUE_ID = [{id:'mes', n:1, un:'mes'}, {id:'pouco', n:2, un:'mes'}, {id:'normal', n:6, un:'mes'}, {id:'bastante', n:12, un:'mes'}];
+  function outroEstoque(v){ var m = /^([1-9]\d{0,2})(dia|semana|mes)$/.exec(String(v || '')); return m && Number(m[1]) <= PRAZO_MAX[m[2]] ? {n:Number(m[1]), un:m[2]} : null; }
+  function estoqueDe(v){ return ESTOQUE_ID.filter(function(p){ return p.id === v; })[0] || outroEstoque(v) || ESTOQUE_ID[2]; }
+  function estoqueDias(v){ var p = estoqueDe(v); return p.id === 'bastante' ? 365 : repDias({cada:p.n, unidade:p.un}); }
   function fmtQ(q){ return String(Math.round(q * 1000) / 1000).replace('.', ','); }
   function medidaTxt(q, b){
     if (b.unidade === 'L' && q < 1) return fmtQ(q * 1000) + ' ml';
@@ -4684,7 +4770,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (js.length < 2) return null;
     // referência: o tamanho de sempre (a base); sem preço nele, o menor acima dela
     var ref = js.filter(function(j){ return igualQ(j.Q, q0); })[0] || js.filter(function(j){ return j.Q >= q0 * 0.99; })[0] || js[0];
-    var limite = ESTOQUE[estado.cotidiano.estoque] || 180;
+    var limite = estoqueDias(estado.cotidiano.estoque);
     // cada compra leva N do de sempre. 1.36.9: sem o ritmo de compra do item (ainda não aprendido), quanto dura vem do
     // tamanho da casa: por semana, o de sempre por pessoa (bebê conta meia; num item de pet shop, por pet). Basta para não
     // sugerir 18 kg de frango a 2 pessoas que compram para o mês; o ritmo, quando há, continua valendo
@@ -4775,7 +4861,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       }
     }
     return {economia:eco, dica:dica, principal:principal, n:cabem.length, lista:det, un:nomeUn(b), fora:detFora, nFora:fora.length,
-      foraTxt:'Duram mais que o seu estoque (até ' + ESTOQUE_TXT[estado.cotidiano.estoque || 'normal'] + (estimado ? ', para ' + quem.txt : ', no seu ritmo') + ').',
+      foraTxt:'Duram mais que o seu estoque (até ' + prazoTxt(estoqueDe(estado.cotidiano.estoque).n, estoqueDe(estado.cotidiano.estoque).un) + (estimado ? ', para ' + quem.txt : ', no seu ritmo') + ').',
       html:'<div class="i-tam">' + chip + (principal ? '' : '<p>' + esc(linha) + '</p>') + (nota.length ? '<p class="i-nota">' + esc(nota.join(' ')) + '</p>' : '') + '</div>'};
   }
   function mediana(xs){
@@ -4963,7 +5049,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     mais:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
     lixo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>',
-    todos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l3 3 6-6M13 12l3 3 6-6"/></svg>'
+    todos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l3 3 6-6M13 12l3 3 6-6"/></svg>',
+    opcoes:$('aba-opcoes').querySelector('svg').outerHTML  // o desenho da aba Opções
   };
   // um campo da janela que fecha pelo título; fechado, o escolhido ao lado (o aparelho lembra os fechados)
   function campoLista(k, ic, tit, val, corpo){
@@ -4983,8 +5070,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       corpo = '<form class="jn-form lista-form" id="listaForm" novalidate>'
         + '<div class="jn-campo"><label class="jn-tit" for="listaNome">' + IC_L.tag + 'Nome</label><input class="field" id="listaNome" maxlength="30" aria-required="true" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Compra semanal" value="' + esc(ed.nome != null ? ed.nome : ed.renomear ? nomeLista(ed.renomear) : '') + '"></div>'
         + campoLista('icone', IC_L.smile, 'Ícone', ed.icone || 'Nenhum', iconesLista(ed.icone))
-        + '<label class="lista-pad-row"><div><strong>Lista padrão</strong><p class="hint">' + (padTrava ? 'Esta é a lista padrão. Para trocar, marque outra lista como padrão.' : 'Recebe itens quando nenhuma lista é informada (ex.: pelo CorrerIA).') + '</p></div>'
-        + '<input type="checkbox" class="switch" role="switch" id="listaPadrao" data-lpad-chk="1"' + (ed.padrao ? ' checked' : '') + (padTrava ? ' disabled' : '') + '></label>'
+        // 1.144.0 (o dono: "colocar em um retraivel Opções no final da tela"; o PADROES.md, «As chaves de uma janela ficam em Opções»)
+        + campoLista('opcoes', IC_L.opcoes, 'Opções', ed.padrao ? 'Lista padrão' : 'Nenhuma', '<div class="set-row"><div><h3 class="set-t">' + IC_L.lista.replace('<svg ', '<svg class="t-ic" ') + '<label for="listaPadrao">Lista padrão</label></h3><p class="sec-meta">'
+          + (padTrava ? 'Esta é a lista padrão. Para trocar, marque outra lista como padrão.' : 'Recebe itens quando nenhuma lista é informada (ex.: pelo CorrerIA).') + '</p></div>'
+          + '<input type="checkbox" class="switch" role="switch" id="listaPadrao" data-lpad-chk="1"' + (ed.padrao ? ' checked' : '') + (padTrava ? ' disabled' : '') + '></div>')
         + '<div class="row-form jn-acoes">' + (ed.novo ? '<button type="submit" class="ghost big outro" data-loutro="1">Adicionar e abrir outro</button>' : '')
         + '<button class="btn" type="submit">' + (ed.novo ? IC_L.mais + 'Adicionar' : IC_L.ok + 'Salvar') + '</button></div></form>';
     } else if (ed.apagar){
@@ -5018,7 +5107,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function alvosMover(de){ return estado.listas.filter(function(l){ return l.id !== de; }).map(function(l){ return l.id; }); }
   function mudaListas(e){
     var p = e.target.closest('[data-lpad-chk]');
-    if (p && LISTA_ED){ LISTA_ED.padrao = p.checked; return; }
+    if (p && LISTA_ED){ LISTA_ED.padrao = p.checked; p.closest('.jn-campo').querySelector('.fl-val').textContent = '· ' + (p.checked ? 'Lista padrão' : 'Nenhuma'); return; }
     var c = e.target.closest('[data-lmit]'); if (!c || !LISTA_ED || LISTA_ED.mover == null) return;
     LISTA_ED.sel[c.dataset.lmit] = c.checked; pintaListas();
   }
@@ -6572,8 +6661,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function pintaOpLojas(){
     if (!$('opLojasCada') || !estado) return;
-    picks('opLojasCada', picksCada(LOJAS_CADA), [String(estado.lojas_cada || 0)]);
-    picks('opBenCada', picksCada(BEN_CADA), [String(estado.ben_cada || 0)]);
+    pintaPrazo('opLojasCada'); pintaPrazo('opBenCada');
     [['lojas', 'opLojas', 'lojas'], ['ben', 'opBen', 'beneficios']].forEach(function(x){
       var cada = estado[x[0] + '_cada'] > 0, av = estado[x[0] + '_aviso'] === true, q = $(x[1] + 'Quem');
       $(x[1] + 'AvisoOp').hidden = !cada;
@@ -6582,13 +6670,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       if (cada && av){ pessoasAviso(); q.innerHTML = quemRecebe(x[0], x[2]); }
     });
   }
-  function opCada(e, k, txt){
-    var b = e.target.closest('.pick'); if (!b || Number(b.dataset.v) === (estado[k] || 0)) return;
-    estado[k] = Number(b.dataset.v);
-    salvar(estado[k] ? txt + ' a cada ' + estado[k] + ' dias' : txt + ' só quando você pedir'); pintaOpLojas();
-  }
-  $('opLojasCada').addEventListener('click', function(e){ opCada(e, 'lojas_cada', 'Encontrar lojas'); });
-  $('opBenCada').addEventListener('click', function(e){ opCada(e, 'ben_cada', 'Procurar os benefícios'); });
+  // as buscas sozinhas: lojas_cada, ben_cada e, 1.100.0 (o dono: "configurar a busca automatica do preço do combustivel a cada X
+  // tempo"), comb_cada: os dias, que o servidor confere
+  [['opLojasCada', 'lojas_cada', 'Encontrar lojas', [0, 7, 15, 30]], ['opBenCada', 'ben_cada', 'Procurar os benefícios', [0, 30, 60, 90]], ['opCombCada', 'comb_cada', 'O preço', [0, 7, 15, 30]]].forEach(function(x){
+    ligaPrazo(x[0], {prontos:prontosDias(x[3]), un:['dia'], rot:'A cada quantos dias', valor:function(){ return {n:estado[x[1]] || 0, un:'dia'}; },
+      guarda:function(p){ estado[x[1]] = p.n; salvar(p.n ? x[2] + ' a cada ' + prazoTxt(p.n, 'dia') : x[2] + ' só quando você pedir'); pintaOpLojas(); }});
+  });
   [['opLojasAviso', 'lojas'], ['opBenAviso', 'ben']].forEach(function(x){
     $(x[0]).addEventListener('change', function(){
       estado[x[1] + '_aviso'] = this.checked;
@@ -6613,14 +6700,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
   function pintaOpComb(){
     picks('opComb', COMB_TIPOS.map(function(t){ return {id:t[0], nome:t[1], ic:IC_PICK.comb}; }), combSel());
-    picks('opCombCada', picksCada(COMB_CADA), [String(estado.comb_cada || 0)]);
+    pintaPrazo('opCombCada');
   }
-  // 1.100.0 (o dono: "configurar a busca automatica do preço do combustivel a cada X tempo"): o servidor busca sozinho
-  $('opCombCada').addEventListener('click', function(e){
-    var b = e.target.closest('.pick'); if (!b || Number(b.dataset.v) === (estado.comb_cada || 0)) return;
-    estado.comb_cada = Number(b.dataset.v);
-    salvar(estado.comb_cada ? 'O preço a cada ' + estado.comb_cada + ' dias' : 'O preço só quando você pedir'); pintaOpComb();
-  });
   $('opComb').addEventListener('click', function(e){
     var b = e.target.closest('.pick'); if (!b) return;
     var sel = combSel(), k = b.dataset.v, i = sel.indexOf(k);
@@ -7891,7 +7972,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // conta de `desde`; na hora, o item aparece no cartão Hora de repor, no alto da Minha lista, com Pôr na lista e Já tenho
   // (os dois recomeçam a contagem de hoje). Com a chave ligada em Opções, o item pode ser escolhido entre os remédios do
   // CronologIA e os consumíveis do InventarIA (api/reposicao/fontes): fica guardado só o nome e de qual app veio.
-  var REP_UN = {dia:['dia', 'dias'], semana:['semana', 'semanas'], mes:['mês', 'meses']};
   var REP_APP = {cronologia:'CronologIA', inventario:'InventarIA'}, REP_GRUPO = {cronologia:'Remédios do CronologIA', inventario:'Consumíveis do InventarIA'};
   var REP_EX = {cronologia:[{nome:'Vitamina D', detalhe:'1 cápsula'}, {nome:'Antialérgico', detalhe:'1 comprimido'}], inventario:[{nome:'Pilhas AA', detalhe:'Pilhas e eletrônicos', dias:180, dura_ate:'2020-01-01'}, {nome:'Pasta térmica', detalhe:'Manutenção e reparos'}]};
   var REP_F = null, REP_F_PEDINDO = false, REP_EDIT = null, REP_ORIGEM = '';
@@ -7988,7 +8068,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         + '<button type="button" class="ghost big" data-rep-tenho="' + r.id + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Já tenho</button></div></li>';
     }).join('');
     $('repAgoraTodos').hidden = vez.filter(function(r){ return !naListaSel(r.nome); }).length < 2;
-    pintaInvAgora(vez);
+    pintaInvAgora(vez); pintaConta();
   }
   // ----- 1.133.0 (o dono: "a reposição são compras fixas, então a cada X tempo tem que aparecer para adicionar no agora do
   // economia os da reposição, e tem os consumiveis que acabaram e estão acabando no inventaria, eles também devem ter opção
@@ -8004,6 +8084,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var i = itemDaLista(nome); if (i < 0) return false;
     var it = estado.lista[i], a = listaAtual();
     return !listasOn() || (emLista(it, a) && !comprado(it, a));
+  }
+  // está em alguma lista para comprar (o nomes_para_comprar do servidor): o comprado nesta rodada em todas as dele, não
+  function vaiComprar(nome){
+    var it = estado.lista[itemDaLista(nome)], ls = it && listasOn() ? arr(it.listas) : [];
+    return !!it && (!ls.length || ls.some(function(l){ return !comprado(it, l); }));
   }
   // põe na lista aberta: o que já está em outra lista entra também nesta, e o comprado nesta rodada volta a faltar
   function poeNaSel(nome){
@@ -8232,7 +8317,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // a primeira palavra, e as palavras de um dentro das do outro), recomeça a contar de hoje; o InventarIA é avisado (lá, o
   // Dura até do consumível volta a contar de hoje) e a tela pergunta por quanto tempo vai ter: a resposta vira o A cada da
   // Reposição e a Duração estimada do consumível.
-  var REP_DUR = [[7, '1 semana', 1, 'semana'], [15, '15 dias', 15, 'dia'], [30, '1 mês', 1, 'mes'], [60, '2 meses', 2, 'mes'], [90, '3 meses', 3, 'mes'], [180, '6 meses', 6, 'mes'], [365, '1 ano', 12, 'mes'], [730, '2 anos', 24, 'mes']];
+  var REP_DUR = [[1, 'semana'], [15, 'dia'], [1, 'mes'], [2, 'mes'], [3, 'mes'], [6, 'mes'], [12, 'mes'], [24, 'mes']].map(function(d){ return {id:d[0] + d[1], n:d[0], un:d[1]}; });
   var REP_VAZIAS = ['de', 'da', 'do', 'das', 'dos', 'para', 'com', 'e', 'a', 'o', 'em'];
   var REP_COMP = null;
   function repChave(n){
@@ -8254,6 +8339,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return melhor ? melhor[1] : null;
   }
   function repDias(r){ return r.cada * (r.unidade === 'mes' ? 30 : r.unidade === 'semana' ? 7 : 1); }
+  // e o contrário, com a conta do servidor (_dias_em_cada): a duração de um consumível do InventarIA, em dias, no número e na
+  // unidade daqui; mais de um ano, numa conta quebrada (730), os meses mais próximos
+  function repDeDias(d){
+    var u = d !== 365 && [[30, 'mes'], [7, 'semana'], [1, 'dia']].filter(function(x){ return d % x[0] === 0 && d / x[0] <= 365; })[0];
+    return u ? [d / u[0], u[1]] : [Math.round(d / 30), 'mes'];
+  }
   function repAvisaInventario(nome, dias){
     if (MODO !== 'addon' || !nome) return;
     var corpo = {nome:nome}; if (dias) corpo.dias = dias;
@@ -8272,7 +8363,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!rep && !con){ REP_COMP = null; pintaRepComprou(); return; }
     if (rep) rep.desde = hojeSP();
     if (con) repAvisaInventario(con.nome, 0);
-    REP_COMP = {produto:produto, rep:rep ? rep.id : null, con:con ? con.nome : null, dias:rep ? repDias(rep) : con && con.dias ? con.dias : 0};
+    var d = !rep && con ? Math.round(Number(con.dias)) || 0 : 0, c = d > 0 ? repDeDias(d) : null;
+    REP_COMP = {produto:produto, rep:rep ? rep.id : null, con:con ? con.nome : null, n:rep ? rep.cada : c ? c[0] : 0, un:rep ? rep.unidade : c ? c[1] : 'dia'};
+    PRAZOS.repComprouOp.aberto = false;
     pintaRepComprou();
   }
   function pintaRepComprou(){
@@ -8281,25 +8374,25 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!c) return;
     $('repComprouTxt').innerHTML = 'Você comprou <b>' + esc(c.produto) + '</b>. Volta no Agora até 7 dias antes desse tempo'
       + (c.con ? ', e o InventarIA mostra até quando dura' : '') + '.';
-    $('repComprouOp').innerHTML = REP_DUR.map(function(d){
-      return '<button type="button" class="pick" data-rep-dur="' + d[0] + '" aria-pressed="' + (c.dias === d[0]) + '">' + icPick(IC_PICK.cal) + '<span>' + d[1] + '</span></button>'; }).join('');
+    pintaPrazo('repComprouOp');
     $('repComprou').scrollIntoView({block:'nearest'});
   }
-  function repEscolheDur(dias){
-    var c = REP_COMP, d = REP_DUR.filter(function(x){ return x[0] === dias; })[0]; if (!c || !d) return;
+  function repEscolheDur(n, un){
+    var c = REP_COMP, dias = un === 'mes' && n % 12 === 0 ? n / 12 * 365 : repDias({cada:n, unidade:un}); if (!c) return;
     var rep = c.rep ? repDe(c.rep) : null;
     if (!rep){
       if (estado.reposicao.length >= 200){ toast('A Reposição chegou a 200 itens.'); return; }
-      rep = {id:'r' + Math.random().toString(36).slice(2, 10), nome:c.con || c.produto, cada:d[2], unidade:d[3], desde:hojeSP()};
+      rep = {id:'r' + Math.random().toString(36).slice(2, 10), nome:c.con || c.produto, cada:n, unidade:un, desde:hojeSP()};
       if (c.con) rep.origem = 'inventario';
       estado.reposicao.push(rep);
-    } else { rep.cada = d[2]; rep.unidade = d[3]; rep.desde = hojeSP(); }
+    } else { rep.cada = n; rep.unidade = un; rep.desde = hojeSP(); }
     if (c.con) repAvisaInventario(c.con, dias);
     REP_COMP = null;
     salvar('"' + rep.nome + '" volta ' + repQuando(rep).replace(/<[^>]+>/g, ''));
     pintaRepComprou(); pintaReposicao();
   }
-  $('repComprouOp').addEventListener('click', function(e){ var b = e.target.closest('[data-rep-dur]'); if (b) repEscolheDur(Number(b.dataset.repDur)); });
+  ligaPrazo('repComprouOp', {prontos:REP_DUR, un:['dia', 'semana', 'mes'], rot:'Dura quanto tempo', ok:'repComprouOk',
+    valor:function(){ return REP_COMP ? {n:REP_COMP.n, un:REP_COMP.un} : {n:0}; }, guarda:function(p){ repEscolheDur(p.n, p.un); }});
   $('repComprouNao').addEventListener('click', function(){ REP_COMP = null; pintaRepComprou(); });
   function repEditar(r){
     REP_EDIT = r ? r.id : null; REP_ORIGEM = r && r.origem ? r.origem : '';
@@ -8410,7 +8503,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var nomeF = v.slice(i + 1), src = REP_ORIGEM === 'inventario' && !REP_EDIT ? repFontes().inventario.itens.filter(function(x){ return x.nome === nomeF; })[0] : null;
     var d = src ? Math.round(Number(src.dias)) : 0;
     if (d > 0){
-      var c = d % 30 === 0 && d <= 360 ? [d / 30, 'mes'] : d === 365 ? [12, 'mes'] : d % 7 === 0 ? [d / 7, 'semana'] : [Math.min(d, 365), 'dia'];
+      var c = repDeDias(d);
       $('repCada').value = c[0]; poeRepUn(c[1]);
     }
     this.value = ''; pintaCada();
@@ -9337,7 +9430,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
 
   // ===== Perfil =====
-  function picksCada(lista){ return lista.map(function(k){ return {id:String(k), nome:k ? k + ' dias' : 'Nunca', ic:k ? IC_PICK.cal : IC_PICK.nunca}; }); }
   function picks(el, itens, sel){
     $(el).setAttribute('data-sc-grade', '');  // 1.144.0: as colunas são as do CSS da .picks
     $(el).innerHTML = itens.map(function(x){ return '<button type="button" class="pick" data-v="' + x.id + '" aria-pressed="' + (sel.indexOf(x.id) >= 0) + '">'
@@ -9370,7 +9462,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('pNuncaProd').innerHTML = p.nunca_produtos.map(function(t){ return '<button type="button" class="nunca-t" data-termo="' + esc(t) + '" aria-label="Voltar a mostrar ' + esc(t) + '"><span>' + esc(t) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'; }).join('');
     picks('dMercado', DIAS.map(function(d){ return {id:d.id, nome:d.n}; }), r.mercado);
     picks('dFarmacia', DIAS.map(function(d){ return {id:d.id, nome:d.n}; }), r.farmacia);
-    $('estoque').value = r.estoque;
+    pintaPrazo('estoque');
     pintaTema(); pintaCores(); pintaSyncUI(); pintaIA(); pintaAjustes();
   }
   var TAG_SW = 'M8 0h20a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8L0 13V7z', FURO_SW = 'M9.7 10a2.7 2.7 0 1 0-5.4 0a2.7 2.7 0 1 0 5.4 0z';
@@ -10701,7 +10793,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       salvar(); tudo();
     });
   });
-  $('estoque').addEventListener('change', function(){ estado.cotidiano.estoque = this.value; salvar(); pintaLista(); });
+  ligaPrazo('estoque', {prontos:ESTOQUE_ID, un:['dia', 'semana', 'mes'], rot:'Espaço para estoque', valor:function(){ return estoqueDe(estado.cotidiano.estoque); },
+    guarda:function(p){ estado.cotidiano.estoque = p.id || p.n + p.un; salvar('Espaço para estoque: ' + prazoTxt(p.n, p.un)); pintaLista(); }});
 
   function mascara(v){ var d = v.replace(/\D/g, '').slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; }
   // 1.109.0 (o dono escolheu a BrasilAPI: "o endereço da casa e das lojas pelo CEP, para o Roteiro e as lojas perto de casa"):
@@ -10860,7 +10953,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var el = $('lado'); if (!el || !estado || !D) return;
     var foco = document.activeElement && document.activeElement.id === 'ladoBuscaIn' ? document.activeElement.selectionStart : null;
     var v = ui.view, svgL = function(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_LADO[k] + '</svg>'; };
-    var acab = estado.lista.filter(function(it){ var r = ritmo(it.compras); return r.dias != null && r.dias <= 3; }).length;
     // 1.72.0 (o dono: "Só pressionar Scroll do meio no menu lateral deveria abrir uma nova página"): o data-caminho do abanova.js
     // 1.134.0 (o dono: "e cade no economia o reposição direto no menu da direita na tela grande?"): a Reposição na barra, antes
     // do Mais (o PADROES.md: as telas mais usadas do Mais na barra lateral), marcada quando aberta (e o Mais, não)
@@ -10869,8 +10961,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var aqui = function(k){ return LADO_MAIS.indexOf(k) >= 0 ? v === 'mais' && ui.maisTela === k : v === k && !(k === 'mais' && naBarra); };
     var link = function(k, extra){ return '<button type="button" class="side-link" data-lado="' + k + '" data-caminho="/' + (k === 'lista' ? '' : k === 'reposicao' ? 'mais/reposicao' : k) + '"' + (aqui(k) ? ' aria-current="page"' : '') + '>' + svgL(k) + '<span>' + (TITULOS[k] || MAIS_TELAS[k]) + '</span>' + (extra || '') + '</button>'; };
     var h = '<button type="button" class="side-brand marca" data-lado="lista" tabindex="-1" aria-label="Ir para o Agora" title="Agora">' + ICONE_APP + 'Econom<span>IA</span></button><nav class="side-nav" aria-label="Telas">'
-      + link('lista', acab ? '<span class="side-badge" title="' + acab + (acab > 1 ? ' itens acabando' : ' item acabando') + '">' + acab + '</span>' : estado.lista.length ? '<span class="sl-num">' + estado.lista.length + '</span>' : '')
-      + link('roteiro') + link('ofertas') + link('reposicao') + link('graficos') + link('relatorio') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
+      + link('lista') + link('roteiro') + link('ofertas') + link('reposicao') + link('graficos') + link('relatorio') + link('mais') + '</nav>';  // 1.98.0 (o dono, com o print da barra lateral: "botão buscar ofertas deixa lá em cima"): o Buscar ofertas vai para o alto
     // 1.98.0 (o dono, com o print das Ofertas na barra lateral: "aqui deve estar os itens nas listas para comprar com a opção
     // de procurar"; o PADROES.md: a lista do app na barra lateral, com o Procurar à vista também com um item só)
     var para = itensParaComprar();
@@ -10882,8 +10973,25 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           + (p.length ? '<span class="sl-num">' + brl.format(precoResumido(x, p).v) + '</span>' : '') + '</button>';
       }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? 'Nada encontrado.' : 'A lista está vazia.') + '</p>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';
-    aplicaBuscaLado();
+    aplicaBuscaLado(); pintaConta();
     if (foco != null){ var i = $('ladoBuscaIn'); i.focus(); try { i.setSelectionRange(foco, foco); } catch(e){ /* sem cursor */ } }
+  }
+  // 1.144.0 (o dono: "vamos entender aquele numero que aparece no agora em vermelho por: tudo que eu preciso tomar alguma ação."; o
+  // PADROES.md, «O número do Agora»): as linhas do Para repor e do Acabando no InventarIA que faltam pôr na lista. O servidor faz a
+  // mesma conta (o precisam_de_atencao da ferramenta agora do CorrerIA)
+  function pedemAcao(){
+    var vez = repNoAgoraLista();
+    return vez.concat(invAcabando(vez)).filter(function(x){ return !vaiComprar(x.nome); }).length;
+  }
+  function pintaConta(){
+    if (!estado) return;
+    var n = pedemAcao(), txt = 'Agora: ' + n + (n > 1 ? ' itens precisam' : ' item precisa') + ' de atenção';
+    [['#lado .side-nav [data-lado="lista"]', 'side-badge'], ['#views [data-view="lista"]', 'badge']].forEach(function(x){
+      var b = document.querySelector(x[0]), c = b && b.querySelector('.' + x[1]); if (!b) return;
+      if (c) c.remove();
+      if (n){ b.setAttribute('aria-label', txt); b.insertAdjacentHTML('beforeend', '<span class="' + x[1] + '" title="' + txt + '">' + (n > 99 ? '99+' : n) + '</span>'); }
+      else b.removeAttribute('aria-label');
+    });
   }
   $('lado').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;

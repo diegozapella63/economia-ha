@@ -464,7 +464,10 @@ def valor_loja(cfg, rede, v, socio=False, nome=None):
 # parte de combustível no roteiro pode tirar por hora"): o carro do Roteiro (1.70.0, o combustível da ida e volta) saiu da
 # conta, da tela e do CorrerIA. O guardado (roteiro.carro: {ligado, km_l, combustivel, litro}) fica no config.json, para
 # voltar; o código está no 1.108.0 (carro_cfg, preco_litro, RUAS).
-COMB_CADA = (0, 7, 15, 30)  # 1.100.0: o Buscar o preço a cada (dias; 0 é Nunca), em Opções › Combustíveis (comb_cada, com a ANP)
+# 1.100.0 e 1.101.0: o Buscar o preço a cada, o Encontrar lojas a cada e o Procurar os benefícios a cada (comb_cada, lojas_cada e
+# ben_cada), em dias; 0 é Nunca. 1.144.0 (o PADROES.md, «O Outro em toda escolha de tempo»): qualquer número até este; as opções
+# prontas ficam na tela
+CADA_MAX = 365
 
 
 UNIDADES = {"l": ("L", 1), "lt": ("L", 1), "litro": ("L", 1), "litros": ("L", 1), "ml": ("L", 0.001),
@@ -1172,8 +1175,12 @@ def aplicar_diario(cfg, d):
         else:
             item = {"produto": d["produto"], "compras": [], "origem": "ha"}
         lista.append(item)
-    if d.get("lista") and d["lista"] not in item.setdefault("listas", []):  # posto numa lista pronta pela CorrerIA (1.27.0)
-        item["listas"].append(d["lista"])
+    if d.get("lista"):  # posto numa lista pronta pela CorrerIA (1.27.0); 1.144.0: o comprado nesta rodada volta a faltar
+        if d["lista"] not in item.setdefault("listas", []):
+            item["listas"].append(d["lista"])
+        for l in cfg.get("listas") or []:
+            if isinstance(l, dict) and l.get("id") == d["lista"]:
+                _volta_a_faltar(l, k)
     if d["tipo"] == "compra" and d.get("data") and d["data"] not in item.setdefault("compras", []):
         item["compras"].append(d["data"])
     if d["tipo"] == "campos":  # 1.51.0: a quantidade e o setor mudados pela CorrerIA
@@ -8918,8 +8925,6 @@ def beneficios_clube(dado):
 # quanto tempo vai rodar e quem vai avisar que tem lojas novas". Em Configurações › Opções › Lojas: o lojas_cada (dias) e o
 # ben_cada (dias, só com a IA), cada um com o Avisar no celular (lojas_aviso, ben_aviso) e o Quem recebe (lojas_para,
 # ben_para: os person.* do Home Assistant). O laco_sincronizacao chama o lojas_na_hora e o ben_na_hora.
-LOJAS_CADA = (0, 7, 15, 30)
-BEN_CADA = (0, 30, 60, 90)
 BEN_LOTE = 20                  # as lojas de uma vez (a IA é chamada uma vez por loja)
 BEN_CATS = ("farmacias", "mercados", "petshops", "online")
 LOJAS_ESPERA_H = 6             # o mapa que não respondeu: tenta de novo depois disso
@@ -8928,22 +8933,23 @@ AVISOS = avisos.Avisos(lambda metodo, caminho, corpo=None: ha_api(metodo, caminh
                        lambda comando: voz._ws_comando(HA_WS, token_ha(), comando), lambda m: log(m))
 
 
-def _cada(cfg, chave, validos):
+def _cada(cfg, chave):
+    v = (cfg or {}).get(chave)
     try:
-        v = int((cfg or {}).get(chave) or 0)
+        v = 0 if isinstance(v, bool) else int(v or 0)
     except (TypeError, ValueError):
         return 0
-    return v if v in validos else 0
+    return v if 0 <= v <= CADA_MAX else 0
 
 
 def lojas_cada(cfg):
     """De quantos em quantos dias o app encontra as lojas sozinho (0: Nunca, o de início; o botão Encontrar lojas)."""
-    return _cada(cfg, "lojas_cada", LOJAS_CADA)
+    return _cada(cfg, "lojas_cada")
 
 
 def ben_cada(cfg):
     """De quantos em quantos dias o app procura de novo os benefícios dos clubes das lojas (0: Nunca, o de início)."""
-    return _cada(cfg, "ben_cada", BEN_CADA)
+    return _cada(cfg, "ben_cada")
 
 
 def _velho(em, dias, agora_):
@@ -11822,7 +11828,7 @@ FERRAMENTAS_CORRERIA = [
     {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
      "descricao": "Em poucas linhas, o que precisa de atenção agora: o que a Reposição tem para repor (vencido ou que vence em até "
                   "7 dias) e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (os que ainda não estão na lista), e os itens da lista de compras, com o mais barato "
-                  "de cada um. Para pôr de uma vez o que está acabando, use economia_por_acabando; para os detalhes, economia_lista e "
+                  "de cada um. precisam_de_atencao é o número vermelho do Agora: quantos deles ainda faltam pôr na lista. Para pôr de uma vez o que está acabando, use economia_por_acabando; para os detalhes, economia_lista e "
                   "economia_reposicao.",
      "entrada": _obj({})},
     {"nome": "preco", "titulo": "Onde está mais barato", "grava": False, "apaga": False,
@@ -12003,8 +12009,8 @@ FERRAMENTAS_CORRERIA = [
                   "Instagram das lojas), remedios_do_cronologia e "
                   "consumiveis_do_inventario (a Reposição) e sensores; combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
-                  "buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30, o preço buscado sozinho; encontrar_lojas_a_cada_dias (0, 7, 15 ou 30) e "
-                  "beneficios_a_cada_dias (0, 30, 60 ou 90), o app sozinho; avisar_lojas_novas e avisar_beneficios_novos, o aviso no celular de "
+                  "buscar_preco_a_cada_dias (o preço dos postos), encontrar_lojas_a_cada_dias e beneficios_a_cada_dias: de quantos em quantos "
+                  "dias o app faz sozinho, de 1 a 365, ou 0 (nunca); avisar_lojas_novas e avisar_beneficios_novos, o aviso no celular de "
                   "quem foi escolhido na tela. Mudar o CEP ou os tipos pede uma busca nova (economia_buscar_agora).",
      "entrada": _obj({"cep": {"type": "string"}, "raio_km": {"type": "number", "minimum": 1, "maximum": 30},
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
@@ -12012,9 +12018,9 @@ FERRAMENTAS_CORRERIA = [
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "folhetos", "remedios_do_cronologia",
                                                           "consumiveis_do_inventario", "sensores")},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
-                      "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "enum": list(COMB_CADA)},
-                      "encontrar_lojas_a_cada_dias": {"type": "integer", "enum": list(LOJAS_CADA)},
-                      "beneficios_a_cada_dias": {"type": "integer", "enum": list(BEN_CADA)},
+                      "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
+                      "encontrar_lojas_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
+                      "beneficios_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
                       "avisar_lojas_novas": {"type": "boolean"}, "avisar_beneficios_novos": {"type": "boolean"}})},
     {"nome": "esconder_oferta", "titulo": "Esconder uma oferta", "grava": True, "apaga": False,
      "descricao": "Esconde uma oferta (o Esconder da tela: vai para Escondidas) pelo produto e, se houver mais de uma, a loja; com "
@@ -13685,6 +13691,11 @@ def _lista_pronta(a, cfg):
     return lista_padrao(cfg)
 
 
+def _volta_a_faltar(alvo, k):
+    if k in _comprados_da(alvo):
+        alvo["comprados"] = [x for x in alvo["comprados"] if norm(x) != k]
+
+
 def _ferr_por(a, cfg, of):
     prod = _texto_arg(a, "produto")
     k = norm(prod)
@@ -13692,8 +13703,10 @@ def _ferr_por(a, cfg, of):
     alvo = _lista_pronta(a, cfg)
     ja = next((i for i in lista if norm(nome_item(i)) == k), None)
     if ja is not None:
-        if alvo and isinstance(ja, dict) and alvo["id"] not in (ja.get("listas") or []):
-            ja["listas"] = (ja.get("listas") or []) + [alvo["id"]]
+        # 1.144.0: o comprado nesta rodada volta a faltar, como no Pôr na lista da tela (poeNaSel)
+        if alvo and isinstance(ja, dict) and (alvo["id"] not in (ja.get("listas") or []) or k in _comprados_da(alvo)):
+            ja["listas"] = [x for x in ja.get("listas") or [] if x != alvo["id"]] + [alvo["id"]]
+            _volta_a_faltar(alvo, k)
             return f'Pus {ja["produto"]} na lista {alvo["nome"]}.', {"tipo": "lista", "produto": ja["produto"], "lista": alvo["id"]}
         return f"{nome_item(ja)} já está na lista" + (f' {alvo["nome"]}' if alvo else "") + ".", None
     hist = cfg.get("historico") or []
@@ -14056,9 +14069,11 @@ def _ferr_agora(a, cfg, of):
     tom?}], total}. O que está para repor e ainda não está na lista (o Para repor do Agora, repor_no_agora) e, 1.97.0 (o dono,
     com o Hoje nos apps do CorrerIA: "colocar do economia a lista de compras mesmo e não só a info que tem 14"), cada item da
     lista, na ordem dela: quantas unidades e o mais barato da última busca (`_agora_detalhe`); o total conta todos, e o
-    CorrerIA diz «e mais N» dos que não couberam."""
+    CorrerIA diz «e mais N» dos que não couberam. 1.144.0: precisam_de_atencao, o número do Agora da tela (o pedemAcao): os do
+    Para repor e do Acabando no InventarIA que não estão em nenhuma lista para comprar (`nomes_para_comprar`); sem nenhum, não vem."""
     hoje = hoje_br()
     na_lista = {norm(nome_item(i)) for i in cfg.get("lista") or [] if nome_item(i)}
+    vai, pedem = nomes_para_comprar(cfg), 0
     # 1.133.0: «já está na lista» é na lista em que a IA põe (com as listas prontas, a padrão), como o Agora da tela faz com a
     # lista aberta; e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (o cartão Acabando no InventarIA)
     na_alvo = _nomes_na_lista(cfg, lista_padrao(cfg) if listas_ligadas(cfg) else None)
@@ -14066,20 +14081,28 @@ def _ferr_agora(a, cfg, of):
     # 1.134.0: o Para repor da tela (repor_no_agora): o vencido, o do dia e o que vence em até 7 dias, o mais atrasado primeiro
     for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
         prox = repor_proxima(r)
+        k = norm(r["nome"])
         if repor_no_agora(r, hoje):
-            vez.add(norm(r["nome"]))
-            if norm(r["nome"]) not in na_alvo:
-                itens.append({"texto": r["nome"], "detalhe": _repor_quando_txt(prox, hoje), **({"tom": "hoje"} if prox <= hoje else {}), "tipo": "repor"})
+            vez.add(k)
+            pedem += k not in vai
+            if k not in na_alvo:
+                itens.append({"texto": r["nome"], "detalhe": _repor_quando_txt(prox, hoje) + (" · já em outra lista" if k in vai else ""),
+                              **({"tom": "hoje"} if prox <= hoje else {}), "tipo": "repor"})
     for c in consumiveis_acabando(cfg, _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []):
-        if norm(c["nome"]) not in vez and norm(c["nome"]) not in na_alvo:
-            itens.append({"texto": c["nome"], "detalhe": _acaba_txt(c["dura_ate"], hoje) + " no InventarIA", **({"tom": "hoje"} if c["dura_ate"] <= hoje else {}), "tipo": "inventario"})
+        k = norm(c["nome"])
+        if k not in vez:
+            vez.add(k)
+            pedem += k not in vai
+            if k not in na_alvo:
+                itens.append({"texto": c["nome"], "detalhe": _acaba_txt(c["dura_ate"], hoje) + " no InventarIA" + (" · já em outra lista" if k in vai else ""),
+                              **({"tom": "hoje"} if c["dura_ate"] <= hoje else {}), "tipo": "inventario"})
     vistos = set()
     for i in (dados_lista(cfg, of)[0] if na_lista else []):
         if norm(i["produto"]) in vistos:
             continue
         vistos.add(norm(i["produto"]))
         itens.append({"texto": i["produto"], **({"detalhe": d} if (d := _agora_detalhe(i)) else {}), "tipo": "compras"})
-    return json.dumps({"linhas": itens[:AGORA_MAX], "total": len(itens)}, ensure_ascii=False)
+    return json.dumps({"linhas": itens[:AGORA_MAX], "total": len(itens), **({"precisam_de_atencao": pedem} if pedem else {})}, ensure_ascii=False)
 
 
 # ---------- 1.133.0 (o dono: "a reposição são compras fixas, então a cada X tempo tem que aparecer para adicionar no agora do
@@ -14114,10 +14137,28 @@ def listas_ligadas(cfg):
     return (cfg.get("opcoes") or {}).get("listas") is True
 
 
+def _comprados_da(l):
+    """Os nomes já comprados nesta rodada da lista pronta `l` (até o Começar de novo)."""
+    return {norm(k) for k in l.get("comprados") or [] if isinstance(k, str)}
+
+
 def _nomes_na_lista(cfg, alvo):
-    """Os nomes (sem acento) do que está na lista: na lista pronta `alvo` ou, sem ela, na lista toda."""
+    """Os nomes (sem acento) do que está na lista: na lista pronta `alvo` ou, sem ela, na lista toda. 1.144.0: o comprado nesta
+    rodada da lista pronta não conta, como na página (naListaSel)."""
     return {norm(nome_item(i)) for i in cfg.get("lista") or []
-            if nome_item(i) and (not alvo or (isinstance(i, dict) and alvo["id"] in (i.get("listas") or [])))}
+            if nome_item(i) and (not alvo or (isinstance(i, dict) and alvo["id"] in (i.get("listas") or [])))} - (_comprados_da(alvo) if alvo else set())
+
+
+def nomes_para_comprar(cfg):
+    """1.144.0 (o PADROES.md, «O número do Agora»: o que já está na lista de compras não pede ação): os nomes do que está em alguma
+    lista para comprar; o comprado nesta rodada em todas as dele, não (o vaiComprar da página)."""
+    feitos = {l.get("id"): _comprados_da(l) for l in cfg.get("listas") or [] if isinstance(l, dict)} if listas_ligadas(cfg) else {}
+    out = set()
+    for i in cfg.get("lista") or []:
+        k, ls = norm(nome_item(i)), (i.get("listas") or [] if isinstance(i, dict) else [])
+        if k and not (feitos and ls and all(k in feitos.get(l, ()) for l in ls)):
+            out.add(k)
+    return out
 
 
 def _consumiveis_guardados():
@@ -14496,11 +14537,7 @@ def postos_on(cfg):
 def comb_cada(cfg):
     """1.100.0 (o dono: "configurar a busca automatica do preço do combustivel a cada X tempo"): de quantos em quantos dias o
     app busca o preço sozinho (0: Nunca, o de início; só quando alguém pede)."""
-    try:
-        v = int((cfg or {}).get("comb_cada") or 0)
-    except (TypeError, ValueError):
-        return 0
-    return v if v in COMB_CADA else 0
+    return _cada(cfg, "comb_cada")
 
 
 def _comb_comecar(cidade, uf, raio, so_mapa=False):
@@ -14824,20 +14861,15 @@ def _ferr_mudar_opcoes(a, cfg, of):
             raise ErroFerramenta("postos: true ou false.")
         cfg["postos"] = a["postos"]
         mud.append("postos de combustível " + ("ligados" if a["postos"] else "desligados"))
-    if a.get("buscar_preco_a_cada_dias") is not None:  # 1.100.0
-        v = a["buscar_preco_a_cada_dias"]
-        if isinstance(v, bool) or not isinstance(v, int) or v not in COMB_CADA:
-            raise ErroFerramenta("buscar_preco_a_cada_dias: 0 (nunca), 7, 15 ou 30.")
-        cfg["comb_cada"] = v
-        mud.append(f"o preço do combustível a cada {v} dias" if v else "o preço do combustível só quando pedido")
-    for k, chave, validos, nome in (("encontrar_lojas_a_cada_dias", "lojas_cada", LOJAS_CADA, "encontrar lojas"),
-                                     ("beneficios_a_cada_dias", "ben_cada", BEN_CADA, "procurar os benefícios")):  # 1.101.0
+    for k, chave, nome in (("buscar_preco_a_cada_dias", "comb_cada", "o preço do combustível"),  # 1.100.0
+                           ("encontrar_lojas_a_cada_dias", "lojas_cada", "encontrar lojas"),
+                           ("beneficios_a_cada_dias", "ben_cada", "procurar os benefícios")):  # 1.101.0
         if a.get(k) is not None:
             v = a[k]
-            if isinstance(v, bool) or not isinstance(v, int) or v not in validos:
-                raise ErroFerramenta(f"{k}: " + ", ".join(str(x) for x in validos[1:-1]) + f" ou {validos[-1]} dias, ou 0 (nunca).")
+            if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= CADA_MAX:
+                raise ErroFerramenta(f"{k}: de 1 a {CADA_MAX} dias, ou 0 (nunca).")
             cfg[chave] = v
-            mud.append(f"{nome} a cada {v} dias" if v else f"{nome} só quando pedido")
+            mud.append(f"{nome} a cada {v} {'dia' if v == 1 else 'dias'}" if v else f"{nome} só quando pedido")
     for k, chave, nome in (("avisar_lojas_novas", "lojas_aviso", "as lojas novas"), ("avisar_beneficios_novos", "ben_aviso", "os benefícios novos")):
         if a.get(k) is not None:
             if not isinstance(a[k], bool):

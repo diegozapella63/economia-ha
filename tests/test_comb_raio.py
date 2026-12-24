@@ -212,7 +212,10 @@ class Servidor(Base):
         self.assertEqual(cfg["comb_cada"], 15)
         texto, _ = S._ferr_mudar_opcoes({"buscar_preco_a_cada_dias": 0}, cfg, {})
         self.assertIn("só quando pedido", texto)
-        for ruim in ({"postos": "sim"}, {"buscar_preco_a_cada_dias": 3}, {"buscar_preco_a_cada_dias": True}, {"buscar_preco_a_cada_dias": "7"}):
+        livre = dict(cfg)
+        self.assertIn("o preço do combustível a cada 10 dias", S._ferr_mudar_opcoes({"buscar_preco_a_cada_dias": 10}, livre, {})[0])
+        self.assertEqual(livre["comb_cada"], 10, "1.144.0: o número livre, como o Outro da tela")
+        for ruim in ({"postos": "sim"}, {"buscar_preco_a_cada_dias": 366}, {"buscar_preco_a_cada_dias": -1}, {"buscar_preco_a_cada_dias": True}, {"buscar_preco_a_cada_dias": "7"}):
             with self.assertRaises(S.ErroFerramenta):
                 S._ferr_mudar_opcoes(ruim, dict(cfg), {})
         o = S._ferr_opcoes({}, cfg, {})
@@ -238,7 +241,7 @@ class NaHora(Base):
     def test_a_cada_tantos_dias(self):
         S = self.S
         self.assertEqual(S.comb_cada({}), 0, "de início, Nunca")
-        self.assertEqual([S.comb_cada({"comb_cada": v}) for v in (7, "15", 3, "x", None)], [7, 15, 0, 0, 0])
+        self.assertEqual([S.comb_cada({"comb_cada": v}) for v in (7, "15", 3, 366, -1, True, "x", None)], [7, 15, 3, 0, 0, 0, 0, 0])
         self.assertFalse(S.combustivel_na_hora(), "Nunca: nada sozinho")
         self.assertEqual(self.f.pedidos, [])
         self.cfg(2, comb_cada=7)

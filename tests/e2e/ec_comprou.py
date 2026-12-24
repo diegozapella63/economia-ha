@@ -53,7 +53,7 @@ async def main():
                 txt = " ".join((await pg.locator("#repComprouTxt").inner_text()).split())
                 check(txt.startswith("Você comprou Creme de mãos Nivea 50 g."), f"{tag}: diz o que foi comprado ({txt})")
                 ops = await pg.evaluate("[...document.querySelectorAll('#repComprouOp .pick')].map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')])")
-                check([o[0] for o in ops] == ["1 semana", "15 dias", "1 mês", "2 meses", "3 meses", "6 meses", "1 ano", "2 anos"], f"{tag}: os tempos ({ops})")
+                check([o[0] for o in ops] == ["1 semana", "15 dias", "1 mês", "2 meses", "3 meses", "6 meses", "1 ano", "2 anos", "Outro"], f"{tag}: os tempos ({ops})")
                 check([o[0] for o in ops if o[1] == "true"] == ["1 mês"], f"{tag}: o de hoje vem marcado")
                 check(await pg.locator("#repAgora").is_hidden(), f"{tag}: comprado, sai da Hora de repor")
                 await espera(pg, "() => true")

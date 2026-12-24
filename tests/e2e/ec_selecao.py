@@ -46,7 +46,7 @@ async def main():
                 check(caixas == [], f"{tag}: nenhuma caixa com a seta do celular ({caixas})")
                 await pg.locator("#raio").scroll_into_view_if_needed()
                 await pg.screenshot(path=f"{SHOTS}/ecselecao-fechada-{tag}.png")
-                cx = "#estoque"
+                cx = "#raio"  # 1.144.0: o Espaço para estoque virou botões
                 check(await pg.locator(cx).evaluate("(s) => getComputedStyle(s).pointerEvents") == "none", f"{tag}: a caixa nunca recebe o toque (a janela do celular não abre)")
                 opts = [o.strip() for o in await pg.locator(f"{cx} option").all_inner_texts()]
                 atual = await pg.locator(cx).evaluate("(s) => s.selectedIndex")
@@ -54,7 +54,7 @@ async def main():
                 await tocar(pg, cx)
                 folha = pg.locator(".ss-wrap.in .ss-sheet")
                 check(await folha.count() == 1, f"{tag}: tocar abre a janela")
-                check((await folha.locator(".ss-head b").inner_text()).strip() == "Espaço para estoque", f"{tag}: o título é o rótulo da caixa")
+                check((await folha.locator(".ss-head b").inner_text()).strip() == "Distância", f"{tag}: o título é o rótulo da caixa")
                 check([t.strip() for t in await folha.locator(".ss-opt").all_inner_texts()] == opts, f"{tag}: as opções em linhas ({opts})")
                 check([t.strip() for t in await folha.locator(".ss-opt.on").all_inner_texts()] == [opts[atual]], f"{tag}: a atual marcada")
                 cores = await pg.evaluate(f"""(() => {{ const hex = {HEX}, c = getComputedStyle(document.documentElement), s = document.querySelector('.ss-sheet');
@@ -99,7 +99,7 @@ async def main():
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await abrir_casa(pg, computador=True)
-            cx = pg.locator("#estoque")
+            cx = pg.locator("#raio")
             await cx.scroll_into_view_if_needed()
             bx = await cx.bounding_box()
             await pg.mouse.click(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)

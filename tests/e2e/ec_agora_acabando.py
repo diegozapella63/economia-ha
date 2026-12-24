@@ -8,6 +8,8 @@
 # "e cade no economia o reposição direto no menu da direita na tela grande?"): a foto, o botão de contorno, o toque que abre a
 # ficha no InventarIA (<painel>/i/<id>), os Pôr todos na largura do cartão, o Para repor do vencido até 7 dias antes e a
 # Reposição na barra lateral do computador.
+# 1.144.0 (o dono: "vamos entender aquele numero que aparece no agora em vermelho por: tudo que eu preciso tomar alguma ação."):
+# o número do Agora, na barra de baixo e na lateral, conta as linhas dos dois cartões que faltam pôr em alguma lista.
 import asyncio
 import datetime
 import json
@@ -45,6 +47,15 @@ CONTORNO = "() => [...document.querySelectorAll('#repAgoraLista button, #invAgor
 LARGURAS = """() => ['repAgora', 'invAgora'].map((k) => { const t = document.getElementById(k + 'Todos').getBoundingClientRect(), l = document.getElementById(k + 'Lista').getBoundingClientRect();
   return [Math.round(t.width), Math.round(l.width), Math.round(t.left - l.left)]; })"""
 FORA = "() => document.documentElement.scrollWidth - innerWidth"
+NUMERO = """() => [['#views [data-view="lista"]', '.badge'], ['#lado .side-nav [data-lado="lista"]', '.side-badge']].map(([b, n]) => {
+  const e = document.querySelector(b), x = e.querySelector(n); return [x ? x.textContent : '', e.getAttribute('aria-label') || '', !!e.querySelector('.sl-num')]; })"""
+DESENHO = """(s) => { const x = document.querySelector(s), c = getComputedStyle(x), r = x.getBoundingClientRect(), b = x.closest('button').getBoundingClientRect(), v = document.createElement('i');
+  v.style.color = 'var(--deal)'; document.body.append(v); const verm = getComputedStyle(v).color; v.remove();
+  return [Math.round(r.height), r.width >= 22, c.fontSize, c.fontWeight, c.backgroundColor === verm, r.left >= b.left && r.right <= b.right + 1 && r.top >= b.top - 1]; }"""
+
+
+def numero(n):
+    return [["99+" if n > 99 else str(n) if n else "", f"Agora: {n} {'itens precisam' if n > 1 else 'item precisa'} de atenção" if n else "", False]] * 2
 
 
 def config(**extra):
@@ -112,6 +123,9 @@ async def sem_listas(p, inv):
         check(await pg.evaluate(QUANDO) == [["Filtro de água", f"Venceu em {dm(-10)}"]] and (await pg.locator("#h-repagora").inner_text()).strip() == "Para repor",
               "o cartão Para repor, com o quando na linha")
         await cartao.screenshot(path=f"{SHOTS}/ec-agora-acabando-390.png")
+        check(await pg.evaluate(NUMERO) == numero(4), f"o número do Agora: o filtro e os 3 que não estão na lista ({await pg.evaluate(NUMERO)})")
+        ds = await pg.evaluate(DESENHO, "#views .badge")
+        check(ds == [20, True, "13px", "600", True, True], f"o número em vermelho, com 20 px, dentro da aba ({ds})")
         # o Pôr na lista vira o Tirar da lista; o Desfazer volta
         await pg.click('[data-inv-por="Esponja"]')
         check(await aviso(pg) == '"Esponja" entrou na lista Desfazer', f"Pôr na lista: o aviso com o Desfazer ({await aviso(pg)})")
@@ -119,10 +133,12 @@ async def sem_listas(p, inv):
               "e o botão vira Tirar da lista")
         await pg.wait_for_timeout(300)
         check("Esponja" in lista(app), f"guardado na lista ({lista(app)})")
+        check(await pg.evaluate(NUMERO) == numero(3), "posto na lista, sai do número na mesma hora")
         await pg.click("#selDesfazer")
         await espera(pg, "() => document.querySelector('[data-inv-por=\"Esponja\"]').getAttribute('aria-pressed') === 'false'")
         await pg.wait_for_timeout(300)
         check("Esponja" not in lista(app), f"o Desfazer tira de novo ({lista(app)})")
+        check(await pg.evaluate(NUMERO) == numero(4), "e volta para o número")
         # o Tirar da lista do que já estava: vai para o histórico
         await pg.click('[data-inv-por="Pilhas AA"]')
         check(await aviso(pg) == '"Pilhas AA" saiu da lista Desfazer', f"Tirar da lista: o aviso ({await aviso(pg)})")
@@ -136,11 +152,13 @@ async def sem_listas(p, inv):
         await pg.wait_for_timeout(300)
         check(sorted(lista(app)) == sorted(["Pilhas AA", "Sabão em pó", "Esponja", "Álcool 70"]), f"os 4 na lista ({lista(app)})")
         check([x[2] for x in await pg.evaluate(CARTAO)] == ["Tirar da lista"] * 4 and await pg.locator("#invAgoraTodos").is_hidden(), "todos com o Tirar da lista, sem o Pôr todos")
+        check(await pg.evaluate(NUMERO) == numero(1), f"só falta o filtro ({await pg.evaluate(NUMERO)})")
         # o Pôr na lista do Hora de repor: entra na lista e a contagem recomeça
         await pg.click('[data-rep-por="aaaa1"]')
         check(await aviso(pg) == '"Filtro de água" entrou na lista Desfazer' and await pg.locator("#repAgora").is_hidden(), f"o Hora de repor: entrou, e o cartão some ({await aviso(pg)})")
         await pg.wait_for_timeout(300)
         check({r["id"]: r["desde"] for r in app.config_salva()["reposicao"]}["aaaa1"] == dia(0), "e a contagem recomeça")
+        check(await pg.evaluate(NUMERO) == numero(0), f"nada a fazer: sem número, com os 4 do InventarIA ainda no cartão ({await pg.evaluate(NUMERO)})")
         await pg.click('#views button[data-view="mais"]')
         check(await pg.locator("#menu-reposicao").is_visible() and await pg.locator("#lado").is_hidden(), "no celular, a Reposição continua no Mais, sem a barra lateral")
         check(await pg.locator("#menu-graficos").is_visible() and await pg.locator("#menu-relatorio").is_visible(), "no celular, os Gráficos e o Relatório também (1.135.0)")
@@ -166,6 +184,9 @@ async def com_listas(p, inv):
         check(all(t == l and x == 0 and t > 600 for t, l, x in lg), f"no computador, os dois Pôr todos na largura do cartão ({lg})")
         c = await pg.evaluate(CARTAO)
         check(c[0][:3] == ["Pilhas AA", f"Acabou em {dm(-3)}", "Pôr na lista"], f"as pilhas da mensal: Pôr na lista na semanal ({c[0]})")
+        check(await pg.evaluate(NUMERO) == numero(4), f"o leite e as pilhas já estão na Compra mensal: contam os outros 4 ({await pg.evaluate(NUMERO)})")
+        ds = await pg.evaluate(DESENHO, "#lado .side-badge")
+        check(ds == [20, True, "13px", "600", True, True], f"o mesmo número na barra lateral ({ds})")
         await pg.click('[data-inv-por="Pilhas AA"]')
         check(await aviso(pg) == '"Pilhas AA" entrou em Compra semanal Desfazer', f"o aviso diz a lista ({await aviso(pg)})")
         await pg.wait_for_timeout(300)
@@ -268,6 +289,23 @@ async def para_repor(p):
         await b.close()
 
 
+async def muitos(p, inv):
+    """Mais de 99 para repor, com a chave do InventarIA desligada (não conta, e o cartão não aparece) e um comprado nesta rodada da
+    lista pronta, que falta de novo."""
+    cfg = config(repor={"cronologia": False, "inventario": False}, opcoes={"listas": True}, listas=[{"id": "semanal", "nome": "Compra semanal", "padrao": True, "comprados": ["item 0"]}],
+                 lista=[{"produto": "Item 0", "listas": ["semanal"]}, {"produto": "Item 1", "listas": ["semanal"]}],
+                 reposicao=[{"id": f"it{i}", "nome": f"Item {i}", "cada": 1, "unidade": "semana", "desde": dia(-9)} for i in range(121)])
+    with App(cfg, buscar=False) as app:
+        casa(app, inv)
+        b, pg = await pagina(p)
+        await pg.goto(app.url)
+        await espera(pg, "() => !document.getElementById('repAgora').hidden")
+        check(await pg.evaluate(NUMERO) == numero(120), f"120 para repor: 99+, e o nome lido diz quantos ({await pg.evaluate(NUMERO)})")
+        check(await pg.locator("#invAgora").is_hidden() and (await pg.evaluate(DESENHO, "#views .badge"))[5], "a chave desligada não conta; o 99+ cabe na aba")
+        check(not pg.erros, f"99+: sem erros na página {pg.erros}")
+        await b.close()
+
+
 async def main():
     inv = InventarioFalso()
     inv.resposta = (200, {"versao": "1.180.0", "ligado": True, "consumiveis": CONSUMIVEIS})
@@ -278,6 +316,7 @@ async def main():
             await com_listas(p, inv)
             await no_home_assistant(p, inv)
             await para_repor(p)
+            await muitos(p, inv)
     finally:
         inv.fecha()
 

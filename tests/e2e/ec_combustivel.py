@@ -104,7 +104,7 @@ async def main():
             check(app.config_salva().get("combustiveis") == ["gasolina"], f"guardado ({app.config_salva().get('combustiveis')})")
             # 1.100.0: o Buscar o preço a cada, embaixo dos combustíveis (a distância é a do Onde)
             cada = await pg.evaluate("[...document.querySelectorAll('#opCombCada .pick')].map((x) => [x.textContent.trim(), x.getAttribute('aria-pressed')])")
-            check([x[0] for x in cada] == ["Nunca", "7 dias", "15 dias", "30 dias"] and cada[0][1] == "true", f"o Buscar o preço a cada, de início Nunca ({cada})")
+            check([x[0] for x in cada] == ["Nunca", "7 dias", "15 dias", "30 dias", "Outro"] and cada[0][1] == "true", f"o Buscar o preço a cada, de início Nunca ({cada})")
             check(await pg.locator("#opCombRaio").count() == 0, "sem a Distância dos postos de antes")
             lbl = await pg.evaluate("(() => { const l = document.getElementById('lbl-combCada'), s = getComputedStyle(l); return [l.textContent.trim(), s.fontSize, s.fontWeight, l.querySelectorAll('svg').length]; })()")
             check(lbl == ["Buscar o preço a cada", "14px", "500", 1], f"o título do campo, com o ícone ({lbl})")

@@ -851,6 +851,29 @@ class Ferramentas(Cenario):
                      lista=[{"produto": "Vitamina D", "listas": ["mes"]}, {"produto": "Filtro de água", "listas": ["sem"]}])
         r = json.loads(self.usa("agora"))
         self.assertEqual([x["texto"] for x in r["linhas"] if x["tipo"] == "repor"], ["Vitamina D"], "na Mensal não é na Semanal, a padrão")
+        self.assertEqual(r["linhas"][0]["detalhe"], "hora de repor · já em outra lista")
+        self.assertNotIn("precisam_de_atencao", r, "1.144.0: os dois já estão em alguma lista: nada a fazer")
+
+    def test_1_144_0_o_numero_do_agora(self):
+        """O número vermelho do Agora (o dono: "vamos entender aquele numero que aparece no agora em vermelho por: tudo que eu
+        preciso tomar alguma ação."): as linhas do Para repor e do Acabando no InventarIA fora de toda lista de compras."""
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), lista=[{"produto": "Fio dental"}], repor={"inventario": True})
+        with self._cons():
+            r = json.loads(self.usa("agora"))
+        self.assertEqual(r["precisam_de_atencao"], 5, "2 para repor e 3 acabando; o Fio dental já está na lista")
+        listas = [{"id": "sem", "nome": "Semanal", "padrao": True, "comprados": ["filtro de agua"]}, {"id": "mes", "nome": "Mensal"}]
+        self.prepara(reposicao=json.loads(json.dumps(self.REPOR)), opcoes={"listas": True}, listas=listas,
+                     lista=[{"produto": "Vitamina D", "listas": ["mes"]}, {"produto": "Filtro de água", "listas": ["sem"]}])
+        r = json.loads(self.usa("agora"))
+        self.assertEqual((r["precisam_de_atencao"], [x["texto"] for x in r["linhas"] if x["tipo"] == "repor"]), (1, ["Filtro de água", "Vitamina D"]),
+                         "o comprado nesta rodada, de novo na hora de repor, falta; o da Mensal, não")
+        antes = json.loads(json.dumps(self.S.ler_config()))
+        self.assertTrue(self.usa("por_acabando", de="reposicao").startswith("Pus 2 itens na lista Semanal: Filtro de água, Vitamina D."))
+        cfg = self.S.ler_config()
+        self.assertEqual(cfg["listas"][0].get("comprados"), [], "volta a faltar na Semanal, como no Pôr na lista da tela")
+        self.assertNotIn("precisam_de_atencao", json.loads(self.usa("agora")))
+        self.S.aplicar_diario(antes, {"tipo": "lista", "produto": "Filtro de água", "lista": "sem"})
+        self.assertEqual((antes["listas"][0]["comprados"], antes["lista"][1]["listas"]), ([], ["sem"]), "e na página que gravou com a revisão de antes")
 
     def test_1_133_0_por_acabando(self):
         S = self.S

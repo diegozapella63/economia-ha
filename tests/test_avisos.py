@@ -109,7 +109,10 @@ class Prazos(Base):
         S = self.S
         self.assertEqual((S.lojas_cada({}), S.ben_cada({})), (0, 0), "de início, Nunca")
         self.assertEqual((S.lojas_cada({"lojas_cada": 15}), S.ben_cada({"ben_cada": 60})), (15, 60))
-        self.assertEqual((S.lojas_cada({"lojas_cada": 60}), S.ben_cada({"ben_cada": "x"}), S.lojas_cada(None)), (0, 0, 0), "fora da lista, Nunca")
+        # 1.144.0 (o dono: "todos esses casos deve ter uma opção 'Outros'"): qualquer número de 1 a 365
+        self.assertEqual((S.lojas_cada({"lojas_cada": 10}), S.lojas_cada({"lojas_cada": 1}), S.ben_cada({"ben_cada": 365})), (10, 1, 365), "o do Outro")
+        self.assertEqual((S.lojas_cada({"lojas_cada": 366}), S.lojas_cada({"lojas_cada": -7}), S.lojas_cada({"lojas_cada": True}), S.ben_cada({"ben_cada": "x"}), S.lojas_cada(None)),
+                         (0, 0, 0, 0, 0), "fora da faixa, Nunca")
 
     def test_as_lojas_dos_beneficios(self):
         S = self.S
@@ -281,7 +284,9 @@ class Ferramentas(Base):
         op = json.loads(usa("opcoes"))
         self.assertEqual((op["encontrar_lojas_a_cada_dias"], op["beneficios_a_cada_dias"], op["avisar_lojas_novas"], op["avisar_beneficios_novos"]), (15, 90, True, False))
         self.assertIn("encontrar lojas só quando pedido", usa("mudar_opcoes", encontrar_lojas_a_cada_dias=0))
-        for args, erro in ((dict(encontrar_lojas_a_cada_dias=10), "7, 15 ou 30 dias"), (dict(beneficios_a_cada_dias=True), "30, 60 ou 90 dias"),
+        self.assertIn("encontrar lojas a cada 10 dias; procurar os benefícios a cada 1 dia", usa("mudar_opcoes", encontrar_lojas_a_cada_dias=10, beneficios_a_cada_dias=1))
+        self.assertEqual(json.loads(usa("opcoes"))["encontrar_lojas_a_cada_dias"], 10, "o número livre, como o Outro da tela")
+        for args, erro in ((dict(encontrar_lojas_a_cada_dias=366), "encontrar_lojas_a_cada_dias: de 1 a 365 dias, ou 0"), (dict(beneficios_a_cada_dias=True), "de 1 a 365 dias"),
                            (dict(avisar_lojas_novas="sim"), "true ou false")):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
                 usa("mudar_opcoes", **args)
