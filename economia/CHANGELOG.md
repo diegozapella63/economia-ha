@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.145.2
+
+- **Falar**: quando o Home Assistant não responde, como ao reiniciar, o cartão diz isso e volta sozinho. Antes, dizia que a casa não tinha fala para texto e mostrava os passos para instalar.
+- **Procurar**: acha as palavras em qualquer ordem. «integral leite» acha **Leite integral**.
+- **Botões de escolha**: a última, quando sobra sozinha numa linha, ocupa a linha toda. No celular estreito, a letra dos botões com ícone não fica mais miúda.
+
 ## 1.145.1
 
 - **Tentar de novo**, sem conexão nos **Gráficos**, no **Relatório** e nos **Combustíveis**: o toque vale sempre. Antes, ele podia se perder quando o app tentava sozinho na mesma hora.

@@ -101,6 +101,25 @@ class Falar(Cenario):
         with self.assertRaisesRegex(S.ErroBusca, "^Para falar em vez de digitar, o Home Assistant precisa de um assistente de voz"):
             S.voz_texto(UM_SEGUNDO)
 
+    def test_sem_resposta_nao_diz_que_falta_a_fala(self):
+        """O Home Assistant reiniciando: a tela dizia que faltava um assistente de voz."""
+        S, ha = self.S, self.ha
+        self.config()
+        dono, ha.token = ha.token, "reiniciando"  # nem o WebSocket nem os estados respondem
+        st = S.voz_status()
+        self.assertEqual((st["pronta"], st["fora"], st["opcoes"], st["motivo"]),
+                         (False, True, [], "O Home Assistant não respondeu. Espere um pouco e tente de novo."))
+        with self.assertRaisesRegex(S.ErroBusca, "^O Home Assistant não respondeu"):
+            S.voz_texto(UM_SEGUNDO)
+        n = len(ha.pedidos_de("/api/states"))
+        S.voz_status()
+        self.assertEqual(len(ha.pedidos_de("/api/states")), n, "guardado por 30 s: não espera de novo a cada toque")
+        ha.token = dono
+        S.VOZ.cache = (S.VOZ.cache[0] - 31, S.VOZ.cache[1])
+        st = S.voz_status()
+        self.assertTrue(st["pronta"], "voltou: pronta sozinha")
+        self.assertNotIn("fora", st)
+
     def test_websocket_recusado_ainda_usa_as_entidades(self):
         S, ha = self.S, self.ha
         self.config()

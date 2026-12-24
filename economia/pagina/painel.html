@@ -4979,7 +4979,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('histBtn').setAttribute('aria-expanded', String(HIST_ABERTO));
     $('histBox').hidden = !HIST_ABERTO;
     if (!HIST_ABERTO) return;
-    var lst = q ? todos.filter(function(x){ return norm(x.produto).indexOf(q) >= 0; }) : todos;
+    var lst = q ? todos.filter(function(x){ return temTudo(norm(x.produto), q); }) : todos;
     $('histMeta').textContent = q ? (lst.length ? 'Com "' + $('novoItem').value.trim() + '":' : 'Nada com "' + $('novoItem').value.trim() + '" no histórico.') : 'Do que você mais compra para o que menos compra. Toque para pôr na lista.';
     $('histLista').innerHTML = lst.slice(0, 40).map(function(x){
       var n = x.compras.length, ult = n ? x.compras.toSorted().pop() : '';
@@ -6359,7 +6359,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + ops.map(function(o){ return '<option value="' + esc(o.id) + '">' + esc(o.nome) + '</option>'; }).join('');
     sel.value = escolhida;
     $('vozLinha').hidden = !ops.length;
-    $('vozComo').hidden = !v || !!v.pronta;
+    $('vozComo').hidden = !v || !!v.pronta || !!v.fora;  // sem a resposta do Home Assistant, os passos não ajudam
     el.className = 'ia-st' + (v && v.pronta ? ' ok' : v && v.pronta === false ? ' erro' : '');
     var st = !v ? ['Verificando…', ''] : v.pronta
       ? ['Pronto para ouvir', 'Transcreve com ' + esc(v.nome || 'a fala para texto do Home Assistant') + '.' + (v.escolha_sumiu ? ' O escolhido não foi encontrado: usando o automático.' : '')]
@@ -6386,10 +6386,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
      filtra enquanto se escreve, sem acento nem maiúscula; o X limpa. Nas Configurações, com algo escrito, os cartões de
      todas as abas, sem as abas. Esconde pela classe busca-fora (o hidden de cada cartão é das opções). */
   function dobraTxt(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  // 1.145.2: as palavras em qualquer ordem («chave casa» acha «Chave da casa»), como nos outros apps; txt e q já sem acento nem maiúscula
+  function temTudo(txt, q){ return q.split(' ').every(function(p){ return txt.indexOf(p) >= 0; }); }
   function aplicaBuscaMem(){
     var q = dobraTxt($('memBuscaIn').value), algum = false;
     $('memBuscaX').hidden = !$('memBuscaIn').value;
-    [].forEach.call($('memLista').children, function(li){ var ok = !q || dobraTxt(li.textContent).indexOf(q) >= 0; li.classList.toggle('busca-fora', !ok); if (ok) algum = true; });
+    [].forEach.call($('memLista').children, function(li){ var ok = !q || temTudo(dobraTxt(li.textContent), q); li.classList.toggle('busca-fora', !ok); if (ok) algum = true; });
     $('memBuscaNada').hidden = !q || algum;
   }
   $('memBuscaIn').addEventListener('input', aplicaBuscaMem);
@@ -6407,7 +6409,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       if (na) mp.hidden = q ? false : x !== ui.maisAba;
       mp.classList.toggle('achados', !!q);
       [].forEach.call(mp.querySelectorAll('section.panel'), function(sec){
-        var ok = !q || dobraTxt(sec.textContent).indexOf(q) >= 0;
+        var ok = !q || temTudo(dobraTxt(sec.textContent), q);
         sec.classList.toggle('busca-fora', !ok);
         if (ok && q && sec.offsetParent !== null) aqui = true;
       });
@@ -6719,7 +6721,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var fuel = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
     var ps = arr(c.produtos).filter(function(p){ return sel.indexOf(p.produto) >= 0; });
     ps.forEach(function(p){
-      var postos = arr(p.postos).filter(function(x){ return !q || dobraTxt([p.nome, x.posto, x.bairro, x.rua].join(' ')).indexOf(q) >= 0; });
+      var postos = arr(p.postos).filter(function(x){ return !q || temTudo(dobraTxt([p.nome, x.posto, x.bairro, x.rua].join(' ')), q); });
       if (!postos.length) return;
       achou = true;
       var id = 'h-comb-' + p.produto.replace(/\W+/g, '-');
@@ -6860,7 +6862,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       VOZ_ST = {pronta:true, nome:u.nome, opcoes:ops, escolha:estado.ia.voz, selecionada:u.id === estado.ia.voz ? u.id : ''}; pintaVoz(); return;
     }
     fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
-      .catch(function(){ VOZ_ST = {pronta:false, motivo:semHA()}; pintaVoz(); });
+      .catch(function(){ VOZ_ST = {pronta:false, fora:true, motivo:semHA()}; pintaVoz(); });
   }
   function pintaGrav(){
     var on = vozRec === 'on', box = $('vozBox'), ocupado = vozRec === 'starting' || vozRec === 'enviando' || vozRec === 'lendo';
@@ -8390,7 +8392,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function pintaRepLista(todos){
     var q = dobraTxt(REP_Q), como = repAgrupar(), ic = ($('menu-reposicao').querySelector('.h-ic') || {}).innerHTML || '';
-    var vis = todos.filter(function(r){ return !q || dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')).indexOf(q) >= 0; });
+    var vis = todos.filter(function(r){ return !q || temTudo(dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')), q); });
     var fotos = repFotos(), sel = !!(SELL && SELL.rep);
     if (sel){  // 1.123.0: só o que está à vista fica marcado
       SELL.vis = vis.map(function(r){ return r.id; });
@@ -9055,7 +9057,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var rows = ord.map(function(l){
         var on = acompanha(l.rede), longe = l.distancia_km > raioDe(l.rede), mi = manualDe(G[l.rede].nome), web = c.id === 'online' && !regional(l.rede);
         if (mi >= 0) usadas[mi] = true;
-        semF.push(semFonte(c, l, web)); nomeOk.push(!TERMO_LOJA || norm(G[l.rede].nome).indexOf(TERMO_LOJA) >= 0);
+        semF.push(semFonte(c, l, web)); nomeOk.push(!TERMO_LOJA || temTudo(norm(G[l.rede].nome), TERMO_LOJA));
         // 1.126.2 (o dono: "tirar esse texto: Você não acompanha"): desmarcada, a loja não diz nada; a caixa já diz
         var txt = longe ? (on ? 'Mais longe, mas você acompanha' : 'Mais longe que ' + raioDe(l.rede) + ' km') : (on ? horarioDe(l) : '');
         return '<li class="row has-track' + (on ? '' : ' out') + '">'
@@ -9076,7 +9078,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var manuais = [];
       arr(c.lojas).forEach(function(l){ if (G[l.rede]){ var m2 = manualDe(G[l.rede].nome); if (m2 >= 0) usadas[m2] = true; } });  // já aparece como loja
       estado.lojas.adicionar.forEach(function(a, i){  // cadastrada e ainda sem dados: também sem localização
-        if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && norm(a.nome).indexOf(TERMO_LOJA) < 0)) return;
+        if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && !temTudo(norm(a.nome), TERMO_LOJA))) return;
         // a loja adicionada à mão (e o encarte do site dela) só entra na busca com IA
         manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><span class="r-sub">' + (a.endereco ? '<span>' + esc(a.endereco) + '</span>' : '') + '<span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
           + '<span class="loja-botoes">' + botaoDescDe(descChave(a.nome), a.nome) + botaoRemover(i) + '</span></span></li>');  // 1.100.0: o Desconto também aqui
@@ -9089,7 +9091,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           if (tem.some(function(n){ return n.indexOf(norm(m.nome)) === 0; })) return;
           var on = estado.online.marketplaces.indexOf(m.id) >= 0, f = (c.fontes_mkt || {})[m.id], l = {rede:'mkt:' + m.id, preco_fonte:f};
           var sf = f ? (f.como === 'nenhum' || (f.como === 'ia' && !iaOn())) : !iaOn() && !pelaApi(m.nome);
-          if ((SO_SEM_FONTE && !sf) || (TERMO_LOJA && norm(m.nome).indexOf(TERMO_LOJA) < 0)) return;
+          if ((SO_SEM_FONTE && !sf) || (TERMO_LOJA && !temTudo(norm(m.nome), TERMO_LOJA))) return;
           (on ? mktOn : mktOff).push('<li class="row has-track' + (on ? '' : ' out') + '"><label class="track"><input type="checkbox" data-mkt="' + m.id + '"' + (on ? ' checked' : '') + '><span class="r-name">' + esc(m.nome) + '</span></label><span class="r-val num"></span>'
             + '<span class="r-sub">' + (on ? '<span>Entrega no seu CEP</span>' : '') + chipSite(MKT_SITE[m.id], m.nome) + '<span class="src">App</span>'
             + '<span class="r-preco">' + (f ? (fonteFalta(l) ? fonteHtml(l, 'online', null, 'falta') : '') : fonteOnline(m.nome)) + '</span>' + beneficiosHtml(null, l) + fonteDet(l, 'online') + botoesLoja(null, l, 'online') + '</span></li>');
@@ -11045,7 +11047,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var LADO_Q = '';
   function aplicaBuscaLado(){
     var q = dobraTxt(LADO_Q), bs = $('ladoItens') ? $('ladoItens').children : [], n = 0;
-    [].forEach.call(bs, function(b){ var fora = !!q && b.dataset.bt.indexOf(q) < 0; b.hidden = fora; if (!fora) n++; });
+    [].forEach.call(bs, function(b){ var fora = !!q && !temTudo(b.dataset.bt, q); b.hidden = fora; if (!fora) n++; });
     if ($('ladoNada')) $('ladoNada').hidden = n > 0;
     if ($('ladoBuscaX')) $('ladoBuscaX').hidden = !LADO_Q;
   }
@@ -11222,7 +11224,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!ul) return;
     var vis = 0;
     [].forEach.call(ul.children, function(li){
-      var ok = !q || (li.dataset.marcaQ || '').indexOf(q) >= 0;
+      var ok = !q || temTudo(li.dataset.marcaQ || '', q);
       li.hidden = !ok;
       if (ok) vis++;
     });

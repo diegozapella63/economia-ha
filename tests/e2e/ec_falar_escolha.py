@@ -65,6 +65,13 @@ async def main():
                   and "Com o Home Assistant Cloud, a fala para texto já vem pronta." in como and "Sem ele, instale o app Whisper e aceite a integração que o Home Assistant oferecer. Ele é de graça e roda em casa." in como
                   and "toque em Verificar de novo e escolha o motor na lista." in como, f"sem fala para texto: o Como configurar, com os três passos ({como[:80]})")
             await sec.screenshot(path=SHOTS + "/ecf-falar-sem.png")
+            # 1.145.2: o Home Assistant reiniciando não é um Home Assistant sem fala para texto: diz isso, sem o Como configurar
+            dono, ha.token = ha.token, "reiniciando"
+            await pg.click("#vozTestar")
+            await espera(pg, "() => /não respondeu/.test(document.getElementById('vozSt').textContent)")
+            check(" ".join((await pg.text_content("#vozSt")).split()) == "Sem fala para texto · O Home Assistant não respondeu. Espere um pouco e tente de novo."
+                  and await pg.locator("#vozComo").is_hidden(), "sem a resposta do Home Assistant: diz isso, sem os passos, que não ajudam")
+            ha.token = dono
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
 

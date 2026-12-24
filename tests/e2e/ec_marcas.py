@@ -156,7 +156,7 @@ async def main():
         check(await pg.evaluate("() => [...document.querySelectorAll('#jnCorpo .marca-l')].every(l => l.scrollWidth <= l.clientWidth + 1)"), "cada linha cabe")
         await shot(pg, "marcas-janela")
         # 1.144.0: a seta para baixo do Procurar vai ao produto achado (o Enter escolhe), e para cima volta ao campo
-        await pg.fill("#marcaBuscaIn", SERRA)
+        await pg.fill("#marcaBuscaIn", " ".join(reversed(SERRA.split())))  # 1.145.2: as palavras em qualquer ordem
         await pg.keyboard.press("ArrowDown")
         check((await pg.evaluate("document.activeElement.getAttribute('aria-label') || ''")).startswith("Escolher " + SERRA), "a seta para baixo vai ao produto achado")
         await pg.keyboard.press("ArrowUp")

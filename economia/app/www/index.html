@@ -5066,9 +5066,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
    ícone"): o ícone fica até o fim. Numa fileira de botões (os do mesmo pai) em que um nome não cabe:
      1. o nome vai para a linha de baixo, entre as palavras, com o ícone, na altura de antes;
      2. se ainda não cabe (uma palavra sozinha, ou mais linhas do que a altura), a letra da fileira diminui aos poucos,
-        até 80%;
+        até 80%, e nunca a menos de 12 px (a menor letra da família);
      3. se ainda não cabe, os botões da fileira perdem o ícone, todos juntos (ficam iguais), e a letra volta ao maior
         tamanho que cabe sem ele (a revisão da primeira versão: ficava em 11,2 px, num celular estreito, com lugar para 14);
+        só aqui, para não partir uma palavra, ela pode passar dos 12 px, até 80%;
      4. e, se nem assim, a palavra quebra: nunca o «…» nem a letra comida pela borda.
    O nome que cabe mas encosta na borda (menos de 6 px de um lado, ou menos do que o respiro do botão, se for menor)
    também pede ajuda (a revisão da primeira versão: «Ler código de barras», «Recebimento» e «Vegetariano» colados nas
@@ -5090,6 +5091,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
    --sc-n), se nenhum nome corta ou encosta na borda nem um botão fica mais alto; senão, fica como estava. A conferida do
    começo tira e confere de novo.
 
+   A última sozinha (o dono: "botões devem ocupar a largura inteira da tela."): numa grade só de escolhas (não a dos botões
+   de ação, .btn), a que sobra sozinha na última linha ocupa a linha toda (.sc-so), com qualquer número de colunas. O CSS de um
+   app só sabe disso quando a grade tem um número certo delas.
+
    Uso: semCorte.observar(raiz, { botoes }) com a raiz do app (o document ou o shadowRoot); botoes são os seletores dos
    botões a conferir (de início, o SELETOR). semCorte.conferir(raiz) confere tudo na hora (os testes) e devolve quantas
    fileiras precisaram de ajuda. Um elemento com data-sc-fora (o botão ou o que está em volta) fica de fora. */
@@ -5098,17 +5103,23 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   if (typeof window === "undefined" || window.semCorte) return;
   var SELETOR = ".seg > button, .btn, .chip, .pick, .pk, .escolha";
   var MIN = 0.8, PASSO = 0.05;
+  var MENOR = 12; // a menor letra, enquanto há outro jeito (o ícone que sai)
   var CLASSES = ["sc-sem-ic", "sc-quebra", "sc-parte"];
   var LINHA_MEDIA = "(min-width: 1000px)", LINHA_MAX = 8;
   var FOLGA = 6; // o mínimo de cada lado entre o nome e a borda
   var MIN_ENCOSTA = 0.9; // a letra que o nome encostado (que não corta) pode perder
+  var ACAO = ".btn, .ghost, .ic-btn"; // os botões de ação: a grade deles é a de cada app
   var CSS = ".sc-linha { grid-template-columns: repeat(var(--sc-n), minmax(0, 1fr)) !important; }\n"
     + ".sc-duas { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; height: auto !important; }\n"
     + ".sc-duas > * { grid-column: auto !important; min-height: var(--sc-h, 0) !important; }\n"
     + ".sc-duas > :last-child:nth-child(odd) { grid-column: 1 / -1 !important; }\n"
-    + ".sc-sem-ic > svg, .sc-sem-ic > .ic { display: none !important; }\n"
-    + ".sc-quebra { white-space: normal !important; height: auto !important; text-overflow: clip !important; line-height: 1.15 !important; }\n"
-    + ".sc-quebra * { white-space: normal !important; text-overflow: clip !important; }\n"
+    + ".sc-so { grid-column: 1 / -1 !important; }\n"
+    + ".sc-sem-ic > svg, .sc-sem-ic > .ic, .sc-sem-ic > span > svg { display: none !important; }\n"
+    // sem a transição: com ela (também a de 0,01 ms do «reduzir movimento»), a conferida media o tamanho de antes
+    + ".sc-quebra { white-space: normal !important; height: auto !important; text-overflow: clip !important; line-height: 1.15 !important; transition: none !important; }\n"
+    + ".sc-quebra * { white-space: normal !important; text-overflow: clip !important; transition: none !important; }\n"
+    // o nome que passa uma fração de pixel do lugar dele não perde a ponta da última letra (a foto redonda continua cortada)
+    + ".sc-quebra :not(svg, svg *, img):not(:has(img, svg)) { overflow: visible !important; }\n"
     + ".sc-parte, .sc-parte * { overflow-wrap: anywhere !important; word-break: break-word !important; }\n";
   var ests = new WeakMap(); // a raiz → { botoes, pedido, tudo, mo, folha, tag, largura } (também a conferida sem observar)
   var raizes = new WeakSet(); // as raízes observadas
@@ -5319,16 +5330,43 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return true;
   }
 
-  // a fileira sobe de passo até nenhum botão cortar (ou até o último): a linha de baixo, a letra até 80%, sem o ícone (a
-  // letra recomeça do tamanho de sempre e desce só até caber) e a palavra que quebra. A que só encosta na borda para na
-  // letra de 90%
+  // ------------------------------------------------------------------ a última sozinha
+  // a grade só de escolhas à vista, com 2 ou mais numa linha: a que ficou sozinha na última linha vai até a borda. A classe
+  // fica enquanto os botões à vista são os mesmos (a largura que muda confere do começo)
+  var sos = new WeakMap(); // o pai → quantos botões à vista na última conferida
+  function sozinha(p, f) {
+    var vis = f.filter(function (b) { return b.getClientRects().length; }), ult = vis[vis.length - 1];
+    if (ult && sos.get(p) === vis.length && ult.classList.contains("sc-so")) return;
+    f.forEach(function (b) { if (b.classList.contains("sc-so")) b.classList.remove("sc-so"); });
+    if (vis.length < 3 || !p.classList || p.hasAttribute("data-sc-grade") || p.getAttribute("role") === "tablist") return;
+    if (p.classList.contains("sc-linha") || p.classList.contains("sc-duas") || f.some(function (b) { return b.matches(ACAO); })) return;
+    var d = getComputedStyle(p).display;
+    if (d !== "grid" && d !== "inline-grid") return;
+    if (Array.prototype.some.call(p.children, function (c) { return c.getClientRects().length && vis.indexOf(c) < 0; })) return;
+    var y = vis.map(function (b) { return Math.round(b.getBoundingClientRect().top); }), fim = y[y.length - 1];
+    if (Math.abs(y[1] - y[0]) > 1 || Math.abs(y[y.length - 2] - fim) <= 1) return;
+    ult.classList.add("sc-so");
+    sos.set(p, vis.length);
+  }
+
+  // o mínimo da letra da fileira com o ícone: 80%, e nunca a menos de MENOR px no botão de letra menor
+  function minimo(f) {
+    var px = Math.min.apply(null, f.map(function (b) { var e = estado.get(b); return (e && e.letra) || parseFloat(getComputedStyle(b).fontSize) || Infinity; }));
+    return Math.min(1, Math.max(MIN, MENOR / px));
+  }
+
+  // a fileira sobe de passo até nenhum botão cortar (ou até o último): a linha de baixo, a letra até 80% ou 12 px, sem o
+  // ícone (a letra recomeça do tamanho de sempre e desce só até caber) e a palavra que quebra. A que só encosta na borda para
+  // na letra de 90%
   function subir(f, n, k) {
+    var comIcone = minimo(f);
     aplicar(f, n, k);
-    while (n < 4 && (algum(f) || (k - PASSO >= MIN_ENCOSTA - 1e-9 && colado(f)))) {
+    while (n < 4 && (algum(f) || (k - PASSO >= Math.max(MIN_ENCOSTA, comIcone) - 1e-9 && colado(f)))) {
+      var chao = n < 3 ? comIcone : MIN;
       if (n === 1) {
         n = 2;
-        if (k === 1) k = 1 - PASSO;
-      } else if (k - PASSO >= MIN - 1e-9) k = Math.round((k - PASSO) * 100) / 100;
+        if (k === 1) k = Math.max(1 - PASSO, chao);
+      } else if (k > chao + 1e-9) k = Math.max(Math.round((k - PASSO) * 100) / 100, chao);
       else if (n === 2) {
         n = 3;
         k = 1;
@@ -5376,6 +5414,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (tudo) {
       Array.prototype.forEach.call(raiz.querySelectorAll(".sc-linha"), tirarLinha);
       Array.prototype.forEach.call(raiz.querySelectorAll(".sc-duas"), tirarDuas);
+      Array.prototype.forEach.call(raiz.querySelectorAll(".sc-so"), function (b) { b.classList.remove("sc-so"); });
     }
     var fileiras = new Map(); // os botões com o mesmo pai
     Array.prototype.forEach.call(raiz.querySelectorAll(est.botoes), function (b) {
@@ -5395,6 +5434,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       });
       if (!n && linha(p, f)) return;
       var emDuas = !n && duas(p, f);
+      sozinha(p, f);
       if (n) subir(f, n, k);
       else if (algum(f) || (!emDuas && colado(f))) subir(f, 1, 1);
       else {
@@ -6350,7 +6390,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.145.1';
+  var VERSAO = '1.145.2';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -7401,7 +7441,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('histBtn').setAttribute('aria-expanded', String(HIST_ABERTO));
     $('histBox').hidden = !HIST_ABERTO;
     if (!HIST_ABERTO) return;
-    var lst = q ? todos.filter(function(x){ return norm(x.produto).indexOf(q) >= 0; }) : todos;
+    var lst = q ? todos.filter(function(x){ return temTudo(norm(x.produto), q); }) : todos;
     $('histMeta').textContent = q ? (lst.length ? 'Com "' + $('novoItem').value.trim() + '":' : 'Nada com "' + $('novoItem').value.trim() + '" no histórico.') : 'Do que você mais compra para o que menos compra. Toque para pôr na lista.';
     $('histLista').innerHTML = lst.slice(0, 40).map(function(x){
       var n = x.compras.length, ult = n ? x.compras.toSorted().pop() : '';
@@ -8781,7 +8821,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + ops.map(function(o){ return '<option value="' + esc(o.id) + '">' + esc(o.nome) + '</option>'; }).join('');
     sel.value = escolhida;
     $('vozLinha').hidden = !ops.length;
-    $('vozComo').hidden = !v || !!v.pronta;
+    $('vozComo').hidden = !v || !!v.pronta || !!v.fora;  // sem a resposta do Home Assistant, os passos não ajudam
     el.className = 'ia-st' + (v && v.pronta ? ' ok' : v && v.pronta === false ? ' erro' : '');
     var st = !v ? ['Verificando…', ''] : v.pronta
       ? ['Pronto para ouvir', 'Transcreve com ' + esc(v.nome || 'a fala para texto do Home Assistant') + '.' + (v.escolha_sumiu ? ' O escolhido não foi encontrado: usando o automático.' : '')]
@@ -8808,10 +8848,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      filtra enquanto se escreve, sem acento nem maiúscula; o X limpa. Nas Configurações, com algo escrito, os cartões de
      todas as abas, sem as abas. Esconde pela classe busca-fora (o hidden de cada cartão é das opções). */
   function dobraTxt(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  // 1.145.2: as palavras em qualquer ordem («chave casa» acha «Chave da casa»), como nos outros apps; txt e q já sem acento nem maiúscula
+  function temTudo(txt, q){ return q.split(' ').every(function(p){ return txt.indexOf(p) >= 0; }); }
   function aplicaBuscaMem(){
     var q = dobraTxt($('memBuscaIn').value), algum = false;
     $('memBuscaX').hidden = !$('memBuscaIn').value;
-    [].forEach.call($('memLista').children, function(li){ var ok = !q || dobraTxt(li.textContent).indexOf(q) >= 0; li.classList.toggle('busca-fora', !ok); if (ok) algum = true; });
+    [].forEach.call($('memLista').children, function(li){ var ok = !q || temTudo(dobraTxt(li.textContent), q); li.classList.toggle('busca-fora', !ok); if (ok) algum = true; });
     $('memBuscaNada').hidden = !q || algum;
   }
   $('memBuscaIn').addEventListener('input', aplicaBuscaMem);
@@ -8829,7 +8871,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (na) mp.hidden = q ? false : x !== ui.maisAba;
       mp.classList.toggle('achados', !!q);
       [].forEach.call(mp.querySelectorAll('section.panel'), function(sec){
-        var ok = !q || dobraTxt(sec.textContent).indexOf(q) >= 0;
+        var ok = !q || temTudo(dobraTxt(sec.textContent), q);
         sec.classList.toggle('busca-fora', !ok);
         if (ok && q && sec.offsetParent !== null) aqui = true;
       });
@@ -9141,7 +9183,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var fuel = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
     var ps = arr(c.produtos).filter(function(p){ return sel.indexOf(p.produto) >= 0; });
     ps.forEach(function(p){
-      var postos = arr(p.postos).filter(function(x){ return !q || dobraTxt([p.nome, x.posto, x.bairro, x.rua].join(' ')).indexOf(q) >= 0; });
+      var postos = arr(p.postos).filter(function(x){ return !q || temTudo(dobraTxt([p.nome, x.posto, x.bairro, x.rua].join(' ')), q); });
       if (!postos.length) return;
       achou = true;
       var id = 'h-comb-' + p.produto.replace(/\W+/g, '-');
@@ -9282,7 +9324,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       VOZ_ST = {pronta:true, nome:u.nome, opcoes:ops, escolha:estado.ia.voz, selecionada:u.id === estado.ia.voz ? u.id : ''}; pintaVoz(); return;
     }
     fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
-      .catch(function(){ VOZ_ST = {pronta:false, motivo:semHA()}; pintaVoz(); });
+      .catch(function(){ VOZ_ST = {pronta:false, fora:true, motivo:semHA()}; pintaVoz(); });
   }
   function pintaGrav(){
     var on = vozRec === 'on', box = $('vozBox'), ocupado = vozRec === 'starting' || vozRec === 'enviando' || vozRec === 'lendo';
@@ -10812,7 +10854,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaRepLista(todos){
     var q = dobraTxt(REP_Q), como = repAgrupar(), ic = ($('menu-reposicao').querySelector('.h-ic') || {}).innerHTML || '';
-    var vis = todos.filter(function(r){ return !q || dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')).indexOf(q) >= 0; });
+    var vis = todos.filter(function(r){ return !q || temTudo(dobraTxt(r.nome + ' ' + (r.origem ? REP_APP[r.origem] : '')), q); });
     var fotos = repFotos(), sel = !!(SELL && SELL.rep);
     if (sel){  // 1.123.0: só o que está à vista fica marcado
       SELL.vis = vis.map(function(r){ return r.id; });
@@ -11477,7 +11519,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var rows = ord.map(function(l){
         var on = acompanha(l.rede), longe = l.distancia_km > raioDe(l.rede), mi = manualDe(G[l.rede].nome), web = c.id === 'online' && !regional(l.rede);
         if (mi >= 0) usadas[mi] = true;
-        semF.push(semFonte(c, l, web)); nomeOk.push(!TERMO_LOJA || norm(G[l.rede].nome).indexOf(TERMO_LOJA) >= 0);
+        semF.push(semFonte(c, l, web)); nomeOk.push(!TERMO_LOJA || temTudo(norm(G[l.rede].nome), TERMO_LOJA));
         // 1.126.2 (o dono: "tirar esse texto: Você não acompanha"): desmarcada, a loja não diz nada; a caixa já diz
         var txt = longe ? (on ? 'Mais longe, mas você acompanha' : 'Mais longe que ' + raioDe(l.rede) + ' km') : (on ? horarioDe(l) : '');
         return '<li class="row has-track' + (on ? '' : ' out') + '">'
@@ -11498,7 +11540,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var manuais = [];
       arr(c.lojas).forEach(function(l){ if (G[l.rede]){ var m2 = manualDe(G[l.rede].nome); if (m2 >= 0) usadas[m2] = true; } });  // já aparece como loja
       estado.lojas.adicionar.forEach(function(a, i){  // cadastrada e ainda sem dados: também sem localização
-        if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && norm(a.nome).indexOf(TERMO_LOJA) < 0)) return;
+        if (a.categoria !== c.id || usadas[i] || modo !== 'semLocal' && fis || (TERMO_LOJA && !temTudo(norm(a.nome), TERMO_LOJA))) return;
         // a loja adicionada à mão (e o encarte do site dela) só entra na busca com IA
         manuais.push('<li class="row"><span class="r-name">' + esc(a.nome) + '</span><span class="r-sub">' + (a.endereco ? '<span>' + esc(a.endereco) + '</span>' : '') + '<span>Adicionada por você' + (!iaOn() ? '' : a.site ? ' · o encarte de ' + esc(host(a.site)) + ' é lido a cada busca' : ' · entra na próxima busca') + '</span>'
           + '<span class="loja-botoes">' + botaoDescDe(descChave(a.nome), a.nome) + botaoRemover(i) + '</span></span></li>');  // 1.100.0: o Desconto também aqui
@@ -11511,7 +11553,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           if (tem.some(function(n){ return n.indexOf(norm(m.nome)) === 0; })) return;
           var on = estado.online.marketplaces.indexOf(m.id) >= 0, f = (c.fontes_mkt || {})[m.id], l = {rede:'mkt:' + m.id, preco_fonte:f};
           var sf = f ? (f.como === 'nenhum' || (f.como === 'ia' && !iaOn())) : !iaOn() && !pelaApi(m.nome);
-          if ((SO_SEM_FONTE && !sf) || (TERMO_LOJA && norm(m.nome).indexOf(TERMO_LOJA) < 0)) return;
+          if ((SO_SEM_FONTE && !sf) || (TERMO_LOJA && !temTudo(norm(m.nome), TERMO_LOJA))) return;
           (on ? mktOn : mktOff).push('<li class="row has-track' + (on ? '' : ' out') + '"><label class="track"><input type="checkbox" data-mkt="' + m.id + '"' + (on ? ' checked' : '') + '><span class="r-name">' + esc(m.nome) + '</span></label><span class="r-val num"></span>'
             + '<span class="r-sub">' + (on ? '<span>Entrega no seu CEP</span>' : '') + chipSite(MKT_SITE[m.id], m.nome) + '<span class="src">App</span>'
             + '<span class="r-preco">' + (f ? (fonteFalta(l) ? fonteHtml(l, 'online', null, 'falta') : '') : fonteOnline(m.nome)) + '</span>' + beneficiosHtml(null, l) + fonteDet(l, 'online') + botoesLoja(null, l, 'online') + '</span></li>');
@@ -13467,7 +13509,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   var LADO_Q = '';
   function aplicaBuscaLado(){
     var q = dobraTxt(LADO_Q), bs = $('ladoItens') ? $('ladoItens').children : [], n = 0;
-    [].forEach.call(bs, function(b){ var fora = !!q && b.dataset.bt.indexOf(q) < 0; b.hidden = fora; if (!fora) n++; });
+    [].forEach.call(bs, function(b){ var fora = !!q && !temTudo(b.dataset.bt, q); b.hidden = fora; if (!fora) n++; });
     if ($('ladoNada')) $('ladoNada').hidden = n > 0;
     if ($('ladoBuscaX')) $('ladoBuscaX').hidden = !LADO_Q;
   }
@@ -13644,7 +13686,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!ul) return;
     var vis = 0;
     [].forEach.call(ul.children, function(li){
-      var ok = !q || (li.dataset.marcaQ || '').indexOf(q) >= 0;
+      var ok = !q || temTudo(li.dataset.marcaQ || '', q);
       li.hidden = !ok;
       if (ok) vis++;
     });
