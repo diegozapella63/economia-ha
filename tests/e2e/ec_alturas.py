@@ -91,6 +91,31 @@ def acoes_ok(m):
                     for a, b in zip(ls, ls[1:])))
 
 
+# "Igualar nos 8": o cartão com 20 px de canto; o botão, a escolha e o campo com 12; a chave de ligar 50×30, com a bolinha
+# branca de 24, no claro e no escuro
+CANTOS = """() => { const um = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility());
+  const r = (s) => um(s).map((e) => getComputedStyle(e).borderTopLeftRadius);
+  return [r('.panel, .menu-list, .opps, .alto-lista'), r('.btn, .ghost.big'), r('.seg button, .pick'), r('input.field, select.field'),
+    um('input.switch').map((s) => { const c = getComputedStyle(s, '::after'); return [s.offsetWidth, s.offsetHeight, c.width, c.height, c.top, c.left, c.backgroundColor].join(' '); })]; }"""
+
+
+async def cantos(p, url):
+    for escuro in (False, True):
+        b, pg = await pagina(p, 390, 844, escuro=escuro)
+        await pg.goto(url)
+        await pg.wait_for_timeout(1200)
+        vistos = [set(), set(), set(), set(), set()]
+        for onde in (None, "casa", "integracoes", "dados", "aparencia", "opcoes"):
+            if onde:
+                await abrir_mais(pg, onde)
+                await pg.wait_for_timeout(400)
+            for i, v in enumerate(await pg.evaluate(CANTOS)):
+                vistos[i].update(v)
+        check(vistos == [{"20px"}, {"12px"}, {"12px"}, {"12px"}, {"50 30 24px 24px 3px 3px rgb(255, 255, 255)"}],
+              f"{'escuro' if escuro else 'claro'}: cartão, botão, escolha, campo e chave ({vistos})")
+        await b.close()
+
+
 async def main():
     cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "lista": [{"produto": "Arroz 5 kg"}, {"produto": "Bolacha"}]}
     with App(cfg, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS)) as app:
@@ -134,6 +159,7 @@ async def main():
                         check(abs(w[0] - w[1]) <= 1, f"{largura} px › Espaço para estoque na largura toda ({w})")
                 await shot(pg, f"alturas-{largura}")
                 await b.close()
+            await cantos(p, app.url)
     resumo()
 
 

@@ -22,6 +22,7 @@
    Ofertas: seletor de categoria, resumo e duas colunas (ofertas | cupons). Uma coluna abaixo de 900px.
    Preços em tipo condensado de etiqueta de gôndola, no padrão "De / Por". */
 :root{
+  --r-card:20px;--r-ctl:12px;  /* os cantos dos 8 apps: o cartão; o botão, a escolha e o campo */
   /* o fundo e os cartões são os do tema do Home Assistant (hatema.js, igual em todos os apps); a linha sai deles e do
      texto, para todos os apps da família terem o mesmo fundo */
   --bg:var(--ha-bg-light,#fafafa);
@@ -159,9 +160,9 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;line-hei
 /* 1.80.0 (o PADROES.md, «Escolhas em botões»; o dono: "esse jeito sem borda não fica bom"; "Em todo lugar"): a barra de
    escolhas é feita de botões com a borda, do mesmo tamanho, lado a lado; a marcada cheia na cor do app */
 .seg{display:inline-flex;gap:8px;max-width:100%}
-.seg button{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;padding:8px 16px;font-weight:500;color:var(--muted)}
+.seg button{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:var(--r-ctl);padding:8px 16px;font-weight:500;color:var(--muted)}
 .switch{appearance:none;-webkit-appearance:none;width:50px;height:30px;margin:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
 .switch:checked{background:var(--accent)}
 .switch:checked::after{transform:translateX(20px)}
 .switch:disabled{opacity:.45;cursor:default}
@@ -210,7 +211,7 @@ li.deal.achada,li.item.achada{animation:achada 2.2s ease-out}
 .cols.even{grid-template-columns:repeat(2,minmax(0,1fr))}
 .col{display:flex;flex-direction:column;gap:18px;min-width:0}
 /* 1.138.0 (a skill padroes-tela: 18 px entre dois blocos, também dentro do cartão; era 14) */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}
 .sec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
 .sec-head h2{font-family:var(--font-display);font-stretch:80%;font-weight:750;letter-spacing:.01em;text-wrap:balance}
 h3{font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)} /* 1.136.0 (a skill padroes-tela, «Proibido» 1): o título pequeno com a medida do .jn-tit, sem maiúsculas */
@@ -222,7 +223,7 @@ h3{font-size:14px;font-weight:500;line-height:1.3;color:var(--muted)} /* 1.136.0
 .empty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13.5px}
 
 /* campos */
-.field{font:inherit;line-height:1.4;color:var(--ink);background:var(--bg);border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;padding:12px 14px;min-width:0} /* 1.136.2 (a skill padroes-tela, Campo): borda 1.5 px na cor forte, cantos 12, 12px 14px, 16px/1.4 */
+.field{font:inherit;line-height:1.4;color:var(--ink);background:var(--bg);border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:var(--r-ctl);padding:12px 14px;min-width:0} /* 1.136.2 (a skill padroes-tela, Campo): borda 1.5 px na cor forte, cantos 12, 12px 14px, 16px/1.4 */
 /* a caixa de seleção fechada igual aos outros campos, com a seta do app (abre pelo selectsheet.js, nunca a janela do celular) */
 select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 /* sugestões no visual do app, logo abaixo do campo (no lugar do <datalist>) */
@@ -247,7 +248,7 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
    uma regra só, a da família (o PADROES.md, «Campos e botões»; a skill padroes-tela): 50 px, borda de 1,5 px, cantos de 12,
    letra de 15 e o ícone de 18 px a 9 px do nome. O verde, o laranja e o vermelho só trocam a cor, e quem põe o botão numa
    tela só diz a largura dele */
-.btn,.ghost.big{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:var(--altura);padding:12px 18px;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none;box-sizing:border-box;cursor:pointer}
+.btn,.ghost.big{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:var(--altura);padding:12px 18px;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:var(--r-ctl);color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none;box-sizing:border-box;cursor:pointer}
 .btn svg,.ghost.big svg{width:18px;height:18px;flex:none;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn{border-color:transparent;background:var(--acao,#1a7f37);color:#fff;font-weight:600}
 /* PADROES.md (o dono: "algum atalho para expandir e retrair TUDO"): o Abrir tudo e o Fechar tudo (o dobrartudo.js), na cor do app, sem caixa, à direita */
@@ -268,7 +269,7 @@ select.field{appearance:none;-webkit-appearance:none;padding-right:34px;text-ove
 /* PADROES.md (o dono: "Botões de novo/adicionar xxxxx deve ter uma cor fixa entre os apps, pode ser cor laranja que não temos em nossos temas"): o Nova <coisa> e o Adicionar <coisa> em laranja, #c83c0a, fora da paleta */
 button.btn.nova{background:var(--nova,#c83c0a)}
 /* sem o .big, os botões só com o ícone (o − e o +, a lixeira de uma linha, o X da seleção) */
-.ghost{background:transparent;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;color:var(--ink)}
+.ghost{background:transparent;border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:var(--r-ctl);color:var(--ink)}
 /* Configurações › Dados: os botões no padrão da família (o modelo é o GerencIA): na largura do cartão no celular
    (250 px no computador), da mesma altura, com o ícone ao lado do texto; o cheio é a ação principal, o de borda é o
    neutro e o vermelho de borda é o Apagar tudo */
@@ -581,7 +582,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 .tag-eyebrow{font-weight:600;font-size:14px;opacity:.85}
 .tag-valor{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-stretch:70%;font-weight:800;font-size:clamp(2.7rem,11vw,4.4rem);line-height:.95;letter-spacing:.005em}
 .tag-sub{font-size:14px;opacity:.88;max-width:42ch}
-.opps{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.opps{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
 .opps-h{padding:18px 18px 8px}  /* 1.144.0: 18 px dos lados e em cima, como os outros cartões */
 .opp{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 18px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opps-h + .opp{border-top:0}
@@ -759,7 +760,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 .lista-barra > .ghost.big{flex:none;min-height:40px;padding:0 6px;border:0;background:none;color:var(--accent-text);font-size:15px;font-weight:600;gap:6px}
 .lista-barra > .ghost.big svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lista-barra .seg.vis-lista{display:inline-flex;flex:none;width:auto;height:40px;min-height:0;gap:6px}
-.lista-barra .seg.vis-lista button{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:10px}
+.lista-barra .seg.vis-lista button{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:var(--r-ctl)}
 .lista-barra .seg.vis-lista button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* a auditoria UX de 9/12 (o PADROES.md, «O texto de um botão nunca é cortado»): no celular, o Comparar e o Selecionar
    perdem o ícone e ficam com o nome (antes, o nome sumia); sem lugar, a linha quebra */
@@ -780,7 +781,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
    as bordas padrões dos apps"): o Filtros e o Agrupar por (aqui só há o Agrupar por) num cartão só, o .alto-lista, com o
    fundo, a borda e os cantos do .panel; o respiro de dentro é o do .panel (18 px; 15 px até 640 px), contado até o ícone
    da linha de 40 px; o que abre (as escolhas) fica dentro, com o mesmo respiro embaixo */
-.alto-lista{display:grid;margin:0 0 8px;padding:7px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.alto-lista{display:grid;margin:0 0 8px;padding:7px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);min-width:0}
 .alto-lista[hidden]{display:none}
 .alto-lista > :last-child:not(.fechado){padding-bottom:11px}
 .alto-lista > .agrupar:not(.fechado):not(:last-child){margin-bottom:8px}
@@ -811,7 +812,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 /* 1.88.0: o grupo é um cartão (o fundo, a borda e os cantos do .panel) com o título e os itens dentro; os itens perdem a
    borda deles e ficam separados pela linha fina (em cima de cada um e, em mais de uma coluna, à esquerda); a linha de cima
    do último item vai até o fim do cartão, também sobre a coluna vazia */
-.wish-grid > .wish-grp{grid-column:1/-1;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.wish-grid > .wish-grp{grid-column:1/-1;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);min-width:0}
 .wish-grp .grp-itens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));border-top:1px solid var(--line);overflow:clip}
 .wish-grp .grp-itens > .item{position:relative;border:0;border-radius:0;box-shadow:-1px -1px 0 var(--line)}
 /* 1.103.0 (o dono: "a linha ali na direita deve ir até o final"): a linha em pé à direita do último item, até o fim do cartão */
@@ -868,7 +869,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
    (como o .selbar do OdisseIA e do InventarIA), só os botões. 1.144.0 (a revisão final, nos 8 apps): com fundo e encostada na
    barra de baixo, sem a lista aparecer entre as duas nem através dos botões; dentro de um cartão, vai até as bordas dele */
 .cmp-bar.sel-bar{position:sticky;left:auto;right:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -6px;padding:10px 6px;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
-.panel > .cmp-bar.sel-bar{margin:0 -18px -18px;padding:10px 18px;background:var(--surface);border-radius:0 0 13px 13px}
+.panel > .cmp-bar.sel-bar{margin:0 -18px -18px;padding:10px 18px;background:var(--surface);border-radius:0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px)}
 @media (min-width:1000px){.cmp-bar.sel-bar{bottom:0}}
 .sel-alt .seg.escolhas:has(> button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .sel-alt .seg.escolhas:has(> button:nth-child(4)) > :last-child:nth-child(odd){grid-column:1 / -1}  /* 1.144.0: também no computador, sem espaço vazio no fim da linha */
@@ -1250,7 +1251,7 @@ a.rep-ln{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .foto-th{position:relative;aspect-ratio:1}
 .foto-th img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
 .foto-rm{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);background:var(--ink);color:var(--surface);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
-.foto-add{aspect-ratio:1;border:1.5px dashed var(--accent-text);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--accent-text);font-size:12px;font-weight:600;text-align:center;cursor:pointer}
+.foto-add{aspect-ratio:1;border:1.5px dashed var(--accent-text);border-radius:var(--r-ctl);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--accent-text);font-size:12px;font-weight:600;text-align:center;cursor:pointer}
 .foto-add svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .foto-box textarea{resize:vertical;min-height:72px;font:inherit}
 .enc-loja{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
@@ -1314,7 +1315,7 @@ footer{font-size:13px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;width:max-content;max-width:min(560px,calc(100% - 28px));box-sizing:border-box;padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--surface);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:ec-toast .28s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes ec-toast{from{opacity:0;transform:translate(-50%,14px)}}
 .toast:has(.toast-a){padding-right:10px}
-.toast .toast-a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:0;margin:-6px 0;padding:6px 8px;border:0;border-radius:8px;background:none;color:color-mix(in srgb,var(--accent) 55%,var(--surface));font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.toast .toast-a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:0;margin:-6px 0;padding:6px 8px;border:0;border-radius:var(--r-ctl);background:none;color:color-mix(in srgb,var(--accent) 55%,var(--surface));font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .toast .toast-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 
@@ -1414,7 +1415,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .foot b .ia{color:var(--accent-text)}
 /* Mais: um menu, como no GerencIA e no InventarIA. Cada função na sua linha e na sua tela (Casa, Lojas), depois
    Configurações (em abas) e, por último, Sobre (a página dos outros apps, a do CronologIA, nas cores e fontes daqui) */
-.menu-list{margin:4px 0 0;padding:0 14px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:18px} /* 1.67.5 (o PADROES.md): o Mais é um cartão */
+.menu-list{margin:4px 0 0;padding:0 14px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)} /* 1.67.5 (o PADROES.md): o Mais é um cartão */
 .menu-list > li:last-child > .menu-row{border-bottom:0}
 .menu-row{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);text-align:left;-webkit-tap-highlight-color:transparent}
 .menu-row .h-ic{width:38px;height:38px;border-radius:11px}
@@ -1424,13 +1425,13 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .menu-row .mb > span,.sb-app .mb > span{color:var(--muted);font-size:14px;line-height:1.35}
 .menu-row .chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .menu-row:active{background:var(--surface)}
-.uplink{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:8px 0 -2px -8px;padding:6px 12px 6px 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:15px;font-weight:500;-webkit-tap-highlight-color:transparent}
+.uplink{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:8px 0 -2px -8px;padding:6px 12px 6px 4px;border:0;border-radius:var(--r-ctl);background:none;color:var(--muted);font-size:15px;font-weight:500;-webkit-tap-highlight-color:transparent}
 .uplink svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .uplink:active{background:var(--surface);color:var(--ink)}
 @media (min-width:1000px){.uplink.na-lateral{display:none}} /* 1.144.0: a Reposição, os Gráficos e o Relatório estão na barra lateral, como nos outros apps */
 /* no menu de Mais e em Sobre, sem a linha da busca e o aviso de exemplo */
 .na-menu #banner,.na-sobre #banner{display:none!important}
-.sobre-topo{position:relative;overflow:hidden;text-align:center;padding:30px 20px 26px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
+.sobre-topo{position:relative;overflow:hidden;text-align:center;padding:30px 20px 26px;border-radius:var(--r-card);border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
 .sb-raio{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;transform:rotate(-8deg);background:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px -12px var(--accent)}
 .sb-raio svg{width:30px;height:30px;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .sb-nome{margin:16px 0 4px;font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.05;color:var(--ink)}
@@ -1590,7 +1591,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .voz-pe{margin-top:18px}
 .voz-pe > #vozPronto{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--altura)}
 .voz-pe > #vozPronto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.chat-nova{border:0;background:none;color:var(--accent-text);font-size:15px;font-weight:600;padding:8px 8px;border-radius:8px}
+.chat-nova{border:0;background:none;color:var(--accent-text);font-size:15px;font-weight:600;padding:8px 8px;border-radius:var(--r-ctl)}
 .chat-nova:disabled{color:var(--muted);opacity:.55;cursor:default}
 .chat-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--ink)}
 .chat-x svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
@@ -2045,7 +2046,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   #grCorpo > .fechada{align-self:start}
 }
 .rel-itens{gap:12px}
-.rel-cab{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:var(--surface)}
+.rel-cab{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:var(--r-card);padding:14px 16px;margin:0 0 14px;background:var(--surface)}
 .rel-ic svg{width:48px;height:48px;color:var(--ink);display:block}
 .rel-app{margin:0;font-weight:700;font-size:15px}
 .rel-app>span{color:var(--accent-text)}
@@ -6390,7 +6391,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.145.3';
+  var VERSAO = '1.145.4';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {

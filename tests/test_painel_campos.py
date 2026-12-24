@@ -52,7 +52,7 @@ class Busca(unittest.TestCase):
         self.assertGreater(TEXTO.index(regra), TEXTO.index(".busca-lupa>input.field{display:block"))
         self.assertIn(".field{font:inherit;line-height:1.4;color:var(--ink);background:var(--bg);", TEXTO)
         # 1.136.2 (a skill padroes-tela, Campo): borda 1.5 px na cor forte, cantos 12, 12px 14px por dentro
-        self.assertIn("border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:12px;padding:12px 14px;", TEXTO)
+        self.assertIn("border:1.5px solid color-mix(in srgb,var(--surface) 81%,var(--ink));border-radius:var(--r-ctl);padding:12px 14px;", TEXTO)
 
 
 class Reposicao1106(unittest.TestCase):

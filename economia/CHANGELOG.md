@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.145.4
+
+- **Aparência**: os cantos dos quadros, dos botões e dos campos e a chave de ligar têm a mesma medida nos 8 apps.
+
 ## 1.145.3
 
 - **Nomes inteiros**: o item, o grupo e a lista de nome comprido aparecem inteiros na **Minha lista** resumida, no **Agrupar por**, no **Novo** da Reposição e na barra do lado, em mais de uma linha.
