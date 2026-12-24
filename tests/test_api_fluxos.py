@@ -169,7 +169,7 @@ class Buscar(Servidor):
         self.ha.regras_ia.insert(0, {"quando": ("Pesquisar preços", "de supermercados, hipermercados"), "resp": Erro(429, "quota"), "vezes": 2})
         self.pede("POST", "/api/buscar")
         b = self.espera("/api/busca", lambda b: not b["rodando"])
-        self.assertIn("A cota da IA acabou", b["erro"])
+        self.assertIn("A IA chegou ao limite de uso por agora. Tente de novo mais tarde.", b["erro"])
 
     def test_limpar_preco_item(self):
         S = self.S
@@ -253,9 +253,13 @@ class IasEListas(Servidor):
         ha.token, antes = "outra", ha.token
         try:
             st, d = self.pede("GET", "/api/ias")
-            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido (401).", "tarefas": [], "agentes": []}))
+            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido. Veja o motivo no Registro do app.", "tarefas": [], "agentes": []}))
             st, d = self.pede("GET", "/api/todos")
-            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido (401)."}))
+            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido. Veja o motivo no Registro do app."}))
+            with open(os.path.join(self.pasta, "servidor.log"), encoding="utf-8", errors="replace") as f:
+                linhas = [x.strip() for x in f if "erro 401" in x]
+            self.assertEqual(len(linhas), 1, f"1.144.0: o código fica no Registro, uma vez ({linhas})")
+            self.assertTrue(linhas[0].endswith("Home Assistant: GET /states: erro 401"), linhas)
         finally:
             ha.token = antes
 
@@ -277,7 +281,7 @@ class IasEListas(Servidor):
         self.ha.token, antes = "outra", self.ha.token
         try:
             st, d = self.pede("POST", "/api/sincronizar-lista")
-            self.assertEqual(d["sync"]["erro"], "O Home Assistant recusou o pedido (401).")
+            self.assertEqual(d["sync"]["erro"], "O Home Assistant recusou o pedido. Veja o motivo no Registro do app.")
         finally:
             self.ha.token = antes
 

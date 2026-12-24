@@ -154,8 +154,7 @@ class Comparar(Cenario):
         ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.comparar_oferta("o-raro")
         self.assertIsNone(S.BUSCA["erro"], "a comparação fica com o que os sites acharam")
-        self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: a IA falhou: "
-                                             "A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."], "a falha da IA é um erro: fica")
+        self.assertEqual(S.BUSCA["avisos"], ["Geleia de jabuticaba artesanal 300 g: a IA não respondeu. Tente de novo."], "a falha da IA é um erro: fica")
 
     def test_erros(self):
         S = self.S
@@ -169,7 +168,7 @@ class Comparar(Cenario):
         self.config(categorias=["mercados"])
         S.busca_scripts = lambda *a, **k: 1 / 0
         S.comparar_oferta("o-cafe")
-        self.assertTrue(S.BUSCA["erro"].startswith("Erro inesperado na busca: "), S.BUSCA["erro"])
+        self.assertEqual(S.BUSCA["erro"], "A busca falhou. Tente de novo.")
         self.ofertas(dict(OFERTAS, categorias=["lixo"] + OFERTAS["categorias"]))
         self.assertEqual(S.acha_oferta("o-protetor")[0::2], ("farmacias", "Panvel"))
 

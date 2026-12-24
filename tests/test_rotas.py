@@ -138,7 +138,7 @@ class Rotas(Cenario):
         self.g.estado = "erro"
         self.assertEqual(S.rotas_lojas(*self.cfg_of()), {})
         self.assertIsNone(S._ROTAS["erro"])
-        self.assertTrue(any("respondeu com erro 500" in str(x) for x in self.log))
+        self.assertTrue(any("(erro 500)" in str(x) for x in self.log))
         self.assertNotIn("Routes", S.usar_ferramenta("roteiro", {}, "Claude"))
         self.g.estado = "ok"
         self.assertIn("aurora", S.rotas_lojas(*self.cfg_of()), "sem pausa depois de um erro comum")

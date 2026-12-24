@@ -62,7 +62,7 @@ class TestaSite(Base):
         lj.paginas["/quebrado/robots.txt"] = (500, "erro", "text/html")
         casos = [(b + "/bloqueia", "recusou o acesso de programas (erro 403)"), (b + "/quebrado", "respondeu com erro 500"),
                  (b + "/fecha", "fechou a conexão sem responder ao EconomIA. No navegador ele abre: é a proteção do site contra acesso de programas"),
-                 ("http://127.0.0.1:9", "não respondeu (ConnectionRefusedError")]
+                 ("http://127.0.0.1:9", "não respondeu")]
         for origem, msg in casos:
             r = S.testa_site(origem, "1")
             self.assertTrue(r["erro"].startswith(msg), (origem, r))
@@ -228,7 +228,8 @@ class Shopee(Base):
         self.lojas.rotas["/shopee"] = lambda p: {"data": {"productOfferV2": {"nodes": []}}}
         self.assertEqual(S.testar_shopee()["msg"], "A Shopee aceitou o App ID e a senha, mas não devolveu produtos no teste.")
         self.lojas.rotas["/shopee"] = lambda p: (500, "<html>erro</html>", "text/html")
-        self.assertEqual(S.testar_shopee()["msg"], "A Shopee respondeu com erro 500.")
+        self.assertEqual(S.testar_shopee()["msg"], "A Shopee não respondeu. Tente de novo.")
+        self.assertIn("A Shopee não respondeu. Tente de novo. (erro 500)", self.log, "1.144.0: o código só no Registro")
 
     def test_busca(self):
         S = self.S
@@ -250,14 +251,15 @@ class Shopee(Base):
         S = self.S
         S.grava_segredos({"shopee": {"app_id": "18300000001", "secret": "segredo"}})
         S.SHOPEE_API = "http://127.0.0.1:9/graphql"
-        with self.assertRaisesRegex(S.ErroShopee, r"^Não consegui falar com a Shopee \("):
+        with self.assertRaisesRegex(S.ErroShopee, "^A Shopee não respondeu. Tente de novo.$"):
             S.shopee_consulta("{x}")
         S.SHOPEE_API = self.lojas.base + "/shopee"
         self.lojas.rotas["/shopee"] = lambda p: (400, {"errors": [{"message": "Campo desconhecido", "extensions": {"code": "abc"}}]})
-        with self.assertRaisesRegex(S.ErroShopee, "^A Shopee recusou a consulta: Campo desconhecido$"):
+        with self.assertRaisesRegex(S.ErroShopee, "^A Shopee recusou a consulta. Veja o motivo no Registro do app.$"):
             S.shopee_consulta("{x}")
+        self.assertTrue(any("(Campo desconhecido)" in str(m) for m in self.log), self.log)
         self.lojas.rotas["/shopee"] = lambda p: {"errors": ["texto solto"]}
-        with self.assertRaisesRegex(S.ErroShopee, "^A Shopee recusou a consulta: None$"):
+        with self.assertRaisesRegex(S.ErroShopee, "^A Shopee recusou a consulta. Veja o motivo no Registro do app.$"):
             S.shopee_consulta("{x}")
         self.lojas.rotas["/shopee"] = lambda p: {"data": None}
         self.assertEqual(S.shopee_consulta("{x}"), {})
@@ -326,7 +328,8 @@ class AliExpress(Base):
         self.lojas.rotas["/aliexpress"] = lambda p: resposta_ali([], 405, "The result is empty")
         self.assertEqual(S.testar_aliexpress()["msg"], "O AliExpress aceitou o App Key e o App Secret, mas não devolveu produtos no teste.")
         self.lojas.rotas["/aliexpress"] = lambda p: (500, "<html>erro</html>", "text/html")
-        self.assertEqual(S.testar_aliexpress()["msg"], "O AliExpress respondeu com erro 500.")
+        self.assertEqual(S.testar_aliexpress()["msg"], "O AliExpress não respondeu. Tente de novo.")
+        self.assertIn("O AliExpress não respondeu. Tente de novo. (erro 500)", self.log, "1.144.0: o código só no Registro")
 
     def test_busca(self):
         S = self.S
@@ -352,12 +355,13 @@ class AliExpress(Base):
         S = self.S
         self.chaves()
         S.ALIEXPRESS_API = "http://127.0.0.1:9/sync"
-        with self.assertRaisesRegex(S.ErroAliExpress, r"^Não consegui falar com o AliExpress \("):
+        with self.assertRaisesRegex(S.ErroAliExpress, "^O AliExpress não respondeu. Tente de novo.$"):
             S.aliexpress_produtos("x")
         S.ALIEXPRESS_API = self.lojas.base + "/aliexpress"
         self.lojas.rotas["/aliexpress"] = lambda p: {"error_response": {"code": "Desconhecido", "sub_msg": "Algo deu errado"}}
-        with self.assertRaisesRegex(S.ErroAliExpress, "^O AliExpress recusou a consulta: Algo deu errado$"):
+        with self.assertRaisesRegex(S.ErroAliExpress, "^O AliExpress recusou a consulta. Veja o motivo no Registro do app.$"):
             S.aliexpress_produtos("x")
+        self.assertTrue(any("(Algo deu errado)" in str(m) for m in self.log), self.log)
         self.lojas.rotas["/aliexpress"] = lambda p: ["solto"]
         self.assertEqual(S.aliexpress_produtos("x"), [])
         self.lojas.rotas["/aliexpress"] = lambda p: {"aliexpress_affiliate_product_query_response": {"resp_result": {"resp_code": 200, "result": None}}}
@@ -410,7 +414,7 @@ class SitesDasLojas(Base):
         self.assertIsNone(S.site_pelo_brave("Supermercado Exemplópolis", "Exemplópolis", "chave-brave"))
         self.assertEqual(len(self.lojas.pedidos), n, "nome só com palavras genéricas: nem busca")
         S.grava_segredos({"brave": {"key": "errada"}})
-        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave recusou a chave (401). Confira em Mais › Configurações › Integrações."})
+        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave recusou a chave. Confira em Mais › Configurações › Integrações."})
         self.lojas.rotas["/brave"] = lambda p: (429, {})
         self.assertEqual(S.testar_brave()["msg"], "O Brave pediu para esperar: acabou o limite de buscas do plano. Tente de novo mais tarde.")
 

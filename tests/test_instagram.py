@@ -85,12 +85,13 @@ class Conta(Base):
         casos = [({"code": 190, "message": "Session has expired"}, "A chave do Instagram venceu ou foi cancelada"),
                  ({"code": 4, "message": "Application request limit reached"}, "O Instagram pediu para esperar"),
                  ({"code": 10, "message": "Permission denied"}, "a chave não tem as permissões instagram_basic"),
-                 ({"code": 100, "message": "Invalid parameter"}, r"O Instagram recusou o pedido \(400: Invalid parameter\)")]
+                 ({"code": 100, "message": "Invalid parameter"}, r"^O Instagram recusou o pedido. Veja o motivo no Registro do app.$")]
         for erro, msg in casos:
             self.erro = erro
             r = S.testar_instagram()
             self.assertFalse(r["ok"])
             self.assertRegex(r["msg"], msg)
+        self.assertTrue(any("(400: Invalid parameter)" in str(m) for m in self.log), "1.144.0: o código e o texto do Instagram no Registro")
         self.erro = None
         self.lojas.rotas["/graph/" + IG] = lambda p: {"id": IG}
         self.assertEqual(S.testar_instagram(), {"ok": False, "msg": "O Instagram não respondeu como esperado."})
@@ -198,7 +199,7 @@ class Bordas(Base):
         S = self.S
         self.chave()
         self.lojas.rotas["/graph/" + IG] = lambda p: (502, "<html>Bad Gateway</html>", "text/html")
-        with self.assertRaisesRegex(S.ErroBusca, r"^O Instagram recusou o pedido \(502: \)\.$"):
+        with self.assertRaisesRegex(S.ErroBusca, r"^O Instagram recusou o pedido. Veja o motivo no Registro do app.$"):
             S.graph_get(IG, {"fields": "x"}, TOKEN)
         self.erro = {"code": 190}
         self.assertEqual(S.insta_validade(TOKEN), "", "a validade não dá para saber: não diz nada")
@@ -207,7 +208,8 @@ class Bordas(Base):
         S = self.S
         self.chave()
         S.graph_get = lambda *a, **k: (_ for _ in ()).throw(ValueError("resposta estranha"))
-        self.assertEqual(S.testar_instagram(), {"ok": False, "msg": "Não consegui testar (resposta estranha)."})
+        self.assertEqual(S.testar_instagram(), {"ok": False, "msg": "Não consegui testar agora. Tente de novo."})
+        self.assertIn("Não consegui testar agora. Tente de novo. (Instagram: resposta estranha)", self.log)
 
     def test_lojas_com_raio_invalido(self):
         S = self.S
@@ -238,5 +240,5 @@ class Bordas(Base):
         cfg = self.config(lojas={"adicionar": [{"nome": "Solaris", "categoria": "mercados", "site": "@solaris_oficial"}]})
         self.assertEqual(S.busca_instagram(cfg, ["mercados"], {}), [])
         self.assertEqual(len(ha.chamadas_ia), 1, "a IA falhou: não tenta o outro post da mesma loja")
-        self.assertTrue(any("Instagram de Solaris: A IA do Home Assistant recusou o pedido." in str(m) for m in self.log))
+        self.assertTrue(any("Instagram de Solaris: A IA não respondeu." in str(m) for m in self.log))
         self.assertEqual(S.ler_json(S.INSTAGRAM).get("lidos"), {}, "nada fica como lido")

@@ -99,7 +99,7 @@ async def main():
         li = await texto(pg, "#bkLista li")
         check("30/11/2026 às 10:00" in li and "20 KB · economia-2026-11-30.zip" in li, f"o backup na janela ({li})")
         await pg.click("#bkLista [data-bk]")
-        check("Voltar para este backup?" in await texto(pg, "#bkLista li"), "Restaurar pergunta antes")
+        check("Restaurar este backup?" in await texto(pg, "#bkLista li"), "Restaurar pergunta antes")
         await pg.click("#bkLista [data-bk-nao]")
         check(await pg.locator("#bkLista [data-bk-sim]").count() == 0, "o Cancelar volta à linha")
         await pg.click("#bkLista [data-bk]")

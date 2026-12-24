@@ -3121,7 +3121,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   <p class="chat-ouvindo" id="chatOuvindo" aria-live="polite" hidden></p>
   <form class="chat-form" id="chatForm" novalidate>
     <button type="button" class="chat-clip" id="chatClip" aria-label="Anexar" title="Anexar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6a4 4 0 1 1 5.7 5.7l-8.6 8.6a2 2 0 0 1-2.8-2.8l8-8"/></svg><span class="cb-n">Anexar</span></button>
-    <button type="button" class="chat-clip chat-cancel" id="chatMicX" aria-label="Cancelar: não usar o que falei" title="Cancelar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="cb-n">Cancelar</span></button>
+    <button type="button" class="chat-clip chat-cancel" id="chatMicX" aria-label="Cancelar: não enviar o que falei" title="Cancelar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="cb-n">Cancelar</span></button>
     <textarea id="chatTxt" rows="1" data-size="off" maxlength="2000" placeholder="Pergunte o que quiser" aria-label="Mensagem para a IA" enterkeyhint="send"></textarea>
     <button type="button" class="chat-q" id="chatQ" aria-label="Perguntas prontas" title="Perguntas prontas" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4L2.4 12.5a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/><path d="M20 3v4M22 5h-4"/></svg><span class="cb-n">Perguntas prontas</span></button>
     <button type="button" class="chat-mic" id="chatMic" aria-label="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="cb-n" id="chatMicN">Falar</span></button>
@@ -5813,7 +5813,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     } catch (err) { falhou(); }
   });
   // 1.79.1: o fetch que cai (sem conexão) dá um TypeError em inglês («Failed to fetch»): a pessoa vê o aviso de sempre
-  function erroMsg(e){ return !e || e instanceof TypeError || !e.message ? 'Sem conexão com o Home Assistant. Tente de novo.' : e.message; }
+  // 1.144.0: e a página que o Home Assistant devolve enquanto o app reinicia, que não é um JSON («Unexpected token»)
+  function erroMsg(e){ return !e || e instanceof TypeError || e instanceof SyntaxError || !e.message ? 'Sem conexão com o Home Assistant. Tente de novo.' : e.message; }
+  // a resposta do app. Sem o erro dele (um envio grande demais para antes de chegar ao app), a frase de cada lugar. 1.144.0: a
+  // página que o Home Assistant responde enquanto o app reinicia (502 a 504) é falta de conexão
+  function lida(r, frase){
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if (r.ok) return j;
+      throw !j.erro && r.status >= 502 && r.status <= 504 ? new TypeError('sem o app') : new Error(j.erro || frase);
+    });
+  }
   function toast(msg){
     var t = $('toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, Math.min(9000, Math.max(2200, String(msg).length * 55)));
@@ -5950,7 +5959,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         var ms = lote.map(function(y){ return y.msg; }).filter(function(m){ return m !== false; });  // false: sem aviso
         if (x.como === 'junto') toast('Salvo, junto com o que chegou do Home Assistant');
         else if (ms.length) toast(ms[ms.length - 1] || 'Salvo');
-      } else toast(x.erro || (x.como === 'cai' ? 'Sem conexão com o Home Assistant. Tente de novo.' : 'Não deu para salvar. Tente de novo.'));
+      } else toast(x.erro || (x.como === 'cai' ? 'Sem conexão com o Home Assistant. Tente de novo.' : 'Não consegui salvar. Tente de novo.'));
       guardaPend(); pintaPorSalvar();
       novoGravou(x.como === 'ok' || x.como === 'junto');
       lote.forEach(function(y){ y.pronto(); });
@@ -6519,7 +6528,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/comparar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:id})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ solta(); mostraBusca({erro:x.j.erro || 'Não deu para começar a busca.'}); toast(x.j.erro || 'Não deu para começar a busca.'); return; }
+        if (!x.ok){ solta(); mostraBusca({erro:x.j.erro || 'Não consegui começar a busca. Tente de novo.'}); toast(x.j.erro || 'Não consegui começar a busca. Tente de novo.'); return; }
         COMPARANDO[id] = x.j.fila ? 'fila' : 'buscando'; pintaDeals();
         toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Procurando nas outras lojas. Leva cerca de 1 minuto.'); acompanhaBusca(false);
       })
@@ -7747,7 +7756,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   // ----- 1.54.0 (o dono, sobre o Selecionar do OdisseIA: "veja se os outros apps estão assim"): Selecionar, como no
   // InventarIA, no ResolvIA e no GerencIA: Selecionar (ou segurar o dedo num item), marcar vários (ou Todos) e, de uma vez,
-  // Comprei hoje ou Alterar (onde comprar e, com as listas prontas, para qual lista), ou Remover; depois, o Desfazer.
+  // Comprei hoje ou Alterar (onde comprar e, com as listas prontas, para qual lista), ou Tirar da lista; depois, o Desfazer.
   // A seleção vale só para o que está na lista aberta; o Voltar do celular sai.
   var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null, SELL_DEPOIS = {};
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -7794,7 +7803,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   /* 1.126.0 (o dono, com o print do Alterar: "Botões totalmente fora do nosso padrão"): o Alterar abre uma janela, como no
      OdisseIA e no InventarIA. Cada campo começa em Manter; as escolhas são botões com a borda, do mesmo tamanho, numa grade
-     até a borda do campo, a escolhida cheia na cor do app (o PADROES.md, «Escolhas em botões»); embaixo, o Remover (ou o
+     até a borda do campo, a escolhida cheia na cor do app (o PADROES.md, «Escolhas em botões»); embaixo, o Tirar da lista (ou o
      Tirar desta lista) e o Salvar, do mesmo tamanho. Mudou algo e fechou: «Salvar as mudanças?». */
   var IC_IGUAL = '<path d="M5 9h14M5 15h14"/>';
   var IC_ONDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>';
@@ -7808,7 +7817,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + Object.keys(SETORES).map(function(s){ return bt('setor', s, SETORES[s], IC_PICK[s]); }).join('') + '</div></div>'
       + (listasOn() && outras.length ? '<div class="jn-campo"><div class="jn-tit">' + IC_L.lista + rot + '</div><div class="seg escolhas" data-sc-grade role="group" aria-label="' + rot + '">'
         + bt('lista', '', 'Manter', IC_IGUAL) + outras.map(function(l){ return bt('lista', l.id, l.nome, icLista(l.id)); }).join('') + '</div></div>' : '')
-      + '<div class="row-form jn-acoes"><button type="button" class="ghost big perigo" id="selRemover">' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Remover')
+      + '<div class="row-form jn-acoes"><button type="button" class="ghost big perigo" id="selRemover">' + IC_SEL.apagar + (listaAtual() ? 'Tirar desta lista' : 'Tirar da lista')
       + '</button><button type="button" class="btn" id="selSalvar"' + (alt.setor || alt.lista ? '' : ' disabled') + '>' + IC_SEL.salvar + 'Salvar</button></div></div>';
   }
   function abreAlt(){
@@ -8172,7 +8181,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       };
       if (MODO === 'addon'){
         fetch('api/limpar-preco', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({produto:prodL})})
-          .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para limpar.'); return j; }); })
+          .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui limpar. Tente de novo.'); return j; }); })
           .then(limparLocal)
           .catch(function(err){ toast(erroMsg(err)); });
       } else limparLocal();
@@ -8289,7 +8298,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     Promise.all(arqs.map(reduz)).then(function(urls){
       fotosSel = fotosSel.concat(urls); inp.value = ''; $('fotoTxt').value = '';
       abreFoto('fotos');
-    }, function(){ abreFoto('fotos'); msg.className = 'hint err'; msg.textContent = 'Não consegui abrir essa imagem.'; inp.value = ''; });
+    }, function(){ abreFoto('fotos'); msg.className = 'hint err'; msg.textContent = 'Não consegui abrir essa foto. Use JPG ou PNG.'; inp.value = ''; });
   });
   // no exemplo não há IA: o texto é separado aqui mesmo e a foto mostra itens de demonstração
   function exemploLeitura(txt){
@@ -8357,7 +8366,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return;
     }
     fetch('api/ler-lista', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({imagens:fotosSel, texto:txt})})
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para enviar. As fotos podem estar grandes demais.'); return j; }); })
+      .then(function(r){ return lida(r, 'Não consegui enviar. As fotos podem estar grandes demais.'); })
       .then(function(j){ esperaLeitura(j.id, 0); })
       .catch(function(e){ b.disabled = false; msg.className = 'hint err'; msg.textContent = erroMsg(e); });
   }
@@ -8464,7 +8473,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       encSel = encSel.concat(urls); inp.value = ''; pintaEnc();
       $('encMsg').className = 'hint'; $('encMsg').textContent = (encSel.length > 1 ? encSel.length + ' fotos.' : '1 foto.') + ' Diga de qual loja é e toque em Ler com IA.';
       if (!$('encLoja').value) $('encLoja').focus();
-    }, function(){ inp.value = ''; $('encMsg').className = 'hint err'; $('encMsg').textContent = 'Não consegui abrir essa imagem.'; });
+    }, function(){ inp.value = ''; $('encMsg').className = 'hint err'; $('encMsg').textContent = 'Não consegui abrir essa foto. Use JPG ou PNG.'; });
   });
   $('encPrev').addEventListener('click', function(e){ var b = e.target.closest('.foto-rm'); if (!b) return; encSel.splice(Number(b.dataset.i), 1); pintaEnc(); });
   var ENC_BOX = $('encBox');
@@ -8505,7 +8514,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     msg.className = 'hint'; msg.textContent = 'A IA está lendo ' + (encSel.length > 1 ? 'as fotos' : 'a foto') + ' do encarte… pode levar até um minuto.'; b.disabled = true;
     var cat = CAT && CAT.id !== 'online' ? CAT.id : 'mercados';
     fetch('api/ler-encarte', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({imagens:encSel, loja:loja, categoria:cat})})
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para enviar. As fotos podem estar grandes demais.'); return j; }); })
+      .then(function(r){ return lida(r, 'Não consegui enviar. As fotos podem estar grandes demais.'); })
       .then(function(j){ esperaEnc(j.id, 0); })
       .catch(function(err){ b.disabled = false; msg.className = 'hint err'; msg.textContent = erroMsg(err); });
   });
@@ -8692,7 +8701,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function tentaComb(){ if (COMB_ERRO && naComb()) carregaComb(false); }
   window.addEventListener('online', tentaComb);
   function respostaJson(r){ if (!r.ok) throw r.status === 500 ? new Error('Não consegui abrir agora.') : new TypeError('sem o app'); return r.json(); }
-  function semRespostaTxt(e){ return e instanceof TypeError ? 'Sem conexão com o Home Assistant.' : e.message; }
+  function semRespostaTxt(e){ return e instanceof TypeError || e instanceof SyntaxError ? 'Sem conexão com o Home Assistant.' : e.message; }
   function semResposta(txt, qual){ return '<div class="panel"><p class="hint" role="status">' + esc(txt) + '</p><div class="row-form"><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
   // 1.112.0 (o dono: «Gostei de todas as sugestões, faça todas»): Mais › Gráficos e Mais › Relatório. O servidor faz as contas
   // e o desenho (graficos.py: a tela, o PDF e a ferramenta indicadores do CorrerIA saem das mesmas funções) e manda o SVG
@@ -8850,7 +8859,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (MODO !== 'addon'){ gravarLocal(KEY, estado); return; }
     ORD_FILA = ORD_FILA.then(function(){
       return fetch('api/graficos/ordem', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(muda)})
-        .then(function(r){ if (!r.ok) throw new Error('Não deu para salvar. Tente de novo.'); return r.json(); })
+        .then(function(r){ if (!r.ok) throw new Error('Não consegui salvar. Tente de novo.'); return r.json(); })
         .then(function(j){ if (j && j.rev) gravadoFora(copia(muda), j.rev); })
         .catch(function(e){
           Object.keys(muda).forEach(function(k){ if (estado[k] === muda[k]) estado[k] = antes[k]; });
@@ -9033,7 +9042,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     t.disabled = true;
     fetch('api/avisos/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tipo:t.dataset.testar})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'O aviso não foi.'); return j; }); })
-      .then(function(){ toast('Aviso mandado para o seu celular.'); }, function(err){ toast(erroMsg(err)); })
+      .then(function(){ toast('Aviso enviado para o seu celular.'); }, function(err){ toast(erroMsg(err)); })
       .then(function(){ t.disabled = false; });
   });
   function pintaOpComb(){
@@ -9068,7 +9077,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     }
     fetch('api/memoria-ia', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
-      .then(function(r){ if (!r.ok){ toast(r.j.erro || 'Não consegui salvar.'); return; } MEM = r.j; if (corpo.acao !== 'apagar') $('memTexto').value = ''; pintaMemoria(); toast(ok); })
+      .then(function(r){ if (!r.ok){ toast(r.j.erro || 'Não consegui salvar. Tente de novo.'); return; } MEM = r.j; if (corpo.acao !== 'apagar') $('memTexto').value = ''; pintaMemoria(); toast(ok); })
       .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
   }
   function carregaVoz(novo){  // novo: o Verificar de novo (o servidor lê os motores outra vez)
@@ -9171,7 +9180,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var transcreve = MODO !== 'addon'
       ? new Promise(function(ok){ setTimeout(function(){ ok({texto:'Leite integral, 2 pacotes de café 500 g e detergente'}); }, 800); })
       : fetch('api/voz', {method:'POST', headers:{'Content-Type':'application/octet-stream'}, body:pcm.buffer})
-        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui transcrever.'); return j; }); });
+        .then(function(r){ return lida(r, 'Não consegui transcrever. Tente de novo.'); });
     transcreve.then(function(r){
       var o = $('vozOuvido'); o.querySelector('span').textContent = '“' + r.texto + '”'; o.hidden = false;
       vozRec = 'lendo'; pintaGrav();
@@ -9180,7 +9189,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         return;
       }
       return fetch('api/ler-lista', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({texto:r.texto, origem:'fala'})})
-        .then(function(x){ return x.json().catch(function(){ return {}; }).then(function(j){ if (!x.ok) throw new Error(j.erro || 'Não deu para enviar.'); return j; }); })
+        .then(function(x){ return lida(x, 'Não consegui enviar. Tente de novo.'); })
         .then(function(j){ esperaLeitura(j.id, 0); });
     }).catch(function(err){ vozRec = 'off'; pintaGrav(); msg.className = 'hint err'; msg.textContent = erroMsg(err); });
   }
@@ -9442,7 +9451,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (CHAT.envArqs.length) corpo.anexos = CHAT.envArqs.map(function(a){ return {nome:a.nome, b64:a.b64}; });
     var resp = MODO !== 'addon' ? new Promise(function(ok){ setTimeout(function(){ ok(exemploChat()); }, 700); })
       : fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
-        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'A IA não respondeu. Tente de novo.'); return j; }); },
+        .then(function(r){ return lida(r, 'A IA não respondeu. Tente de novo.'); },
           function(){ throw new Error('Sem conexão com o Home Assistant. Tente de novo.'); });
     resp.then(function(j){
       CHAT.esperando = false; CHAT.envArqs = [];
@@ -9485,8 +9494,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       CHAT.arqs.push({nome:f.name || (pdf ? 'arquivo.pdf' : 'Foto ' + (CHAT.arqs.length + 1) + '.jpg'), pdf:pdf, b64:b64});
       poeArqs(l);
     };
-    if (pdf){ var r = new FileReader(); r.onload = function(){ feito(String(r.result).replace(/^data:[^;,]*/, 'data:application/pdf')); }; r.onerror = function(){ toast('Não deu para abrir o arquivo.'); poeArqs(l); }; r.readAsDataURL(f); }
-    else reduz(f).then(feito, function(){ toast('Não deu para abrir esta foto. Use JPG ou PNG.'); poeArqs(l); });
+    if (pdf){ var r = new FileReader(); r.onload = function(){ feito(String(r.result).replace(/^data:[^;,]*/, 'data:application/pdf')); }; r.onerror = function(){ toast('Não consegui abrir esse arquivo. Escolha outro.'); poeArqs(l); }; r.readAsDataURL(f); }
+    else reduz(f).then(feito, function(){ toast('Não consegui abrir essa foto. Use JPG ou PNG.'); poeArqs(l); });
   }
   // 1.92.0 (o dono: "nas conversas não tem como o CTRL V anexar a foto que está no clipboard?"): o Ctrl+V com uma foto ou um
   // PDF na área de transferência anexa como o clipe, até os 6; o texto colado continua indo para a caixa
@@ -9618,7 +9627,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     CHAT.voz = 'enviando'; pintaMicChat(); vozChatMsg('Transcrevendo…');
     var tr = MODO !== 'addon' ? new Promise(function(ok){ setTimeout(function(){ ok({texto:'Onde a compra fica mais barata?'}); }, 700); })
       : fetch('api/voz', {method:'POST', headers:{'Content-Type':'application/octet-stream'}, body:pcm.buffer})
-        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui transcrever.'); return j; }); });
+        .then(function(r){ return lida(r, 'Não consegui transcrever. Tente de novo.'); });
     tr.then(function(r){
       CHAT.voz = 'off'; pintaMicChat(); vozChatMsg('');
       var t = $('chatTxt'), dito = String(r.texto || '').trim();
@@ -9776,9 +9785,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           .catch(function(){ if (CAM) CAM.ocupado = false; });
       }, 300);
     }).catch(function(err){
-      var negou = err && err.name === 'NotAllowedError';
-      if (chat){ toast(negou ? 'A câmera não foi liberada para o app. Escolha a foto.' : 'Não deu para abrir a câmera. Escolha a foto.'); return modo === 'cupom' ? $('cupArq').click() : escolheArqChat('fotos'); }
-      codMsg(negou ? 'A câmera não foi liberada para o app. Libere nas permissões do app do Home Assistant, ou escolha a foto.' : 'Não deu para abrir a câmera. Escolha a foto.', 'err');
+      // 1.144.0 (a revisão final, nos 8 apps): as mesmas duas frases da câmera
+      var porque = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')
+        ? 'Sem permissão para usar a câmera. Libere a câmera para o app do Home Assistant nas configurações do celular, ou escolha uma foto.'
+        : 'Não consegui abrir a câmera. Você pode escolher uma foto.';
+      if (chat){ toast(porque); return modo === 'cupom' ? $('cupArq').click() : escolheArqChat('fotos'); }
+      codMsg(porque, 'err');
       $('codGal').hidden = false;
     });
   }
@@ -10125,9 +10137,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var antes = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = IC_CARRINHO + '<span>Simulando…</span>';
     fetch('api/carrinho', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({loja: G[id].nome, itens: CARRINHO[id] || []})})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || ''); return j; }); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'O site da loja não respondeu. Tente de novo.'); return j; }); })
       .then(function(j){ abreJanela('Carrinho no ' + j.loja, 'roteiro', htmlCarrinho(j), null, true); })
-      .catch(function(e){ toast(e && e.message || 'O site da loja não respondeu. Tente de novo.'); })
+      .catch(function(e){ toast(erroMsg(e)); })
       .then(function(){ btn.disabled = false; btn.innerHTML = antes; });
   }
   function pintaRoteiro(){
@@ -11143,7 +11155,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
         CLUBE_BUSCA = null;
-        if (!x.ok){ if (!lote) toast(x.j.erro || 'Não deu para procurar agora.'); pintaLojas(); return x.j.erro || 'Não deu para procurar agora.'; }
+        if (!x.ok){ if (!lote) toast(x.j.erro || 'Não consegui procurar agora. Tente de novo.'); pintaLojas(); return x.j.erro || 'Não consegui procurar agora. Tente de novo.'; }
         CLUBES_BEN[chaveLoja(nome)] = x.j; pintaLojas();
         if (!lote) toast(x.j.clube || arr(x.j.beneficios).length ? 'Benefícios ' + (x.j.clube ? 'do ' + x.j.clube : 'do clube') + ' guardados' : 'Não achei clube de vantagens em ' + nome);
         return '';
@@ -11347,7 +11359,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return '<button type="button" class="ghost big ic-btn loja-btn" data-testar="' + esc(l.rede) + '" data-cat="' + cid + '"' + (TESTANDO ? ' disabled' : '') + '>'
       + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>' + (TESTANDO === l.rede ? 'Testando…' : 'Testar agora') + '</button>';
   }
-  function botaoRemover(i){ return '<button type="button" class="ghost big perigo loja-btn rm" data-loja="' + i + '">' + IC_L.lixo + 'Remover</button>'; }
+  function botaoRemover(i){ return '<button type="button" class="ghost big perigo loja-btn rm" data-loja="' + i + '">' + IC_L.lixo + 'Tirar</button>'; }
   // 1.36.0: os botões da loja no padrão do app, juntos no fim da linha (dois por linha no celular): Sou do clube,
   // Benefícios do clube, Testar agora e o site de ofertas
   function botoesLoja(c, l, cid, mi){
@@ -11431,7 +11443,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/lojas-mapa/testar-loja', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({categoria:cid, rede:rid})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ TESTANDO = null; pintaLojas(); toast(x.j.msg || 'Não deu para testar agora.'); return; }
+        if (!x.ok){ TESTANDO = null; pintaLojas(); toast(x.j.msg || 'Não consegui testar agora. Tente de novo.'); return; }
         var espera = function(n){
           fetch('api/lojas-mapa/teste', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(t){
             if (t.rodando && n < 120){ setTimeout(function(){ espera(n + 1); }, 1500); return; }
@@ -11582,7 +11594,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('lojasCats').addEventListener('click', function(e){
     var b = e.target.closest('.rm[data-loja]'); if (!b) return;
     SELL_DESFAZ = JSON.stringify({lojas:estado.lojas});  // 1.144.0: com o Desfazer
-    estado.lojas.adicionar.splice(Number(b.dataset.loja), 1); salvar(false); toastDesfazer('Loja removida'); pintaLojas();
+    estado.lojas.adicionar.splice(Number(b.dataset.loja), 1); salvar(false); toastDesfazer('Loja tirada'); pintaLojas();
   });
   // 1.109.0: o CEP da loja preenche o endereço (se está vazio ou ainda é o de outro CEP); a pessoa completa o número
   $('novaLojaCep').addEventListener('input', function(){
@@ -11675,7 +11687,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (todos.length > arqs.length) toast('Até ' + MAX_FOTOS + ' prints por leitura');
     if (!arqs.length){ inp.value = ''; return; }
     Promise.all(arqs.map(reduz)).then(function(urls){ cupFotos = cupFotos.concat(urls); inp.value = ''; pintaCupFotos(); },
-      function(){ inp.value = ''; $('cupMsg').className = 'hint err'; $('cupMsg').textContent = 'Não consegui abrir essa imagem.'; });
+      function(){ inp.value = ''; $('cupMsg').className = 'hint err'; $('cupMsg').textContent = 'Não consegui abrir essa foto. Use JPG ou PNG.'; });
   });
   $('cupPrev').addEventListener('click', function(e){
     var b = e.target.closest('.foto-rm'); if (!b) return;
@@ -11724,7 +11736,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return;
     }
     fetch('api/ler-lista', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({imagens:cupFotos, tipo:'cupons'})})
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para enviar. Os prints podem estar grandes demais.'); return j; }); })
+      .then(function(r){ return lida(r, 'Não consegui enviar. Os prints podem estar grandes demais.'); })
       .then(function(j){ aguardaLeitura(j.id, 0, function(res){ b.disabled = false; mostraCupLidos(res.cupons); }, function(err){ b.disabled = false; msg.className = 'hint err'; msg.textContent = err; }); })
       .catch(function(e){ b.disabled = false; msg.className = 'hint err'; msg.textContent = erroMsg(e); });
   });
@@ -11878,7 +11890,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       det.hidden = !DIRETAS.length;
       det.querySelector('summary').textContent = 'Lojas (' + DIRETAS.length + ')';
       det.querySelector('ul').innerHTML = DIRETAS.map(function(l){ return '<li><b>' + esc(l.nome) + '</b>: ' + esc(l.paginas ? 'pelas páginas de produto' : l.atende ? (l.loja ? 'loja ' + l.loja : 'atende o seu CEP') : l.atende === false ? 'não atende o seu CEP' : 'sem resposta agora') + '</li>'; }).join('');
-    }).catch(function(){ el.className = 'ia-st'; el.textContent = 'Não consegui verificar as lojas agora.'; });
+    }).catch(function(e){ el.className = 'ia-st'; el.textContent = erroMsg(e); });
   }
   $('usarIA').addEventListener('change', function(){
     estado.usar_ia = this.checked;
@@ -11938,7 +11950,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/regiao/atualizar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({entrega_km:kmEntrega(), mercados_entrega:estado.online.mercados_entrega})})
       .then(function(r){ return r.json(); })
       .then(function(j){ msg.className = 'hint ' + (j.ok ? 'ok' : 'err'); msg.textContent = j.msg || ''; recarrega(); })
-      .catch(function(){ msg.className = 'hint err'; msg.textContent = 'Sem resposta. Tente de novo.'; });
+      .catch(function(e){ msg.className = 'hint err'; msg.textContent = erroMsg(e); });
   }
   $('entregaKm').addEventListener('change', function(){ estado.online.entrega_km = Number(this.value); salvar('Mercados que entregam: até ' + this.value + ' km'); atualizaRegiao(); });
 
@@ -11989,7 +12001,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       $('spAmazon').checked = sp.amazon !== false;
       $('spShopping').checked = sp.shopping !== false;
       pintaIntegSt();
-    }).catch(function(){ shSt('Não consegui ler agora.'); });
+    }).catch(function(e){ shSt(erroMsg(e)); });
   }
   // o que o Instagram e a Shopee trazem, só quando acontece: o Instagram precisa da IA e dos folhetos (Mais › Configurações › Opções);
   // a Shopee precisa da aba Online e, sem a API, da IA com a Shopee marcada na aba Online de Mais › Lojas
@@ -12026,7 +12038,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({shopee:{app_id:app, secret:senha}})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ shSt(x.j.erro || 'Não deu para salvar.', false); return; }
+        if (!x.ok){ shSt(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
         guardado('shSenha', x.j.shopee.tem_senha);
         $('shApagar').hidden = false;
         INTEG = Object.assign({}, INTEG, {shopee:x.j.shopee});
@@ -12051,7 +12063,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({aliexpress:{app_key:app, secret:senha}})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ alSt(x.j.erro || 'Não deu para salvar.', false); return; }
+        if (!x.ok){ alSt(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
         guardado('alSenha', x.j.aliexpress.tem_senha);
         $('alApagar').hidden = false;
         INTEG = Object.assign({}, INTEG, {aliexpress:x.j.aliexpress});
@@ -12082,7 +12094,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({serpapi:{amazon:am, shopping:sh}})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ spSt(x.j.erro || 'Não deu para salvar.', false); return; }
+        if (!x.ok){ spSt(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
         INTEG = Object.assign({}, INTEG, {serpapi:x.j.serpapi});
         if (am && estado.online.marketplaces.indexOf('amazon') < 0){ estado.online.marketplaces.push('amazon'); salvar(false); tudo(); }
         pintaIntegSt();
@@ -12096,7 +12108,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({serpapi:{key:k, amazon:am, shopping:sh}})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ spSt(x.j.erro || 'Não deu para salvar.', false); return; }
+        if (!x.ok){ spSt(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
         guardado('spKey', true); $('spApagar').hidden = false; $('spOpts').hidden = false;
         INTEG = Object.assign({}, INTEG, {serpapi:x.j.serpapi});
         if (x.j.serpapi.amazon !== false && estado.online.marketplaces.indexOf('amazon') < 0){ estado.online.marketplaces.push('amazon'); salvar(false); tudo(); }
@@ -12211,7 +12223,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ml:{app_id:app, secret:senha, url_retorno:url}})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ mlSt(x.j.erro || 'Não deu para salvar.', false); return; }
+        if (!x.ok){ mlSt(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
         var ml = x.j.ml || {};
         pintaMl(ml, !ml.tem_senha ? ['Falta a chave secreta.', false] : ml.conectado ? ['Salvo. Continua conectado.', true] : ['Salvo. Agora toque em Autorizar no Mercado Livre.', null]);
       }).catch(function(){ mlSt('Sem conexão com o Home Assistant.', false); });
@@ -12224,7 +12236,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/integracoes/ml/conectar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({codigo:t})})
       .then(function(r){ return r.json(); }).then(function(j){
         $('mlCodigo').value = '';
-        if (!j.ok){ mlSt(j.msg || 'Não deu para conectar.', false); return; }
+        if (!j.ok){ mlSt(j.msg || 'Não consegui conectar. Tente de novo.', false); return; }
         $('mlPasso2').hidden = true; $('mlAutorizar').textContent = 'Autorizar de novo'; mlSt(j.msg, true);
       }).catch(function(){ mlSt('Sem conexão com o Home Assistant.', false); });
   });
@@ -12291,14 +12303,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     PB_PEDE[id] = true; delete PB[id]; pintaDeals();
     fetch('api/preco-bom', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:id})})
       .then(function(r){ return r.json(); })
-      .then(function(j){ PB[id] = j; }, function(){ PB[id] = {ok:false, msg:'Sem conexão com o Home Assistant.'}; })
+      .then(function(j){ PB[id] = j; }, function(e){ PB[id] = {ok:false, msg:erroMsg(e)}; })
       .then(function(){ delete PB_PEDE[id]; pintaDeals(); });
   }
   function blocoPrecoBom(id){
     if (PB_PEDE[id]) return '<p class="hint pb" aria-live="polite">Procurando o preço no Brasil…</p>';
     var r = PB[id];
     if (!r) return '';
-    if (!r.ok) return '<p class="hint pb" aria-live="polite">' + esc(r.msg || 'Não deu para saber agora.') + '</p>';
+    if (!r.ok) return '<p class="hint pb" aria-live="polite">' + esc(r.msg || 'Não consegui saber agora. Tente de novo.') + '</p>';
     var cls = r.veredito === 'bom' ? 'chip selo' : r.veredito === 'caro' ? 'chip warn' : 'chip';
     var fontes = arr(r.fontes).slice(0, 3).map(function(f){ return abreLink({url:f.url}, 'site', esc(f.titulo)); }).join(' · ');
     return '<div class="pb" aria-live="polite"><p class="pb-t"><span class="' + cls + '">' + esc({bom:'Bom', normal:'Normal', caro:'Caro'}[r.veredito] || '') + '</span> ' + esc(r.texto) + '</p>'
@@ -12650,7 +12662,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!l.length) return '<p class="hint">Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa.</p>';
     return '<ul class="ver-lista" id="verLista">' + l.map(function(v, i){
       return linhaRest(esc(dataAs(v.quando)), esc(v.motivo) + ' · ' + v.itens + (v.itens === 1 ? ' item' : ' itens') + (v.cep ? ' · CEP ' + esc(v.cep) : ''),
-        verConf === i, 'ver', 'Voltar para esta versão?').replace(/data-ver(-sim|-nao)?="1"/g, function(x, k){ return 'data-ver' + (k || '') + '="' + i + '"'; });
+        verConf === i, 'ver', 'Restaurar esta versão?').replace(/data-ver(-sim|-nao)?="1"/g, function(x, k){ return 'data-ver' + (k || '') + '="' + i + '"'; });
     }).join('') + '</ul>';
   }
   function cliqueVersoes(e){
@@ -12661,7 +12673,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var v = arr(VERSOES)[+b.dataset.verSim]; if (!v) return;
     b.disabled = true;
     fetch('api/versoes/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui restaurar. Tente de novo.'); return j; }); })
       .then(function(j){ restaurou(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
       .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:erroMsg(err), err:true})); });
   }
@@ -12670,7 +12682,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (MODO !== 'addon'){ abreJanela('Versões anteriores', 'h-ver', htmlVersoes({t:'No Home Assistant, aqui aparecem as cópias.'})); return; }
     abreJanela('Versões anteriores', 'h-ver', '<p class="hint">Carregando…</p>', cliqueVersoes);
     fetch('api/versoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ VERSOES = arr(j.versoes); corpoJanela(htmlVersoes()); })
-      .catch(function(){ corpoJanela(htmlVersoes({t:'Não consegui ler as versões.', err:true})); });
+      .catch(function(e){ corpoJanela(htmlVersoes({t:erroMsg(e), err:true})); });
   });
 
   // ----- Backup na pasta share (1.9.0, como nos outros apps): o Criar backup no cartão e, no Ver backups, a janela -----
@@ -12686,14 +12698,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (msg) return '<p class="hint' + (msg.err ? ' err' : '') + '">' + esc(msg.t) + '</p>';
     if (!l.length) return '<p class="hint">Nenhum backup. Toque em Criar backup.</p>';
     return '<ul class="ver-lista" id="bkLista">' + l.map(function(v, i){
-      return linhaRest(esc(dataAs(v.quando)), tamanhoTxt(v.tamanho) + ' · ' + esc(v.nome), bkConf === i, 'bk', 'Voltar para este backup?')
+      return linhaRest(esc(dataAs(v.quando)), tamanhoTxt(v.tamanho) + ' · ' + esc(v.nome), bkConf === i, 'bk', 'Restaurar este backup?')
         .replace(/data-bk(-sim|-nao)?="1"/g, function(x, k){ return 'data-bk' + (k || '') + '="' + i + '"'; });
     }).join('') + '</ul>';
   }
   function carregaBackups(){
     if (MODO !== 'addon'){ $('bkMsg').className = 'hint'; $('bkMsg').textContent = 'No Home Assistant, o backup vai para a pasta share/economia.'; return; }
     fetch('api/backups', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); if (JN && JN.bk) corpoJanela(htmlBackups()); })
-      .catch(function(){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = 'Não consegui ler os backups.'; });
+      .catch(function(e){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = erroMsg(e); });
   }
   function cliqueBackups(e){
     var b = e.target.closest('button'); if (!b) return;
@@ -12703,7 +12715,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var v = arr(BACKUPS && BACKUPS.backups)[+b.dataset.bkSim]; if (!v) return;
     b.disabled = true;
     fetch('api/backup/restaurar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:v.nome})})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para restaurar.'); return j; }); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui restaurar. Tente de novo.'); return j; }); })
       .then(function(j){
         var nao = !!DADOS.nao_abriu;
         restaurou(j.config); bkConf = null; fechaJanela(); tudo(); toast('Backup restaurado' + (nao ? '' : '. Uma cópia de antes ficou em Versões anteriores.')); recarrega(true);
@@ -12721,8 +12733,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (MODO !== 'addon'){ toast('No Home Assistant, este botão grava o backup na pasta share/economia.'); return; }
     var b = this; b.disabled = true;
     fetch('api/backup', {method:'POST'})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para criar o backup.'); return j; }); })
-      .then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); toast('Backup criado em share/economia'); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui criar o backup. Tente de novo.'); return j; }); })
+      .then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); toast('Backup criado'); })
       .catch(function(err){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = erroMsg(err); })
       .then(function(){ b.disabled = !!(BACKUPS && BACKUPS.disponivel === false); });
   });
@@ -12747,7 +12759,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (MODO !== 'addon'){ fim(); toast('No Home Assistant, este botão apaga tudo (com uma cópia em Versões anteriores).'); return; }
     b.disabled = true;
     fetch('api/zerar', {method:'POST'})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para apagar.'); return j; }); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui apagar. Tente de novo.'); return j; }); })
       .then(function(j){
         // sem a última busca, as ofertas voltam a ser as do exemplo, como numa instalação nova
         var nao = !!DADOS.nao_abriu;
@@ -12994,7 +13006,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       // 1.144.0: com um Salvar a caminho, a resposta dele já traz (ou junta) o que chegou
       if (GRAVANDO || !api.config || !(Number(api.config.rev) > estado.rev)) return;
       juntaCom(api.config); tudo();
-      toast('Sua lista foi atualizada ' + ({CorrerIA:'pela CorrerIA', InventarIA:'pelo InventarIA', 'Home Assistant':'pelo Home Assistant'}[api.config.mudou_por] || 'em outro aparelho'));
+      toast('Sua lista foi atualizada ' + ({CorrerIA:'pelo CorrerIA', InventarIA:'pelo InventarIA', 'Home Assistant':'pelo Home Assistant'}[api.config.mudou_por] || 'em outro aparelho'));
     }).catch(function(){});
   }
   function sincronizaAgora(){
@@ -13480,7 +13492,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!(b = e.target.closest('[data-marcas]')) || b.disabled) return;
     b.disabled = true;
     fetch('api/marcas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:m.item, de_novo:true})})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para começar a busca.'); return j; }); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui começar a busca. Tente de novo.'); return j; }); })
       .then(function(j){ if (MARCAS_JN === m){ m.dado = j; pintaMarcas(); segueMarcas(); } })
       .catch(function(err){ b.disabled = false; toast(erroMsg(err)); });
   }
@@ -13491,7 +13503,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (norm(l.nome) !== norm(m.item) && itemDaLista(l.nome) >= 0){ toast('"' + l.nome + '" já está na lista'); return; }
     b.disabled = true;
     fetch('api/marcas/escolher', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:m.item, chave:l.chave})})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não deu para escolher. Tente de novo.'); return j; }); })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erro || 'Não consegui guardar a escolha. Tente de novo.'); return j; }); })
       .then(function(j){
         var i = itemDaLista(m.item);
         if (i < 0) return;
@@ -13672,7 +13684,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/buscar-itens', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({itens:[nome]})})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
-        if (!x.ok){ BUSCA_IT[k] = {nome:nome, estado:'erro', msg:x.j.erro || 'Não deu para começar a busca.', local:true}; pintaLista(); return; }
+        if (!x.ok){ BUSCA_IT[k] = {nome:nome, estado:'erro', msg:x.j.erro || 'Não consegui começar a busca. Tente de novo.', local:true}; pintaLista(); return; }
         var e = (x.j.itens || {})[nome] || {estado:'buscando'};
         BUSCA_IT[k] = {nome:nome, estado:e.estado, msg:e.msg || ''}; pintaLista();
         toast(e.estado === 'fila' ? nome + ' entrou na fila: começa quando a busca de agora terminar.' : 'Procurando o preço de ' + nome + '. Leva cerca de 1 minuto.');
@@ -13787,7 +13799,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     botaoBusca(true, 'Começando');
     fetch('api/buscar', {method:'POST'})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
-      .then(function(x){ if (!x.ok){ mostraBusca({erro:x.j.erro || 'Não deu para começar a busca.'}); return; } toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Buscando os preços…'); acompanhaBusca(false); })
+      .then(function(x){ if (!x.ok){ mostraBusca({erro:x.j.erro || 'Não consegui começar a busca. Tente de novo.'}); return; } toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Buscando os preços…'); acompanhaBusca(false); })
       .catch(function(){ mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
   });
 

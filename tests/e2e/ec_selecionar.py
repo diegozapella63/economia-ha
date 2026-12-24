@@ -1,7 +1,7 @@
 # EconomIA 1.54.0: Selecionar na Minha lista, como nos outros apps da família. O botão Selecionar (ou segurar o dedo num
 # item) troca a lista por uma linha por item, com a marca; Todos/Nenhum; o X e o Voltar do celular saem. A barra de baixo:
 # Comprei hoje (todos de uma vez) e Alterar (onde comprar e, com as listas prontas, para qual lista; Manter de início) e,
-# no Alterar, Remover (vão para o histórico) ou Tirar desta lista. Depois, o aviso com Desfazer. Itens e lojas inventados.
+# no Alterar, Tirar da lista (vão para o histórico) ou Tirar desta lista. Depois, o aviso com Desfazer. Itens e lojas inventados.
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -137,11 +137,11 @@ async def main():
                     check(item(app, "Pão de forma").get("setor") == "farmacias", "o Pão de forma vai para a farmácia")
                     check(item(app, "Arroz 5 kg").get("setor") is None, "o resto fica como estava")
                     check("1 item alterado" in limpo(await pg.inner_text("#toast")), "o aviso do alterado")
-                    # Remover vai para o histórico, o Desfazer volta
+                    # Tirar da lista leva para o histórico, o Desfazer volta
                     await pg.click("#selBtn")
                     await marcar(pg, "Arroz 5 kg")
                     await pg.click("#selAlterar")
-                    check(limpo(await pg.inner_text("#jnCorpo #selRemover")) == "Remover", "no Alterar, o Remover")
+                    check(limpo(await pg.inner_text("#jnCorpo #selRemover")) == "Tirar da lista", "no Alterar, o Tirar da lista (1.144.0: era Remover)")
                     await pg.click("#selRemover")
                     await espera(pg, "() => document.getElementById('janela').hidden && !document.documentElement.classList.contains('selecionando')")
                     await pg.wait_for_timeout(500)

@@ -82,7 +82,7 @@ async def main():
                     lg = await bt.evaluate("b => [b.getBoundingClientRect().width, b.parentElement.getBoundingClientRect().width]")
                     check(abs(lg[0] - lg[1]) < 2, f"{w}: o Testar na largura toda ({lg})")
                     await bt.click()
-                    await espera(pg, "() => document.getElementById('toast').textContent === 'Aviso mandado para o seu celular.'")
+                    await espera(pg, "() => document.getElementById('toast').textContent === 'Aviso enviado para o seu celular.'")
                     check(testes == [{"tipo": "lojas"}], f"o teste das lojas ({testes})")
                     await shot(pg, f"avisos-{w}")
                     # os benefícios: o mesmo componente

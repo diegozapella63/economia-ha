@@ -27,7 +27,7 @@ Ou adicione o repositório direto pelo botão:
 
 A primeira instalação leva alguns minutos, porque o app é montado no próprio Home Assistant. Depois, as atualizações aparecem sozinhas, com o botão **Atualizar**.
 
-A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shopee). Para o resto, o app usa a IA do seu Home Assistant (Anthropic, OpenAI, Google Gemini...) com busca na web; para ler fotos, uma tarefa de IA que aceite imagens. Escolha e teste em **Mais → Integrações → IA do Home Assistant**; com o CorrerIA, o Claude e o Gemini de lá também entram nas caixas de conversar e de ler fotos (a chave fica só no CorrerIA).
+A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shopee). Para o resto, o app usa a IA do seu Home Assistant (Anthropic, OpenAI, Google Gemini...) com busca na web; para ler fotos, uma tarefa de IA que aceite imagens. Escolha e teste em **Mais › Configurações › Integrações › IA**; com o CorrerIA, o Claude e o Gemini de lá também entram nas caixas de conversar e de ler fotos (a chave fica só no CorrerIA).
 
 ## O que tem
 
@@ -61,10 +61,10 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Integrações opcionais**: Google Places (as lojas pequenas e, com a Routes API, os km de carro e a melhor ordem do Roteiro), Brave Search (o site das lojas sem site), Mercado Livre (confere a categoria do produto), Instagram das lojas, Shopee Afiliados e AliExpress Afiliados. As chaves ficam só no Home Assistant.
 - **Uso da IA**: quantas chamadas a busca, a leitura de fotos, o Falar e a Conversa fizeram por dia, erros de cota e tokens estimados, com o sensor `sensor.economia_ia_hoje` para painel e automação, além de `sensor.economia_melhor_loja` (onde a lista sai mais barata), `binary_sensor.economia_oferta` (um item da lista em oferta), `sensor.economia_hora_de_repor` (os itens da Reposição na hora de repor) e `sensor.economia_gasolina` (o preço da gasolina e com qual abastecer).
 - **Reposição**: o que você compra de tempos em tempos (de quanto em quanto tempo cada item volta). Do vencido até 7 dias antes, o item aparece em **Para repor**, no alto do Agora. Dá para pôr ali os remédios do CronologIA e os consumíveis do InventarIA; o **Comprei hoje** conta de novo a duração do consumível lá no InventarIA. O que acabou ou acaba em até 7 dias no InventarIA aparece em **Acabando no InventarIA**, também no Agora, com a foto e o **Pôr na lista**; o toque na linha abre a ficha no InventarIA.
-- **Selecionar** no Agora: marcar vários e dar **Comprei hoje**, **Alterar** ou **Remover** de uma vez, com Desfazer.
+- **Selecionar** no Agora: marcar vários e dar **Comprei hoje**, **Alterar** ou **Tirar da lista** de uma vez, com Desfazer.
 - **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp e em qualquer IA com MCP, e nas **Rondas** de compras, da chegada das compras e da casa. A foto de uma lista vira itens, e a foto da nota anota o preço que você pagou. A reposição e a lista aparecem nos **Gráficos** do CorrerIA, e o combustível num quadro de lá.
 - **Perfil da casa**: quem mora, pets, restrições e interesses decidem o que aparece.
-- **Mais, um menu** como nos outros apps: Casa, Lojas, Reposição, Configurações (Integrações, Dados, Aparência e Opções, com **Usar IA**, a Memória da IA, sensores opcionais, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.
+- **Mais, um menu** como nos outros apps: Lojas, Reposição, Combustíveis, Gráficos, Relatório, Configurações (Integrações, Casa, Dados, Aparência e Opções, com **Usar IA**, a Memória da IA, sensores opcionais, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.
 - **Dados**: exportar para Excel e JSON, backup na pasta share, importar, versões anteriores e começar do zero.
 
 Mais detalhes em [economia/DOCS.md](economia/DOCS.md).

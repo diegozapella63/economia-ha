@@ -72,8 +72,7 @@ class Busca(Cenario):
         self.assertIn("Farmácia Bem Estar (Rua das Flores, 100), 0,5 km", self.momentos[1]["prompt"], "o mapa vai no pedido")
         self.assertIn("1) Dipirona 500 mg", self.momentos[2]["prompt"], "só o item que ficou sem preço")
         self.assertNotIn("Coxinha", self.momentos[2]["prompt"])
-        self.assertEqual(B["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Farmácias: A IA do Home Assistant recusou "
-                                       "o pedido. Veja o motivo no Registro do app."])
+        self.assertEqual(B["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Farmácias: A IA não respondeu. Tente de novo."])
         of = S.ler_json(S.OFERTAS)
         lista = {i["produto"]: i for i in of["lista"]}
         cox = lista["Coxinha da asa"]
@@ -126,7 +125,7 @@ class Busca(Cenario):
         self.ofertas(anterior)
         ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(429, "quota"))
         S.buscar()
-        self.assertIn("A cota da IA acabou", S.BUSCA["erro"])
+        self.assertIn("A IA chegou ao limite de uso por agora. Tente de novo mais tarde.", S.BUSCA["erro"])
         self.assertEqual([c["task_name"] for c in ha.chamadas_ia], ["EconomIA: Pesquisar preços da lista na internet"] * 2, "farmácias nem chega a ser perguntada")
         self.assertEqual(S.ler_json(S.OFERTAS)["gerado_em"], "2026-10-01T10:00:00", "o resultado anterior fica")
         self.assertFalse(S.BUSCA["rodando"])
@@ -209,7 +208,7 @@ class Busca(Cenario):
         self.config(categorias=["mercados"], lista=LISTA)
         ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(500, "boom"))
         S.buscar()
-        self.assertEqual(S.BUSCA["erro"], "Mercados: A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.")
+        self.assertEqual(S.BUSCA["erro"], "Mercados: A IA não respondeu. Tente de novo.")
         self.assertIsNone(S.ler_json(S.OFERTAS), "nada gravado")
 
 
@@ -326,8 +325,7 @@ class LojasForaDoAr(Cenario):
         self.lojas.catalogo["giassi"] = [prod("Café Pilão Tradicional 500g", 17.90, "Mercearia/Café")]
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
-        self.assertEqual(S.BUSCA["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Mercados: A IA do Home Assistant recusou o pedido. "
-                                             "Veja o motivo no Registro do app."])
+        self.assertEqual(S.BUSCA["avisos"], ["Algumas buscas falharam e mantive o resultado anterior: Mercados: A IA não respondeu. Tente de novo."])
         self.assertEqual(self.precos(), {"Café Pilão 500 g": {"merc-giassi": 17.9, "merc-angeloni": 18.5}, "Leite integral 1 L": {"merc-bistek": 5.1}},
                          "o do Bistek fica; o leite que o Giassi não tem mais sai")
 
@@ -540,7 +538,7 @@ class BuscarItens(Cenario):
         ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         ha.regras_ia.insert(0, ha.regras_ia.pop())
         S.buscar_itens(["Coxinha da asa"])
-        self.assertTrue(S.BUSCA["avisos"][0].startswith("A IA falhou, e Coxinha da asa ficou só com os preços dos sites das lojas"), S.BUSCA["avisos"])
+        self.assertTrue(S.BUSCA["avisos"][0].startswith("Coxinha da asa ficou só com os preços dos sites das lojas: "), S.BUSCA["avisos"])
 
     def test_sem_categoria_valida(self):
         S = self.S
@@ -554,18 +552,16 @@ class BuscarItens(Cenario):
         ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.buscar_itens(["Abacaxi pérola"])
         self.assertIsNone(S.BUSCA["erro"], "os sites responderam: não é erro da busca")
-        self.assertEqual(S.BUSCA["avisos"], ["Não achei preço para Abacaxi pérola nos sites das lojas, e a IA falhou: "
-                                             "a IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."], "o aviso diz que a IA falhou")
+        self.assertEqual(S.BUSCA["avisos"], ["Não achei preço para Abacaxi pérola nos sites das lojas, e a IA não respondeu. Tente de novo."], "o aviso diz que a IA falhou")
         S.buscar_itens(["Café Pilão 500 g"])  # só o Giassi tem: 1 preço, e a IA falha
-        self.assertEqual(S.BUSCA["avisos"], ["A IA falhou, e Café Pilão 500 g ficou só com os preços dos sites das lojas: "
-                                             "a IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app."])
+        self.assertEqual(S.BUSCA["avisos"], ["Café Pilão 500 g ficou só com os preços dos sites das lojas: a IA não respondeu. Tente de novo."])
         lista = {i["produto"]: i for i in S.ler_json(S.OFERTAS)["lista"]}
         self.assertEqual({k: S.valor_total(v) for k, v in lista["Café Pilão 500 g"]["precos"].items()}, {"merc-giassi": 19.9}, "o preço do site fica")
         ha.responde_ia("os itens sem preço", Erro(429, "quota"), vezes=2)
         ha.regras_ia.insert(0, ha.regras_ia.pop())
         S.buscar_itens(["Café Pilão 500 g"])
-        self.assertTrue(S.BUSCA["avisos"][0].startswith("A IA falhou, e Café Pilão 500 g ficou só com os preços dos sites das lojas: a cota da IA acabou"),
-                        S.BUSCA["avisos"])
+        self.assertEqual(S.BUSCA["avisos"], ["Café Pilão 500 g ficou só com os preços dos sites das lojas: a IA chegou ao limite de uso por agora. "
+                                             "Tente de novo mais tarde."])
 
     def test_nada_achado_e_erros(self):
         S, ha = self.S, self.ha
@@ -579,7 +575,7 @@ class BuscarItens(Cenario):
         self.lojas.regioes.clear()  # nenhum site responde (e a região guardada por 6 horas sai)
         S._regioes.clear()
         S.buscar_itens(["Abacaxi pérola"])
-        self.assertIn("recusou o pedido. Veja o motivo", S.BUSCA["erro"], "a IA falhou e nenhum site respondeu: erro")
+        self.assertIn(S.BUSCA["erro"], (S.IA_MUDA, S.NAO_RESPONDERAM_NEM_IA + "a IA não respondeu. Tente de novo."), "a IA falhou e nenhum site respondeu: erro")
         self.config(usar_ia=False, categorias=["mercados"], lista=[{"produto": "Abacaxi pérola"}])
         n = len(ha.chamadas_ia)
         S.buscar_itens(["Abacaxi pérola"])
@@ -658,7 +654,7 @@ class BuscaBordas(Cenario):
         S.buscar()
         self.assertIsNone(S.BUSCA["erro"])
         self.assertIn("Dipirona 500 mg", S.ler_json(S.OFERTAS)["relatorio"]["sem_preco"])
-        self.assertTrue(any(m.startswith("busca dos itens sem preço: A IA do Home Assistant recusou o pedido.") for m in self.log))
+        self.assertTrue(any(m.startswith("busca dos itens sem preço: A IA não respondeu.") for m in self.log))
 
     def test_resposta_estranha_da_busca_focada(self):
         S, ha = self.S, self.ha
@@ -728,15 +724,16 @@ class BuscaBordas(Cenario):
         S.juntar_categorias = lambda *a: (_ for _ in ()).throw(RuntimeError("juntar quebrou"))
         S.grava_vocab = lambda: (_ for _ in ()).throw(OSError("disco cheio"))
         S.buscar()
-        self.assertEqual((S.BUSCA["erro"], S.BUSCA["rodando"], S.BUSCA["etapa"]), ("Erro inesperado na busca: juntar quebrou", False, None))
-        self.assertIn("Erro inesperado na busca: juntar quebrou", self.log)
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["rodando"], S.BUSCA["etapa"]), ("A busca falhou. Tente de novo.", False, None))
+        self.assertIn("A busca falhou. Tente de novo. (juntar quebrou)", self.log, "1.144.0: o texto do programa só no Registro")
 
     def test_erro_inesperado_na_busca_de_itens(self):
         S = self.S
         S.busca_scripts = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sites quebrou"))
         S.grava_vocab = lambda: (_ for _ in ()).throw(OSError("disco cheio"))
         S.buscar_itens(["Leite"])
-        self.assertEqual((S.BUSCA["erro"], S.BUSCA["rodando"]), ("Erro inesperado na busca: sites quebrou", False))
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["rodando"]), ("A busca falhou. Tente de novo.", False))
+        self.assertIn("A busca falhou. Tente de novo. (sites quebrou)", self.log)
 
     def test_busca_na_web_falha_mas_o_encarte_cadastrado_vale(self):
         S, ha = self.S, self.ha

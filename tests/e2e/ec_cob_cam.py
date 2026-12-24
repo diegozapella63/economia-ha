@@ -75,9 +75,9 @@ async def main():
               for (const e of ['NotAllowedError', 'NotReadableError']) { CAM_ERRO = e; T.abreCam('codigo'); await dorme(80); r.push(msgCod(), document.getElementById('codGal').hidden);
                 t.hidden = true; T.abreCam('chat'); await dorme(80); r.push(t.textContent); }
               CAM_ERRO = null; return r; }""")
-            check(r[0].startswith("A câmera não foi liberada para o app. Libere") and r[1] is False and r[2] == "A câmera não foi liberada para o app. Escolha a foto.",
+            check(r[0] == "Sem permissão para usar a câmera. Libere a câmera para o app do Home Assistant nas configurações do celular, ou escolha uma foto." and r[1] is False and r[2] == "Sem permissão para usar a câmera. Libere a câmera para o app do Home Assistant nas configurações do celular, ou escolha uma foto.",
                   f"a câmera recusada ({r[:3]})")
-            check(r[3] == "Não deu para abrir a câmera. Escolha a foto." and r[5] == "Não deu para abrir a câmera. Escolha a foto.", f"a câmera quebrada ({r[3:]})")
+            check(r[3] == "Não consegui abrir a câmera. Você pode escolher uma foto." and r[5] == "Não consegui abrir a câmera. Você pode escolher uma foto.", f"a câmera quebrada ({r[3:]})")
 
             # -- a foto da Conversa: o botão antes do vídeo nada faz; depois, a foto vai para os anexos
             r = await pg.evaluate("""async () => { const T = ECO_T; T.CHAT.arqs = []; T.abreCam('chat'); await dorme(30);

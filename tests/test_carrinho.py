@@ -69,25 +69,31 @@ class Carrinho(unittest.TestCase):
         casos = [("bistek", c, self.itens("Café 500 g"), "não deixa simular"), ("giassi", {"cep": "123"}, self.itens("Café 500 g"), "Mais › Configurações › Casa"),
                  ("giassi", c, [], "Nenhum item"), ("giassi", c, "café", "Nenhum item"), ("giassi", c, self.itens("Feijão") + [None, {"produto": ""}], "Faça uma busca")]
         for loja, cfg, itens, frase in casos:
-            with self.assertRaises(ValueError, msg=frase) as e:
+            with self.assertRaises(self.S.ErroBusca, msg=frase) as e:
                 S.simular_carrinho(cfg, loja, itens)
             self.assertIn(frase, str(e.exception))
         self.lojas.regioes["giassi"] = None
-        with self.assertRaises(ValueError) as e:
+        with self.assertRaises(self.S.ErroBusca) as e:
             S.simular_carrinho(c, "giassi", self.itens("Café 500 g"))
         self.assertIn("não entrega no seu CEP", str(e.exception))
 
     def test_o_site_que_responde_estranho(self):
         S = self.S
         self.lojas.rotas[SIM] = lambda p: (200, "null")
-        with self.assertRaises(ValueError) as e:
+        with self.assertRaises(self.S.ErroBusca) as e:
             S.simular_carrinho(self.cfg, "giassi", self.itens("Café 500 g"))
         self.assertIn("não respondeu ao carrinho", str(e.exception))
+        # 1.144.0: a página de erro do site no lugar do carrinho («Expecting value: line 1 column 1 (char 0)» na tela)
+        self.lojas.rotas[SIM] = lambda p: (200, "<html>em manutenção</html>")
+        with self.assertRaises(S.ErroFerramenta) as e:
+            S.FERR_IMPL["carrinho"]({"loja": "Giassi", "produtos": ["Café 500 g"]}, self.cfg, {})
+        self.assertEqual(str(e.exception), "O site da loja não respondeu. Tente de novo.")
+        self.assertIn("Expecting value", self.log[-1], "o texto do programa só no Registro")
         self.lojas.rotas[SIM] = lambda p: {"items": ["x", {"id": "101", "price": 1000}], "logisticsInfo": ["x", {"slas": ["x"]}]}
         r = S.simular_carrinho(self.cfg, "giassi", self.itens("Café 500 g"))
         self.assertEqual((r["itens"][0]["preco"], "entrega" in r, "retirada" in r, "frete_gratis" in r), (10.0, False, False, False), "sem frete, sem o frete")
         self.lojas.rotas["/giassi/api/catalog_system/pub/products/search/cafe-500g/p"] = lambda p: [{"items": [{"itemId": "x y"}]}]
-        with self.assertRaises(ValueError):
+        with self.assertRaises(self.S.ErroBusca):
             S.simular_carrinho(self.cfg, "giassi", self.itens("Café 500 g"))
 
     def test_a_rota_e_a_ferramenta(self):

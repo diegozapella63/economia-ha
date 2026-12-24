@@ -195,12 +195,13 @@ class TesteDoSite(Cenario):
                  (urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer")), "fechou a conexão sem responder ao EconomIA"),
                  (urllib.error.URLError(OSError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")), "teve erro de conexão segura"),
                  (urllib.error.URLError(OSError("[Errno -2] Name or service not known")), "não foi encontrado"),
-                 (ValueError("estranho"), "não respondeu (ValueError: estranho)")]
+                 (ValueError("estranho"), "não respondeu")]
         for e, msg in casos:
             with self.subTest(msg=msg):
                 r = self.com_erro(e)
                 self.assertTrue(r["sem_resposta"])
                 self.assertTrue(r["erro"].startswith(msg), r["erro"])
+        self.assertEqual((r["erro"], r["detalhe"]), ("não respondeu", "ValueError: estranho"), "1.144.0: o texto do programa só no detalhe")
         self.assertLess(r["em"], S.agora(), "sem resposta: guardado como velho, para testar de novo amanhã")
 
     def test_erros_http(self):

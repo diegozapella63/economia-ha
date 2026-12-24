@@ -73,9 +73,9 @@ async def main():
               r.push(msg(), document.getElementById('vozOuvido').textContent);
               VOZ_RESP['api/ler-lista'] = {ok: false, ruim: true}; T.abreFoto('voz'); T.comecaFala(); await dorme(60); fala(T.GRAV, 1); T.terminaFala(); await dorme(80);
               r.push(msg()); return r; }""")
-            check(r[0] == "Sem fala para texto de exemplo." and r[1] == 16384 and r[2] == "Não consegui transcrever.", f"a transcrição recusada ({r[:3]})")
+            check(r[0] == "Sem fala para texto de exemplo." and r[1] == 16384 and r[2] == "Não consegui transcrever. Tente de novo.", f"a transcrição recusada ({r[:3]})")
             check(r[4] == "Sem conexão com o Home Assistant. Tente de novo.", f"a transcrição sem conexão ({r[4]})")
-            check(r[6] == "Não deu para enviar." and "Leite de exemplo" in r[7] and r[8] == "Não deu para enviar.", f"a leitura que não começa ({r[6:]})")
+            check(r[6] == "Não consegui enviar. Tente de novo." and "Leite de exemplo" in r[7] and r[8] == "Não consegui enviar. Tente de novo.", f"a leitura que não começa ({r[6:]})")
             # o microfone que não abre; o Falar com outro já gravando; a caixa fechada enquanto abre; o Voltar gravando
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [];
               MIC_ERRO = 'NotFoundError'; T.abreFoto('voz'); T.comecaFala(); await dorme(60); r.push(msg(), T.GRAV); MIC_ERRO = null;
@@ -97,7 +97,7 @@ async def main():
               VOZ_RESP = {'api/voz': {ok: true, j: {texto: 'e o café'}}}; T.comecaVozChat(); await dorme(60); fala(C.grav, 1); T.terminaVozChat(); await dorme(80); r.push(t.value);
               t.value = ''; return r; }""")
             check(r[:4] == ["on", "Ouvindo… toque no microfone quando terminar.", "Não ouvi nada. Toque no microfone e fale.", "off"], f"a fala curta na Conversa ({r[:4]})")
-            check(r[4] == "Não entendi. Tente de novo." and r[5] == r[6] == "Não consegui transcrever." and r[7].startswith("Sem conexão"), f"a transcrição na Conversa ({r[4:8]})")
+            check(r[4] == "Não entendi. Tente de novo." and r[5] == r[6] == "Não consegui transcrever. Tente de novo." and r[7].startswith("Sem conexão"), f"a transcrição na Conversa ({r[4:8]})")
             check(r[8] == "" and r[9] == "Onde fica mais barato?" and r[10] == "Onde fica mais barato? e o café", f"o texto na caixa ({r[8:]})")
             r = await pg.evaluate("""async () => { const T = ECO_T, C = T.CHAT, r = [];
               MIC_ERRO = 'NotReadableError'; T.comecaVozChat(); await dorme(60); r.push(ouvindo(), C.voz); MIC_ERRO = null;

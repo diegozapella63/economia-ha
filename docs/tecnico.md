@@ -158,7 +158,7 @@ vale) ou 404. Ferramentas: `lista`, `preco`, `ofertas` (`categoria`, `loja`, `bu
 com `redes_acompanhadas` e sem as escondidas) e `por_na_lista`, `tirar_da_lista`, `comprei` (`data` até hoje), que gravam
 como a tela (`entraNaLista`, `vaiProHistorico` → `vai_pro_historico`): o item é achado pelo nome igual ou pelo único que
 contém o nome (`_indice_na_lista`). Cada gravação guarda a versão anterior, sobe a `rev` com `mudou_por: "CorrerIA"` (a
-página avisa "pela CorrerIA"; a próxima gravação tira) e entra no `DIARIO` (`novo` com o `item`, `saiu`, `compra`): a página
+página avisa "pelo CorrerIA"; a próxima gravação tira) e entra no `DIARIO` (`novo` com o `item`, `saiu`, `compra`): a página
 que gravar com a revisão velha junta pelo `aplicar_diario`. O último uso fica em `CORRERIA_USO` e vai no `/api/estado`
 (`correria: {ligada, ultimo}`). `redes_acompanhadas` também tira, em Online, o marketplace fora de `online.marketplaces`
 (`mkt_id`) e os mercados da região com `mercados_entrega` desligado (a mesma regra da página).
@@ -302,7 +302,7 @@ Para lojas sem busca direta e sem sitemap, `testa_preco_loja` lê a página do s
 
 ## Histórico da lista
 
-`config.historico` (até 300): `{produto, compras, saiu}`. `vaiProHistorico` recebe o que sai da lista (remover, Limpar lista) e junta as compras se o item já estava lá; com mais de 300, ficam os mais comprados e os que saíram por último. `entraNaLista(nome)` é usado pelo Adicionar, pelos itens das fotos e pelo toque no histórico: tira do histórico e devolve as compras. O Desfazer do Limpar tira do histórico o que voltou. `pintaHist` ordena pelos mais comprados (depois a última compra e a saída), esconde o que já está na lista e filtra pelo que está escrito em `#novoItem`; o número no botão é o total.
+`config.historico` (até 300): `{produto, compras, saiu}`. `vaiProHistorico` recebe o que sai da lista (Tirar da lista, Limpar lista) e junta as compras se o item já estava lá; com mais de 300, ficam os mais comprados e os que saíram por último. `entraNaLista(nome)` é usado pelo Adicionar, pelos itens das fotos e pelo toque no histórico: tira do histórico e devolve as compras. O Desfazer do Limpar tira do histórico o que voltou. `pintaHist` ordena pelos mais comprados (depois a última compra e a saída), esconde o que já está na lista e filtra pelo que está escrito em `#novoItem`; o número no botão é o total.
 
 ## Categoria da loja nos preços sem IA
 
@@ -691,7 +691,7 @@ em cada oferta) manda `POST api/comparar` com o `id` da oferta; o servidor acha 
   conta o frete (`valor_total`); frete no carrinho vira `carrinho`.
 - Guarda em `/data/comparacoes.json` (`{id: {em, produto, preco, precos}}`, as `MAX_COMPARACOES` = 60 mais recentes), que
   o `api/estado` devolve em `comparacoes`. `BUSCA.avisos` diz o resultado ("mais barato em Giassi.", "a oferta é o menor
-  preço."; sem preço nas outras lojas, nenhum aviso, só "a IA falhou: …" se ela falhou, 1.108.0). Sem preço, o
+  preço."; sem preço nas outras lojas, nenhum aviso, só o que houve com a IA se ela falhou, 1.108.0). Sem preço, o
   `blocoComparar` não mostra nada.
 - Na página: `COMP` (de `api/estado`), `comparando` (o id em andamento: o botão vira "Comparando…") e `blocoComparar`,
   que pinta `.cmp` embaixo da oferta com o veredito pelo preço atual da oferta (`precoDaOferta`, com frete): "Mais barato
@@ -719,7 +719,7 @@ o **Vale a pena?** (`uso="avaliar"`), pela de pesquisar, se for tarefa de IA.
 
 **1.52.2**: o campo da Memória da IA cresce com o texto (`field-sizing: content`, até 40vh), sem rolagem dentro dele.
 
-**1.54.0, Selecionar** (o dono, sobre o Selecionar do OdisseIA: "veja se os outros apps estão assim"): na Minha lista, `#selBtn` na `.lista-barra` (escondido com o Comparar ligado ou sem itens), `SELL = {sel: {norm(produto): true}, alt, lista, vis}`, `linhaSel` (a linha compacta com a marca, `data-selit`), `pintaSel` e a barra `#selBar` (`.cmp-bar.sel-bar`: `#selFim`, `#selN`, `#selTodos`, `#selAlt` com os chips `data-selcampo` setor e lista, `#selAcoes`). `entraSel(k)` põe `{sell: true}` no histórico (o `popstate` sai; `SELL_VOLTA` ignora a entrada desfeita pelo X); segurar o dedo é o `contextmenu` do `#wish`; o `irPara` e a troca de lista pronta acabam com a seleção. `selFaz(msg, fazer)` guarda a lista, o histórico, as listas e a reposição antes e mostra o aviso com `#selDesfazer` (`toastDesfazer`). Comprei hoje: a compra de hoje, `comprados` da lista pronta e o `repComprou`; Alterar: `setor` (`auto` tira) e `listas` (sai da aberta, entra na escolhida); Remover: `vaiProHistorico`, ou numa lista pronta só tira dela (se o item está em outra). A ferramenta `mudar_item` aceita `setor: automatico` (o `campos.setor = None`, que o `_aplicar_campos` tira) e `lista` (`campos.listas = [id]`). Teste: `tests/e2e/ec_selecionar.py`.
+**1.54.0, Selecionar** (o dono, sobre o Selecionar do OdisseIA: "veja se os outros apps estão assim"): na Minha lista, `#selBtn` na `.lista-barra` (escondido com o Comparar ligado ou sem itens), `SELL = {sel: {norm(produto): true}, alt, lista, vis}`, `linhaSel` (a linha compacta com a marca, `data-selit`), `pintaSel` e a barra `#selBar` (`.cmp-bar.sel-bar`: `#selFim`, `#selN`, `#selTodos`, `#selAlt` com os chips `data-selcampo` setor e lista, `#selAcoes`). `entraSel(k)` põe `{sell: true}` no histórico (o `popstate` sai; `SELL_VOLTA` ignora a entrada desfeita pelo X); segurar o dedo é o `contextmenu` do `#wish`; o `irPara` e a troca de lista pronta acabam com a seleção. `selFaz(msg, fazer)` guarda a lista, o histórico, as listas e a reposição antes e mostra o aviso com `#selDesfazer` (`toastDesfazer`). Comprei hoje: a compra de hoje, `comprados` da lista pronta e o `repComprou`; Alterar: `setor` (`auto` tira) e `listas` (sai da aberta, entra na escolhida); Tirar da lista: `vaiProHistorico`, ou numa lista pronta só tira dela (se o item está em outra). A ferramenta `mudar_item` aceita `setor: automatico` (o `campos.setor = None`, que o `_aplicar_campos` tira) e `lista` (`campos.listas = [id]`). Teste: `tests/e2e/ec_selecionar.py`.
 
 ## Agrupar por (Minha lista)
 

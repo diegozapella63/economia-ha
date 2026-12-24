@@ -115,8 +115,8 @@ class LeituraBordas(Cenario):
         ha.responde_ia("foto ou mensagem", {"itens": [{"produto": "Leite integral"}]})
         S.texto = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("texto quebrou"))
         r = self.espera_job(S.comeca_leitura({"texto": "leite"}))
-        self.assertEqual((r["status"], r["erro"]), ("erro", "Erro inesperado ao ler: texto quebrou"))
-        self.assertIn("Erro inesperado ao ler: texto quebrou", self.log)
+        self.assertEqual((r["status"], r["erro"]), ("erro", "A leitura falhou. Tente de novo."))
+        self.assertIn("A leitura falhou. Tente de novo. (texto quebrou)", self.log, "1.144.0: o texto do programa só no Registro")
 
     def test_erro_inesperado_no_encarte(self):
         S, ha = self.S, self.ha
@@ -124,7 +124,7 @@ class LeituraBordas(Cenario):
         ha.responde_ia("Ler os encartes", {"ofertas": [{"produto": "Café", "preco": 9}]})
         S.mesclar_resultado = lambda *a, **k: (_ for _ in ()).throw(KeyError("lista"))
         r = self.espera_job(S.comeca_encarte({"imagens": [data_url(JPG, "image/jpeg")], "loja": "Giassi"}))
-        self.assertEqual((r["status"], r["erro"]), ("erro", "Erro inesperado ao ler: 'lista'"))
+        self.assertEqual((r["status"], r["erro"]), ("erro", "A leitura falhou. Tente de novo."))
         pasta, fim = os.path.join(S.MEDIA, "economia"), time.time() + 3
         while os.listdir(pasta) and time.time() < fim:  # o finally apaga logo depois de marcar o erro
             time.sleep(0.02)
@@ -216,7 +216,7 @@ class EncarteDoMorador(Cenario):
         job = S.comeca_encarte({"imagens": [data_url(PNG)], "loja": "Giassi"})
         r = self.espera(lambda: S.LEITURAS[job] if S.LEITURAS[job]["status"] != "lendo" else None)
         self.assertEqual(r["status"], "erro")
-        self.assertIn("A cota da IA acabou", r["erro"])
+        self.assertIn("A IA chegou ao limite de uso por agora. Tente de novo mais tarde.", r["erro"])
         self.assertIsNone(S.ler_json(S.OFERTAS), "nada gravado")
 
 
@@ -278,8 +278,9 @@ class EncarteDoSite(Cenario):
         n = len(ha.chamadas_ia)
         with self.assertRaisesRegex(S.ErroBusca, "não achei encarte nem ofertas no site"):
             S.ler_encarte(self.loja("/mb/vazia"), {})
-        with self.assertRaisesRegex(S.ErroBusca, r"não consegui abrir o site \(HTTP Error 404"):
+        with self.assertRaisesRegex(S.ErroBusca, "^não consegui abrir o site$"):
             S.ler_encarte(self.loja("/mb/nao-existe"), {})
+        self.assertTrue(any("HTTP Error 404" in str(m) for m in self.log), "1.144.0: o porquê, em inglês, só no Registro")
         self.assertEqual(len(ha.chamadas_ia), n, "sem encarte: não gasta IA")
         ha.regras_ia.clear()
         ha.responde_ia("Ler os encartes", {"validade": "2020-01-01", "ofertas": [{"produto": "Café", "preco": 9}]})
@@ -331,8 +332,9 @@ class EncarteDoSite(Cenario):
         self.assertEqual(tipos, ["application/pdf", "application/pdf", "image/jpeg", "image/jpeg", "image/jpeg", "image/jpeg"],
                          "até 2 PDFs e 6 arquivos por encarte")
         lj.paginas["/mb/gigante.pdf"] = (200, b"%PDF-1.4 " + b"0" * (3 * 1024 * 1024), "application/pdf")
-        with self.assertRaisesRegex(S.ErroBusca, r"não consegui abrir o site \(arquivo grande demais\)"):
+        with self.assertRaisesRegex(S.ErroBusca, "^não consegui abrir o site$"):
             S.ler_encarte(self.loja("/mb/gigante.pdf"), {})
+        self.assertTrue(any("gigante.pdf: arquivo grande demais" in str(m) for m in self.log), self.log)
 
     def test_juntar_encarte_a_categoria(self):
         S = self.S

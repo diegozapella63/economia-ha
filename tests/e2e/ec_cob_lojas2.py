@@ -104,7 +104,7 @@ async def main():
               R['POST api/buscar-itens'] = 'cai'; T.buscaPreco('Arroz de Exemplo'); await dorme(100); r.push(e().msg); T.BUSCA_IT = {};
               T.mostraBusca({rodando: true, total: 1}); r.push(m()); T.mostraBusca({rodando: true, etapa: 'mercados', total: 3, atual: 2}); r.push(m());
               T.mostraBusca({}, true); await dorme(300); delete R['POST api/buscar-itens']; delete R['GET api/busca']; return r; }""")
-            check(r[0] == "config" and r[1] == "Não deu para começar a busca." and r[2] == "erro", f"sem CEP; recusado, o erro no item ({r[:3]})")
+            check(r[0] == "config" and r[1] == "Não consegui começar a busca. Tente de novo." and r[2] == "erro", f"sem CEP; recusado, o erro no item ({r[:3]})")
             check(r[3] == "Arroz de Exemplo entrou na fila: começa quando a busca de agora terminar." and r[4] == "fila"
                   and r[5] == "Arroz de Exemplo está na fila: começa quando a busca de agora terminar.", f"outra rodando: na fila ({r[3:6]})")
             check(r[6].startswith("Sem conexão"), f"sem conexão, no item ({r[6]})")

@@ -113,7 +113,7 @@ async def main():
             c = await pg.evaluate(COMPARA, {"ok": False, "j": {"erro": "Recusada de exemplo."}})
             check(c == ["Recusada de exemplo.", None], f"o Procurar recusado ({c})")
             c = await pg.evaluate(COMPARA, {"ok": False, "j": {}})
-            check(c == ["Não deu para começar a busca.", None], f"o Procurar recusado sem o porquê ({c})")
+            check(c == ["Não consegui começar a busca. Tente de novo.", None], f"o Procurar recusado sem o porquê ({c})")
             c = await pg.evaluate(COMPARA, "cai")
             check(c[1] is None, f"o Procurar sem conexão ({c})")
             c = await pg.evaluate(COMPARA, {"ok": True, "j": {"ok": True, "fila": True}})

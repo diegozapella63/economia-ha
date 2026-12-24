@@ -270,7 +270,7 @@ class Busca(Base):
         # o inesperado
         S.marcas_nas_lojas = lambda *a: 1 / 0
         S.buscar_marcas("Leite")
-        self.assertIn("Erro inesperado", S.marcas_do_item("Leite")["msg"])
+        self.assertEqual("A busca falhou. Tente de novo.", S.marcas_do_item("Leite")["msg"])
 
     def test_a_fila_e_a_guarda(self):
         S = self.S

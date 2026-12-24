@@ -72,7 +72,7 @@ async def main():
             check(r[3] == "1 loja com preço direto." and r[4] == "Todas as 2 lojas com preço direto.", f"uma; todas ({r[3:5]})")
             check("Mercado Azul: loja Centro" in r[5] and "Mercado Verde: pelas páginas de produto" in r[5], f"a loja e as páginas ({r[5]})")
             check(r[6] == "1 de 3 lojas com preço direto." and "não atende o seu CEP" in r[7] and "sem resposta agora" in r[7] and "atende o seu CEP" in r[7], f"parte ({r[6:8]})")
-            check(r[8] == "Não consegui verificar as lojas agora.", f"a verificação cai ({r[8]})")
+            check(r[8] == "Sem conexão com o Home Assistant. Tente de novo.", f"a verificação cai ({r[8]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

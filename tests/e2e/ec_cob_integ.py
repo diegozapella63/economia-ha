@@ -47,7 +47,7 @@ async def main():
             # -- Shopee
             check(await caso("shSalvar", "shSt", campos={"shApp": " "}) == "Escreva o App ID.", "Shopee sem o App ID")
             check(await caso("shSalvar", "shSt", {PUT: {"ok": False, "j": {"erro": "Recusado de exemplo."}}}, {"shApp": "123", "shSenha": oc}) == "Recusado de exemplo.", "Shopee recusada")
-            check(await caso("shSalvar", "shSt", {PUT: {"ok": False, "j": {}}}) == "Não deu para salvar.", "Shopee recusada sem o porquê")
+            check(await caso("shSalvar", "shSt", {PUT: {"ok": False, "j": {}}}) == "Não consegui salvar. Tente de novo.", "Shopee recusada sem o porquê")
             check(await caso("shSalvar", "shSt", {PUT: {"ok": True, "j": {"shopee": {"tem_senha": False}}}}) == "Falta a senha.", "Shopee sem a senha")
             check(await caso("shSalvar", "shSt", {PUT: {"ok": True, "j": {"shopee": {"tem_senha": True}}}, TESTA: {"ok": True, "j": {}}}) == "Sem resposta.", "Shopee testada sem resposta")
             check(await caso("shSalvar", "shSt", {PUT: "cai"}) == "Sem conexão com o Home Assistant.", "Shopee sem conexão")
@@ -55,7 +55,7 @@ async def main():
 
             # -- AliExpress
             check(await caso("alSalvar", "alSt", campos={"alApp": ""}) == "Escreva o App Key.", "AliExpress sem o App Key")
-            check(await caso("alSalvar", "alSt", {PUT: {"ok": False, "j": {}}}, {"alApp": "abc", "alSenha": "x y"}) == "Não deu para salvar.", "AliExpress recusado")
+            check(await caso("alSalvar", "alSt", {PUT: {"ok": False, "j": {}}}, {"alApp": "abc", "alSenha": "x y"}) == "Não consegui salvar. Tente de novo.", "AliExpress recusado")
             check(await caso("alSalvar", "alSt", {PUT: {"ok": False, "j": {"erro": "Chave errada de exemplo."}}}) == "Chave errada de exemplo.", "AliExpress recusado, com o porquê")
             check(await caso("alSalvar", "alSt", {PUT: {"ok": True, "j": {"aliexpress": {"tem_senha": False}}}}) == "Falta o App Secret.", "AliExpress sem o App Secret")
             r = await caso("alSalvar", "alSt", {PUT: {"ok": True, "j": {"aliexpress": {"app_key": "abc", "tem_senha": True}}}, TESTA: {"ok": True, "j": {"ok": True, "msg": "Funcionou."}}})
@@ -79,7 +79,7 @@ async def main():
             # -- Mercado Livre
             check(await caso("mlSalvar", "mlSt", campos={"mlApp": "abc"}) == "Escreva o App ID.", "Mercado Livre sem o App ID")
             check((await caso("mlSalvar", "mlSt", campos={"mlApp": "123", "mlUrl": "http://exemplo"})).startswith("A URL de retorno começa com https://"), "a URL sem https")
-            check(await caso("mlSalvar", "mlSt", {PUT: {"ok": False, "j": {}}}, {"mlUrl": "https://exemplo.test/volta", "mlSenha": oc}) == "Não deu para salvar.", "Mercado Livre recusado")
+            check(await caso("mlSalvar", "mlSt", {PUT: {"ok": False, "j": {}}}, {"mlUrl": "https://exemplo.test/volta", "mlSenha": oc}) == "Não consegui salvar. Tente de novo.", "Mercado Livre recusado")
             check(await caso("mlSalvar", "mlSt", {PUT: {"ok": False, "j": {"erro": "Erro de exemplo."}}}) == "Erro de exemplo.", "Mercado Livre recusado, com o porquê")
             check(await caso("mlSalvar", "mlSt", {PUT: {"ok": True, "j": {}}}) == "Falta a chave secreta.", "Mercado Livre sem a chave secreta")
             check(await caso("mlSalvar", "mlSt", {PUT: {"ok": True, "j": {"ml": {"app_id": "123", "tem_senha": True, "conectado": True, "autorizar": "https://exemplo.test/aut"}}}}, {"mlApp": "123", "mlUrl": "https://exemplo.test/volta"})
@@ -92,7 +92,7 @@ async def main():
             check((await caso("mlAutorizar", "mlSt")).startswith("Depois de aceitar"), "o Autorizar")
             check(await caso("mlConectar", "mlSt", campos={"mlCodigo": " "}) == "Cole o endereço que abriu depois de autorizar.", "o Conectar sem o endereço")
             check(await caso("mlConectar", "mlSt", {"POST api/integracoes/ml/conectar": {"ok": True, "j": {"ok": False}}}, {"mlCodigo": "https://exemplo.test/?code=1"})
-                  == "Não deu para conectar.", "o Conectar recusado")
+                  == "Não consegui conectar. Tente de novo.", "o Conectar recusado")
             check(await caso("mlConectar", "mlSt", {"POST api/integracoes/ml/conectar": {"ok": True, "j": {"ok": True, "msg": "Conectado de exemplo."}}}, {"mlCodigo": "https://exemplo.test/?code=1"})
                   == "Conectado de exemplo.", "o Conectar")
             check(await caso("mlConectar", "mlSt", {"POST api/integracoes/ml/conectar": "cai"}, {"mlCodigo": "https://exemplo.test/?code=1"})
@@ -114,7 +114,7 @@ async def main():
             # -- a leitura: sem conexão; de novo em menos de 3 s, sem ler
             r = await pg.evaluate("""async () => { window.RESP = {'GET api/integracoes': 'cai'}; ECO_T.carregaShopee(true); await dorme(100); const a = st('shSt');
               window.PEDIDOS = []; ECO_T.carregaShopee(); await dorme(50); return [a, window.PEDIDOS.length]; }""")
-            check(r == ["Não consegui ler agora.", 0], f"a leitura sem conexão e a segunda leitura ({r})")
+            check(r == ["Sem conexão com o Home Assistant. Tente de novo.", 0], f"a leitura sem conexão e a segunda leitura ({r})")
 
             # -- o que cada uma diz, ligada ou desligada
             it = await pg.evaluate("""() => { const T = ECO_T, e = T.estado, c0 = e.categorias.slice(), m0 = e.online.marketplaces.slice(), r = [];

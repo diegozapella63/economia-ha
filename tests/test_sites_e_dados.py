@@ -202,11 +202,11 @@ class Dados19(Base):
                 raise OSError("sem permissão")
             return real(p, *a, **k)
         with unittest.mock.patch.object(S.os, "remove", side_effect=falha):
-            with self.assertRaisesRegex(S.ErroBusca, "sem permissão"):
+            with self.assertRaisesRegex(S.ErroBusca, "^Não consegui restaurar. Veja se há espaço livre no Home Assistant e tente de novo.$"):
                 S.restaurar_backup(nome)
         self.assertEqual(estado(), antes, "o pagos.json não saiu: o ofertas.json e os outros voltam como estavam")
         with unittest.mock.patch.object(S, "gravar_config", side_effect=OSError("disco cheio")):
-            with self.assertRaisesRegex(S.ErroBusca, "disco cheio"):
+            with self.assertRaisesRegex(S.ErroBusca, "^Não consegui restaurar. Veja se há espaço livre no Home Assistant e tente de novo.$"):
                 S.restaurar_backup(nome)
         self.assertEqual(estado(), antes, "o config.json não gravou: os dados também não mudam")
         self.assertEqual(S.ler_config()["cep"], "2")
@@ -307,7 +307,7 @@ class Dados19(Base):
                 raise OSError("disco cheio")
             return real(a, b, *k)
         with unittest.mock.patch.object(S.os, "replace", side_effect=falha):
-            with self.assertRaisesRegex(S.ErroBusca, "^Não deu para restaurar: disco cheio$"):
+            with self.assertRaisesRegex(S.ErroBusca, "^Não consegui restaurar. Veja se há espaço livre no Home Assistant e tente de novo.$"):
                 S.restaurar_versao(antes_zero)
 
     def test_restaurar_backup_grava_cada_arquivo_inteiro_e_tira_o_que_ele_nao_tem(self):
@@ -327,7 +327,7 @@ class Dados19(Base):
                 raise OSError("disco cheio")
             return real(a, b, *k)
         with unittest.mock.patch.object(S.os, "replace", side_effect=falha):
-            with self.assertRaisesRegex(S.ErroBusca, "disco cheio"):
+            with self.assertRaisesRegex(S.ErroBusca, "^Não consegui restaurar. Veja se há espaço livre no Home Assistant e tente de novo.$"):
                 S.restaurar_backup(nome)
         self.assertEqual(S.ler_json(S.OFERTAS)["gerado_em"], "hoje", "o arquivo de antes fica inteiro")
         self.assertFalse([f for f in os.listdir(S.DATA) if f.endswith(".tmp")], "o arquivo à parte não fica")

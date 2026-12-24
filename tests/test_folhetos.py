@@ -331,7 +331,8 @@ class Bordas(Base):
         self.assertEqual(loja["_diag"]["Kimbino"], "o site recusou o acesso de programas (erro 403)")
         self.assertEqual(len(lj.pedidos_de("/kimbino/zeta")), 1, "recusou: não tenta as outras variantes")
         self.assertEqual(loja["_diag"]["Seus Folhetos"], "o site respondeu com erro 500")
-        self.assertTrue(loja["_diag"]["Portafolhetos"].startswith("o site não respondeu ("), loja["_diag"])
+        self.assertEqual(loja["_diag"]["Portafolhetos"], "o site não respondeu", "1.144.0: o porquê, em inglês, só no Registro")
+        self.assertTrue(any(str(m).startswith("o site não respondeu (http") for m in self.log), self.log)
         self.assertTrue(any("folheto de Zeta no Kimbino: o site recusou" in str(m) for m in self.log))
 
     def test_pagina_da_loja_vazia_ou_sem_folheto(self):
@@ -390,7 +391,7 @@ class Bordas(Base):
         self.assertEqual(S.escolhe_folhetos({"nome": "Rede"}, a, cands, cache, cfg), [], "ninguém sabe se vale: nenhum")
         self.assertEqual(len(ha.chamadas_ia), 1)
         self.assertEqual(len(ha.chamadas_ia[0]["attachments"]), 1, "só a capa que baixou")
-        self.assertTrue(any("capas de Rede: A IA do Home Assistant recusou o pedido." in str(m) for m in self.log))
+        self.assertTrue(any("capas de Rede: A IA não respondeu." in str(m) for m in self.log))
 
     def test_paginas_que_nao_baixam(self):
         S = self.S
@@ -431,7 +432,7 @@ class Bordas(Base):
     def test_site_de_encartes_fora_do_ar(self):
         S = self.S
         self.assertFalse(S.agreg_permite("http://127.0.0.1:9/zeta/"), "sem resposta do robots.txt: não abre nada")
-        self.assertTrue(S._robots_agreg["_ultimo"].startswith("o site não respondeu ("), S._robots_agreg["_ultimo"])
+        self.assertEqual(S._robots_agreg["_ultimo"], "o site não respondeu")
 
     def test_link_repetido_validade_por_mes_e_nome_generico(self):
         S, b, lj = self.S, self.lojas.base, self.lojas

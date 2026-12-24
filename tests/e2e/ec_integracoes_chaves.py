@@ -106,7 +106,7 @@ async def main():
             await pg.fill("#gKey", "chave-errada")
             await pg.click("#gSalvar")
             t = await st(pg, "gSt", "recusou")
-            check(t == "O Google recusou a chave (403: API key not valid).", f"chave errada ({t})")
+            check(t == "O Google recusou a chave. Confira em Mais › Configurações › Integrações.", f"chave errada ({t})")
             await pg.fill("#gKey", "chave-google")
             await pg.click("#gSalvar")
             t = await st(pg, "gSt", "Pronta")

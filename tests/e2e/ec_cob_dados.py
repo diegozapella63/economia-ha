@@ -1,5 +1,5 @@
 # A cobertura da tela (o PADROES.md: "o minimo para tudo deve ser 95%"): os caminhos da aba Dados e do Uso da IA que o
-# ec_dados, o ec_backup e o ec_uso não passam: as Versões anteriores (sem nenhuma, sem conexão, o Voltar para esta versão
+# ec_dados, o ec_backup e o ec_uso não passam: as Versões anteriores (sem nenhuma, sem conexão, o Restaurar esta versão
 # e o Cancelar, o servidor que recusa, com e sem o porquê, e a que sumiu), os Backups (a pasta share fora, sem conexão, o
 # tamanho em MB e em KB, restaurar recusado e certo, o Criar backup recusado e sem conexão), o Começar do zero com um item
 # e sem histórico (o Cancelar, recusado) e o Uso da IA (sem cota, com erro, sem as últimas, o dia escolhido, as IAs de cada
@@ -45,7 +45,7 @@ async def main():
               R['api/versoes'] = {ok: true, j: {versoes: []}}; await toca('#verBtn'); r.push(corpo()); T.fechaJanela(true);
               R['api/versoes'] = 'cai'; await toca('#verBtn'); r.push(corpo()); T.fechaJanela(true);
               R['api/versoes'] = {ok: true, j: {versoes: V}}; await toca('#verBtn'); r.push(corpo());
-              await toca('#jnCorpo [data-ver="0"]'); r.push(corpo()); await toca('#jnCorpo [data-ver-nao]'); r.push(corpo().indexOf('Voltar para esta versão?') < 0);
+              await toca('#jnCorpo [data-ver="0"]'); r.push(corpo()); await toca('#jnCorpo [data-ver-nao]'); r.push(corpo().indexOf('Restaurar esta versão?') < 0);
               await toca('#jnCorpo [data-ver="1"]'); R['api/versoes/restaurar'] = {ok: false, j: {erro: 'Versão estragada de exemplo.'}};
               await toca('#jnCorpo [data-ver-sim]'); r.push(corpo());
               T.VERSOES = V; T.corpoJanela(T.htmlVersoes()); await toca('#jnCorpo [data-ver="0"]'); R['api/versoes/restaurar'] = {ok: false, j: {}};
@@ -55,10 +55,10 @@ async def main():
               const c = cfg(); R['api/versoes/restaurar'] = {ok: true, j: {config: c}}; T.corpoJanela(T.htmlVersoes()); await toca('#jnCorpo [data-ver="0"]');
               r.push(await toca('#jnCorpo [data-ver-sim]'), T.JN); R['api/versoes'] = null; R['api/versoes/restaurar'] = null;
               return r; }""", V)
-            check(r[0] == "Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa." and r[1] == "Não consegui ler as versões.", f"sem nenhuma; sem conexão ({r[:2]})")
+            check(r[0] == "Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa." and r[1] == "Sem conexão com o Home Assistant. Tente de novo.", f"sem nenhuma; sem conexão ({r[:2]})")
             check("automática · 1 item · CEP 01000-000" in r[2] and "antes de importar · 3 itens" in r[2], f"as versões ({r[2]})")
-            check("Voltar para esta versão?" in r[3] and r[4] is True, f"o Voltar para esta versão e o Cancelar ({r[3:5]})")
-            check(r[5] == "Versão estragada de exemplo." and r[6] == "Não deu para restaurar." and r[7] == "", f"recusada; a que sumiu ({r[5:8]})")
+            check("Restaurar esta versão?" in r[3] and r[4] is True, f"o Restaurar esta versão e o Cancelar ({r[3:5]})")
+            check(r[5] == "Versão estragada de exemplo." and r[6] == "Não consegui restaurar. Tente de novo." and r[7] == "", f"recusada; a que sumiu ({r[5:8]})")
             check(r[8] == "Versão restaurada" and r[9] is None, f"restaurada ({r[8:]})")
 
             # -- os Backups
@@ -66,7 +66,7 @@ async def main():
               R['api/backups'] = {ok: true, j: {disponivel: false, backups: []}}; T.BACKUPS = null; await toca('#bkVer'); r.push(corpo(), document.getElementById('bkMsg').textContent, document.getElementById('bkCriar').disabled);
               T.fechaJanela(true); R['api/backups'] = 'cai'; T.carregaBackups(); await dorme(80); r.push(document.getElementById('bkMsg').textContent);
               R['api/backups'] = {ok: true, j: BK}; await toca('#bkVer'); r.push(corpo());
-              await toca('#jnCorpo [data-bk="1"]'); r.push(corpo().indexOf('Voltar para este backup?') >= 0); await toca('#jnCorpo [data-bk-nao]');
+              await toca('#jnCorpo [data-bk="1"]'); r.push(corpo().indexOf('Restaurar este backup?') >= 0); await toca('#jnCorpo [data-bk-nao]');
               await toca('#jnCorpo [data-bk="0"]'); R['api/backup/restaurar'] = {ok: false, j: {}}; await toca('#jnCorpo [data-bk-sim]'); r.push(corpo());
               T.corpoJanela(T.htmlBackups()); await toca('#jnCorpo [data-bk="0"]'); document.querySelector('#jnCorpo [data-bk-sim]').dataset.bkSim = '9'; r.push(await toca('#jnCorpo [data-bk-sim]'));
               T.corpoJanela(T.htmlBackups()); await toca('#jnCorpo [data-bk="0"]'); R['api/backup/restaurar'] = {ok: true, j: {config: cfg()}};
@@ -77,11 +77,11 @@ async def main():
               R['api/backup'] = {ok: true, j: BK}; r.push(await toca('#bkCriar'));
               ['api/backups', 'api/backup', 'api/backup/restaurar'].forEach((k) => { R[k] = null; }); return r; }""", BK)
             check(r[0] == "Nenhum backup. Toque em Criar backup." and r[1].startswith("O app não consegue gravar na pasta do Home Assistant onde ficam os backups.") and r[2] is True, f"a pasta share fora ({r[:3]})")
-            check(r[3] == "Não consegui ler os backups.", f"sem conexão ({r[3]})")
+            check(r[3] == "Sem conexão com o Home Assistant. Tente de novo.", f"sem conexão ({r[3]})")
             check("2,0 MB · economia_1.zip" in r[4] and "1 KB · economia_2.zip" in r[4] and r[5] is True, f"os backups ({r[4:6]})")
-            check(r[6] == "Não deu para restaurar." and r[7] == "" and r[8].startswith("Backup restaurado."), f"restaurar ({r[6:9]})")
-            check(r[9] == "Sem espaço de exemplo." and r[10] == "Não deu para criar o backup." and r[11].startswith("Sem conexão") and r[12] is False, f"o Criar backup ({r[9:13]})")
-            check(r[13] == "Backup criado em share/economia", f"criado ({r[13]})")
+            check(r[6] == "Não consegui restaurar. Tente de novo." and r[7] == "" and r[8].startswith("Backup restaurado."), f"restaurar ({r[6:9]})")
+            check(r[9] == "Sem espaço de exemplo." and r[10] == "Não consegui criar o backup. Tente de novo." and r[11].startswith("Sem conexão") and r[12] is False, f"o Criar backup ({r[9:13]})")
+            check(r[13] == "Backup criado", f"criado ({r[13]})")
 
             # -- o Começar do zero
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], h0 = T.estado.historico, l0 = T.estado.lista;
@@ -92,7 +92,7 @@ async def main():
               R['api/zerar'] = {ok: false, j: {}}; await toca('#zeroSim'); r.push(document.getElementById('zeroMsg').textContent, document.getElementById('zeroConf').hidden);
               T.estado.historico = h0; T.estado.lista = l0; R['api/zerar'] = null; return r; }""")
             check(r[0].startswith("Saem 1 item da lista, o perfil") and r[1] is True and r[2].startswith("Saem 2 itens da lista, 1 do histórico"), f"o texto ({r[:3]})")
-            check(r[3] == "Não deu para apagar." and r[4] is True, f"recusado ({r[3:]})")
+            check(r[3] == "Não consegui apagar. Tente de novo." and r[4] is True, f"recusado ({r[3:]})")
 
             # -- o Uso da IA
             r = await pg.evaluate("""() => { const T = ECO_T, u0 = T.USO, ias0 = T.IAS, hoje = T.hojeSP(), ontem = new Date(Date.now() - 86400000).toISOString().slice(0, 10);

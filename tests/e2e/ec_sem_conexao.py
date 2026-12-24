@@ -1,7 +1,8 @@
 # Quando o Home Assistant falha: a página do add-on com uma API de mentira (o api_falsa.py, servida pelo próprio
 # Chromium: nenhum servidor nem porta), primeiro sem conexão (cada pedido cai) e depois com a resposta de erro (500 com o
 # motivo). Cada botão diz o que aconteceu, em português, e a página não quebra. 1.79.1: sem conexão, nada de
-# «Failed to fetch» (o erro do navegador, em inglês) na tela.
+# «Failed to fetch» (o erro do navegador, em inglês) na tela. 1.144.0: nem de «Unexpected token», que aparecia quando o Home
+# Assistant respondia uma página de erro no lugar da resposta (o app reiniciando).
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -14,12 +15,12 @@ RECUSA = "O Home Assistant de teste recusou."
 FOTO = {"name": "foto.png", "mimeType": "image/png", "buffer": png_codigo("7891000100103", modulo=2, fundo=(300, 220))}
 CHAVES = {"shopee": {"app_id": "123", "tem_senha": True}, "aliexpress": {"app_key": "9", "tem_senha": True}, "google": {"tem_chave": True},
           "brave": {"tem_chave": True}, "instagram": {"tem_chave": True}, "ml": {"app_id": "5", "tem_senha": True}}
-INGLES = ("Failed to fetch", "NetworkError", "Load failed", "undefined", "[object")
+INGLES = ("Failed to fetch", "NetworkError", "Load failed", "undefined", "[object", "Unexpected", "JSON", "Bad Gateway")
 
 
 async def main():
     async with async_playwright() as p:
-        for modo, aviso in (("cai", SEM), ("erro", RECUSA)):
+        for modo, aviso in (("cai", SEM), ("pagina", SEM), ("erro", RECUSA)):
             b, pg, api = await abrir_addon(p, modo, abertos=True)
             api.respostas["api/integracoes"] = (200, CHAVES)
             vistos = []
@@ -60,7 +61,7 @@ async def main():
                 await pg.click("#codBtn")
                 await pg.fill("#codNum", "7891000100103")
                 await pg.click("#codProcura")
-            await ve("o código de barras", codigo, "#codMsg", "Sem conexão com o Home Assistant." if modo == "cai" else "Não achei esse código.")
+            await ve("o código de barras", codigo, "#codMsg", "Sem conexão com o Home Assistant." if modo != "erro" else "Não achei esse código.")
 
             await fecha_janela(pg)
 
@@ -88,14 +89,14 @@ async def main():
 
             # ----- Configurações › Casa e Lojas -----
             await abrir_mais(pg, "casa")
-            await ve("Encontrar lojas", clica("#acharLojas"), "#ondeMsg", SEM if modo == "cai" else "Sem resposta.")
+            await ve("Encontrar lojas", clica("#acharLojas"), "#ondeMsg", SEM if modo != "erro" else "Sem resposta.")
             # 1.98.0: os postos são a tela Mais › Combustíveis. 1.144.0: sem resposta, a tela diz o que houve, com o Tentar de novo
             await abrir_mais(pg, "combustivel")
-            await ve("os postos de combustível", clica('#combCorpo [data-tenta="comb"]'), "#combCorpo .hint", "Sem conexão com o Home Assistant." if modo == "cai" else "Não consegui abrir agora.")
+            await ve("os postos de combustível", clica('#combCorpo [data-tenta="comb"]'), "#combCorpo .hint", "Sem conexão com o Home Assistant." if modo != "erro" else "Não consegui abrir agora.")
             await abrir_mais(pg, "lojas")
             await abre_acoes(pg.locator("#lojasCats"))
-            await ve("Testar agora uma loja", clica("[data-testar] >> nth=0"), "#toast", "Sem conexão com o Home Assistant." if modo == "cai" else "Não deu para testar agora.")
-            await ve("os Benefícios de uma loja", clica("[data-clube-ben] >> nth=0"), "#toast", SEM if modo == "cai" else aviso)
+            await ve("Testar agora uma loja", clica("[data-testar] >> nth=0"), "#toast", "Sem conexão com o Home Assistant." if modo != "erro" else "Não consegui testar agora. Tente de novo.")
+            await ve("os Benefícios de uma loja", clica("[data-clube-ben] >> nth=0"), "#toast", SEM if modo != "erro" else aviso)
 
             async def cupons():
                 await pg.set_input_files("#cupArq", FOTO)
@@ -106,24 +107,24 @@ async def main():
             # ----- Configurações -----
             await abrir_mais(pg, "integracoes")
             for k, nome in (("sh", "Shopee"), ("al", "AliExpress"), ("g", "Google"), ("b", "Brave"), ("ml", "Mercado Livre"), ("i", "Instagram")):
-                await ve(f"Testar o {nome}", clica(f"#{k}Testar"), f"#{k}St", "Sem conexão com o Home Assistant." if modo == "cai" else "Sem resposta.")
+                await ve(f"Testar o {nome}", clica(f"#{k}Testar"), f"#{k}St", "Sem conexão com o Home Assistant." if modo != "erro" else "Sem resposta.")
 
             async def shopee():
                 await pg.fill("#shApp", "123")
                 await pg.fill("#shSenha", "senha-de-teste")
                 await pg.click("#shSalvar")
-            await ve("Salvar e testar a Shopee", shopee, "#shSt", "Sem conexão com o Home Assistant." if modo == "cai" else "Sem resposta.")
+            await ve("Salvar e testar a Shopee", shopee, "#shSt", "Sem conexão com o Home Assistant." if modo != "erro" else "Sem resposta.")
 
             async def memoria():
                 await pg.fill("#memTexto", "Ana prefere café sem açúcar")
                 await pg.click("#memSalvar")
-            await ve("Adicionar na memória", memoria, "#toast", SEM if modo == "cai" else aviso)
-            if modo == "cai":
+            await ve("Adicionar na memória", memoria, "#toast", SEM if modo != "erro" else aviso)
+            if modo != "erro":
                 await ve("Verificar de novo a IA", clica("#iaTestar"), "#iaBuscaSt", SEM)
                 await ve("Verificar de novo o Falar", clica("#vozTestar"), "#vozSt", SEM)
             await abrir_mais(pg, "dados")
             await ve("Criar backup", clica("#bkCriar"), "#bkMsg", aviso)
-            await ve("Ver versões", clica("#verBtn"), "#jnCorpo", "Não consegui ler as versões." if modo == "cai" else "Nenhuma versão anterior.")
+            await ve("Ver versões", clica("#verBtn"), "#jnCorpo", SEM if modo != "erro" else "Nenhuma versão anterior.")
             await pg.click("#jnX")
 
             async def zerar():
@@ -132,7 +133,7 @@ async def main():
             await ve("Apagar tudo", zerar, "#zeroMsg", aviso)
             check(await pg.locator("#zeroBtn").is_visible(), f"{modo}: o Apagar tudo volta, e nada foi apagado")
             await abrir_mais(pg, "aparencia")
-            await ve("a cor do app", clica('#mp-aparencia [data-v="azul"]'), "#toast", SEM if modo == "cai" else "Cor do app: Azul")
+            await ve("a cor do app", clica('#mp-aparencia [data-v="azul"]'), "#toast", SEM if modo != "erro" else "Cor do app: Azul")
 
             ingles = [v for v in vistos if any(x in v for x in INGLES)]
             check(ingles == [], f"{modo}: nenhum aviso em inglês ou quebrado na tela ({ingles})")

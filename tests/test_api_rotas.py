@@ -149,10 +149,19 @@ class Estado(Rotas):
         self.assertEqual(self.pede("GET", "/api/sugestoes?q=sab%C3%A3o")[1], {"nomes": ["Sabão em pó"]}, "visto duas vezes; o líquido, uma")
         self.assertEqual(self.pede("GET", "/api/sugestoes")[1], {"nomes": []}, "sem o texto")
 
+    def test_o_carrinho_com_a_pagina_de_erro_do_site(self):
+        S = self.S
+        S.simular_carrinho = lambda *a: json.loads("<html>em manutenção</html>")
+        self.assertEqual(self.pede("POST", "/api/carrinho", {"loja": "Giassi", "itens": [{"produto": "Leite integral"}]}),
+                         (502, {"erro": "O site da loja não respondeu. Tente de novo."}), "1.144.0: era «Expecting value: line 1 column 1 (char 0)»")
+        S.simular_carrinho = lambda *a: (_ for _ in ()).throw(S.ErroBusca("O Giassi não entrega no seu CEP."))
+        self.assertEqual(self.pede("POST", "/api/carrinho", {"loja": "Giassi", "itens": []}), (400, {"erro": "O Giassi não entrega no seu CEP."}))
+
     def test_produto_por_codigo_com_erro(self):
         S = self.S
         S.produto_por_ean = lambda e, c: (_ for _ in ()).throw(RuntimeError("caiu"))
-        self.assertEqual(self.pede("GET", "/api/produto-por-codigo?ean=7891000100103")[1], {"ok": False, "msg": "Não consegui procurar agora (caiu)."})
+        self.assertEqual(self.pede("GET", "/api/produto-por-codigo?ean=7891000100103")[1], {"ok": False, "msg": "Não consegui procurar agora. Tente de novo."})
+        self.assertTrue(any("caiu)" in m for m in self.log), "1.144.0: o texto do programa só no Registro")
 
     def test_produto_por_codigo_na_loja(self):
         self.lojas.catalogo["giassi"] = [prod("Leite Integral Tirol 1L", 4.89, ean="7891000100103")]
@@ -239,7 +248,7 @@ class Config(Rotas):
         cab = {"Authorization": "Bearer " + S.correria_chave(), "X-App": "CorrerIA"}
         with mock.patch.dict(S.FERR_IMPL, {"lista": lambda a, cfg, of: 1 / 0}):
             st, d = self.pede("POST", "/api/integracao/ferramentas", {"nome": "lista"}, cab=cab)
-        self.assertEqual((st, d), (500, {"erro": "O EconomIA falhou ao fazer isso (ZeroDivisionError). Tente de novo; se repetir, veja o Registro do app."}))
+        self.assertEqual((st, d), (500, {"erro": "O EconomIA falhou ao fazer isso. Tente de novo; se repetir, veja o Registro do app."}))
         self.assertTrue(any("ferramenta lista" in m and "division by zero" in m for m in self.log))
         # mudar_opcoes com uma lista dentro da lista: antes, TypeError (unhashable) e a conexão fechava
         st, d = self.pede("POST", "/api/integracao/ferramentas", {"nome": "mudar_opcoes", "argumentos": {"tipos": [["mercados"]]}}, cab=cab)
@@ -401,7 +410,7 @@ class Integracoes(Rotas):
         self.assertFalse(d["ok"])
         S.ml_conectar = lambda t: (_ for _ in ()).throw(KeyError("x"))
         st, d = self.pede("POST", "/api/integracoes/ml/conectar", {"codigo": "code=TG-1"})
-        self.assertEqual((st, d["msg"]), (400, "Não consegui conectar ('x')."))
+        self.assertEqual((st, d["msg"]), (400, "Não consegui conectar. Tente de novo."))
         S.ml_conectar = lambda t: None
         S.testar_ml = lambda: {"ok": True, "msg": "Conectado."}
         self.assertEqual(self.pede("POST", "/api/integracoes/ml/conectar", {"codigo": "code=TG-1"}), (200, {"ok": True, "msg": "Conectado."}))
@@ -426,8 +435,8 @@ class HomeAssistant(Rotas):
 
     def test_ha_fora(self):
         self.S.HA_API = "http://127.0.0.1:9/api"
-        self.assertEqual(self.pede("GET", "/api/todos"), (502, {"erro": "Não consegui falar com o Home Assistant."}))
-        self.assertEqual(self.pede("GET", "/api/ias"), (502, {"erro": "Não consegui falar com o Home Assistant.", "tarefas": [], "agentes": []}))
+        self.assertEqual(self.pede("GET", "/api/todos"), (502, {"erro": "O Home Assistant não respondeu. Espere um pouco e tente de novo."}))
+        self.assertEqual(self.pede("GET", "/api/ias"), (502, {"erro": "O Home Assistant não respondeu. Espere um pouco e tente de novo.", "tarefas": [], "agentes": []}))
 
     def test_sincronizar(self):
         self.ha.lista("todo.compras", "Compras")
@@ -437,12 +446,12 @@ class HomeAssistant(Rotas):
         self.assertEqual((d["sync"]["chegaram"], d["sync"]["erro"]), (1, None))
         self.S.HA_API = "http://127.0.0.1:9/api"
         st, d = self.pede("POST", "/api/sincronizar-lista")
-        self.assertEqual((st, d["sync"]["erro"]), (200, "Não consegui falar com o Home Assistant."))
+        self.assertEqual((st, d["sync"]["erro"]), (200, "O Home Assistant não respondeu. Espere um pouco e tente de novo."))
         # a revisão: outro erro (uma resposta estranha do HA) também responde, em vez de fechar a conexão
         self.S.sincronizar_lista = lambda: (_ for _ in ()).throw(KeyError("uid"))
         st, d = self.pede("POST", "/api/sincronizar-lista")
-        self.assertEqual((st, d["sync"]["erro"]), (200, "Erro na sincronização: 'uid'"))
-        self.assertIn("Erro na sincronização: 'uid'", self.log)
+        self.assertEqual((st, d["sync"]["erro"]), (200, "Não consegui sincronizar agora. O EconomIA tenta de novo em um minuto."))
+        self.assertIn("Não consegui sincronizar agora. O EconomIA tenta de novo em um minuto. ('uid')", self.log)
 
     def test_testar_ia(self):
         self.ha.responde_ia("Testar a IA", {"busca": True, "fonte": "https://x.com/y"})
@@ -505,7 +514,7 @@ class Dados(Rotas):
         self.assertTrue(d["nome"].endswith("-auto.json"), "motivo desconhecido vira automática")
         self.assertEqual(len(self.pede("GET", "/api/versoes")[1]["versoes"]), 2)
         S.guardar_versao = lambda *a, **k: (_ for _ in ()).throw(OSError("sem espaço"))
-        self.assertEqual(self.pede("POST", "/api/versoes/guardar", {"motivo": "auto"}), (500, {"erro": "Não consegui guardar a cópia (sem espaço)."}))
+        self.assertEqual(self.pede("POST", "/api/versoes/guardar", {"motivo": "auto"}), (500, {"erro": "Não consegui guardar a cópia. Veja se há espaço livre no Home Assistant e tente de novo."}))
 
     def test_restaurar(self):
         nome = self.pede("POST", "/api/versoes/guardar", {"motivo": "importar"})[1]["nome"]

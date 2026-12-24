@@ -31,7 +31,8 @@ class SiteVtex(Base):
         self.lojas.vtex.add("vtexa")
         S.regiao_direta = lambda k, cep: (_ for _ in ()).throw(OSError("tempo esgotado"))
         st = self.prova("Vtex A", {"site": self.b + "/vtexa/"}, cat="mercados")
-        self.assertEqual(st["passos"][0], "✗ O site 127.0.0.1:%d/vtexa não disse qual loja atende o seu CEP (tempo esgotado)." % self.lojas.porta)
+        self.assertEqual(st["passos"][0], "✗ O site 127.0.0.1:%d/vtexa não disse qual loja atende o seu CEP." % self.lojas.porta)
+        self.assertTrue(any("(tempo esgotado)" in str(m) for m in self.log), "1.144.0: o motivo só no Registro")
 
     def test_nao_entrega_no_cep(self):
         self.lojas.vtex.add("vtex-b")
@@ -102,7 +103,7 @@ class SitemapEPaginas(Base):
         self.sem_api("loja6")
         S.ofertas_do_site = lambda *a: (_ for _ in ()).throw(OSError("conexão recusada"))
         st = self.prova("Loja 6", {"site": self.b + "/loja6/"})
-        self.assertIn("✗ Não consegui abrir a página do site (conexão recusada).", st["passos"])
+        self.assertIn("✗ Não consegui abrir a página do site.", st["passos"])
 
 
 class SiteQueBarraProgramas(Base):
@@ -284,7 +285,7 @@ class Rodadas(Base):
         S.testa_preco_loja = lambda c, n, *a, **k: (_ for _ in ()).throw(RuntimeError("quebrou")) if n == "Loja A" else {"como": "folheto", "passos": [], "em": "x"}
         S.sonda_lojas(self.config(usar_ia=False, raio_km="muito"))
         f = S.ler_json(S.SONDA_FILE)["mercados"]
-        self.assertEqual(f["loja a"]["passos"], ["✗ Erro no teste: quebrou"])
+        self.assertEqual(f["loja a"]["passos"], ["✗ Não consegui testar esta loja."])
         self.assertEqual(S.SONDA["resumo"], "Testei 2 lojas: 1 com folheto ou encarte no Instagram, 1 sem fonte de preço sem IA.")
         S.testa_preco_loja = lambda *a, **k: {"como": "ia", "passos": [], "em": "x"}
         S.sonda_lojas(self.config())
@@ -295,10 +296,10 @@ class Rodadas(Base):
         S = self.S
         S.atualiza_diretas = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sem disco"))
         S.sonda_lojas(self.config())
-        self.assertEqual((S.SONDA["resumo"], S.SONDA["rodando"]), ("O teste parou: sem disco", False))
+        self.assertEqual((S.SONDA["resumo"], S.SONDA["rodando"]), ("O teste parou. Tente de novo.", False))
         S.ler_json = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("sem disco"))
         S.sonda_loja({}, "mercados", "merc-x")
-        self.assertEqual((S.SONDA["resumo"], S.SONDA["rodando"]), ("O teste parou: sem disco", False))
+        self.assertEqual((S.SONDA["resumo"], S.SONDA["rodando"]), ("O teste parou. Tente de novo.", False))
 
     def test_nenhuma_loja(self):
         S = self.S
@@ -320,7 +321,7 @@ class Rodadas(Base):
         self.ofertas({"categorias": [categoria("mercados", [("merc-a", "Loja A", 1.0)])]})
         S.testa_preco_loja = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("quebrou"))
         S.sonda_loja(self.config(), "mercados", "merc-a")
-        self.assertEqual(S.ler_json(S.SONDA_FILE)["mercados"]["loja a"]["passos"], ["✗ Erro no teste: quebrou"])
+        self.assertEqual(S.ler_json(S.SONDA_FILE)["mercados"]["loja a"]["passos"], ["✗ Não consegui testar esta loja."])
         S.sonda_loja(self.config(), "online", "mkt:inexistente")
         self.assertEqual(S.SONDA["resumo"], "Não achei essa loja.")
 
@@ -352,15 +353,16 @@ class TestarGoogleEBrave(Base):
         self.assertEqual((r["ok"], r["msg"]), (True, "O Google aceitou a chave, mas não achou farmácias a 1 km da sua casa."))
         self.assertGreaterEqual(r["cota"]["usadas"], 1)
         S.casa = lambda cfg=None: (_ for _ in ()).throw(KeyError("latitude"))
-        self.assertEqual(S.testar_google(), {"ok": False, "msg": "Não consegui testar ('latitude')."})
+        self.assertEqual(S.testar_google(), {"ok": False, "msg": "Não consegui testar agora. Tente de novo."})
+        self.assertIn("Não consegui testar agora. Tente de novo. (Google Places: 'latitude')", self.log, "1.144.0: o texto do programa só no Registro")
 
     def test_brave_erros(self):
         S = self.S
         S.grava_segredos({"brave": {"key": "k"}})
         self.lojas.rotas["/brave"] = lambda p: (500, {})
-        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave respondeu com erro 500."})
+        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave não respondeu. Tente de novo."})
         S.brave_busca = lambda *a, **k: (_ for _ in ()).throw(ValueError("json"))
-        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "Não consegui testar (json)."})
+        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "Não consegui testar agora. Tente de novo."})
 
     def test_sites_por_ia_com_erros(self):
         S = self.S
@@ -369,4 +371,4 @@ class TestarGoogleEBrave(Base):
         self.ha.responde_ia("site de cada loja", lambda c: __import__("ha_falso").Erro(500, "x"))
         self.assertEqual(S.sites_por_ia(self.config(), [{"nome": "Mercearia Dona Maria"}]), {})
         self.assertTrue(any("sites das lojas (Brave): O Brave pediu para esperar" in str(m) for m in self.log))
-        self.assertTrue(any("sites das lojas: A IA do Home Assistant recusou o pedido." in str(m) for m in self.log))
+        self.assertTrue(any("sites das lojas: A IA não respondeu." in str(m) for m in self.log))

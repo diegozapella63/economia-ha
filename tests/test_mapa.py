@@ -141,10 +141,11 @@ class Mapa(BaseMapa):
     def test_google_recusa(self):
         S = self.S
         S.grava_segredos({"google": {"key": "errada"}})
-        with self.assertRaisesRegex(S.ErroBusca, r"O Google recusou a chave \(403: API key not valid\)"):
+        with self.assertRaisesRegex(S.ErroBusca, r"^O Google recusou a chave. Confira em Mais › Configurações › Integrações.$"):
             S.google_lojas(LAT, LON, 1000, ["farmacias"], "errada")
-        self.assertEqual(S.testar_google(), {"ok": False, "msg": "O Google recusou a chave (403: API key not valid)."})
-        with self.assertRaisesRegex(S.ErroBusca, r"O Google recusou o pedido \(404"):
+        self.assertEqual(S.testar_google(), {"ok": False, "msg": "O Google recusou a chave. Confira em Mais › Configurações › Integrações."})
+        self.assertTrue(any("(403: API key not valid)" in str(m) for m in self.log), "1.144.0: o código e o texto do Google só no Registro")
+        with self.assertRaisesRegex(S.ErroBusca, r"^O Google recusou o pedido. Veja o motivo no Registro do app.$"):
             S.google_post(self.lojas.base + "/google/nao-existe", {}, "k", "places.id")
 
     def test_testar_google(self):
@@ -265,11 +266,11 @@ class Bordas(BaseMapa):
     def test_google_sem_motivo(self):
         S = self.S
         self.lojas.rotas["/google/nearby"] = lambda p: (500, "<html>erro</html>", "text/html")
-        with self.assertRaisesRegex(S.ErroBusca, r"^O Google recusou a chave \(500\)\.$"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O Google não respondeu. Tente de novo.$"):
             S.google_lojas(LAT, LON, 1000, ["online", "farmacias"], "k")
         self.assertEqual(len(self.lojas.pedidos_de("/google/nearby")), 1, "online não tem tipo no Google: nem pergunta")
         self.lojas.rotas["/google/texto"] = lambda p: (502, "", "text/html")
-        with self.assertRaisesRegex(S.ErroBusca, r"^O Google recusou o pedido \(502\)\.$"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O Google não respondeu. Tente de novo.$"):
             S.google_post(S.GOOGLE_TEXTO, {}, "k", "places.id")
 
     def test_google_que_falha_no_meio(self):
@@ -336,7 +337,7 @@ class Bordas(BaseMapa):
         self.lojas.rotas["/google/texto"] = lambda p: (500, {"error": {"message": "interno"}})
         self.assertEqual(S.localiza_sem_local(S.ler_config(), maximo=2), 0)
         self.assertEqual(len(self.lojas.pedidos_de("/google/texto")), 2, "até o máximo de consultas por vez")
-        self.assertTrue(any(str(x).startswith("onde fica Mercado Sem Lugar 0: O Google recusou o pedido (500: interno)") for x in self.log))
+        self.assertTrue(any(str(x).startswith("onde fica Mercado Sem Lugar 0: O Google não respondeu.") for x in self.log))
         self.assertEqual(S.ler_json(S.LOCAIS), {}, "o erro não fica guardado como \"não achei\"")
         self.lojas.rotas["/google/texto"] = lambda p: {"places": [lugar("Mercado Sem Lugar 0", 1.0, status="CLOSED_PERMANENTLY"), lugar("Outra Loja", 1.0)]}
         S.localiza_sem_local(S.ler_config(), maximo=1)

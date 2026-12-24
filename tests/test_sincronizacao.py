@@ -341,12 +341,17 @@ class Sincronizar(BaseSincronizar):
         S.itens_ha = lambda e: [None]
         with self.assertRaises(Parar):
             S.laco_sincronizacao()
-        self.assertTrue(S.SYNC["erro"].startswith("Erro na sincronização:"), S.SYNC["erro"])
+        self.assertEqual(S.SYNC["erro"], "Não consegui sincronizar agora. O EconomIA tenta de novo em um minuto.")
         S.HA_API = "http://127.0.0.1:9/api"
         S.itens_ha = lambda e: S.ha_api("POST", "/services/todo/get_items", {})
         with self.assertRaises(Parar):
             S.laco_sincronizacao()
-        self.assertEqual(S.SYNC["erro"], "Não consegui falar com o Home Assistant.")
+        self.assertEqual(S.SYNC["erro"], "O Home Assistant não respondeu. Espere um pouco e tente de novo.")
+        fora = [m for m in self.log if m.startswith("Home Assistant: POST /services/todo/get_items")]
+        with self.assertRaises(Parar):
+            S.laco_sincronizacao()
+        self.assertEqual((len(fora), [m for m in self.log if m.startswith("Home Assistant: POST /services/todo/get_items")]), (1, fora),
+                         "1.144.0: o motivo no Registro uma vez, não a cada minuto")
 
     def test_duas_sincronizacoes_ao_mesmo_tempo_nao_duplicam(self):
         """A revisão: a volta de cada minuto, a do CorrerIA e a da tela podiam rodar juntas; as duas liam o mesmo estado e
@@ -384,7 +389,7 @@ class Sincronizar(BaseSincronizar):
         S, ha = self.S, self.ha
         ha.token = "outra-chave"
         self.config(sync=self.sync())
-        with self.assertRaisesRegex(S.ErroBusca, r"O Home Assistant recusou o pedido \(401\)"):
+        with self.assertRaisesRegex(S.ErroBusca, r"^O Home Assistant recusou o pedido. Veja o motivo no Registro do app.$"):
             S.sincronizar_lista()
 
 

@@ -48,7 +48,7 @@ class SerpApiTestes(Cenario):
         self.assertTrue(S.testar_serpapi()["ok"])
 
         # erros HTTP e JSON
-        for cod, trecho in ((401, "recusou a chave"), (429, "limite"), (500, "erro 500")):
+        for cod, trecho in ((401, "recusou a chave"), (429, "limite"), (500, "não respondeu")):
             lj.rotas["/serpapi/account"] = lambda p, c=cod: (c, {"error": "falha"})
             r = S.testar_serpapi()
             self.assertFalse(r["ok"])

@@ -67,7 +67,7 @@ async def main():
               r.push(await vai('merc-azul', {ok: true, j: {beneficios: []}}), await vai('merc-azul', {ok: true, j: {beneficios: [{titulo: 'Desconto'}]}}));
               r.push(await vai('nao-existe', {ok: true, j: {clube: 'Clube X'}}), await vai('merc-azul', 'cai', true));
               delete R['POST api/clube/beneficios']; delete T.CLUBES_BEN[T.chaveLoja('Mercado Azul')]; T.pintaLojas(); return r; }""")
-            check(r[0] == ["Não deu para procurar agora.", "Não deu para procurar agora."] and r[1] == ["A IA não respondeu.", ""], f"a procura falha ({r[:2]})")
+            check(r[0] == ["Não consegui procurar agora. Tente de novo.", "Não consegui procurar agora. Tente de novo."] and r[1] == ["A IA não respondeu.", ""], f"a procura falha ({r[:2]})")
             check(r[2] == ["", "Não achei clube de vantagens em Mercado Azul"] and r[3] == ["", "Benefícios do clube guardados"], f"sem clube; sem o nome ({r[2:4]})")
             check(r[4] == ["", "Benefícios do Clube X guardados"] and r[5] == ["Sem conexão com o Home Assistant. Tente de novo.", ""], f"uma loja fora das abas; cai no lote ({r[4:]})")
             r = await pg.evaluate("""() => { const T = ECO_T; T.estado.categorias = ['mercados', 'farmacias']; const a = T.lojasBeneficios();

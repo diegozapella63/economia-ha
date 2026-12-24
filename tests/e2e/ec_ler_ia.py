@@ -98,7 +98,7 @@ async def main():
             await pg.fill("#fotoTxt", "quebrar tudo")
             await pg.click("#fotoLer")
             await espera(pg, "() => document.getElementById('fotoMsg').classList.contains('err')")
-            check(await pg.text_content("#fotoMsg") == "A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.", "erro da IA aparece")
+            check(await pg.text_content("#fotoMsg") == "A IA não respondeu. Tente de novo.", "erro da IA aparece")
             check(not await pg.is_disabled("#fotoLer"), "dá para tentar de novo")
             await pg.click("#textoBtn")  # 1.109.0: o quadrinho fecha a caixa (sem o Fechar)
             check(await pg.locator("#fotoBox").is_hidden(), "o Colar mensagem fecha no mesmo quadrinho")

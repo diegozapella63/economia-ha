@@ -127,7 +127,7 @@ class SemResposta(Base):
         S.VTEX_TESTE = "http://127.0.0.1:9"
         ha.responde_ia("os itens sem preço", Erro(500, "boom"))
         S.buscar_itens(["Café Sol 500 g"])
-        self.assertTrue(S.BUSCA["erro"].startswith(S.NAO_RESPONDERAM + " (a IA: "), S.BUSCA["erro"])
+        self.assertTrue(S.BUSCA["erro"].startswith("As lojas não responderam, e a IA "), S.BUSCA["erro"])
 
     def test_o_erro_fica_so_no_item_dele(self):
         S = self.S

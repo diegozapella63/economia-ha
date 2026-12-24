@@ -143,14 +143,14 @@ class ChamarIA(Cenario):
             S.chamar_ai_task("EconomIA: a", "i")
         self.config()
         casos = [(Erro(401, "Unauthorized"), "não tem permissão"),
-                 (Erro(500, "Internal error: boom"), r"^A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.$"),
+                 (Erro(500, "Internal error: boom"), r"^A IA não respondeu. Tente de novo.$"),
                  (Erro(400, "This entity does not support attachments"), "não lê imagens")]
         for i, (erro, msg) in enumerate(casos):
             ha.responde_ia(f"caso{i}", erro)
             anexos = [{"media_content_id": "m", "media_content_type": "image/png"}] if i == 2 else None
             with self.assertRaisesRegex(S.ErroBusca, msg):
                 S.chamar_ai_task(f"EconomIA: caso{i}", "i", anexos, uso="fotos" if anexos else "busca")
-        self.assertTrue(any("(500): Internal error: boom" in str(m) for m in self.log), "1.121.0: o detalhe fica no registro")
+        self.assertTrue(any("(500: Internal error: boom" in str(m) for m in self.log), "1.121.0: o detalhe fica no registro")
 
     def test_cota(self):
         S, ha = self.S, self.ha
@@ -166,7 +166,7 @@ class ChamarIA(Cenario):
         for t in ("a", "b"):
             with self.assertRaises(S.ErroCota) as e:
                 S.chamar_ai_task("EconomIA: " + t, "i")
-            self.assertIn("A cota da IA acabou", str(e.exception))
+            self.assertEqual(str(e.exception), "A IA chegou ao limite de uso por agora. Tente de novo mais tarde.")
         u = S.uso_resumo()["hoje"]
         self.assertEqual((u["chamadas"], u["cota"], u["erros"]), (2, 2, 0), "cota não conta como erro")
 
@@ -174,9 +174,9 @@ class ChamarIA(Cenario):
         S = self.S
         self.config()
         S.HA_API = "http://127.0.0.1:9/api"
-        with self.assertRaisesRegex(S.ErroBusca, "Não consegui falar com o Home Assistant"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O Home Assistant não respondeu. Espere um pouco e tente de novo.$"):
             S.chamar_ai_task("EconomIA: x", "i")
-        with self.assertRaisesRegex(S.ErroBusca, "Não consegui falar com o Home Assistant"):
+        with self.assertRaisesRegex(S.ErroBusca, "^O Home Assistant não respondeu. Espere um pouco e tente de novo.$"):
             S.ha_api("GET", "/states")
         os.environ.pop("SUPERVISOR_TOKEN")
         with self.assertRaisesRegex(S.ErroBusca, "não tem acesso ao Home Assistant"):
@@ -234,12 +234,14 @@ class Conversa(Cenario):
         S, ha = self.S, self.ha
         self.config(ia={"busca": "conversation.gemini"})
         ha.responde_conversa("gemini", "Desculpe, não entendi", tipo="error", vezes=1)
-        with self.assertRaisesRegex(S.ErroBusca, "respondeu com erro: Desculpe, não entendi"):
+        with self.assertRaisesRegex(S.ErroBusca, "^A IA não respondeu. Tente de novo.$"):
             S.chamar_ai_task("EconomIA: x", "i")
+        self.assertIn("A IA não respondeu. Tente de novo. (Desculpe, não entendi)", self.log, "1.144.0: o que o assistente disse fica no Registro")
         ha.responde_conversa("gemini", "Error talking to Google Generative AI: 429 RESOURCE_EXHAUSTED", vezes=1)
         with self.assertRaises(S.ErroCota) as e:
             S.chamar_ai_task("EconomIA: x", "i")
-        self.assertIn("(Google Gemini)", str(e.exception))
+        self.assertEqual(str(e.exception), "A IA chegou ao limite de uso por agora. Tente de novo mais tarde.")
+        self.assertTrue(any("429 RESOURCE_EXHAUSTED" in str(m) for m in self.log), "o texto do serviço, em inglês, só no Registro")
         self.assertEqual(S.uso_resumo()["hoje"]["ias"], {"conversation.gemini": 2})
 
 
@@ -349,7 +351,7 @@ class TestarIA(Cenario):
         self.assertFalse(r["ok"])
         self.assertIn('respondeu sem usar a busca na web ("Não tenho acesso à internet.")', r["msg"])
         ha.responde_ia("Testar a IA", Erro(429, "quota"), vezes=1)
-        self.assertIn("A cota da IA acabou", S.testar_ia("busca")["msg"])
+        self.assertIn("A IA chegou ao limite de uso por agora. Tente de novo mais tarde.", S.testar_ia("busca")["msg"])
 
     def test_dica_do_fornecedor(self):
         """1.36.2: o aviso sem busca na web traz só a dica do fornecedor da IA escolhida (pelo nome da entidade)."""

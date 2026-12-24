@@ -1,6 +1,6 @@
 # EconomIA 0.19.0: o botão Buscar com o Home Assistant falso: do exemplo para as ofertas do CEP, o andamento enquanto a IA
 # pensa ("Buscando mercados…", botão girando), a caixa some quando termina (1.25.2), os preços na lista (o do site vale
-# mais), a cota da IA acabando (mensagem de erro, o resultado anterior fica), "Buscar item" e Buscar sem CEP.
+# mais), o limite da IA acabando (mensagem de erro, o resultado anterior fica), "Buscar item" e Buscar sem CEP.
 import asyncio
 import threading
 
@@ -54,12 +54,12 @@ async def main():
             check("R$ 21,90" in cox and "Giassi" in cox and "R$ 25,00" not in cox, "o preço do site vale mais que o da busca na web")
             check("R$ 8,90" in await item(pg, "Abacaxi") and "Bistek" in await item(pg, "Abacaxi"), "o abacaxi pela IA")
             await pg.locator("#wish").screenshot(path=SHOTS + "/ecb-lista.png")
-            # cota da IA: a mensagem fica, o resultado anterior também
+            # o limite da IA: a mensagem fica, o resultado anterior também
             ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), Erro(429, "Too Many Requests"))
             await pg.click("#buscar")
             await espera(pg, "() => document.getElementById('buscaMsg').classList.contains('err')", 20000)
             erro = await pg.text_content("#buscaMsg")
-            check(erro.startswith("A cota da IA acabou: ela recusou por excesso de pedidos (erro 429)."), f"erro de cota ({erro[:80]})")
+            check(erro == "A IA chegou ao limite de uso por agora. Tente de novo mais tarde.", f"erro de cota ({erro[:80]})")
             check("R$ 8,90" in await item(pg, "Abacaxi"), "o resultado anterior continua")
             # 1.144.0 (a revisão final): o site do Giassi fora do ar: o preço dele continua, e o aviso diz o porquê (a tela dizia
             # «Ofertas atualizadas», com o preço apagado)

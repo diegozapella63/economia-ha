@@ -340,7 +340,7 @@ class Conversa(Cenario):
         with self.assertRaises(S.ErroCota):
             self.conversa("oi")
         ha.responde_ia("Conversa", Erro(500, "Internal Server Error"), vezes=1)
-        with self.assertRaisesRegex(S.ErroBusca, r"^A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.$"):
+        with self.assertRaisesRegex(S.ErroBusca, r"^A IA não respondeu. Tente de novo.$"):
             self.conversa("oi")
         ultimas = S.uso_resumo()["ultimas"]
         self.assertEqual([(u["tipo"], u["resultado"]) for u in ultimas[:2]], [("conversa", "erro"), ("conversa", "cota")])

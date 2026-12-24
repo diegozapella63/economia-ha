@@ -50,7 +50,7 @@ async def main():
               T.abreFoto('texto'); document.getElementById('fotoTxt').value = ''; T.lerAgora(); r.push(tx('fotoMsg')); return r; }""")
             check(r[0] == "Até 8 fotos por leitura" and r[1] == "Limite de 8 fotos atingido.", f"mais fotos que o limite ({r[:2]})")
             check(r[3] == 8 and r[4] == 7 and r[5] == "", f"cheia; tirar uma ({r[2:6]})")
-            check(r[6] == "Não consegui abrir essa imagem." and r[7] == "Cole o texto da mensagem.", f"a imagem que não abre; a mensagem vazia ({r[6:]})")
+            check(r[6] == "Não consegui abrir essa foto. Use JPG ou PNG." and r[7] == "Cole o texto da mensagem.", f"a imagem que não abre; a mensagem vazia ({r[6:]})")
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], ler = async (ms) => { T.lerAgora(); await dorme(ms); return tx('fotoMsg'); };
               T.abreFoto('fotos'); T.fotosSel = []; await poe('fotoArq', 1);
               L['POST api/ler-lista'] = {ok: false, ruim: true}; r.push(await ler(100));
@@ -63,7 +63,7 @@ async def main():
               r.push(await ler(5200), document.getElementById('fotoItens').textContent, document.getElementById('fotoAddRow').hidden);
               L['GET api/ler-lista'] = {ok: true, j: {status: 'pronto', itens: [{produto: 'Arroz de Exemplo'}]}}; r.push(await ler(1800), document.getElementById('fotoAddRow').hidden);
               L = {}; T.abreFoto(false); return r; }""")
-            check(r[0] == "Não deu para enviar. As fotos podem estar grandes demais." and r[1].startswith("Sem conexão"), f"o envio recusado ({r[:2]})")
+            check(r[0] == "Não consegui enviar. As fotos podem estar grandes demais." and r[1].startswith("Sem conexão"), f"o envio recusado ({r[:2]})")
             check(r[2] == "A IA não leu de exemplo." and r[3] == "A leitura demorou demais. Tente de novo." and r[4].startswith("Não achei itens de compra"), f"a leitura falha ({r[2:5]})")
             # 1.144.0: a quantidade lida vem no − e + da linha (o que já está na lista não tem)
             check(r[5].startswith("Achei 2 itens.") and "Já na lista" in r[6] and r[6].endswith("−2+") and r[6].count("−") == 1 and r[7] is False, f"cai e volta; já na lista ({r[5:8]})")
@@ -92,8 +92,8 @@ async def main():
               const c0 = T.CAT; T.CAT = T.D.categorias.find((c) => c.id === 'online'); r.push(T.SUG_FONTES.encLojas()); T.CAT = c0;
               L = {}; document.getElementById('encFechar').click(); return r; }""")
             check(r[0] == "Escolha as fotos do encarte." and r[1].startswith("2 fotos. Diga de qual loja") and r[2] == 1, f"sem fotos; duas; tirar uma ({r[:3]})")
-            check(r[3] == "Não consegui abrir essa imagem." and r[4] == "Diga de qual loja é o encarte.", f"a imagem que não abre; sem a loja ({r[3:5]})")
-            check(r[5].startswith("Não deu para enviar.") and r[6] == "A leitura demorou demais. Tente de novo.", f"recusado; a leitura falha ({r[5:7]})")
+            check(r[3] == "Não consegui abrir essa foto. Use JPG ou PNG." and r[4] == "Diga de qual loja é o encarte.", f"a imagem que não abre; sem a loja ({r[3:5]})")
+            check(r[5].startswith("Não consegui enviar.") and r[6] == "A leitura demorou demais. Tente de novo.", f"recusado; a leitura falha ({r[5:7]})")
             check(r[7] == "Li 1 oferta do Mercado Azul. 1 item da sua lista ganhou preço: Arroz de Exemplo.", f"uma oferta e um preço ({r[7]})")
             check(r[8] == "Não achei ofertas legíveis do Mercado Azul. 2 itens da sua lista ganharam preço: A, B." and r[9] == "Li 3 ofertas do Mercado Azul.", f"sem ofertas; sem preços ({r[8:10]})")
             check(r[10] == "Mercado Verde" and r[11] == ["Mercado Azul", "Mercado Verde"], f"o Mandar encarte de uma loja; as lojas na aba Online ({r[10:]})")
@@ -116,12 +116,14 @@ async def main():
               lis.forEach((li) => { li.querySelector('input').checked = false; }); document.getElementById('cupAdd').click(); r.push(tx('cupMsg'));
               lis[0].querySelector('input').checked = true; lis[1].querySelector('input').checked = true; lis[2].querySelector('input').checked = true;
               lis[2].querySelector('textarea').value = 'x';
-              const t = document.getElementById('toast'); t.hidden = true; document.getElementById('cupAdd').click(); await dorme(80); r.push(t.textContent, T.estado.cupons_meus.length - n0);
+              // o aviso vem depois de gravar: espera por ele, e não um tempo certo
+              const t = document.getElementById('toast'), guarda = async () => { t.hidden = true; document.getElementById('cupAdd').click(); for (let q = 0; q < 100 && t.hidden; q++) await dorme(20); };
+              await guarda(); r.push(t.textContent, T.estado.cupons_meus.length - n0);
               T.mostraCupLidos([{rede: 'merc-azul', beneficio: 'R$ 5 de desconto', codigo: 'AZUL5'}, {rede: 'merc-azul', beneficio: 'Outro de exemplo'}]);
-              t.hidden = true; document.getElementById('cupAdd').click(); await dorme(80); r.push(t.textContent, T.estado.cupons_meus.length - n0);
+              await guarda(); r.push(t.textContent, T.estado.cupons_meus.length - n0);
               L = {}; return r; }""")
             check(r[0] == "Até 8 prints por leitura" and r[1].startswith("8 prints.") and r[2].startswith("7 prints."), f"os prints ({r[:3]})")
-            check(r[3] == "Não consegui abrir essa imagem." and r[4].startswith("Não deu para enviar. Os prints") and r[5] == "A leitura demorou demais. Tente de novo.", f"falhas ({r[3:6]})")
+            check(r[3] == "Não consegui abrir essa foto. Use JPG ou PNG." and r[4].startswith("Não consegui enviar. Os prints") and r[5] == "A leitura demorou demais. Tente de novo.", f"falhas ({r[3:6]})")
             check(r[6].startswith("Não achei cupons nesses prints") and r[7].startswith("Achei 4 cupons."), f"sem cupons; quatro ({r[6:8]})")
             check(r[8] == ["merc-azul", "merc-verde", "merc-azul", ""] and r[9] is True, f"a loja pelo nome; escolher a loja marca ({r[8:10]})")
             check(r[10] == "Marque pelo menos um cupom e escolha a loja." and r[11] == "2 cupons guardados" and r[12] == 2, f"guardar ({r[10:13]})")
@@ -134,14 +136,16 @@ async def main():
               t.hidden = true; el.click(); await dorme(30); r.push(t.textContent);
               T.CMP.sel = {k0: T.CMP.sel.k0}; const n = T.CHAT.msgs.length; document.getElementById('cmpGo').click(); r.push(T.CHAT.msgs.length === n, !!T.CMP);
               document.getElementById('cmpCancel').click(); await dorme(100); r.push(T.CMP);
-              const s = document.createElement('select'); s.dataset.setor = '99'; s.innerHTML = '<option value="">x</option>'; document.getElementById('wish').appendChild(s); s.dispatchEvent(new Event('change', {bubbles: true}));
+              // 1.144.0: o Onde comprar do item são botões (era uma caixa que abre)
+              const poeSetor = (i) => { const d = document.createElement('div'); d.dataset.setor = i; d.innerHTML = '<button type="button" data-v="">Automático</button>'; document.getElementById('wish').appendChild(d); return d.firstChild; };
+              poeSetor('99').click();
               T.estado.lista[0].setor = 'farmacias'; T.estado.lista[0].escolha = {rede: 'merc-azul'}; T.pintaLista();
-              const s2 = document.createElement('select'); s2.dataset.setor = '0'; s2.innerHTML = '<option value="">x</option>'; document.getElementById('wish').appendChild(s2);
-              t.hidden = true; s2.value = ''; s2.dispatchEvent(new Event('change', {bubbles: true})); for (let q = 0; q < 100 && !/setor/.test(t.textContent); q++) await dorme(20);  // o aviso vem depois de gravar
+              const b2 = poeSetor('0');
+              t.hidden = true; b2.click(); for (let q = 0; q < 100 && !/autom/.test(t.textContent); q++) await dorme(20);  // o aviso vem depois de gravar
               r.push(t.textContent, T.estado.lista[0].setor, !!T.estado.lista[0].escolha);
               return r; }""")
             check(r[0].startswith("No máximo ") and r[1] is True and r[2] is True and r[3] is None, f"o Comparar ({r[:4]})")
-            check(r[4] == "Arroz de Exemplo: setor automático" and r[5] is None and r[6] is True, f"o setor automático ({r[4:]})")
+            check(r[4] == "Arroz de Exemplo: automático" and r[5] is None and r[6] is True, f"o setor automático ({r[4:]})")
 
             # -- Limpar a lista e Desfazer
             r = await pg.evaluate("""async () => { const T = ECO_T, r = [], l0 = T.estado.lista;

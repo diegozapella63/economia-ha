@@ -198,18 +198,23 @@ _DIARIO_CORTE = {"rev": 0}
 # a revisão completa: quem gravou cada revisão pela tela (o X-Pagina da página); a mesma página gravando de novo não é conflito
 _REV_PAGINA = {}
 SYNC = {"ultima": None, "erro": None, "chegaram": 0, "enviados": 0}
+SEM_SINCRONIZAR = "Não consegui sincronizar agora. O EconomIA tenta de novo em um minuto."
 
 
 class ErroBusca(Exception):
     pass
 
 
+# 1.144.0 (a revisão final): as mesmas três frases nos 8 apps; o código e o texto do programa vão para o Registro
+HA_MUDO = "O Home Assistant não respondeu. Espere um pouco e tente de novo."
+IA_MUDA = "A IA não respondeu. Tente de novo."
+IA_COTA = "A IA chegou ao limite de uso por agora. Tente de novo mais tarde."
+
+
 class ErroCota(ErroBusca):
-    """A IA recusou por limite de uso (erro 429 / cota)."""
-    def __init__(self, provedor=""):
-        super().__init__(("A cota da IA acabou" + (f" ({provedor})" if provedor else "") +
-                          ": ela recusou por excesso de pedidos (erro 429). No plano gratuito há limite por minuto e por dia. "
-                          "Espere alguns minutos e tente de novo, ou ative o faturamento da chave (no Google, em aistudio.google.com)."))
+    """A IA recusou por limite de uso (erro 429 / cota). motivo: o que ela respondeu, só para o Registro."""
+    def __init__(self, motivo=""):
+        super().__init__(com_motivo(IA_COTA, motivo) if motivo else IA_COTA)
 
 
 def e_cota(txt):
@@ -241,6 +246,9 @@ MIDIA_FORA = ("O app não consegue gravar na pasta de mídia do Home Assistant, 
               "espaço livre e reinicie o EconomIA em Configurações › Aplicativos do Home Assistant.")
 SEM_SHARE = ("O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e "
              "reinicie o EconomIA em Configurações › Aplicativos do Home Assistant.")
+SEM_RESTAURAR = "Não consegui restaurar. Veja se há espaço livre no Home Assistant e tente de novo."
+SEM_TESTAR = "Não consegui testar agora. Tente de novo."
+BUSCA_FALHOU = "A busca falhou. Tente de novo."
 NAO_E_BACKUP = "Este arquivo não é um backup do EconomIA. Escolha outro backup."
 NAO_E_EXPORTAR = "Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar."
 DANIFICADO = "O arquivo está danificado. Exporte de novo e tente outra vez."
@@ -260,6 +268,13 @@ class ErroFormato(ErroBusca):
 
 def log(msg):
     print(f"[ofertas] {datetime.now().strftime('%H:%M:%S')} {msg}", flush=True)
+
+
+def com_motivo(frase, motivo):
+    """1.144.0 (a skill textos: «A mensagem do programa vai para o registro; a tela diz o que fazer»): devolve a frase da tela e
+    põe no Registro a frase com o motivo (o código do erro, o texto do programa ou do serviço, quase sempre em inglês)."""
+    log(f"{frase} ({' '.join(str(motivo).split())[:300] or type(motivo).__name__})")
+    return frase
 
 
 def ler_json(path, padrao=None):
@@ -851,7 +866,7 @@ def restaurar_versao(nome):
                 antes = _voltar_dados({arq: (None if dados.get(arq) is None else json_bytes(dados[arq], 2))
                                        for arq in DADOS_COPIA})
             except OSError as e:
-                raise ErroBusca(f"Não deu para restaurar: {e}")
+                raise ErroBusca(com_motivo(SEM_RESTAURAR, e)) from e
         d["rev"] = _rev_atual()
         novo = _gravar_config_ou_desfazer(d, antes)
     log(f"versão restaurada: {nome}")
@@ -906,7 +921,7 @@ def _gravar_config_ou_desfazer(cfg, antes):
         return gravar_config(cfg, troca=True)
     except OSError as e:
         _desfazer_dados(antes)
-        raise ErroBusca(f"Não deu para restaurar: {e}")
+        raise ErroBusca(com_motivo(SEM_RESTAURAR, e)) from e
 
 
 # ---------- Mais › Configurações › Dados: backup na pasta share, começar do zero e a planilha no Importar (1.9.0) ----------
@@ -951,11 +966,18 @@ def criar_backup():
     nome = f"economia-{datetime.now().strftime('%Y%m%d-%H%M%S')}.zip"
     final = os.path.join(SHARE, nome)
     tmp = final + ".tmp"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for arq in ARQ_BACKUP:
-            if os.path.exists(os.path.join(DATA, arq)):
-                z.write(os.path.join(DATA, arq), arq)
-    os.replace(tmp, final)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for arq in ARQ_BACKUP:
+                if os.path.exists(os.path.join(DATA, arq)):
+                    z.write(os.path.join(DATA, arq), arq)
+        os.replace(tmp, final)
+    except OSError as e:  # 1.144.0: sem espaço, dizia «[Errno 28] No space left on device» e deixava a metade do .zip na pasta
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise ErroBusca(com_motivo("Não consegui criar o backup. Veja se há espaço livre no Home Assistant e tente de novo.", e)) from e
     for velho in [b["nome"] for b in listar_backups()][MAX_BACKUPS:]:
         try:
             os.remove(os.path.join(SHARE, velho))
@@ -982,7 +1004,7 @@ def restaurar_backup(nome):
         try:  # a revisão completa: cada arquivo inteiro, e o que o backup não tem sai (a versão de antes guarda tudo)
             antes = _voltar_dados({arq: dados.get(arq) for arq in DADOS_COPIA})  # tudo ou nada, também com o config.json
         except OSError as e:
-            raise ErroBusca(f"Não deu para restaurar: {e}")
+            raise ErroBusca(com_motivo(SEM_RESTAURAR, e)) from e
         cfg["rev"] = _rev_atual()
         novo = _gravar_config_ou_desfazer(cfg, antes)
     log(f"backup restaurado: {nome}")
@@ -1269,6 +1291,18 @@ def token_ha():
     return None
 
 
+_HA_FALHOU = {"motivo": None}
+
+
+def _ha_falhou(frase, motivo):
+    """O erro do ha_api: a frase da tela, e o motivo no Registro uma vez enquanto for o mesmo (a lista do Home Assistant tenta a
+    cada minuto)."""
+    if _HA_FALHOU["motivo"] != motivo:
+        _HA_FALHOU["motivo"] = motivo
+        log(f"Home Assistant: {motivo}")
+    return ErroBusca(frase)
+
+
 def ha_api(metodo, caminho, corpo=None, timeout=30):
     token = token_ha()
     if not token:
@@ -1279,11 +1313,12 @@ def ha_api(metodo, caminho, corpo=None, timeout=30):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             texto = r.read().decode("utf-8")
-            return json.loads(texto) if texto else None
+        _HA_FALHOU["motivo"] = None
+        return json.loads(texto) if texto else None
     except urllib.error.HTTPError as e:
-        raise ErroBusca(f"O Home Assistant recusou o pedido ({e.code}).") from e
-    except urllib.error.URLError as e:
-        raise ErroBusca("Não consegui falar com o Home Assistant.") from e
+        raise _ha_falhou("O Home Assistant recusou o pedido. Veja o motivo no Registro do app.", f"{metodo} {caminho}: erro {e.code}") from e
+    except OSError as e:  # sem conexão, ou ele demorou demais
+        raise _ha_falhou(HA_MUDO, f"{metodo} {caminho}: {e}") from e
 
 
 def listas_ha():
@@ -1460,8 +1495,7 @@ def laco_sincronizacao():
         except ErroBusca as e:
             SYNC["erro"] = str(e)
         except Exception as e:  # noqa: BLE001
-            SYNC["erro"] = f"Erro na sincronização: {e}"
-            log(SYNC["erro"])
+            SYNC["erro"] = com_motivo(SEM_SINCRONIZAR, e)
         time.sleep(SYNC_INTERVALO)
 
 
@@ -1619,8 +1653,8 @@ def chamar_conversa(agente, instrucoes):
     fala = ((resp.get("speech") or {}).get("plain") or {}).get("speech") or ""
     if resp.get("response_type") == "error" or (e_cota(fala) and "{" not in fala[:1]):
         if e_cota(fala):
-            raise ErroCota("Google Gemini" if "google" in fala.lower() else "")
-        raise ErroBusca("O assistente de conversa respondeu com erro: " + " ".join(fala.split())[:160])
+            raise ErroCota(fala)
+        raise ErroBusca(com_motivo(IA_MUDA, fala))
     return extrai_json(fala)
 
 
@@ -2161,14 +2195,13 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
         if e.code == 401:
             raise ErroBusca("O app não tem permissão para usar o Home Assistant. Reinstale o EconomIA em Configurações › Aplicativos do Home Assistant.") from e
         if e.code == 429 or e_cota(corpo_erro):
-            raise ErroCota() from e
+            raise ErroCota(f"{e.code}: {corpo_erro}") from e
         if anexos and "attachment" in corpo_erro.lower():
             raise ErroBusca("A IA escolhida no Home Assistant não lê imagens. Use uma que leia, como a Anthropic, "
                             "ou cole o texto da mensagem.") from e
-        log(f"IA: o Home Assistant recusou o pedido ({e.code}): {corpo_erro}")  # 1.121.0: o detalhe no registro; a tela diz o que fazer
-        raise ErroBusca("A IA do Home Assistant recusou o pedido. Veja o motivo no Registro do app.") from e
-    except urllib.error.URLError as e:
-        raise ErroBusca("Não consegui falar com o Home Assistant. Tente de novo em instantes.") from e
+        raise ErroBusca(com_motivo(IA_MUDA, f"{e.code}: {corpo_erro}")) from e
+    except OSError as e:
+        raise ErroBusca(com_motivo(HA_MUDO, e)) from e
     return _resposta_ia((resp.get("service_response") or {}).get("data") if isinstance(resp, dict) else None, uso)
 
 
@@ -2953,7 +2986,7 @@ def ler_encarte(loja, cfg):
     try:
         pagina, tipo = baixar(loja["site"], 3 * 1024 * 1024)
     except Exception as e:  # noqa: BLE001
-        raise ErroBusca(f"não consegui abrir o site ({e})") from e
+        raise ErroBusca(com_motivo("não consegui abrir o site", f"{loja['site']}: {e}")) from e
     dados, texto_pag = [], ""
     if tipo == "application/pdf" or pagina[:4] == b"%PDF":
         dados.append((pagina, "application/pdf"))
@@ -3361,7 +3394,7 @@ def testa_site(origem, cep):
         elif "name or service" in t or "getaddrinfo" in t or "nodename" in t:
             res["erro"] = "não foi encontrado"
         else:
-            res["erro"] = f"não respondeu ({bruto[:80]})"
+            res["erro"] = "não respondeu"
     if txt is None:
         res["em"] = (datetime.now(timezone.utc) - timedelta(days=6)).isoformat(timespec="seconds")  # sem resposta: tenta amanhã
         res["sem_resposta"] = True
@@ -4751,22 +4784,25 @@ def _centavos(v):
     return round(n / 100, 2) if n is not None else None
 
 
+CARRINHO_MUDO = "O site da loja não respondeu. Tente de novo."
+
+
 def simular_carrinho(cfg, rid, itens):
     """{loja, itens: [{produto, quantidade, preco, de?, total, disponivel}], fora: [produtos], sem_produto: [produtos],
     subtotal, entrega: {preco, prazo}?, retirada: {preco, prazo, onde}?, frete_gratis?, promocoes: [nomes]} de uma
-    parada no carrinho do site. ValueError com a frase para a pessoa."""
+    parada no carrinho do site. ErroBusca com a frase para a pessoa; outro erro é o site que respondeu estranho."""
     k = loja_carrinho(rid)
     if not k:
-        raise ValueError("Essa loja não deixa simular o carrinho no site. Dá certo no Giassi, no Angeloni e nas lojas com o mesmo site.")
+        raise ErroBusca("Essa loja não deixa simular o carrinho no site. Dá certo no Giassi, no Angeloni e nas lojas com o mesmo site.")
     nome = (todas_diretas().get(k) or {}).get("nome") or k
     cep = re.sub(r"\D", "", str(cfg.get("cep") or ""))
     if len(cep) != 8:
-        raise ValueError("Falta o CEP da casa: salve em Mais › Configurações › Casa.")
+        raise ErroBusca("Falta o CEP da casa: salve em Mais › Configurações › Casa.")
     if not isinstance(itens, list) or not itens:
-        raise ValueError("Nenhum item para pôr no carrinho.")
+        raise ErroBusca("Nenhum item para pôr no carrinho.")
     vend = vendedor_vtex(k, cep)
     if not vend:
-        raise ValueError(f"O {nome} não entrega no seu CEP.")
+        raise ErroBusca(f"O {nome} não entrega no seu CEP.")
     of = ler_json(OFERTAS, {}) or {}
     # o link do produto desta loja em cada item da última busca (a chave do link é o id da rede: "giassi")
     links = {norm(i.get("produto")): next((v for r, v in (i.get("links") or {}).items() if loja_carrinho(r) == k), None)
@@ -4783,11 +4819,11 @@ def simular_carrinho(cfg, rid, itens):
         else:
             sem.append(prod)
     if not pedido:
-        raise ValueError(f"Nenhum item desta parada tem o produto achado no site do {nome}. Faça uma busca de preços antes.")
+        raise ErroBusca(f"Nenhum item desta parada tem o produto achado no site do {nome}. Faça uma busca de preços antes.")
     corpo = {"items": [{"id": s, "quantity": n, "seller": vend} for _, s, n in pedido], "postalCode": cep, "country": "BRA"}
     d = http_post_json(site_direta(k) + "/api/checkout/pub/orderForms/simulation?RnbBehavior=1", corpo)
     if not isinstance(d, dict):
-        raise ValueError(f"O site do {nome} não respondeu ao carrinho. Tente de novo.")
+        raise ErroBusca(f"O site do {nome} não respondeu ao carrinho. Tente de novo.")
     por_sku = {}
     for x in d.get("items") or []:
         if isinstance(x, dict) and x.get("id") is not None:
@@ -5399,7 +5435,7 @@ def ml_pede(caminho, dados=None, token=None):
             raise ErroBusca("O Mercado Livre não aceitou a autorização, que pode ter vencido. Autorize de novo em Mais › Configurações › Integrações.") from e
         if motivo == "invalid_client":
             raise ErroBusca("O Mercado Livre recusou o App ID ou a chave secreta. Confira em Mais › Configurações › Integrações.") from e
-        raise ErroBusca(f"O Mercado Livre respondeu com erro {e.code}" + (f": {msg}" if msg else "") + ".") from e
+        raise ErroBusca(com_motivo("O Mercado Livre não respondeu. Tente de novo.", f"erro {e.code}: {msg}")) from e
 
 
 def ml_guarda_token(d):
@@ -5553,7 +5589,7 @@ def testar_ml():
     except ErroBusca as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "msg": f"Não consegui testar ({e})."}
+        return {"ok": False, "msg": com_motivo(SEM_TESTAR, f"Mercado Livre: {e}")}
     na = (a[0].get("category_name") if isinstance(a, list) and a else None) or "?"
     nb = (b[0].get("category_name") if isinstance(b, list) and b else None) or "?"
     return {"ok": True, "msg": f"Conectado. Teste: carne moída → {na}; hambúrguer → {nb}."}
@@ -5569,6 +5605,9 @@ SHOPEE_ERROS = {
     10033: "A conta de afiliado está congelada na Shopee.",
     10035: "A conta de afiliado ainda não tem acesso à Open API. Peça o acesso em affiliate.shopee.com.br › Open API.",
 }
+
+
+SHOPEE_MUDA = "A Shopee não respondeu. Tente de novo."
 
 
 class ErroShopee(Exception):
@@ -5618,9 +5657,9 @@ def shopee_consulta(query):
         try:
             d = json.loads(e.read(200_000).decode("utf-8") or "{}")
         except (ValueError, OSError):
-            raise ErroShopee(f"A Shopee respondeu com erro {e.code}.") from e
+            raise ErroShopee(com_motivo(SHOPEE_MUDA, f"erro {e.code}")) from e
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ErroShopee(f"Não consegui falar com a Shopee ({e}).") from e
+        raise ErroShopee(com_motivo(SHOPEE_MUDA, e)) from e
     erros = d.get("errors") if isinstance(d, dict) else None
     if erros:
         e0 = erros[0] if isinstance(erros[0], dict) else {}
@@ -5629,7 +5668,7 @@ def shopee_consulta(query):
             cod = int(cod)
         except (TypeError, ValueError):
             pass
-        raise ErroShopee(SHOPEE_ERROS.get(cod) or f"A Shopee recusou a consulta: {str(e0.get('message') or cod)[:160]}")
+        raise ErroShopee(SHOPEE_ERROS.get(cod) or com_motivo("A Shopee recusou a consulta. Veja o motivo no Registro do app.", e0.get("message") or cod))
     return (d.get("data") if isinstance(d, dict) else None) or {}
 
 
@@ -5705,6 +5744,10 @@ ALIEXPRESS_ERROS = {
 ALIEXPRESS_PRODUTOS = "aliexpress.affiliate.product.query"
 
 
+ALIEXPRESS_MUDO = "O AliExpress não respondeu. Tente de novo."
+ALIEXPRESS_RECUSA = "O AliExpress recusou a consulta. Veja o motivo no Registro do app."
+
+
 class ErroAliExpress(Exception):
     pass
 
@@ -5738,14 +5781,14 @@ def aliexpress_consulta(metodo, consulta):
         with urllib.request.urlopen(req, timeout=20) as r:
             d = json.loads(r.read(4_000_000).decode("utf-8") or "{}")
     except urllib.error.HTTPError as e:
-        raise ErroAliExpress(f"O AliExpress respondeu com erro {e.code}.") from e
+        raise ErroAliExpress(com_motivo(ALIEXPRESS_MUDO, f"erro {e.code}")) from e
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ErroAliExpress(f"Não consegui falar com o AliExpress ({e}).") from e
+        raise ErroAliExpress(com_motivo(ALIEXPRESS_MUDO, e)) from e
     d = d if isinstance(d, dict) else {}
     erro = d.get("error_response")
     if isinstance(erro, dict):
         cod = str(erro.get("code") or "")
-        raise ErroAliExpress(ALIEXPRESS_ERROS.get(cod) or f"O AliExpress recusou a consulta: {str(erro.get('sub_msg') or erro.get('msg') or cod)[:160]}")
+        raise ErroAliExpress(ALIEXPRESS_ERROS.get(cod) or com_motivo(ALIEXPRESS_RECUSA, erro.get("sub_msg") or erro.get("msg") or cod))
     rr = (d.get(metodo.replace(".", "_") + "_response") or {}).get("resp_result")
     if not isinstance(rr, dict):
         return {}
@@ -5753,7 +5796,7 @@ def aliexpress_consulta(metodo, consulta):
     if cod == "405":  # "o resultado está vazio": nenhum produto
         return {}
     if cod != "200":
-        raise ErroAliExpress(f"O AliExpress recusou a consulta: {str(rr.get('resp_msg') or cod)[:160]}")
+        raise ErroAliExpress(com_motivo(ALIEXPRESS_RECUSA, rr.get("resp_msg") or cod))
     return rr.get("result") if isinstance(rr.get("result"), dict) else {}
 
 
@@ -5880,6 +5923,9 @@ def _brave_cota_cab(cab):
     return (lim, rem) if lim and rem is not None and lim >= 10 else (2000, None)
 
 
+SERPAPI_MUDO = "O SerpApi não respondeu. Tente de novo."
+
+
 class ErroSerpApi(Exception):
     pass
 
@@ -5929,9 +5975,9 @@ def serpapi_pede(url, params):
             raise ErroSerpApi("O SerpApi recusou a chave. Confira em serpapi.com.") from e
         if e.code == 429:
             raise ErroSerpApi("Acabou o limite de buscas do SerpApi por agora. Tente de novo mais tarde.") from e
-        raise ErroSerpApi(f"O SerpApi respondeu com erro {e.code}.") from e
+        raise ErroSerpApi(com_motivo(SERPAPI_MUDO, f"erro {e.code}")) from e
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ErroSerpApi(f"Não consegui falar com o SerpApi ({e}).") from e
+        raise ErroSerpApi(com_motivo(SERPAPI_MUDO, e)) from e
     d = d if isinstance(d, dict) else {}
     erro = str(d.get("error") or "").strip()
     if erro:
@@ -5940,7 +5986,7 @@ def serpapi_pede(url, params):
             raise ErroSerpApi("O SerpApi recusou a chave. Confira em serpapi.com.")
         if "run out" in lo or "exceeded" in lo or "limit" in lo:
             raise ErroSerpApi("Acabou o limite de buscas do SerpApi por agora. Tente de novo mais tarde.")
-        raise ErroSerpApi(f"O SerpApi recusou a consulta: {erro[:160]}")
+        raise ErroSerpApi(com_motivo("O SerpApi recusou a consulta. Veja o motivo no Registro do app.", erro))
     return d
 
 
@@ -6270,7 +6316,7 @@ def agreg_permite(url):
                 motivo = f"o site recusou o acesso de programas (erro {e.code})" if e.code in (401, 403, 429) else f"o site respondeu com erro {e.code}"
         except Exception as e:  # noqa: BLE001
             regras = [("disallow", "/")]  # sem resposta: não abre
-            motivo = f"o site não respondeu ({str(getattr(e, 'reason', e))[:60]})"
+            motivo = com_motivo("o site não respondeu", f"{base}: {getattr(e, 'reason', e)}")
         g = _robots_agreg[base] = (time.time(), regras, motivo)
     if robots_permite(g[1], caminho + (("?" + sp.query) if sp.query else "")):
         return True
@@ -6712,7 +6758,7 @@ def achar_folhetos(loja, cache):
                     motivo = f"o site respondeu com erro {e.code}"
                 continue
             except Exception as e:  # noqa: BLE001
-                motivo = f"o site não respondeu ({str(getattr(e, 'reason', e))[:60]})"
+                motivo = com_motivo("o site não respondeu", f"{u}: {getattr(e, 'reason', e)}")
                 continue
             if pede_robo(html_txt, cab):
                 motivo = "o site pediu verificação de robô"
@@ -6927,7 +6973,7 @@ def busca_folhetos(cfg, lojas, so_guardados=False, max_novas=MAX_FOLHETOS_NOVOS)
             except ErroBusca as e:
                 st["erro"] = str(e)
             except Exception as e:  # noqa: BLE001
-                st["erro"] = f"Erro inesperado: {e}"
+                st["erro"] = "Não consegui ler o folheto."
                 log(f"folheto de {loja['nome']}: {e}")
             if st["erro"] and not st["fonte"] and not st["ofertas"]:
                 st["erro"] = None  # não está no Kimbino nem no Seus Folhetos: é o normal para muita loja
@@ -7003,7 +7049,7 @@ def graph_get(caminho, params, token, timeout=25):
             raise ErroBusca("conta não encontrada ou não é comercial (a API só lê contas comerciais e de criador)") from e
         if c in (10, 200) or "permission" in msg.lower():
             raise ErroBusca("a chave não tem as permissões instagram_basic, instagram_manage_insights, pages_show_list e pages_read_engagement") from e
-        raise ErroBusca(f"O Instagram recusou o pedido ({e.code}: {msg[:120]}).") from e
+        raise ErroBusca(com_motivo("O Instagram recusou o pedido. Veja o motivo no Registro do app.", f"{e.code}: {msg}")) from e
 
 
 def insta_conta(token):
@@ -7050,7 +7096,7 @@ def testar_instagram():
     except ErroBusca as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "msg": f"Não consegui testar ({e})."}
+        return {"ok": False, "msg": com_motivo(SEM_TESTAR, f"Instagram: {e}")}
     return {"ok": True, "msg": f"Pronta: conta @{usuario or '?'}. Consigo ler os posts das contas comerciais das lojas." + insta_validade(token)}
 
 
@@ -8042,6 +8088,9 @@ def osm_lojas(lat, lon, raio_m, cats, tipos=None):
     return out
 
 
+GOOGLE_MUDO = "O Google não respondeu. Tente de novo."
+
+
 def google_lojas(lat, lon, raio_m, cats, chave):
     out = []
     for cat in cats:
@@ -8061,7 +8110,8 @@ def google_lojas(lat, lon, raio_m, cats, chave):
                 msg = (json.loads(e.read(100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
             except (ValueError, OSError):
                 msg = None
-            raise ErroBusca(f"O Google recusou a chave ({e.code}{': ' + str(msg)[:120] if msg else ''}).") from e
+            raise ErroBusca(com_motivo(GOOGLE_MUDO if e.code >= 500 else "O Google recusou a chave. Confira em Mais › Configurações › Integrações.",
+                                       f"{e.code}: {msg or ''}")) from e
         for pl in d.get("places") or []:
             if pl.get("businessStatus") == "CLOSED_PERMANENTLY":
                 continue
@@ -8107,7 +8157,7 @@ def google_post(url, corpo, chave, campos, timeout=25):
             msg = (json.loads(e.read(100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
         except (ValueError, OSError):
             msg = None
-        raise ErroBusca(f"O Google recusou o pedido ({e.code}{': ' + str(msg)[:120] if msg else ''}).") from e
+        raise ErroBusca(com_motivo(GOOGLE_MUDO if e.code >= 500 else "O Google recusou o pedido. Veja o motivo no Registro do app.", f"{e.code}: {msg or ''}")) from e
 
 
 def google_varredura(lat, lon, raio_m, cats, chave, paginas=3):
@@ -8285,7 +8335,7 @@ def testa_entrega(site, cep):
     try:
         d = http_json(o + "/api/checkout/pub/regions?country=BRA&postalCode=" + re.sub(r"\D", "", str(cep or "")), timeout=15)
     except Exception as e:  # noqa: BLE001
-        return {"atende": None, "passos": [f"✗ A consulta de entrega de {host_de(o)} não respondeu ({str(e)[:60]}).", "Confirme se entrega."]}
+        return {"atende": None, "passos": [com_motivo(f"✗ A consulta de entrega de {host_de(o)} não respondeu.", e), "Confirme se entrega."]}
     atende = bool(isinstance(d, list) and d and (d[0] or {}).get("sellers"))
     cep_txt = re.sub(r"\D", "", str(cep or ""))
     cep_txt = f"{cep_txt[:5]}-{cep_txt[5:]}" if len(cep_txt) == 8 else cep_txt
@@ -8717,7 +8767,7 @@ def testa_preco_loja(cat_id, nome, l, memo, cidade, cache_f, cfg, buscas_folheto
                 reg, unidade = regiao_direta(k, cfg.get("cep"))
             except Exception as e:  # noqa: BLE001
                 reg, unidade = None, None
-                st["passos"].append(f"✗ O site {st['site']} não disse qual loja atende o seu CEP ({str(e)[:60]}).")
+                st["passos"].append(com_motivo(f"✗ O site {st['site']} não disse qual loja atende o seu CEP.", e))
             if reg:
                 st["passos"].append(f"✓ Site com busca direta, loja {unidade or 'do seu CEP'}.")
                 try:
@@ -8789,7 +8839,7 @@ def testa_preco_loja(cat_id, nome, l, memo, cidade, cache_f, cfg, buscas_folheto
                     ofs, lidas = ofertas_do_site(pag if urllib.parse.urlsplit(pag).path not in ("", "/") else o + "/", m, forcar)
                 except Exception as e:  # noqa: BLE001
                     ofs, lidas = [], []
-                    st["passos"].append(f"✗ Não consegui abrir a página do site ({str(e)[:60]}).")
+                    st["passos"].append(com_motivo("✗ Não consegui abrir a página do site.", f"{o}: {e}"))
                 if ofs is None:
                     st["passos"].append("✗ O site pede para programas não lerem essa página.")
                 elif ofs:
@@ -9157,10 +9207,10 @@ def brave_busca(q, chave, n=10):
         cota_contar("brave", limite=lim, restam=rem)
     except urllib.error.HTTPError as e:
         if e.code in (401, 403, 422):
-            raise ErroBusca(f"O Brave recusou a chave ({e.code}). Confira em Mais › Configurações › Integrações.") from e
+            raise ErroBusca(com_motivo("O Brave recusou a chave. Confira em Mais › Configurações › Integrações.", f"erro {e.code}")) from e
         if e.code == 429:
             raise ErroBusca("O Brave pediu para esperar: acabou o limite de buscas do plano. Tente de novo mais tarde.") from e
-        raise ErroBusca(f"O Brave respondeu com erro {e.code}.") from e
+        raise ErroBusca(com_motivo("O Brave não respondeu. Tente de novo.", f"erro {e.code}")) from e
     return [x for x in ((d.get("web") or {}).get("results") or []) if isinstance(x, dict) and url_ok(x.get("url"))]
 
 
@@ -9192,7 +9242,7 @@ def testar_brave():
     except ErroBusca as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "msg": f"Não consegui testar ({e})."}
+        return {"ok": False, "msg": com_motivo(SEM_TESTAR, f"Brave: {e}")}
     c = cota_ler("brave")
     return dict({"ok": True, "msg": "Pronta: o app procura o site das lojas que o mapa não traz." if r else "O Brave aceitou a chave, mas não trouxe resultados."},
                 **({"cota": c} if c else {}))
@@ -9328,7 +9378,7 @@ def sonda_lojas(cfg):
             try:
                 st = testa_preco_loja(cat_id, nome, l, memo, cidade or "", cache_f, cfg, buscas_folheto)
             except Exception as e:  # noqa: BLE001
-                st = {"como": "nenhum", "exemplo": None, "passos": [f"✗ Erro no teste: {str(e)[:80]}"], "em": agora()}
+                st = {"como": "nenhum", "exemplo": None, "passos": [com_motivo("✗ Não consegui testar esta loja.", f"{nome}: {e}")], "em": agora()}
             fontes.setdefault(cat_id, {})[norm(nome)] = st
             conta[st["como"]] = conta.get(st["como"], 0) + 1
             log(f"teste de preço {nome}: {st['como']}" + (f" ({st['exemplo']})" if st.get("exemplo") else ""))
@@ -9352,8 +9402,7 @@ def sonda_lojas(cfg):
         SONDA["resumo"] = (("Testei " + str(len(alvos)) + (" loja: " if len(alvos) == 1 else " lojas: ") + ", ".join(partes) + ".") if alvos else "Nenhuma loja para testar.") \
             + (f" Benefícios do clube de {n_clubes} rede{'s' if n_clubes != 1 else ''}." if n_clubes else "")
     except Exception as e:  # noqa: BLE001
-        SONDA["resumo"] = f"O teste parou: {e}"
-        log(SONDA["resumo"])
+        SONDA["resumo"] = com_motivo("O teste parou. Tente de novo.", e)
     finally:
         SONDA.update({"rodando": False, "loja": None, "terminou_em": agora()})
         try:
@@ -9456,7 +9505,7 @@ def sonda_loja(cfg, cat_id, rid):
         try:
             st = testa_marketplace(cfg, mid, nome, memo) if mid else testa_preco_loja(cat_id, nome, l, memo, cidade or "", cache_f, cfg, [0], forcar=True)
         except Exception as e:  # noqa: BLE001
-            st = {"como": "nenhum", "exemplo": None, "passos": [f"✗ Erro no teste: {str(e)[:80]}"], "em": agora(), "nome": nome}
+            st = {"como": "nenhum", "exemplo": None, "passos": [com_motivo("✗ Não consegui testar esta loja.", f"{nome}: {e}")], "em": agora(), "nome": nome}
         gravar_json(LOJAS_SITE, memo)
         gravar_json(FOLHETOS, cache_f)
         fontes = ler_json(SONDA_FILE, {}) or {}
@@ -9471,8 +9520,7 @@ def sonda_loja(cfg, cat_id, rid):
         log(f"teste de preço {nome} (só ela): {st['como']}" + (f" ({st['exemplo']})" if st.get("exemplo") else ""))
         SONDA["resumo"] = f"{nome}: " + (st["exemplo"] and f"achei {st['exemplo']}." or "veja em Como foi testado.")
     except Exception as e:  # noqa: BLE001
-        SONDA["resumo"] = f"O teste parou: {e}"
-        log(SONDA["resumo"])
+        SONDA["resumo"] = com_motivo("O teste parou. Tente de novo.", e)
     finally:
         SONDA.update({"rodando": False, "loja": None, "terminou_em": agora()})
         try:
@@ -9538,7 +9586,7 @@ def _routes_post(url, corpo, chave, campos):
         if e.code in (401, 403):
             _ROTAS["erro"], _ROTAS["recusou"] = ROTAS_RECUSA, time.time()
             raise ErroBusca(ROTAS_RECUSA) from e
-        raise ErroBusca(f"O Routes do Google respondeu com erro {e.code}. As distâncias ficam em linha reta.") from e
+        raise ErroBusca(com_motivo("O Routes do Google não respondeu. As distâncias ficam em linha reta.", f"erro {e.code}")) from e
     except (OSError, ValueError) as e:
         raise ErroBusca("Sem conexão com o Routes do Google. As distâncias ficam em linha reta.") from e
 
@@ -9664,7 +9712,7 @@ def testar_google():
     except ErroBusca as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "msg": f"Não consegui testar ({e})."}
+        return {"ok": False, "msg": com_motivo(SEM_TESTAR, f"Google Places: {e}")}
     c = cota_ler("google")
     if not r:
         return dict({"ok": True, "msg": "O Google aceitou a chave, mas não achou farmácias a 1 km da sua casa."}, **({"cota": c} if c else {}))
@@ -9986,8 +10034,7 @@ def buscar():
         BUSCA["erro"] = str(e)
         log(f"busca falhou: {e}")
     except Exception as e:  # noqa: BLE001
-        BUSCA["erro"] = f"Erro inesperado na busca: {e}"
-        log(BUSCA["erro"])
+        BUSCA["erro"] = com_motivo(BUSCA_FALHOU, e)
     finally:
         with _mescla_trava:
             _MESCLAS_NA_BUSCA.clear()
@@ -10111,6 +10158,15 @@ BUSCA_ITENS = {}  # norm(nome) -> {"nome", "estado", "msg", "em"}
 BUSCA_TEMPO = {"tudo": 30 * 60, "comparar": 6 * 60, "itens": 6 * 60, "marcas": 6 * 60}
 ITEM_GUARDA = 15 * 60  # o pronto e o erro ficam um tempo, para a página ler (e o card mostrar o erro)
 NAO_RESPONDERAM = "As lojas não responderam. Tente de novo."
+NAO_RESPONDERAM_NEM_IA = "As lojas não responderam, e "  # e o que houve com a IA
+
+
+def _depois_do_e(e):
+    """A frase de um erro no meio de outra: sem a maiúscula do começo, fora nos nomes (Claude, EconomIA)."""
+    t = str(e)
+    return t[0].lower() + t[1:] if t[:2] in ("A ", "O ", "Es", "Nã") else t
+
+
 RESPOSTAS = {"ok": 0, "falhou": 0}  # os pedidos aos sites das lojas na busca de agora: os que responderam e os que não
 
 
@@ -10261,11 +10317,10 @@ def buscar_itens(itens):
                 resultado = busca_focada(cfg, pedir, cats if faltam else ["online"]) + resultado  # o site da loja por último: vale mais
             except ErroBusca as e:
                 if not resultado and not RESPOSTAS["ok"] and RESPOSTAS["falhou"]:  # 1.109.0: nem os sites nem a IA
-                    raise ErroBusca(f"{NAO_RESPONDERAM} (a IA: {str(e)[:1].lower() + str(e)[1:]})") from e
+                    raise ErroBusca(NAO_RESPONDERAM_NEM_IA + _depois_do_e(e)) from e
                 if not resultado:
                     raise
-                erro_ia = str(e)  # os sites responderam: a busca segue com eles, e o aviso diz que a IA falhou
-                erro_ia = erro_ia[0].lower() + erro_ia[1:] if erro_ia[:2] in ("A ", "O ") else erro_ia
+                erro_ia = _depois_do_e(e)  # os sites responderam: a busca segue com eles, e o aviso diz que a IA falhou
                 log(f"busca de itens: a IA falhou ({e}); ficam os preços dos sites")
         guarda_procurados({"mkts": mkts, "estado": "sem_online" if not mkts else "desligada" if not ia_ligada(cfg)
                            else "falhou" if erro_ia else "ok"})
@@ -10275,13 +10330,13 @@ def buscar_itens(itens):
         # resposta (os sites fora, a IA falhou ou sem nenhuma loja para perguntar e a IA falhou), é erro: tente de novo
         mudos = not achados and not RESPOSTAS["ok"] and (RESPOSTAS["falhou"] or erro_ia)
         if mudos:
-            raise ErroBusca(NAO_RESPONDERAM + (f" (a IA: {erro_ia})" if erro_ia else ""))
+            raise ErroBusca(NAO_RESPONDERAM_NEM_IA + erro_ia if erro_ia else NAO_RESPONDERAM)
         if not achados:
-            BUSCA["avisos"] = [f"Não achei preço para {', '.join(itens)} nos sites das lojas, e a IA falhou: {erro_ia}" if erro_ia else
+            BUSCA["avisos"] = [f"Não achei preço para {', '.join(itens)} nos sites das lojas, e {erro_ia}" if erro_ia else
                                "Não achei preço para " + ", ".join(itens) + ". Tente com marca e tamanho, por exemplo \"Detergente Ypê 500 ml\"."]
         elif erro_ia:
             sem = faltam + sem_online
-            BUSCA["avisos"] = [f"A IA falhou, e {', '.join(sem)} {'ficou' if len(sem) == 1 else 'ficaram'} só com os preços dos sites das lojas: {erro_ia}"]
+            BUSCA["avisos"] = [f"{', '.join(sem)} {'ficou' if len(sem) == 1 else 'ficaram'} só com os preços dos sites das lojas: {erro_ia}"]
         BUSCA["chamadas_ia"] = _uso_local.chamadas
         _marca_itens({n: ("pronto", "" if n in achados else "Não achei preço. Tente com marca e tamanho.") for n in itens})
         log(f"busca de itens: {len(achados)} de {len(itens)} com preço, {_uso_local.chamadas} chamada(s) de IA "
@@ -10291,9 +10346,8 @@ def buscar_itens(itens):
         _marca_itens({n: ("erro", str(e)) for n in itens})
         log(f"busca de itens falhou: {e}")
     except Exception as e:  # noqa: BLE001
-        BUSCA["erro"] = f"Erro inesperado na busca: {e}"
+        BUSCA["erro"] = com_motivo(BUSCA_FALHOU, e)
         _marca_itens({n: ("erro", BUSCA["erro"]) for n in itens})
-        log(BUSCA["erro"])
     finally:
         try:
             grava_vocab()
@@ -10501,7 +10555,7 @@ def buscar_marcas(nome):
         MARCAS_ERRO[norm(nome)] = {"msg": str(e), "em": time.time()}
         log(f"marcas de {nome}: {e}")
     except Exception as e:  # noqa: BLE001
-        MARCAS_ERRO[norm(nome)] = {"msg": f"Erro inesperado na busca: {e}", "em": time.time()}
+        MARCAS_ERRO[norm(nome)] = {"msg": BUSCA_FALHOU, "em": time.time()}
         log(f"marcas de {nome}: {e}")
     finally:
         try:
@@ -10962,7 +11016,7 @@ def comparar_oferta(oid):
                 resultado = busca_focada(cfg_c, [termo], cats) + resultado  # o site da loja por último: vale mais
                 precos = precos_de(resultado)
             except ErroBusca as e:
-                erro_ia = str(e)
+                erro_ia = _depois_do_e(e)
                 log(f"comparar {termo}: a IA falhou ({e}); ficam os preços dos sites")
         total = round(numero(o["preco_oferta"]) + (frete_ok(o.get("frete")) or 0), 2)
         guarda_comparacao(oid, {"em": agora(), "produto": termo, "preco": total, "precos": precos})
@@ -10974,7 +11028,7 @@ def comparar_oferta(oid):
         elif precos:
             aviso = f"{termo}: a oferta é o menor preço."
         else:
-            aviso = f"{termo}: a IA falhou: {erro_ia}" if erro_ia else None
+            aviso = f"{termo}: {erro_ia}" if erro_ia else None
         BUSCA["avisos"] = [aviso] if aviso else []
         BUSCA["chamadas_ia"] = _uso_local.chamadas
         log(f"comparar {termo}: {len(precos)} preço(s) em outras lojas, {len(baratos)} mais barato(s), {_uso_local.chamadas} chamada(s) de IA")
@@ -10982,8 +11036,7 @@ def comparar_oferta(oid):
         BUSCA["erro"] = str(e)
         log(f"comparar falhou: {e}")
     except Exception as e:  # noqa: BLE001
-        BUSCA["erro"] = f"Erro inesperado na busca: {e}"
-        log(BUSCA["erro"])
+        BUSCA["erro"] = com_motivo(BUSCA_FALHOU, e)
     finally:
         try:
             grava_vocab()
@@ -11083,8 +11136,7 @@ def ler_lista(job, fotos, texto_msg, tipo="lista", origem="mensagem"):
     except ErroBusca as e:
         LEITURAS[job].update({"status": "erro", "erro": str(e)})
     except Exception as e:  # noqa: BLE001
-        LEITURAS[job].update({"status": "erro", "erro": f"Erro inesperado ao ler: {e}"})
-        log(LEITURAS[job]["erro"])
+        LEITURAS[job].update({"status": "erro", "erro": com_motivo("A leitura falhou. Tente de novo.", e)})
 
 
 def comeca_leitura(dado):
@@ -11125,8 +11177,7 @@ def ler_encarte_fotos(job, fotos, loja):
     except ErroBusca as e:
         LEITURAS[job].update({"status": "erro", "erro": str(e)})
     except Exception as e:  # noqa: BLE001
-        LEITURAS[job].update({"status": "erro", "erro": f"Erro inesperado ao ler: {e}"})
-        log(LEITURAS[job]["erro"])
+        LEITURAS[job].update({"status": "erro", "erro": com_motivo("A leitura falhou. Tente de novo.", e)})
 
 
 def comeca_encarte(dado):
@@ -14669,8 +14720,10 @@ def _ferr_carrinho(a, cfg, of):
     qtd = {norm(nome_item(i)): qtd_item(i) for i in lista}
     try:
         r = simular_carrinho(cfg, loja, [{"produto": p, "quantidade": qtd.get(norm(p)) or 1} for p in prods])
-    except ValueError as e:
+    except ErroBusca as e:
         raise ErroFerramenta(str(e)) from e
+    except Exception as e:  # noqa: BLE001 (1.144.0: a página de erro do site dava o texto do programa, em inglês)
+        raise ErroFerramenta(com_motivo(CARRINHO_MUDO, e)) from e
     return json.dumps(r, ensure_ascii=False)
 
 
@@ -15208,7 +15261,7 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
     if nome == "fazer_backup":  # 1.64.0: o Backup de Mais › Configurações › Dados
         try:
             criar_backup()
-        except (ErroBusca, OSError) as e:
+        except ErroBusca as e:
             raise ErroFerramenta(str(e)) from None
         b = (listar_backups() or [{}])[0]
         log(f"CorrerIA ({cliente}): fazer_backup")
@@ -15273,8 +15326,7 @@ def _sincronizar_ja():
     try:
         sincronizar_lista()
     except Exception as e:  # noqa: BLE001
-        SYNC["erro"] = f"Erro na sincronização: {e}"
-        log(SYNC["erro"])
+        SYNC["erro"] = com_motivo(SEM_SINCRONIZAR, e)
 
 
 _gzip = lru_cache(maxsize=64)(lambda corpo: gzip.compress(corpo, compresslevel=6))
@@ -15426,7 +15478,7 @@ class Painel(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             # a revisão completa: um erro inesperado responde, em vez de fechar a conexão
             log(f"ferramenta {nome}: {type(e).__name__}: {e}")
-            return self._json(500, {"erro": f"O EconomIA falhou ao fazer isso ({type(e).__name__}). Tente de novo; se repetir, veja o Registro do app."})
+            return self._json(500, {"erro": "O EconomIA falhou ao fazer isso. Tente de novo; se repetir, veja o Registro do app."})
         # 1.65.0: o Agora do CorrerIA pede a cada minuto: não conta como uso; os indicadores (1.112.0), só com os gráficos
         if nome != "agora" and not (nome == "indicadores" and not (dado.get("argumentos") or {}).get("graficos")):
             CORRERIA_USO["ultimo"] = {"app": cliente, "em": agora(), "nome": nome}
@@ -15601,7 +15653,7 @@ class Painel(BaseHTTPRequestHandler):
             try:
                 self._json(200, produto_por_ean(ean, ler_config()))
             except Exception as e:  # noqa: BLE001
-                self._json(200, {"ok": False, "msg": f"Não consegui procurar agora ({e})."})
+                self._json(200, {"ok": False, "msg": com_motivo("Não consegui procurar agora. Tente de novo.", f"código {ean[:20]}: {e}")})
         elif rota == "/api/lojas-mapa/teste":
             self._json(200, SONDA)
         elif rota == "/api/lojas-mapa":
@@ -15848,8 +15900,7 @@ class Painel(BaseHTTPRequestHandler):
                 SYNC["erro"] = str(e)
             except Exception as e:  # noqa: BLE001
                 # a revisão completa: como a volta de cada minuto, em vez de fechar a conexão
-                SYNC["erro"] = f"Erro na sincronização: {e}"
-                log(SYNC["erro"])
+                SYNC["erro"] = com_motivo(SEM_SINCRONIZAR, e)
             return self._json(200, {"sync": SYNC, "rev": int(ler_config().get("rev") or 0)})
         if urllib.parse.urlsplit(self.path).path == "/api/memoria-ia":
             dado = self._corpo(4000)
@@ -15936,7 +15987,7 @@ class Painel(BaseHTTPRequestHandler):
             except ErroBusca as e:
                 return self._json(400, {"ok": False, "msg": str(e)})
             except Exception as e:  # noqa: BLE001
-                return self._json(400, {"ok": False, "msg": f"Não consegui conectar ({e})."})
+                return self._json(400, {"ok": False, "msg": com_motivo("Não consegui conectar. Tente de novo.", f"Mercado Livre: {e}")})
             return self._json(200, testar_ml())
         if urllib.parse.urlsplit(self.path).path == "/api/ler-encarte":
             dado = self._corpo(MAX_FOTOS_BODY)
@@ -15955,11 +16006,11 @@ class Painel(BaseHTTPRequestHandler):
             try:
                 return self._json(200, {"nome": guardar_versao(str(dado.get("motivo") or "auto"), forcar=True)})
             except OSError as e:
-                return self._json(500, {"erro": f"Não consegui guardar a cópia ({e})."})
+                return self._json(500, {"erro": com_motivo("Não consegui guardar a cópia. Veja se há espaço livre no Home Assistant e tente de novo.", e)})
         if urllib.parse.urlsplit(self.path).path == "/api/backup":
             try:
                 criar_backup()
-            except (ErroBusca, OSError) as e:
+            except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
             return self._json(200, {"ok": True, "disponivel": True, "backups": listar_backups()})
         if urllib.parse.urlsplit(self.path).path == "/api/backup/restaurar":
@@ -16010,8 +16061,10 @@ class Painel(BaseHTTPRequestHandler):
                 return
             try:
                 return self._json(200, ler_planilha(base64.b64decode(str(dado.get("xlsx") or ""), validate=False)))
-            except (ErroBusca, ValueError) as e:
+            except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
+            except ValueError as e:  # o base64 ou o texto de dentro da planilha estragado
+                return self._json(400, {"erro": com_motivo(DANIFICADO, e)})
         if urllib.parse.urlsplit(self.path).path == "/api/versoes/restaurar":
             dado = self._corpo()
             if dado is None:
@@ -16100,11 +16153,10 @@ class Painel(BaseHTTPRequestHandler):
                 return None
             try:
                 return self._json(200, simular_carrinho(ler_config(), dado.get("loja"), dado.get("itens")))
-            except ValueError as e:
+            except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
             except Exception as e:  # noqa: BLE001
-                log(f"carrinho: {e}")
-                return self._json(502, {"erro": "O site da loja não respondeu. Tente de novo."})
+                return self._json(502, {"erro": com_motivo(CARRINHO_MUDO, e)})
         if rota not in ("/api/buscar", "/api/buscar-itens", "/api/comparar"):
             self._corpo_pequeno(1)  # 1.100.0: o corpo jogado fora antes do 404 (no Windows, a conexão caía antes da resposta)
             return self._json(404, {"erro": "Não encontrado"})

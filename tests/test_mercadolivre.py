@@ -197,9 +197,11 @@ class Erros(Base):
         S = self.S
         self.conecta()
         self.lojas.paginas[self.CAMINHO] = (500, "<html>fora do ar</html>", "text/html")
-        self.assertEqual(S.testar_ml(), {"ok": False, "msg": "O Mercado Livre respondeu com erro 500."})
+        self.assertEqual(S.testar_ml(), {"ok": False, "msg": "O Mercado Livre não respondeu. Tente de novo."})
         self.lojas.paginas[self.CAMINHO] = (503, '{"message": "Serviço em manutenção"}', "application/json")
-        self.assertEqual(S.testar_ml(), {"ok": False, "msg": "O Mercado Livre respondeu com erro 503: Serviço em manutenção."})
+        self.assertEqual(S.testar_ml(), {"ok": False, "msg": "O Mercado Livre não respondeu. Tente de novo."})
+        self.assertIn("O Mercado Livre não respondeu. Tente de novo. (erro 503: Serviço em manutenção)", self.log, "1.144.0: o código só no Registro")
+        self.assertTrue(S.ml_conf().get("refresh_token"), "um erro do servidor deles não tira a autorização")
         self.lojas.paginas[self.CAMINHO] = (200, "[]", "application/json")
         self.assertEqual(S.testar_ml(), {"ok": True, "msg": "Conectado. Teste: carne moída → ?; hambúrguer → ?."}, "sem resposta: ?")
 
@@ -207,7 +209,7 @@ class Erros(Base):
         S = self.S
         self.conecta()
         S.ml_token = lambda: (_ for _ in ()).throw(RuntimeError("disco cheio"))
-        self.assertEqual(S.testar_ml(), {"ok": False, "msg": "Não consegui testar (disco cheio)."})
+        self.assertEqual(S.testar_ml(), {"ok": False, "msg": "Não consegui testar agora. Tente de novo."})
 
     def test_acesso_sem_token(self):
         S = self.S
