@@ -2,7 +2,8 @@
 # Chromium: nenhum servidor nem porta), primeiro sem conexão (cada pedido cai) e depois com a resposta de erro (500 com o
 # motivo). Cada botão diz o que aconteceu, em português, e a página não quebra. 1.79.1: sem conexão, nada de
 # «Failed to fetch» (o erro do navegador, em inglês) na tela. 1.144.0: nem de «Unexpected token», que aparecia quando o Home
-# Assistant respondia uma página de erro no lugar da resposta (o app reiniciando).
+# Assistant respondia uma página de erro no lugar da resposta. Com o app reiniciando (502) e com a sessão acabada (401), a
+# frase é outra, a dos 8 apps: esperar um pouco, ou recarregar a página.
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -10,7 +11,8 @@ from playwright.async_api import async_playwright
 from api_falsa import abrir_addon
 from base_e2e import abre_acoes, abrir_mais, check, fecha_janela, novo_item, png_codigo, resumo
 
-SEM = "Sem conexão com o Home Assistant. Tente de novo."
+FRASES = {"cai": ("Sem conexão com o Home Assistant.", "Tente de novo."), "pagina": ("O EconomIA não respondeu.", "Espere um pouco e tente de novo."),
+          "sessao": ("A sessão do Home Assistant expirou. Recarregue a página.", "")}
 RECUSA = "O Home Assistant de teste recusou."
 FOTO = {"name": "foto.png", "mimeType": "image/png", "buffer": png_codigo("7891000100103", modulo=2, fundo=(300, 220))}
 CHAVES = {"shopee": {"app_id": "123", "tem_senha": True}, "aliexpress": {"app_key": "9", "tem_senha": True}, "google": {"tem_chave": True},
@@ -20,7 +22,10 @@ INGLES = ("Failed to fetch", "NetworkError", "Load failed", "undefined", "[objec
 
 async def main():
     async with async_playwright() as p:
-        for modo, aviso in (("cai", SEM), ("pagina", SEM), ("erro", RECUSA)):
+        for modo in ("cai", "pagina", "sessao", "erro"):
+            CURTA = FRASES.get(modo, ("", ""))[0]
+            SEM = " ".join(FRASES.get(modo, ("", ""))).strip()
+            aviso = RECUSA if modo == "erro" else SEM
             b, pg, api = await abrir_addon(p, modo, abertos=True)
             api.respostas["api/integracoes"] = (200, CHAVES)
             vistos = []
@@ -61,7 +66,7 @@ async def main():
                 await pg.click("#codBtn")
                 await pg.fill("#codNum", "7891000100103")
                 await pg.click("#codProcura")
-            await ve("o código de barras", codigo, "#codMsg", "Sem conexão com o Home Assistant." if modo != "erro" else "Não achei esse código.")
+            await ve("o código de barras", codigo, "#codMsg", CURTA if modo != "erro" else "Não achei esse código.")
 
             await fecha_janela(pg)
 
@@ -92,10 +97,10 @@ async def main():
             await ve("Encontrar lojas", clica("#acharLojas"), "#ondeMsg", SEM if modo != "erro" else "Sem resposta.")
             # 1.98.0: os postos são a tela Mais › Combustíveis. 1.144.0: sem resposta, a tela diz o que houve, com o Tentar de novo
             await abrir_mais(pg, "combustivel")
-            await ve("os postos de combustível", clica('#combCorpo [data-tenta="comb"]'), "#combCorpo .hint", "Sem conexão com o Home Assistant." if modo != "erro" else "Não consegui abrir agora.")
+            await ve("os postos de combustível", clica('#combCorpo [data-tenta="comb"]'), "#combCorpo .hint", CURTA if modo != "erro" else "Não consegui abrir agora.")
             await abrir_mais(pg, "lojas")
             await abre_acoes(pg.locator("#lojasCats"))
-            await ve("Testar agora uma loja", clica("[data-testar] >> nth=0"), "#toast", "Sem conexão com o Home Assistant." if modo != "erro" else "Não consegui testar agora. Tente de novo.")
+            await ve("Testar agora uma loja", clica("[data-testar] >> nth=0"), "#toast", CURTA if modo != "erro" else "Não consegui testar agora. Tente de novo.")
             await ve("os Benefícios de uma loja", clica("[data-clube-ben] >> nth=0"), "#toast", SEM if modo != "erro" else aviso)
 
             async def cupons():
@@ -107,13 +112,13 @@ async def main():
             # ----- Configurações -----
             await abrir_mais(pg, "integracoes")
             for k, nome in (("sh", "Shopee"), ("al", "AliExpress"), ("g", "Google"), ("b", "Brave"), ("ml", "Mercado Livre"), ("i", "Instagram")):
-                await ve(f"Testar o {nome}", clica(f"#{k}Testar"), f"#{k}St", "Sem conexão com o Home Assistant." if modo != "erro" else "Sem resposta.")
+                await ve(f"Testar o {nome}", clica(f"#{k}Testar"), f"#{k}St", CURTA if modo != "erro" else "Sem resposta.")
 
             async def shopee():
                 await pg.fill("#shApp", "123")
                 await pg.fill("#shSenha", "senha-de-teste")
                 await pg.click("#shSalvar")
-            await ve("Salvar e testar a Shopee", shopee, "#shSt", "Sem conexão com o Home Assistant." if modo != "erro" else "Sem resposta.")
+            await ve("Salvar e testar a Shopee", shopee, "#shSt", CURTA if modo != "erro" else "Sem resposta.")
 
             async def memoria():
                 await pg.fill("#memTexto", "Ana prefere café sem açúcar")

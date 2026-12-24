@@ -2,7 +2,8 @@
 # - com o sinal ruim (os dados demoram 3 s), «Carregando…» e depois a lista da casa, sem o Exemplo; o + tocado antes de os
 #   dados chegarem abre a janela assim que eles chegam;
 # - sem conexão, «Sem conexão com o Home Assistant.» com o Tentar de novo, sem nada que grave, e a página carrega sozinha
-#   quando a rede volta; dentro do Home Assistant, também com um 404 (o app reiniciando) e um 502;
+#   quando a rede volta; dentro do Home Assistant, com um 404 ou um 502 (o app reiniciando), «O EconomIA não respondeu.», e
+#   com um 401 (a sessão acabou), «Recarregue a página.»;
 # - uma casa nova começa vazia: salvar o CEP não grava a lista do Exemplo, nem a manda para a lista do Home Assistant;
 # - o InventarIA travado (aceita a conexão e não responde) não segura a abertura.
 # Casa, itens e lojas inventados.
@@ -79,8 +80,8 @@ async def sem_rede(p):
 
 
 async def no_home_assistant(p):
-    """O endereço do Ingress: qualquer resposta que não seja a do app é falta de conexão, nunca o Exemplo."""
-    for codigo in (404, 502, 401):
+    """O endereço do Ingress: qualquer resposta que não seja a do app diz o que houve, nunca o Exemplo."""
+    for codigo, frase in ((404, "O EconomIA não respondeu."), (502, "O EconomIA não respondeu."), (401, "A sessão do Home Assistant expirou. Recarregue a página.")):
         api = ApiFalsa("vazio")
         base = "http://addon.test/api/hassio_ingress/abc/"
         vezes = {"n": 0}
@@ -102,7 +103,7 @@ async def no_home_assistant(p):
         await pg.goto(base)
         await espera(pg, "() => !document.getElementById('cargaAcao').hidden")
         v = await pg.evaluate(VISTA)
-        check(v["carga"] == SEM and not v["banner"] and not v["barra"], f"no Home Assistant, um {codigo} é falta de conexão ({v})")
+        check(v["carga"] == frase and v["tentar"] and not v["banner"] and not v["barra"], f"no Home Assistant, um {codigo}: «{frase}» ({v})")
         await espera(pg, "() => document.querySelectorAll('#wish li[data-k]').length > 0", 9000)
         check(await pg.locator("#v-carga").is_hidden(), f"{codigo}: e carrega sozinha")
         await b.close()

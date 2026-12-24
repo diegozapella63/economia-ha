@@ -274,7 +274,7 @@ O servidor só aceita conexões do ingress (`172.30.32.2`). Para testar fora do 
 - `lista[].base` é o tamanho a que `precos` se refere, em `L`, `kg`, `un` (com `rotulo`, como `"rolo"`) ou `m`. `tamanhos` traz as outras embalagens, com a quantidade total na mesma unidade e o preço do pacote inteiro (online, com `frete` e `prazo_dias`). Ofertas podem ter `tamanho: {quantidade, unidade}` para mostrar o preço por litro ou quilo.
 - Se duas categorias usarem bases diferentes para o mesmo item, os preços da segunda viram `tamanhos`.
 - Encarte do site: para cada loja em `lojas.adicionar` com `site` (e até `OFERTAS_AUTO_ENCARTES`=2 lojas achadas pela busca com `site` e sem preço), o add-on baixa a página, pega as imagens grandes e PDFs (no Wix pede a versão de 1600 px; no `srcset`, separa só na vírgula com espaço ou depois de "1x"/"480w", porque o endereço do Wix tem vírgulas) e manda para a IA de fotos. Ofertas de encarte têm `encarte: true`, `valido_ate` e podem vir sem `preco_normal` (`tipo: "encarte"`). Lojas ganham `site`, `encarte_auto` ou `site_sem_encarte`.
-- Os endereços que vêm das lojas e das páginas (o site, o encarte, o sitemap, as páginas de produto e o VTEX da loja: `baixar`, `pagina_resp`, `http_json`) abrem pelo `_abridor_internet` (a revisão completa de 9/12): o `ip_conferido` resolve o nome e exige `is_global` em todos os endereços, a conexão vai no IP conferido (`_conexao_no_ip`; o nome fica no Host e no certificado), cada redirecionamento passa de novo pela conta (`_RedirecionaConferido`, só http e https) e o `_SoWeb` recusa file, ftp e data. `OFERTAS_REDE_LOCAL=1` (só nos testes, as lojas falsas em 127.0.0.1) pula a conta. As APIs fixas (ANP, Mercado Livre, Open Food Facts, Google, Brave, Shopee, AliExpress) e os outros apps da família ficam como estão.
+- Os endereços que vêm das lojas e das páginas (o site, o encarte, o sitemap, as páginas de produto e o VTEX da loja: `baixar`, `pagina_resp`, `http_json`) abrem pelo `_abridor_internet` (a revisão completa de 9/12): o `ips_conferidos` resolve o nome e exige `is_global` em todos os endereços, a conexão vai nos IPs conferidos, um de cada vez até um responder (`_conexao_nos_ips` e `_ligar`, desde a 1.144.0; antes, só o primeiro; o nome fica no Host e no certificado), cada redirecionamento passa de novo pela conta (`_RedirecionaConferido`, só http e https) e o `_SoWeb` recusa file, ftp e data. `OFERTAS_REDE_LOCAL=1` (só nos testes, as lojas falsas em 127.0.0.1) pula a conta. As APIs fixas (ANP, Mercado Livre, Open Food Facts, Google, Brave, Shopee, AliExpress) e os outros apps da família ficam como estão.
 - Loja com preço de clube: `precos[rede] = {"preco": 18.49, "clube": 16.99}`. O painel e a exportação usam `clube` só para as redes em `config.clubes`.
 - `config.ia.busca` pode ser uma tarefa de IA (`ai_task.*`, chamada com `ai_task.generate_data`) ou um assistente de conversa (`conversation.*`, chamado com `conversation.process`); a leitura de fotos sempre usa tarefa de IA (`config.ia.fotos`).
 - Categoria `online`: ofertas têm também `frete`, `prazo_dias`, `vendedor`, `oficial`, `importado` e `unidades`; na `lista`, o preço de um marketplace é um objeto `{"preco", "frete", "prazo_dias", "obs"}`. O painel compara `preco + frete` com o preço das lojas.
@@ -1585,8 +1585,14 @@ que estava fora do padrão da família.
 - O texto do programa e o código do erro vão para o Registro; a tela diz o que houve e o que fazer. No servidor, as frases são
   constantes (`HA_MUDO`, `IA_MUDA`, `IA_COTA`…), o `com_motivo(frase, motivo)` manda o motivo ao Registro, o `ErroCota` leva o
   motivo dele, e o `_ha_falhou` escreve a mesma falha do Home Assistant uma vez só.
-- Na página, o `lida(r, frase)` lê toda resposta do app: de 502 a 504 sem o JSON do app é «sem conexão» (o app reiniciando, o
-  Home Assistant respondendo uma página).
+- Na página, o `lida(r, frase)` lê toda resposta do app. O `window.fetch` da página anota em `FORA` por que o último pedido não
+  voltou: sem rede (`rede`), uma página no lugar da resposta (`app`: o app parado ou reiniciando, um 502 do Home Assistant) ou um
+  401 (`sessao`). O `semHA()` diz a frase da família para cada um; o `semHA(true)`, só o começo, onde o **Tentar de novo** está ao
+  lado. O aviso e a linha «por salvar» seguem o mesmo `FORA`.
+- Os dados que não abriram, sem nenhuma versão boa: `/api/graficos` e `/api/relatorio.pdf` respondem 503 com o porquê
+  (`respostaJson`), e o Baixar PDF fica apagado.
+- A IA fora do ar (500, 503, 529, `UNAVAILABLE`, `overloaded`): o `ia_fora_do_ar` reconhece no texto do Home Assistant, e a frase é
+  a `IA_FORA_DO_AR`; o pedido que o Home Assistant recusa é o `HA_RECUSOU`.
 - `tests/test_textos.py` confere as frases combinadas para os 8 apps e que nenhum texto de exceção chega à tela.
 
 ### A instalação e o CorrerIA
@@ -1597,6 +1603,14 @@ que estava fora do padrão da família.
   aba **Configuração** do Home Assistant saiu: o `opcao_ia_migrar()` passa a escolha para dentro do app, uma vez.
 - As ferramentas recusam o argumento que não existe e dizem os que valem (`conferir_argumentos`). A `reposicao` marca o que já
   está no Para repor (`repor_no_agora`) e o que já está na lista, e termina com o que está acabando no InventarIA.
+
+### A conferência
+
+- As lojas abrem por todos os IPs conferidos, um de cada vez (`ips_conferidos`, `_ligar`); antes, só o primeiro do DNS, que numa casa
+  sem IPv6 podia nunca responder.
+- O valor do cupom cabe na largura dele (`--letras`, `cqi`); a lista das outras lojas (`.i-others`) cabe no cartão a 320 px.
+- A resposta que se perde: o servidor gravou, a página não soube e manda de novo com a revisão de antes; o 409 e o `juntaTres` deixam
+  cada coisa uma vez (`resposta_perdida`, no `ec_por_salvar`).
 
 Testes novos: `tests/test_textos.py`, `ec_abertura`, `ec_por_salvar`, `ec_dados_estragados`, `ec_notebook` (de 1000 a 1199 px),
 `ec_outro`, `ec_casa_escolhas`, `ec_nomes`, `ec_busca_nada` e `ec_janelas` (as 18 janelas em quatro larguras).

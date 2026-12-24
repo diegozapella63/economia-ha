@@ -127,7 +127,7 @@ async def main():
             check("Em 7 dias" not in r[2], f"sem o Em 7 dias ({r[2][:160]})")
             check("2 imagens" in r[3] and "1 imagem" in r[3] and "outra ia" in r[3], f"as últimas ({r[3]})")
             check("Gemini" in r[4] and "OpenAI" in r[4] and "Claude" in r[4], f"os provedores ({r[4][:120]})")
-            check(r[5] == "Nenhum pedido." and r[6].startswith("Hoje: 0 pedidos") and r[7] is True, f"sem pedidos ({r[5:8]})")
+            check(r[5] == "Nenhum pedido." and r[6] == "" and r[7] is True, f"sem pedidos ({r[5:8]})")
             check(r[8] == "0" and r[9] == "", f"os vazios ({r[8:]})")
 
             check(not erros, f"nenhum erro na tela ({erros})")

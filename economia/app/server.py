@@ -205,10 +205,18 @@ class ErroBusca(Exception):
     pass
 
 
-# 1.144.0 (a revisão final): as mesmas três frases nos 8 apps; o código e o texto do programa vão para o Registro
+# 1.144.0 (a revisão final): as mesmas frases nos 8 apps; o código e o texto do programa vão para o Registro
 HA_MUDO = "O Home Assistant não respondeu. Espere um pouco e tente de novo."
+HA_RECUSOU = "O Home Assistant recusou o pedido. Tente de novo."
 IA_MUDA = "A IA não respondeu. Tente de novo."
 IA_COTA = "A IA chegou ao limite de uso por agora. Tente de novo mais tarde."
+IA_FORA_DO_AR = "A IA está fora do ar ou sobrecarregada agora. Tente de novo daqui a pouco."
+_IA_FORA = re.compile(r'"status"\s*:\s*"(?!RESOURCE_EXHAUSTED)[A-Z_]{4,}"|"code"\s*:\s*5\d\d\b|\b(?:UNAVAILABLE|overloaded|Service Unavailable)\b', re.I)
+
+
+def ia_fora_do_ar(txt):
+    """O erro como a empresa da IA o mandou (500, 503 ou 529): o problema é do lado dela, e não do pedido."""
+    return bool(_IA_FORA.search(str(txt or "")))
 
 
 class ErroCota(ErroBusca):
@@ -1316,7 +1324,7 @@ def ha_api(metodo, caminho, corpo=None, timeout=30):
         _HA_FALHOU["motivo"] = None
         return json.loads(texto) if texto else None
     except urllib.error.HTTPError as e:
-        raise _ha_falhou("O Home Assistant recusou o pedido. Veja o motivo no Registro do app.", f"{metodo} {caminho}: erro {e.code}") from e
+        raise _ha_falhou(HA_RECUSOU, f"{metodo} {caminho}: erro {e.code}") from e
     except OSError as e:  # sem conexão, ou ele demorou demais
         raise _ha_falhou(HA_MUDO, f"{metodo} {caminho}: {e}") from e
 
@@ -1654,7 +1662,7 @@ def chamar_conversa(agente, instrucoes):
     if resp.get("response_type") == "error" or (e_cota(fala) and "{" not in fala[:1]):
         if e_cota(fala):
             raise ErroCota(fala)
-        raise ErroBusca(com_motivo(IA_MUDA, fala))
+        raise ErroBusca(com_motivo(IA_FORA_DO_AR if ia_fora_do_ar(fala) else IA_MUDA, fala))
     return extrai_json(fala)
 
 
@@ -2199,7 +2207,7 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
         if anexos and "attachment" in corpo_erro.lower():
             raise ErroBusca("A IA escolhida no Home Assistant não lê imagens. Use uma que leia, como a Anthropic, "
                             "ou cole o texto da mensagem.") from e
-        raise ErroBusca(com_motivo(IA_MUDA, f"{e.code}: {corpo_erro}")) from e
+        raise ErroBusca(com_motivo(IA_FORA_DO_AR if ia_fora_do_ar(corpo_erro) else IA_MUDA, f"{e.code}: {corpo_erro}")) from e
     except OSError as e:
         raise ErroBusca(com_motivo(HA_MUDO, e)) from e
     return _resposta_ia((resp.get("service_response") or {}).get("data") if isinstance(resp, dict) else None, uso)
@@ -2836,25 +2844,25 @@ ACEITA = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image
 # ---------- os endereços que vêm das lojas e das páginas (a revisão completa de 9/12) ----------
 # O site de uma loja, o encarte, o sitemap e as páginas de produto vêm do morador ou de uma página da internet: só abrem
 # na internet (nada da rede da casa: o roteador, o Home Assistant, 169.254…), cada redirecionamento é conferido de novo
-# (só http e https) e a conexão vai no IP conferido (um DNS que muda de resposta não leva o pedido para a casa). As APIs
+# (só http e https) e a conexão vai nos IPs conferidos (um DNS que muda de resposta não leva o pedido para a casa). As APIs
 # fixas (ANP, Mercado Livre, Open Food Facts, Google, Brave…) e os outros apps da família ficam como estão.
 class EnderecoBloqueado(urllib.error.URLError):
     pass
 
 
-def ip_conferido(host, porta):
-    """O IP da internet para abrir este nome: todos os endereços dele têm de ser da internet."""
+def ips_conferidos(host, porta):
+    """Os IPs da internet para abrir este nome, na ordem do DNS: todos os endereços dele têm de ser da internet."""
     try:
         ips = list(dict.fromkeys(i[4][0] for i in socket.getaddrinfo(host, porta, proto=socket.IPPROTO_TCP)))
     except (OSError, UnicodeError, ValueError):
         raise EnderecoBloqueado(f"não achei o endereço de {host}") from None
     if not ips or not all(ipaddress.ip_address(i.split("%")[0]).is_global for i in ips):
         raise EnderecoBloqueado(f"{host} não é um endereço da internet")
-    return ips[0]
+    return ips
 
 
-def _ip_do_pedido(req):
-    """O IP conferido do pedido (None nos testes com as lojas falsas, ou passando por um proxy, que abre ele mesmo)."""
+def _ips_do_pedido(req):
+    """Os IPs conferidos do pedido (None nos testes com as lojas falsas, ou passando por um proxy, que abre ele mesmo)."""
     sp = urllib.parse.urlsplit(req.full_url)
     try:
         porta = sp.port or (443 if sp.scheme == "https" else 80)
@@ -2864,28 +2872,39 @@ def _ip_do_pedido(req):
         raise EnderecoBloqueado("só http e https")
     if REDE_LOCAL_TESTE:
         return None
-    ip = ip_conferido(sp.hostname, porta)
+    ips = ips_conferidos(sp.hostname, porta)
     proxiado = getattr(req, "_tunnel_host", None) or req.selector.lower().startswith(("http://", "https://"))
-    return None if proxiado else ip
+    return None if proxiado else ips
 
 
-def _conexao_no_ip(base, ip):
+def _ligar(ips, porta, *r):
+    """Um endereço de cada vez, como o socket.create_connection faz com os de um nome. 1.144.0: antes, só o primeiro; numa casa
+    sem IPv6, a loja que responde um IPv6 na frente nunca abria."""
+    for ip in ips[:-1]:
+        try:
+            return socket.create_connection((ip, porta), *r)
+        except OSError:
+            continue
+    return socket.create_connection((ips[-1], porta), *r)
+
+
+def _conexao_nos_ips(base, ips):
     class Conexao(base):
         def __init__(self, *a, **k):
             super().__init__(*a, **k)
-            if ip:  # o nome continua no Host e no certificado; só o IP é o conferido
-                self._create_connection = lambda end, *r: socket.create_connection((ip, end[1]), *r)
+            if ips:  # o nome continua no Host e no certificado; só o IP é o conferido
+                self._create_connection = lambda end, *r: _ligar(ips, end[1], *r)
     return Conexao
 
 
 class _HttpInternet(urllib.request.HTTPHandler):
     def http_open(self, req):
-        return self.do_open(_conexao_no_ip(http.client.HTTPConnection, _ip_do_pedido(req)), req)
+        return self.do_open(_conexao_nos_ips(http.client.HTTPConnection, _ips_do_pedido(req)), req)
 
 
 class _HttpsInternet(urllib.request.HTTPSHandler):
     def https_open(self, req):
-        return self.do_open(_conexao_no_ip(http.client.HTTPSConnection, _ip_do_pedido(req)), req, context=self._context)
+        return self.do_open(_conexao_nos_ips(http.client.HTTPSConnection, _ips_do_pedido(req)), req, context=self._context)
 
 
 class _RedirecionaConferido(urllib.request.HTTPRedirectHandler):
@@ -15582,6 +15601,8 @@ class Painel(BaseHTTPRequestHandler):
         elif rota == "/api/cep":  # 1.109.0: o endereço do CEP (a BrasilAPI), para o campo preencher o resto
             g = cep_endereco((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("cep") or [""])[0])
             self._json(200, dict(g, ok=not g.get("nada"), endereco=endereco_txt(g)) if g else {"ok": False})
+        elif rota in ("/api/graficos", "/api/relatorio.pdf") and dados_nao_abriram():  # 1.144.0: o porquê, não os zeros de uma casa vazia
+            self._json(503, {"erro": NAO_ABRIU_TXT})
         elif rota == "/api/graficos":  # 1.112.0: Mais › Gráficos e Mais › Relatório, com o SVG pronto; 1.144.0: na largura do cartão
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             self._json(200, graficos.para_tela(dados_graficos(), *((q.get(k) or [None])[0] for k in ("larg", "cheia"))))

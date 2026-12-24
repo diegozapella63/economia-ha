@@ -253,9 +253,9 @@ class IasEListas(Servidor):
         ha.token, antes = "outra", ha.token
         try:
             st, d = self.pede("GET", "/api/ias")
-            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido. Veja o motivo no Registro do app.", "tarefas": [], "agentes": []}))
+            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido. Tente de novo.", "tarefas": [], "agentes": []}))
             st, d = self.pede("GET", "/api/todos")
-            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido. Veja o motivo no Registro do app."}))
+            self.assertEqual((st, d), (502, {"erro": "O Home Assistant recusou o pedido. Tente de novo."}))
             with open(os.path.join(self.pasta, "servidor.log"), encoding="utf-8", errors="replace") as f:
                 linhas = [x.strip() for x in f if "erro 401" in x]
             self.assertEqual(len(linhas), 1, f"1.144.0: o código fica no Registro, uma vez ({linhas})")
@@ -281,7 +281,7 @@ class IasEListas(Servidor):
         self.ha.token, antes = "outra", self.ha.token
         try:
             st, d = self.pede("POST", "/api/sincronizar-lista")
-            self.assertEqual(d["sync"]["erro"], "O Home Assistant recusou o pedido. Veja o motivo no Registro do app.")
+            self.assertEqual(d["sync"]["erro"], "O Home Assistant recusou o pedido. Tente de novo.")
         finally:
             self.ha.token = antes
 

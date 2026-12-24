@@ -512,11 +512,11 @@ class EnderecosDaInternet(Base):
     def test_cada_redirecionamento_conferido(self):
         S = self.S
         base = f"http://127.0.0.1:{self.porta}"
-        real = S.ip_conferido
+        real = S.ips_conferidos
 
         def so_a_loja(host, porta):  # a loja de mentira vale como da internet; o resto, a conta de verdade
-            return "127.0.0.1" if porta == self.porta else real(host, porta)
-        with unittest.mock.patch.object(S, "ip_conferido", side_effect=so_a_loja):
+            return ["127.0.0.1"] if porta == self.porta else real(host, porta)
+        with unittest.mock.patch.object(S, "ips_conferidos", side_effect=so_a_loja):
             self.assertEqual(S.baixar(base + "/ok", 1000)[0], f"oi 127.0.0.1:{self.porta}".encode())
             self.assertEqual(S.baixar(base + "/ir?" + urllib.parse.quote(base + "/ok", safe=""), 1000)[0],
                              f"oi 127.0.0.1:{self.porta}".encode(), "um redirecionamento para a internet abre")
@@ -531,19 +531,43 @@ class EnderecosDaInternet(Base):
     def test_o_ip_da_internet(self):
         """Um endereço da internet volta como está (sem perguntar ao DNS); um esquema que não é da web nem chega a ele."""
         S = self.S
-        self.assertEqual(S.ip_conferido("8.8.8.8", 443), "8.8.8.8")
+        self.assertEqual(S.ips_conferidos("8.8.8.8", 443), ["8.8.8.8"])
         with self.assertRaisesRegex(S.EnderecoBloqueado, "só http e https"):
-            S._ip_do_pedido(urllib.request.Request("ftp://exemplo.com/a"))
+            S._ips_do_pedido(urllib.request.Request("ftp://exemplo.com/a"))
 
     def test_conecta_no_ip_conferido(self):
         """O nome fica no Host; a conexão vai no IP que foi conferido (o DNS não é perguntado de novo)."""
         S = self.S
         with unittest.mock.patch("urllib.request.getproxies", return_value={}):
             ab = S._abridor_internet()
-        with unittest.mock.patch.object(S, "ip_conferido", return_value="127.0.0.1") as conf:
+        with unittest.mock.patch.object(S, "ips_conferidos", return_value=["127.0.0.1"]) as conf:
             with ab.open(urllib.request.Request(f"http://loja.invalid:{self.porta}/ok"), timeout=5) as r:
                 self.assertEqual(r.read(), f"oi loja.invalid:{self.porta}".encode())
         conf.assert_called_once_with("loja.invalid", self.porta)
+
+    def test_o_primeiro_endereco_que_nao_responde(self):
+        """1.144.0: a loja que responde um IPv6 na frente, numa casa sem IPv6, abre pelo endereço seguinte; sem nenhum, é o erro de sempre."""
+        S = self.S
+        with unittest.mock.patch("urllib.request.getproxies", return_value={}):
+            ab = S._abridor_internet()
+        tentou, liga = [], S.socket.create_connection
+
+        def so_o_v4(end, *r):
+            tentou.append(end[0])
+            if ":" in end[0]:
+                raise OSError(101, "Network is unreachable")
+            return liga(end, *r)
+        dns = [(0, 0, 0, "", ("2001:4860:4860::8888", 0, 0, 0)), (0, 0, 0, "", ("8.8.8.8", 0)), (0, 0, 0, "", ("8.8.8.8", 0))]
+        with unittest.mock.patch.object(S.socket, "getaddrinfo", return_value=dns):
+            self.assertEqual(S.ips_conferidos("loja.invalid", 443), ["2001:4860:4860::8888", "8.8.8.8"], "os dois, sem repetir")
+        with unittest.mock.patch.object(S.socket, "create_connection", side_effect=so_o_v4):
+            with unittest.mock.patch.object(S, "ips_conferidos", return_value=["2001:db8::1", "127.0.0.1"]):
+                with ab.open(urllib.request.Request(f"http://loja.invalid:{self.porta}/ok"), timeout=5) as r:
+                    self.assertEqual(r.read(), f"oi loja.invalid:{self.porta}".encode())
+            self.assertEqual(tentou, ["2001:db8::1", "127.0.0.1"])
+            with unittest.mock.patch.object(S, "ips_conferidos", return_value=["2001:db8::1", "2001:db8::2"]):
+                with self.assertRaisesRegex(urllib.error.URLError, "unreachable"):
+                    ab.open(urllib.request.Request(f"http://loja.invalid:{self.porta}/ok"), timeout=5)
 
 
 if __name__ == "__main__":

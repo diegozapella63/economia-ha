@@ -32,8 +32,8 @@ async def main():
         await pg.evaluate(FILEIRA)
         await espera(pg, "() => [...document.querySelectorAll('#sc-teste > button')].every(b => b.classList.contains('sc-quebra'))")
         check(await pg.evaluate(CORTADOS, "#sc-teste > button") == [], "a fileira grande: nenhum botão corta")
-        check(await pg.evaluate("() => [...document.querySelectorAll('#sc-teste > button')].every(b => parseFloat(b.style.fontSize) < 20 && (!b.classList.contains('sc-sem-ic') || parseFloat(b.style.fontSize) <= 16.01))"),
-              "a letra diminui primeiro; o ícone sai só com ela em 80%")
+        check(await pg.evaluate("() => [...document.querySelectorAll('#sc-teste > button')].every(b => { const l = parseFloat(b.style.fontSize || getComputedStyle(b).fontSize); return l >= 16 - 0.01 && l <= 20; })"),
+              "a letra diminui primeiro, até 80%; sem os ícones, volta ao maior tamanho que cabe")
         await shot(pg, "semcorte-fileira")
         # a janela da família: o Abrir tudo no cabeçalho, logo antes do X, e nenhuma linha fina embaixo dele (1.97.1)
         await abrir_mais(pg, "reposicao")

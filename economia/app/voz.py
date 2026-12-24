@@ -259,10 +259,9 @@ class Voz:
             c.send(pcm)
             r = c.getresponse()
             corpo = r.read().decode("utf-8", "replace")
-        except (OSError, http.client.HTTPException) as e:
-            # as três frases iguais nos 8 apps: a tela diz o que fazer; o erro da rede e a resposta do Home Assistant, só no Registro
+        except (OSError, http.client.HTTPException) as e:  # o motivo técnico fica no Registro; na tela, o que fazer
             self.log(f"Fala para texto ({m['engine']}): sem resposta: {e}")
-            raise ErroVoz("O Home Assistant não respondeu. Espere um pouco e tente de novo.") from e
+            raise ErroVoz("O Home Assistant não respondeu. Espere um pouco e tente de novo.") from None
         finally:
             c.close()
         if not 200 <= r.status < 300:

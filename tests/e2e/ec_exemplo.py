@@ -130,8 +130,10 @@ async def main():
 
         # ----- Integrações: o Uso da IA do exemplo, com o site de cada IA em uso -----
         await abrir_mais(pg, "integracoes")
-        await espera(pg, "() => document.getElementById('usoCap').textContent !== ''")
-        check(await pg.text_content("#usoCap") == "Hoje: 6 pedidos.", f"o Uso da IA do exemplo ({await pg.text_content('#usoCap')})")
+        await espera(pg, "() => document.querySelectorAll('#usoChart .uso-bar').length === 7")
+        # 1.144.0: o número de hoje aparece uma vez só, no quadrinho
+        hoje = " ".join((await pg.inner_text("#usoTiles .uso-tile")).split())
+        check(hoje.upper().startswith("HOJE 6") and await pg.locator("#usoCap").is_hidden(), f"o Uso da IA do exemplo ({hoje})")
         check(await pg.text_content("#usoProvNotas") == "Gemini: veja o consumo e o limite no Google AI Studio, em Dashboard › Usage. O saldo fica em Billing.", "o site da IA em uso (Gemini)")
         # 1.134.1 (o dono: "tirar fora esse em 7 dias de todos os apps")
         check("Em 7 dias" not in await pg.text_content("#usoCorpo"), "sem o Em 7 dias")

@@ -662,6 +662,8 @@ class DadosEstragados(Rotas):
         self.assertEqual(self.pede("POST", "/api/graficos/ordem", {"graficos_ordem": []}), nao)
         self.assertEqual(self.pede("GET", "/api/exportar/lista.json"), nao)
         self.assertEqual(self.pede("GET", "/api/exportar/lista.xlsx"), nao)
+        self.assertEqual(self.pede("GET", "/api/graficos?larg=300"), nao, "nem os zeros de uma casa vazia nos Gráficos e no Relatório")
+        self.assertEqual(self.pede("GET", "/api/relatorio.pdf?itens=1"), nao)
         os.makedirs(S.SHARE, exist_ok=True)
         antes = sorted(os.listdir(S.SHARE))
         self.assertEqual(self.pede("POST", "/api/backup"), (400, {"erro": self.NAO}))

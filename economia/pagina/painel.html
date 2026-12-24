@@ -466,10 +466,6 @@ li.deal > .off{grid-column:2;justify-self:start}
 .sem-precos[hidden]{display:none}
 .site-form{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 .site-form .field{flex:1 1 200px}
-.cores{display:flex;flex-wrap:wrap;gap:12px;max-width:340px}
-.cor{width:42px;height:42px;border-radius:50%;border:0;padding:0;background:var(--sw);display:grid;place-items:center;cursor:pointer}
-.cor[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--sw)}
-.cor svg{width:20px;height:20px;stroke:#141414;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .foto-itens select.field{flex:1 1 140px}
 #cupItens li{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .ia-st{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--muted)}
@@ -556,9 +552,10 @@ li.deal > .off{grid-column:2;justify-self:start}
 .rc-itens .pt{flex:1 1 12px;min-width:12px;border-bottom:2px dotted var(--tag-line);transform:translateY(-4px)}
 .rc-itens .v{font-family:var(--font-display);font-weight:600;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rc-itens .mais{font-size:14px;opacity:.75}
-.rc-total{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:14px;padding-top:12px;border-top:2px dashed var(--tag-line)}
+.rc-total{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:14px;padding-top:12px;border-top:2px dashed var(--tag-line);container-type:inline-size}
 .rc-k{font-family:var(--font-display);font-weight:600;font-size:16px;line-height:1.1;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
-.rc-v{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-weight:700;font-size:clamp(48px,16vw,76px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
+/* 1.144.0: a letra cabe na largura do cupom, pelo número de letras (--letras): a 1000 px, o «EconomIA» e o valor de mil reais se partiam no meio */
+.rc-v{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-weight:700;font-size:min(clamp(48px,16vw,76px),calc(220cqi / var(--letras,8)));line-height:.95;max-width:100%;overflow-wrap:anywhere}
 .rc-sub{font-size:14px;opacity:.85;margin-top:8px}
 .rc-barras{height:28px;max-width:260px;margin-top:14px;opacity:.75;background:repeating-linear-gradient(90deg,var(--tag-ink) 0 2px,transparent 2px 5px,var(--tag-ink) 5px 6px,transparent 6px 8px,var(--tag-ink) 8px 11px,transparent 11px 13px,var(--tag-ink) 13px 14px,transparent 14px 17px)}
 @media (prefers-reduced-motion:no-preference){.recibo{animation:imprime 1.3s cubic-bezier(.25,.8,.3,1) .1s both}}
@@ -710,7 +707,7 @@ a.i-link:active{filter:brightness(.96)}
 .i-abrir{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--accent-text);white-space:nowrap}
 .i-abrir svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .i-others li{padding:0}
-.i-others a.i-chip{display:flex;align-items:baseline;justify-content:center;gap:5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}
+.i-others a.i-chip{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}  /* 1.144.0: sem lugar, o «c/ frete» desce, e o nome da loja fica inteiro */
 .i-chip .ic-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .i-chip b,.i-chip small{flex:none;white-space:nowrap}
 .i-chip small{font-size:12px}
@@ -722,6 +719,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 .item > .i-actions{margin-top:auto}
 .i-quis{flex-basis:100%;font-size:13px;line-height:1.45;color:var(--muted)}
 .i-others{display:flex;flex-wrap:wrap;gap:6px}
+.i-tam > .i-others{align-self:stretch}  /* 1.144.0: a loja de nome comprido saía do cartão no celular estreito */
 .i-others li{flex:1 1 auto;font-size:13px;padding:0;border:1px solid var(--line);border-radius:8px;color:var(--muted);min-width:0;max-width:100%;white-space:nowrap;text-align:center}
 .i-others li > .i-chip{overflow:hidden}  /* 1.144.0: o corte no texto, não na linha: o toque do ✓ passa dela */
 .i-others b{color:var(--ink);font-weight:600}
@@ -861,7 +859,6 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 .cmp-bar.sel-bar{position:sticky;left:auto;right:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -6px;padding:10px 6px;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 .panel > .cmp-bar.sel-bar{margin:0 -18px -18px;padding:10px 18px;background:var(--surface);border-radius:0 0 13px 13px}
 @media (min-width:1000px){.cmp-bar.sel-bar{bottom:0}}
-@media (max-width:999px){html.selecionando .mwg-topo{margin-bottom:71px}}  /* o Ir para o começo (teclas.js) por cima da barra, e não do botão */
 .sel-alt .seg.escolhas:has(> button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .sel-alt .seg.escolhas:has(> button:nth-child(4)) > :last-child:nth-child(odd){grid-column:1 / -1}  /* 1.144.0: também no computador, sem espaço vazio no fim da linha */
 .sel-bar .cmp-acoes > button{padding:12px 8px}  /* o «Alterar 10 itens» numa linha só no celular */
@@ -905,7 +902,7 @@ html.selecionando #listaBarra{display:none}
 .listas-bar .lista-nova svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lm-itens .set-line{min-height:36px}
 .lm-fim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled]{opacity:.45;cursor:default}
+.lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled],#relPdf[aria-disabled]{opacity:.45;cursor:default}
 .lista-form .field{flex:none;width:100%}
 /* 1.26.0: os ícones das listas, seis por linha no celular e todos numa linha no computador */
 .lista-icones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -1402,7 +1399,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .mais-painel.achados{min-height:0}
 .painel-lead{color:var(--muted);font-size:15px;max-width:64ch}
 .foot{margin:12px 0 0;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
-.foot b{font-family:var(--font-display);font-weight:600;font-size:20px;color:var(--ink)}
+.foot b{font-family:var(--font-display);font-weight:600;font-size:19px;color:var(--ink)}
 .foot b .ia{color:var(--accent-text)}
 /* Mais: um menu, como no GerencIA e no InventarIA. Cada função na sua linha e na sua tela (Casa, Lojas), depois
    Configurações (em abas) e, por último, Sobre (a página dos outros apps, a do CronologIA, nas cores e fontes daqui) */
@@ -2261,9 +2258,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 <aside id="lado" aria-label="Menu"></aside>
 <main class="wrap">
   <header class="cab">
-    <div class="cab-topo"><p class="eyebrow" id="hello"><button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora"><svg class="app-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h20v22.5l-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2z" fill="var(--accent)"/><rect x="3" y="2.5" width="26" height="4" rx="2" fill="currentColor"/><path d="M9 10.5h7M9 13.5h5" stroke="var(--on-accent)" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 10.5h2.5M19.5 13.5h3.5" stroke="var(--on-accent)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 16.6h14" stroke="var(--on-accent)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 1.3"/><text x="16" y="24.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="10.5" fill="var(--on-accent)">%</text></svg>Econom<span>IA</span></button></p><button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button></div>
+    <div class="cab-topo"><p class="eyebrow" id="hello"><button type="button" class="brand marca" data-acao="agora" tabindex="-1" aria-label="Ir para o Agora" title="Agora"><svg class="app-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h20v22.5l-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2-2.5-2.2-2.5 2.2z" fill="var(--accent)"/><rect x="3" y="2.5" width="26" height="4" rx="2" fill="currentColor"/><path d="M9 10.5h7M9 13.5h5" stroke="var(--on-accent)" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/><path d="M20.5 10.5h2.5M19.5 13.5h3.5" stroke="var(--on-accent)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 16.6h14" stroke="var(--on-accent)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 1.3"/><text x="16" y="24.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="10.5" fill="var(--on-accent)">%</text></svg>Econom<span>IA</span></button></p><button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button></div>
     <div class="top-acts">
-      <button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.8 11.6h.01M12.4 11.6h.01M16 11.6h.01" stroke-width="2.6"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button>
+      <button type="button" class="mic-top so-ia" data-acao="chat" aria-label="Conversar com a IA" title="Conversar com a IA" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg><span class="top-lbl">Conversar</span></button><button type="button" class="mic-top so-voz" data-acao="falar" aria-label="Falar: adicionar itens falando" title="Falar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="top-lbl">Falar</span></button>
       <button type="button" class="mic-top busca-top" data-acao="buscar" id="buscarTop" title="Buscar ofertas"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="top-lbl" id="buscarTopTxt">Buscar ofertas</span></button>
       <button type="button" class="btn nova" data-acao="adicionar" id="adicionarTop" aria-label="Adicionar: novo item" title="Novo item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar</span></button>
     </div>
@@ -2339,7 +2336,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <section class="panel" id="dadosAviso" aria-labelledby="h-dadosAviso" hidden>
       <div class="sec-head"><h2 id="h-dadosAviso"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>Os dados não abriram</h2></div>
       <p class="sec-meta" id="dadosTxt"></p>
-      <div class="row-form"><button type="button" class="ghost big" id="dadosVer"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver versões</button><button type="button" class="ghost big" id="dadosEntendi"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Entendi</button><button type="button" class="ghost big" id="dadosBackups"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Ver backups</button></div>
+      <div class="row-form"><button type="button" class="ghost big" id="dadosVer"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Ver versões</button><button type="button" class="ghost big" id="dadosEntendi"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Entendi</button><button type="button" class="ghost big" id="dadosBackups"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Ver backups</button></div>
     </section>
     <div class="dobrar-linha agora-dobrar"><button type="button" class="dobrar-tudo" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-lista" data-min="1" hidden></button></div>
     <!-- 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"; "padronizar o
@@ -2372,7 +2369,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <li><b>Toque em Buscar ofertas.</b> Os preços do seu bairro aparecem aqui.</li>
         <li><b>Adicione o primeiro item.</b> O que vocês compram sempre, como café ou sabão.</li>
       </ol>
-      <div class="row-form"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="btn nova" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Importar lista</button></div>
+      <div class="row-form"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="btn nova" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Importar lista</button></div>
     </section>
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
       <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Para repor</h2><span class="chip warn" id="repAgoraN"></span></div>
@@ -2417,7 +2414,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="jn-campo"><label class="jn-tit" for="novoItem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Item</label>
         <input class="field" id="novoItem" name="novoItem" form="addForm" data-sug="itens" aria-required="true" autocomplete="off" placeholder="Ex.: Lysoform, Café 500 g, Atorvastatina 20 mg" aria-label="Produto para acompanhar">
         <p class="hint" id="addGosto" aria-live="polite" hidden></p></div>
-      <div class="jn-campo dobravel" data-acampo="trazer"><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="trazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Trazer de foto, mensagem ou histórico<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+      <div class="jn-campo dobravel" data-acampo="trazer"><div class="jn-tit" role="button" tabindex="-1" aria-expanded="true" data-adobra="trazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Trazer de foto, mensagem ou histórico<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
       <div class="ler-tiles"><label class="ghost big ler-tile so-ia" for="fotoArq" id="fotoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label><button type="button" class="ghost big ler-tile so-ia" id="textoBtn" aria-expanded="false" aria-controls="fotoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Colar mensagem</button><button type="button" class="ghost big ler-tile so-voz" id="falarBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Falar</button><button type="button" class="ghost big ler-tile" id="histBtn" aria-expanded="false" aria-controls="histBox" aria-label="Histórico: itens que já estiveram na lista" title="Histórico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico<span class="n num" id="histN" hidden></span></button><button type="button" class="ghost big ler-tile" id="codBtn" aria-expanded="false" aria-controls="codBox" aria-label="Pôr na lista pelo código de barras" title="Código de barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>Código de barras</button></div>
       <input type="file" id="fotoArq" class="arq" accept="image/*" multiple>
       <div class="hist-box" id="histBox" hidden>
@@ -2494,8 +2491,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <li><button type="button" class="menu-row" id="menu-lojas" data-mais="lojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg></span><span class="mb"><b>Lojas</b><span>Perto de casa, clubes e cupons do app.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="menu-reposicao" data-mais="reposicao"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span><span class="mb"><b>Reposição</b><span>O que comprar de novo de tempos em tempos.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="menu-combustivel" data-mais="combustivel"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span><span class="mb"><b>Combustíveis</b><span>O preço dos postos perto de casa.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
-      <li><button type="button" class="menu-row" id="menu-graficos" data-mais="graficos"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg></span><span class="mb"><b>Gráficos</b><span>O que vai bem e o que precisa de atenção nas compras.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
-      <li><button type="button" class="menu-row" id="menu-relatorio" data-mais="relatorio"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span class="mb"><b>Relatório</b><span>Os números e os gráficos, para baixar em PDF.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
+      <li><button type="button" class="menu-row" id="menu-graficos" data-mais="graficos"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span><span class="mb"><b>Gráficos</b><span>O que vai bem e o que precisa de atenção nas compras.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
+      <li><button type="button" class="menu-row" id="menu-relatorio" data-mais="relatorio"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span><span class="mb"><b>Relatório</b><span>Os números e os gráficos, para baixar em PDF.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="menu-config" data-mais="config"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="mb"><b>Configurações</b><span>Integrações, casa, dados, aparência e opções.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
@@ -2503,9 +2500,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" data-todas hidden></button></div>
     <div class="busca-nada" id="cfgBuscaNada" role="status" hidden></div>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
-      <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
+      <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/><rect x="14" y="2" width="8" height="8" rx="1"/></svg><span>Integrações</span></button>
       <button type="button" role="tab" id="aba-casa" data-aba="casa" aria-controls="mp-casa" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Casa</span></button>
-      <button type="button" role="tab" id="aba-dados" data-aba="dados" aria-controls="mp-dados" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="5" rx="1"/><path d="M4.5 9v10a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9M10 13h4"/></svg><span>Dados</span></button>
+      <button type="button" role="tab" id="aba-dados" data-aba="dados" aria-controls="mp-dados" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg><span>Dados</span></button>
       <button type="button" role="tab" id="aba-aparencia" data-aba="aparencia" aria-controls="mp-aparencia" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg><span>Aparência</span></button>
       <button type="button" role="tab" id="aba-opcoes" data-aba="opcoes" aria-controls="mp-opcoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/></svg><span>Opções</span></button>
     </div>
@@ -2617,7 +2614,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
       <!-- 1.100.0 (o dono, com o print do Só sem fonte de preço: "deixar isso numa sessão de filtros, nos padrões de filtros dos
            apps"; o PADROES.md, «O alto das listas»): o Filtros, num cartão, embaixo do Procurar; fecha pelo título (o aparelho lembra) -->
-      <div class="alto-lista" id="lojasAlto"><div class="agrupar" id="lojasFiltros"><button type="button" class="agrupar-l" id="lojasFiltrosL" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Filtros</span><span class="agrupar-val" id="lojasFiltrosVal" hidden></span></button>
+      <div class="alto-lista" id="lojasAlto"><div class="agrupar" id="lojasFiltros"><button type="button" class="agrupar-l" id="lojasFiltrosL" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span>Filtros</span><span class="agrupar-val" id="lojasFiltrosVal" hidden></span></button>
         <div class="lojas-filtro" id="lojasFiltrosCorpo"><label for="soSemFonte">Só sem fonte de preço <span class="n" id="nSemFonte"></span></label><input type="checkbox" class="switch" role="switch" id="soSemFonte"></div></div></div>
       <section class="panel" id="lojasSec" aria-labelledby="h-lojas">
         <div class="sec-head"><h2 id="h-lojas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/></svg></span>Lojas perto de casa</h2></div>
@@ -2700,7 +2697,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <p class="hint" id="correriaUso" hidden></p>
     </section>
     <section class="panel settings" aria-labelledby="h-ia">
-      <div class="set-head"><h2 id="h-ia"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>IA</h2><p class="sec-meta">Usa a IA do Home Assistant ou o Claude e o Gemini pelo CorrerIA.</p></div>
+      <div class="set-head"><h2 id="h-ia"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>IA</h2><p class="sec-meta">Usa a IA do Home Assistant ou o Claude e o Gemini pelo CorrerIA.</p></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="usarIA">Usar IA</label></h3><p class="sec-meta" id="usarIATxt"></p></div>
         <input type="checkbox" class="switch" role="switch" id="usarIA">
@@ -2731,7 +2728,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
     </section>
     <section class="panel settings so-ia" aria-labelledby="h-memoria" id="memoriaIa">
-      <div class="set-head"><h2 id="h-memoria"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>Memória da IA</h2><p class="sec-meta">O que você escreve aqui a IA lembra em toda conversa, em todos os apps.</p></div>
+      <div class="set-head"><h2 id="h-memoria"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></span>Memória da IA</h2><p class="sec-meta">O que você escreve aqui a IA lembra em toda conversa, em todos os apps.</p></div>
       <div class="set-row mem-campo">
         <div><h3 class="set-t"><label for="memTexto">O que lembrar</label></h3></div>
         <textarea class="field" id="memTexto" rows="1" maxlength="240" placeholder="O café é sempre o da marca azul" aria-label="O que lembrar"></textarea>
@@ -2755,7 +2752,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <li>Volte aqui, toque em Verificar de novo e escolha o motor na lista.</li></ol></div>
     </section>
     <section class="panel settings so-ia" aria-labelledby="h-uso">
-      <div class="set-head"><h2 id="h-uso"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Uso da IA</h2><p class="sec-meta">Quantas vezes o app usou a IA, dia a dia.</p></div>
+      <div class="set-head"><h2 id="h-uso"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>Uso da IA</h2><p class="sec-meta">Quantas vezes o app usou a IA, dia a dia.</p></div>
       <!-- 1.121.0 (o dono, com o print do Uso da IA do CorrerIA: "organizar isso aqui, olha a zona"; "gostei, pode seguir assim
            no uso da ia para todos os apps"): como o cardUso do CorrerIA, cada parte com o título dela e o seu vão (o .uso é um
            bloco, sem o vão do cartão): os quadros, as barras com o dia embaixo, o Custo pelo CorrerIA (só com custo), as notas
@@ -2889,7 +2886,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
     </section>
     <section class="panel settings" aria-labelledby="h-sens">
-      <div class="set-head"><h2 id="h-sens"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Sensores no Home Assistant</h2></div>
+      <div class="set-head"><h2 id="h-sens"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>Sensores no Home Assistant</h2></div>
       <div class="set-row">
         <div><h3 class="set-t"><label for="sensores">Criar sensores</label></h3><p class="sec-meta" id="sensoresTxt"></p></div>
         <input type="checkbox" class="switch" role="switch" id="sensores">
@@ -2908,29 +2905,29 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="set-head"><h2 id="h-dadosNao"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>Os dados não abriram</h2><p class="sec-meta">Não consegui abrir os dados guardados. Nada foi apagado. Restaure um backup ou importe um arquivo. Até lá, o Exportar e o Criar backup ficam desligados, para não guardar uma cópia vazia.</p></div>
       </section>
       <section class="panel settings" aria-labelledby="h-exp">
-      <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Exportar</h2></div>
+      <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></span>Exportar</h2></div>
       <ul class="opts">
-        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12M15 9v12"/></svg>Planilha (Excel)</b><span>A lista com o preço em cada loja.</span></div><a class="ghost big" id="expXlsx" href="api/exportar/lista.xlsx" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar Excel</a></li>
-        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico. O Importar traz tudo de volta. As chaves das Integrações não vão junto.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
-        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Ofertas da última busca (JSON)</b><span>Lojas, ofertas e preços.</span></div><a class="ghost big" id="expOf" href="api/exportar/ofertas.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12M15 9v12"/></svg>Planilha (Excel)</b><span>A lista com o preço em cada loja.</span></div><a class="ghost big" id="expXlsx" href="api/exportar/lista.xlsx" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar Excel</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico. O Importar traz tudo de volta. As chaves das Integrações não vão junto.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar JSON</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Ofertas da última busca (JSON)</b><span>Lojas, ofertas e preços.</span></div><a class="ghost big" id="expOf" href="api/exportar/ofertas.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar JSON</a></li>
       </ul>
     </section>
     <section class="panel settings" aria-labelledby="h-bk">
-      <div class="set-head"><h2 id="h-bk"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span>Backup na pasta share</h2><p class="sec-meta">Cópia da lista, do perfil, dos ajustes e da última busca em <code>share/economia</code>. As chaves das Integrações não vão junto. Os backups do Home Assistant também incluem o EconomIA.</p></div>
-      <div class="row-form dois"><button type="button" class="btn" id="bkCriar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Criar backup</button><button type="button" class="ghost big" id="bkVer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Ver backups</button></div>
+      <div class="set-head"><h2 id="h-bk"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span>Backup na pasta share</h2><p class="sec-meta">Cópia da lista, do perfil, dos ajustes e da última busca em <code>share/economia</code>. As chaves das Integrações não vão junto. Os backups do Home Assistant também incluem o EconomIA.</p></div>
+      <div class="row-form dois"><button type="button" class="btn" id="bkCriar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Criar backup</button><button type="button" class="ghost big" id="bkVer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Ver backups</button></div>
       <p class="hint" id="bkMsg" aria-live="polite"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-imp">
-      <div class="set-head"><h2 id="h-imp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg></span>Importar</h2><p class="sec-meta">Um .json ou a planilha do Excel exportados pelo EconomIA, sem repetir o que já está na lista. Para levar também os ajustes e os preços, use o Backup.</p></div>
+      <div class="set-head"><h2 id="h-imp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></span>Importar</h2><p class="sec-meta">Um .json ou a planilha do Excel exportados pelo EconomIA, sem repetir o que já está na lista. Para levar também os ajustes e os preços, use o Backup.</p></div>
       <div class="row-form">
-        <label class="ghost big" for="impArq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Escolher arquivo</label>
+        <label class="ghost big" for="impArq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Escolher arquivo</label>
         <input type="file" id="impArq" accept=".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       </div>
       <p class="hint" id="impMsg" aria-live="polite"></p>
     </section>
     <section class="panel settings" aria-labelledby="h-ver">
-      <div class="set-head"><h2 id="h-ver"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Versões anteriores</h2><p class="sec-meta">O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar, limpar a lista ou começar do zero.</p></div>
-      <div class="row-form"><button type="button" class="ghost big" id="verBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ver versões</button></div>
+      <div class="set-head"><h2 id="h-ver"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg></span>Versões anteriores</h2><p class="sec-meta">O app guarda uma cópia sozinho enquanto você usa e antes de importar, restaurar, limpar a lista ou começar do zero.</p></div>
+      <div class="row-form"><button type="button" class="ghost big" id="verBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>Ver versões</button></div>
     </section>
     <section class="panel settings" aria-labelledby="h-dados">
       <div class="set-head"><h2 id="h-dados"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>Onde ficam os dados</h2><p class="sec-meta">Em arquivos JSON dentro do app (<code>config.json</code>, <code>ofertas.json</code>, <code>segredos.json</code>…), no backup do Home Assistant.</p></div>
@@ -2948,7 +2945,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div class="mais-painel cfg-pares" id="mp-aparencia" role="tabpanel" aria-labelledby="aba-aparencia" hidden>
       
       <section class="panel settings" aria-labelledby="h-tema">
-      <div class="set-head"><h2 id="h-tema"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg></span>Tema</h2><p class="sec-meta">Cada aparelho guarda a sua escolha.</p></div>
+      <div class="set-head"><h2 id="h-tema"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></svg></span>Tema</h2><p class="sec-meta">Cada aparelho guarda a sua escolha.</p></div>
       <div class="seg temas" id="tema" role="radiogroup" aria-label="Tema"></div>
     </section>
     <section class="panel settings" aria-labelledby="h-cor">
@@ -3041,7 +3038,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </div>
     <div class="mais-painel" id="mp-graficos" aria-label="Gráficos" hidden><div class="dobrar-linha gr-dobrar"><button type="button" class="dobrar-tudo" data-cabecas="#grCorpo .panel.dobra > .sec-head" data-escopo="#mp-graficos" data-min="1" hidden></button></div><div id="grCorpo"></div></div>
     <div class="mais-painel" id="mp-relatorio" aria-label="Relatório" hidden>
-      <div class="panel rel-topo"><label class="ghost big rel-itens"><span class="rel-itens-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Mostrar itens</span></span><input type="checkbox" class="switch" role="switch" id="relItens"></label><a class="btn" id="relPdf" href="api/relatorio.pdf?itens=0" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar PDF</a></div>
+      <div class="panel rel-topo"><label class="ghost big rel-itens"><span class="rel-itens-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Mostrar itens</span></span><input type="checkbox" class="switch" role="switch" id="relItens"></label><a class="btn" id="relPdf" href="api/relatorio.pdf?itens=0" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar PDF</a></div>
       <div id="relCorpo"></div>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
@@ -3098,7 +3095,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 <div class="chat-fundo" id="chatFundo" data-noswipe hidden></div>
 <section class="chat" id="chat" role="dialog" aria-labelledby="chatTit" data-noswipe hidden>
   <header class="chat-cab">
-    <h2 id="chatTit"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/></svg></span>Conversa</h2>
+    <h2 id="chatTit"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span>Conversa</h2>
     <button type="button" class="chat-nova" id="chatNova">Nova conversa</button>
     <button type="button" class="chat-x" id="chatFechar" tabindex="-1" aria-label="Fechar a conversa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
@@ -3548,13 +3545,26 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
   // 1.79.1: o fetch que cai (sem conexão) dá um TypeError em inglês («Failed to fetch»): a pessoa vê o aviso de sempre
   // 1.144.0: e a página que o Home Assistant devolve enquanto o app reinicia, que não é um JSON («Unexpected token»)
-  function erroMsg(e){ return !e || e instanceof TypeError || e instanceof SyntaxError || !e.message ? 'Sem conexão com o Home Assistant. Tente de novo.' : e.message; }
+  function erroMsg(e){ return !e || e instanceof TypeError || e instanceof SyntaxError || !e.message ? semHA() : e.message; }
+  // 1.144.0 (o PADROES.md, «Vazio, espera e erro»): por que o pedido não voltou. Com o app parado ou reiniciando, o Home Assistant
+  // responde uma página (502) no lugar dos dados; com a sessão dele acabada, outra (401). O resto é a conexão. O FORA guarda o
+  // último motivo, e o semHA diz a frase da família (curta: onde o Tentar de novo está ao lado)
+  var FORA = 'rede', FORA_DO_AR = {rede:['Sem conexão com o Home Assistant.', 'Tente de novo.'], app:['O EconomIA não respondeu.', 'Espere um pouco e tente de novo.'],
+    sessao:['A sessão do Home Assistant expirou.', 'Recarregue a página.']};
+  function semHA(curta){ var f = FORA_DO_AR[FORA]; return curta && FORA !== 'sessao' ? f[0] : f.join(' '); }
+  var fetchDeles = window.fetch;
+  window.fetch = function(u, o){
+    return fetchDeles.call(window, u, o).then(function(r){
+      if (!r.ok && ((r.headers && r.headers.get('content-type')) || '').indexOf('json') < 0) FORA = r.status === 401 || r.status === 403 ? 'sessao' : 'app';
+      return r;
+    }, function(e){ FORA = 'rede'; throw e; });
+  };
   // a resposta do app. Sem o erro dele (um envio grande demais para antes de chegar ao app), a frase de cada lugar. 1.144.0: a
   // página que o Home Assistant responde enquanto o app reinicia (502 a 504) é falta de conexão
   function lida(r, frase){
     return r.json().catch(function(){ return {}; }).then(function(j){
       if (r.ok) return j;
-      throw !j.erro && r.status >= 502 && r.status <= 504 ? new TypeError('sem o app') : new Error(j.erro || frase);
+      throw !j.erro && (r.status >= 502 && r.status <= 504 || r.status === 401 || r.status === 403) ? new TypeError('sem o app') : new Error(j.erro || frase);
     });
   }
   function toast(msg){
@@ -3669,7 +3679,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var m = $('porSalvar'), n = POR_SALVAR;
     m.hidden = !n;
     m.innerHTML = n ? '<div class="rot-aviso ra-linha ra-err"><svg class="ra-ic" viewBox="0 0 24 24" aria-hidden="true">' + (SALVA_ERRO ? '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/>' : IC_SEM_REDE) + '</svg><span class="ra-t">'
-      + (SALVA_ERRO ? 'O Home Assistant não gravou' : 'Sem conexão') + ': ' + n + (n === 1 ? ' mudança' : ' mudanças') + ' por salvar.</span></div>' : '';
+      + (SALVA_ERRO ? 'O Home Assistant não gravou' : FORA === 'app' ? 'O EconomIA não respondeu' : FORA === 'sessao' ? 'A sessão do Home Assistant expirou' : 'Sem conexão') + ': ' + n + (n === 1 ? ' mudança' : ' mudanças') + ' por salvar.</span></div>' : '';
   }
   function salvar(msg){  // devolve a promessa (1.28.0: o Buscar similares busca depois de gravar)
     if (MODO === 'addon') return new Promise(function(pronto){ FILA.push({msg:msg, pronto:pronto}); gravaFila(); });
@@ -3685,7 +3695,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     mandaConfig(0).then(function(x){
       GRAVANDO = false;
       if (x.como === 'cai' && !NOVO){
-        if (meus) toast(x.erro || 'Sem conexão. A mudança vai quando ela voltar.');
+        if (meus) toast(x.erro || (FORA === 'sessao' ? semHA() : FORA === 'app' ? 'O EconomIA não respondeu. A mudança vai sozinha daqui a pouco.' : 'Sem conexão. A mudança vai quando ela voltar.'));
         POR_SALVAR += meus; SALVA_ERRO = !!x.erro;
         salvaT = setTimeout(tentaSalvar, x.erro ? 20000 : 5000);
       } else if (x.como === 'ok' || x.como === 'junto'){
@@ -3693,7 +3703,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         var ms = lote.map(function(y){ return y.msg; }).filter(function(m){ return m !== false; });  // false: sem aviso
         if (x.como === 'junto') toast('Salvo, junto com o que chegou do Home Assistant');
         else if (ms.length) toast(ms[ms.length - 1] || 'Salvo');
-      } else toast(x.erro || (x.como === 'cai' ? 'Sem conexão com o Home Assistant. Tente de novo.' : 'Não consegui salvar. Tente de novo.'));
+      } else toast(x.erro || (x.como === 'cai' ? semHA() : 'Não consegui salvar. Tente de novo.'));
       guardaPend(); pintaPorSalvar();
       novoGravou(x.como === 'ok' || x.como === 'junto');
       lote.forEach(function(y){ y.pronto(); });
@@ -4029,7 +4039,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     fetch('api/cor', {method:'POST', headers:{'Content-Type':'application/json', 'X-Pagina':PAGINA}, body:JSON.stringify(foi)})
       .then(function(r){ return r.json(); })
       .then(function(j){ if (j && j.rev) gravadoFora(foi, j.rev); if (msg) toast(msg); })
-      .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .catch(function(){ toast(semHA()); });
   }
   function corDaCasa(){
     if (!estado) return;
@@ -4266,7 +4276,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         COMPARANDO[id] = x.j.fila ? 'fila' : 'buscando'; pintaDeals();
         toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Procurando nas outras lojas. Leva cerca de 1 minuto.'); acompanhaBusca(false);
       })
-      .catch(function(){ solta(); mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
+      .catch(function(){ solta(); mostraBusca({erro:semHA()}); });
   }
   function acaoOferta(e){
     var ac = e.target.closest('[data-acoes]');
@@ -6438,8 +6448,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function naComb(){ return ui.view === 'mais' && ui.maisTela === 'combustivel'; }
   function tentaComb(){ if (COMB_ERRO && naComb()) carregaComb(false); }
   window.addEventListener('online', tentaComb);
-  function respostaJson(r){ if (!r.ok) throw r.status === 500 ? new Error('Não consegui abrir agora.') : new TypeError('sem o app'); return r.json(); }
-  function semRespostaTxt(e){ return e instanceof TypeError || e instanceof SyntaxError ? 'Sem conexão com o Home Assistant.' : e.message; }
+  // o que não veio: a frase do servidor (503: os dados que não abriram), «Não consegui abrir agora.» num erro dele e, com uma página no lugar da resposta, a do semHA
+  function respostaJson(r){
+    if (r.ok) return r.json();
+    return r.json().catch(function(){ return {}; }).then(function(j){ throw r.status === 500 ? new Error('Não consegui abrir agora.') : r.status === 503 && j.erro ? new Error(j.erro) : new TypeError('sem o app'); });
+  }
+  function semRespostaTxt(e){ return e instanceof TypeError || e instanceof SyntaxError ? semHA(true) : e.message; }
   function semResposta(txt, qual){ return '<div class="panel"><p class="hint" role="status">' + esc(txt) + '</p><div class="row-form"><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
   // 1.112.0 (o dono: «Gostei de todas as sugestões, faça todas»): Mais › Gráficos e Mais › Relatório. O servidor faz as contas
   // e o desenho (graficos.py: a tela, o PDF e a ferramenta indicadores do CorrerIA saem das mesmas funções) e manda o SVG
@@ -6531,7 +6545,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
      ordem_graficos, graficos_a_mostrar, ordem_para_guardar). */
   var IC_ORD = {
     grip:'<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
-    sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+    sliders:'<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
     volta:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'};
   function grafIds(){ return ['pago_acima', 'economia', 'gasto', 'reposicao', 'combustivel']; }
   // os ids guardados que existem, sem repetir (um desconhecido sai)
@@ -6650,7 +6664,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function pintaRelatorio(){
     var it = !!ui.relItens;
     $('relItens').checked = it;
-    $('relPdf').href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink'));  // 1.144.0: a cheia e a da letra (a que se lê no papel)
+    var pdf = $('relPdf');
+    if (DADOS.nao_abriu){ pdf.removeAttribute('href'); pdf.setAttribute('aria-disabled', 'true'); }  // 1.144.0: sem os dados, não há o que baixar (como o Exportar)
+    else { pdf.removeAttribute('aria-disabled'); pdf.href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink')); }  // 1.144.0: a cheia e a da letra (a que se lê no papel)
     if (!GR) return;
     if (GR.erro){ $('relCorpo').innerHTML = semResposta(GR.erro, 'graficos'); return; }
     var n = arr(GR.itens).length, d = GR.em || hojeSP();
@@ -6714,7 +6730,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var AV_PESSOAS, AV_PEDIDO = null;
   var IC_USERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>';
   var IC_PESSOA = '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-  var IC_MANDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>';
+  var IC_MANDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>';
   function pessoasAviso(){
     if (AV_PEDIDO || AV_PESSOAS !== undefined) return;
     if (MODO !== 'addon'){ AV_PESSOAS = {pessoas:[{id:'person.ana', nome:'Ana', celular:true, eu:true}, {id:'person.beto', nome:'Beto', celular:false, eu:false}]}; return; }
@@ -6816,7 +6832,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     fetch('api/memoria-ia', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(r){ if (!r.ok){ toast(r.j.erro || 'Não consegui salvar. Tente de novo.'); return; } MEM = r.j; if (corpo.acao !== 'apagar') $('memTexto').value = ''; pintaMemoria(); toast(ok); })
-      .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .catch(function(){ toast(semHA()); });
   }
   function carregaVoz(novo){  // novo: o Verificar de novo (o servidor lê os motores outra vez)
     if (!iaOn()){ VOZ_ST = null; pintaVoz(); return; }
@@ -6826,7 +6842,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       VOZ_ST = {pronta:true, nome:u.nome, opcoes:ops, escolha:estado.ia.voz, selecionada:u.id === estado.ia.voz ? u.id : ''}; pintaVoz(); return;
     }
     fetch('api/voz/status' + (novo === true ? '?novo=1' : ''), {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){ VOZ_ST = j; pintaVoz(); })
-      .catch(function(){ VOZ_ST = {pronta:false, motivo:'Sem conexão com o Home Assistant. Tente de novo.'}; pintaVoz(); });
+      .catch(function(){ VOZ_ST = {pronta:false, motivo:semHA()}; pintaVoz(); });
   }
   function pintaGrav(){
     var on = vozRec === 'on', box = $('vozBox'), ocupado = vozRec === 'starting' || vozRec === 'enviando' || vozRec === 'lendo';
@@ -7190,7 +7206,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var resp = MODO !== 'addon' ? new Promise(function(ok){ setTimeout(function(){ ok(exemploChat()); }, 700); })
       : fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
         .then(function(r){ return lida(r, 'A IA não respondeu. Tente de novo.'); },
-          function(){ throw new Error('Sem conexão com o Home Assistant. Tente de novo.'); });
+          function(){ throw new Error(semHA()); });
     resp.then(function(j){
       CHAT.esperando = false; CHAT.envArqs = [];
       CHAT.msgs.push({de:'ia', texto:String(j.resposta || ''), acoes:arr(j.acoes).filter(acaoOk).slice(0, 6)});
@@ -7589,7 +7605,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       }
       $('codRes').hidden = false;
       if (!j.ok) $('codNome').focus();
-    }).catch(function(){ codMsg('Sem conexão com o Home Assistant.', 'err'); });
+    }).catch(function(){ codMsg(semHA(true), 'err'); });
   }
   $('codPor').addEventListener('click', function(){
     var nome = $('codNome').value.trim(), ean = COD.ean;
@@ -8030,6 +8046,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       $('heroSub').textContent = vazio ? 'Farmácias, mercados e pet shops perto de casa' : 'Toque em Buscar para descobrir quanto dá para economizar na sua lista';
       $('heroSub').hidden = false;
     }
+    $('heroValor').style.setProperty('--letras', $('heroValor').textContent.length);
     var chips = [], somaTam = o.tam.reduce(function(s_, t){ return s_ + t.e; }, 0);
     var nomes = function(l){ return l.length > 2 ? l.slice(0, 2).join(', ') + ' e mais ' + (l.length - 2) : l.join(' e '); };
     if (o.rot) chips.push(linhaOpp('', 'roteiro', '', ICONE.rota, 'Roteiro em ' + paradasTxt(o.rot.n), nomes(o.rot.ids.map(function(id){ return G[id].nome; })) + (o.rot.online ? ' + online' : ''), o.rot.eco > 0 ? brl.format(o.rot.eco) : brl.format(o.rot.total), o.rot.eco > 0 ? 'economia' : 'total'));
@@ -8038,7 +8055,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (o.paraVoce) chips.push(linhaOpp('neutro', 'ofertas', '', ICONE.etiqueta, 'Ofertas para você', estado.perfil.interesses.length ? 'Combinam com ' + nomes(estado.perfil.interesses.map(function(t){ return ROTULO_TAG[t] || t; })) : 'Combinam com o perfil da casa', String(o.paraVoce), o.paraVoce > 1 ? 'ofertas' : 'oferta'));
     if (o.cupom) chips.push(linhaOpp('deal', 'ofertas', o.cupom.cat, ICONE.cupom, o.cupom.c.codigo ? 'Cupom ' + o.cupom.c.codigo : 'Seu cupom', G[o.cupom.c.rede].nome + ' · ' + o.cupom.c.beneficio, o.cupom.n === 0 ? 'Hoje' : o.cupom.n + (o.cupom.n > 1 ? ' dias' : ' dia'), o.cupom.n === 0 ? 'vence' : 'para vencer'));
     // 1.67.5 (o PADROES.md: toda seção começa com o ícone num quadrado e o título): o cabeçalho das Oportunidades
-    $('heroChips').innerHTML = chips.length ? '<div class="sec-head opps-h"><h2 id="h-opps"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/></svg></span>Oportunidades</h2></div>' + chips.join('') : '';
+    $('heroChips').innerHTML = chips.length ? '<div class="sec-head opps-h"><h2 id="h-opps"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>Oportunidades</h2></div>' + chips.join('') : '';
     $('heroChips').hidden = !chips.length;
     aplicaDobras();  // 1.103.0: as Oportunidades fecham pelo título, como os outros cartões
   }
@@ -8898,7 +8915,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         if (!lote) toast(x.j.clube || arr(x.j.beneficios).length ? 'Benefícios ' + (x.j.clube ? 'do ' + x.j.clube : 'do clube') + ' guardados' : 'Não achei clube de vantagens em ' + nome);
         return '';
       })
-      .catch(function(){ CLUBE_BUSCA = null; if (!lote) toast('Sem conexão com o Home Assistant. Tente de novo.'); pintaLojas(); return 'Sem conexão com o Home Assistant. Tente de novo.'; });
+      .catch(function(){ CLUBE_BUSCA = null; if (!lote) toast(semHA()); pintaLojas(); return semHA(); });
   }
   // 1.39.0: Benefícios de todas: as lojas que você acompanha nas abas com clube (uma por rede, pelo nome), menos as
   // procuradas nos últimos 60 dias (o DIAS_CLUBE do servidor; o Benefícios de cada loja procura de novo); uma de cada vez, com Parar
@@ -9190,7 +9207,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         };
         espera(0);
       })
-      .catch(function(){ TESTANDO = null; pintaLojas(); toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .catch(function(){ TESTANDO = null; pintaLojas(); toast(semHA()); });
   }
   // parte: 'falta' só o selo e o Ligue a IA (à vista, quando falta fonte); 'det' o resto (o exemplo do teste e a próxima busca)
   function fonteHtml(l, cid, c, parte){
@@ -9405,7 +9422,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       fetch('api/ler-lista?id=' + encodeURIComponent(id), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
         if (j.status === 'lendo' && n < 120) return aguardaLeitura(id, n + 1, pronto, falha);
         if (j.status === 'pronto') pronto(j); else falha(j.erro || 'A leitura demorou demais. Tente de novo.');
-      }).catch(function(){ if (n < 120) aguardaLeitura(id, n + 1, pronto, falha); else falha('Sem conexão com o Home Assistant. Tente de novo.'); });
+      }).catch(function(){ if (n < 120) aguardaLeitura(id, n + 1, pronto, falha); else falha(semHA()); });
     }, 1500);
   }
   function cupFecha(){
@@ -9767,7 +9784,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function testaShopee(){
     shSt('Testando com a Shopee…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'shopee'})})
-      .then(function(r){ return r.json(); }).then(function(j){ shSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ shSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ shSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ shSt(semHA(true), false); });
   }
   $('shSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -9784,7 +9801,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         // ligou: a Shopee entra marcada em Mais › Lojas › Online, como o AliExpress (desmarcar lá deixa de buscar)
         if (estado.online.marketplaces.indexOf('shopee') < 0){ estado.online.marketplaces.push('shopee'); salvar(false); tudo(); }
         testaShopee();
-      }).catch(function(){ shSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ shSt(semHA(true), false); });
   });
   $('shTestar').addEventListener('click', function(){ if (MODO === 'addon') testaShopee(); else toast('Só no Home Assistant'); });
   // ----- AliExpress Afiliados (1.40.0): como a Shopee; o App Secret fica só no Home Assistant -----
@@ -9792,7 +9809,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function testaAli(){
     alSt('Testando com o AliExpress…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'aliexpress'})})
-      .then(function(r){ return r.json(); }).then(function(j){ alSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ alSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ alSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ alSt(semHA(true), false); });
   }
   $('alSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -9809,12 +9826,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         // ligou: o AliExpress entra marcado em Mais › Lojas › Online (desmarcar lá deixa de buscar)
         if (estado.online.marketplaces.indexOf('aliexpress') < 0){ estado.online.marketplaces.push('aliexpress'); salvar(false); tudo(); }
         testaAli();
-      }).catch(function(){ alSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ alSt(semHA(true), false); });
   });
   $('alTestar').addEventListener('click', function(){ if (MODO === 'addon') testaAli(); else toast('Só no Home Assistant'); });
   $('alApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({aliexpress:null})})
-      .then(function(){ toast('Chaves do AliExpress apagadas'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Chaves do AliExpress apagadas'); carregaShopee(true); }).catch(function(){ toast(semHA()); });
   });
   // ----- SerpApi: preços da Amazon Brasil e do Google Shopping pela API, sem IA -----
   function spSt(msg, ok){ var el = $('spSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
@@ -9824,7 +9841,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       .then(function(r){ return r.json(); }).then(function(j){
         if (j.cota && INTEG){ INTEG = Object.assign({}, INTEG, {serpapi: Object.assign({}, INTEG.serpapi || {}, {cota: j.cota})}); pintaCotasInteg(); }
         spSt(j.msg || 'Sem resposta.', !!j.ok);
-      }).catch(function(){ spSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ spSt(semHA(true), false); });
   }
   function salvaSerpOpts(){
     if (MODO !== 'addon') return;
@@ -9836,7 +9853,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         INTEG = Object.assign({}, INTEG, {serpapi:x.j.serpapi});
         if (am && estado.online.marketplaces.indexOf('amazon') < 0){ estado.online.marketplaces.push('amazon'); salvar(false); tudo(); }
         pintaIntegSt();
-      }).catch(function(){ spSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ spSt(semHA(true), false); });
   }
   $('spSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -9851,14 +9868,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         INTEG = Object.assign({}, INTEG, {serpapi:x.j.serpapi});
         if (x.j.serpapi.amazon !== false && estado.online.marketplaces.indexOf('amazon') < 0){ estado.online.marketplaces.push('amazon'); salvar(false); tudo(); }
         testaSerp();
-      }).catch(function(){ spSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ spSt(semHA(true), false); });
   });
   $('spTestar').addEventListener('click', function(){ if (MODO === 'addon') testaSerp(); else toast('Só no Home Assistant'); });
   $('spAmazon').addEventListener('change', salvaSerpOpts);
   $('spShopping').addEventListener('change', salvaSerpOpts);
   $('spApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({serpapi:null})})
-      .then(function(){ toast('Chave do SerpApi apagada'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Chave do SerpApi apagada'); carregaShopee(true); }).catch(function(){ toast(semHA()); });
   });
   // ----- Cotas das integrações nos Gráficos (1.129.2, padrão de barras do CorrerIA) e faixa colorida nos cartões -----
   function cotasGraficoHtml(){
@@ -9889,7 +9906,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     rows.sort(function(a, b){ return b.pct - a.pct; });
     var nAl = rows.filter(function(x){ return x.alerta; }).length;
     var resumo = nAl ? (nAl + ' perto do limite') : (rows.length + (rows.length === 1 ? ' integração configurada' : ' integrações configuradas'));
-    return '<section class="panel g-bloco" id="gr-cotas" data-g="cotas" aria-labelledby="gr-cotas-h"><div class="sec-head"><h2 id="gr-cotas-h"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Cotas das integrações</h2></div>'
+    return '<section class="panel g-bloco" id="gr-cotas" data-g="cotas" aria-labelledby="gr-cotas-h"><div class="sec-head"><h2 id="gr-cotas-h"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></span>Cotas das integrações</h2></div>'
       + '<p class="sec-meta" style="margin:0 0 10px">' + esc(resumo) + ' neste mês.</p>'
       + '<ul class="vis-bar">' + rows.map(function(x){
         return '<li' + (x.alerta ? ' class="atrasado"' : '') + '><div class="vis-b-l"><span>' + esc(x.nome) + '</span><b>' + esc(x.val) + '</b></div>'
@@ -9922,7 +9939,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function testaBrave(){
     bSt('Testando com o Brave…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'brave'})})
-      .then(function(r){ return r.json(); }).then(function(j){ bSt(j.msg || 'Sem resposta.', !!j.ok); if (j.cota){ pintaCota('bCota', j.cota, 'buscas'); if (INTEG){ INTEG.brave = Object.assign({}, INTEG.brave || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } }).catch(function(){ bSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ bSt(j.msg || 'Sem resposta.', !!j.ok); if (j.cota){ pintaCota('bCota', j.cota, 'buscas'); if (INTEG){ INTEG.brave = Object.assign({}, INTEG.brave || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } }).catch(function(){ bSt(semHA(true), false); });
   }
   $('bSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -9930,12 +9947,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!k){ if ($('bKey').value === OCULTO) testaBrave(); else bSt('Cole a chave do Brave.', false); return; }
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({brave:{key:k}})})
       .then(function(r){ return r.json(); }).then(function(){ guardado('bKey', true); $('bApagar').hidden = false; testaBrave(); })
-      .catch(function(){ bSt('Sem conexão com o Home Assistant.', false); });
+      .catch(function(){ bSt(semHA(true), false); });
   });
   $('bTestar').addEventListener('click', function(){ if (MODO === 'addon') testaBrave(); else toast('Só no Home Assistant'); });
   $('bApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({brave:null})})
-      .then(function(){ toast('Chave do Brave apagada'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Chave do Brave apagada'); carregaShopee(true); }).catch(function(){ toast(semHA()); });
   });
   // ----- Mercado Livre: previsor de categorias, com o app de desenvolvedor da pessoa -----
   function mlSt(msg, ok){ var el = $('mlSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
@@ -9951,7 +9968,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function testaMl(){
     mlSt('Testando com o Mercado Livre…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'ml'})})
-      .then(function(r){ return r.json(); }).then(function(j){ mlSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ mlSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ mlSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ mlSt(semHA(true), false); });
   }
   $('mlSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -9964,7 +9981,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         if (!x.ok){ mlSt(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
         var ml = x.j.ml || {};
         pintaMl(ml, !ml.tem_senha ? ['Falta a chave secreta.', false] : ml.conectado ? ['Salvo. Continua conectado.', true] : ['Salvo. Agora toque em Autorizar no Mercado Livre.', null]);
-      }).catch(function(){ mlSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ mlSt(semHA(true), false); });
   });
   $('mlAutorizar').addEventListener('click', function(){ $('mlPasso2').hidden = false; mlSt('Depois de aceitar, copie o endereço da página que abrir e cole abaixo.'); });
   $('mlConectar').addEventListener('click', function(){
@@ -9976,19 +9993,19 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         $('mlCodigo').value = '';
         if (!j.ok){ mlSt(j.msg || 'Não consegui conectar. Tente de novo.', false); return; }
         $('mlPasso2').hidden = true; $('mlAutorizar').textContent = 'Autorizar de novo'; mlSt(j.msg, true);
-      }).catch(function(){ mlSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ mlSt(semHA(true), false); });
   });
   $('mlTestar').addEventListener('click', function(){ if (MODO === 'addon') testaMl(); else toast('Só no Home Assistant'); });
   $('mlApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ml:null})})
-      .then(function(){ toast('Mercado Livre desligado'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Mercado Livre desligado'); carregaShopee(true); }).catch(function(){ toast(semHA()); });
   });
   // ----- Instagram: chave da Meta para ler os encartes que as lojas postam -----
   function iSt(msg, ok){ var el = $('iSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
   function testaInsta(){
     iSt('Testando com o Instagram…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'instagram'})})
-      .then(function(r){ return r.json(); }).then(function(j){ iSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ iSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ iSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ iSt(semHA(true), false); });
   }
   $('iSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -9996,19 +10013,19 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!k){ if ($('iKey').value === OCULTO) testaInsta(); else iSt('Cole a chave de acesso da Meta.', false); return; }
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({instagram:{token:k}})})
       .then(function(r){ return r.json(); }).then(function(){ guardado('iKey', true); $('iApagar').hidden = false; testaInsta(); })
-      .catch(function(){ iSt('Sem conexão com o Home Assistant.', false); });
+      .catch(function(){ iSt(semHA(true), false); });
   });
   $('iTestar').addEventListener('click', function(){ if (MODO === 'addon') testaInsta(); else toast('Só no Home Assistant'); });
   $('iApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({instagram:null})})
-      .then(function(){ toast('Chave do Instagram apagada'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Chave do Instagram apagada'); carregaShopee(true); }).catch(function(){ toast(semHA()); });
   });
   // ----- Google Places: chave opcional para achar as lojas perto de casa -----
   function gSt(msg, ok){ var el = $('gSt'); el.className = 'ia-st' + (ok === true ? ' ok' : ok === false ? ' erro' : ''); el.textContent = msg; }
   function testaGoogle(){
     gSt('Testando com o Google…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'google'})})
-      .then(function(r){ return r.json(); }).then(function(j){ gSt(j.msg || 'Sem resposta.', !!j.ok); if (j.cota){ pintaCota('gCota', j.cota, 'pedidos'); if (INTEG){ INTEG.google = Object.assign({}, INTEG.google || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } carregaRotas(); }).catch(function(){ gSt('Sem conexão com o Home Assistant.', false); });
+      .then(function(r){ return r.json(); }).then(function(j){ gSt(j.msg || 'Sem resposta.', !!j.ok); if (j.cota){ pintaCota('gCota', j.cota, 'pedidos'); if (INTEG){ INTEG.google = Object.assign({}, INTEG.google || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } carregaRotas(); }).catch(function(){ gSt(semHA(true), false); });
   }
   $('gSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -10016,12 +10033,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!k){ if ($('gKey').value === OCULTO) testaGoogle(); else gSt('Cole a chave do Google.', false); return; }
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({google:{key:k}})})
       .then(function(r){ return r.json(); }).then(function(){ guardado('gKey', true); $('gApagar').hidden = false; testaGoogle(); })
-      .catch(function(){ gSt('Sem conexão com o Home Assistant.', false); });
+      .catch(function(){ gSt(semHA(true), false); });
   });
   $('gTestar').addEventListener('click', function(){ if (MODO === 'addon') testaGoogle(); else toast('Só no Home Assistant'); });
   $('gApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({google:null})})
-      .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); carregaRotas(); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); carregaRotas(); }).catch(function(){ toast(semHA()); });
   });
   // ----- 1.118.0: «Esse preço está bom?» -----
   // 1.125.0 (o dono: "pode ajustar então"): a IA de pesquisar na internet, com o Usar IA; o cartão e a chave saíram. PB_ON
@@ -10069,7 +10086,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     sentSt('Testando o Gemini pelo CorrerIA…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'sentido'})})
       .then(function(r){ return r.json(); }).then(function(j){ sentSt(j.msg || 'O Gemini pelo CorrerIA não respondeu. Tente de novo.', !!j.ok); })
-      .catch(function(){ sentSt('Sem conexão com o Home Assistant.', false); });
+      .catch(function(){ sentSt(semHA(true), false); });
   }
   $('iaSentido').addEventListener('change', function(){
     var el = this, v = el.value, antes = v === 'correria' ? 'desligado' : 'correria';
@@ -10079,11 +10096,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         estado.sentido = v; pintaSentido(j); pintaPrecoBom(j);
         toast('IA para reconhecer o mesmo produto nas lojas e ofertas: ' + el.options[el.selectedIndex].text);
         if (v === 'correria' && ((j.sentido || {}).correria || {}).ok) testaSentido();
-      }).catch(function(){ el.value = antes; sentSt('Sem conexão com o Home Assistant.', false); });
+      }).catch(function(){ el.value = antes; sentSt(semHA(true), false); });
   });
   $('shApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({shopee:null})})
-      .then(function(){ toast('Chaves da Shopee apagadas'); carregaShopee(true); }).catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); });
+      .then(function(){ toast('Chaves da Shopee apagadas'); carregaShopee(true); }).catch(function(){ toast(semHA()); });
   });
 
   // ----- Versões anteriores: as 3 cópias mais recentes do config.json -----
@@ -10384,7 +10401,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   });
   var fmtDataAs = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
   function dataAs(iso){ var p = {}; fmtDataAs.formatToParts(new Date(iso)).forEach(function(x){ p[x.type] = x.value; }); return p.day + '/' + p.month + '/' + p.year + ' às ' + p.hour + ':' + p.minute; }
-  var ICO_REST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>';
+  var ICO_REST = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>';
   var ICO_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   function linhaRest(nome, sub, conf, chave, pergunta){
     return '<li><div><b>' + nome + '</b><span>' + sub + '</span></div>'
@@ -10482,7 +10499,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('dadosEntendi').addEventListener('click', function(){
     var b = this; b.disabled = true;
     fetch('api/dados/entendi', {method:'POST'}).then(function(r){ if (!r.ok) throw new Error(); pintaDados({}); })
-      .catch(function(){ toast('Sem conexão com o Home Assistant. Tente de novo.'); }).then(function(){ b.disabled = false; });
+      .catch(function(){ toast(semHA()); }).then(function(){ b.disabled = false; });
   });
 
   // ----- Começar do zero: apaga tudo com uma confirmação em vermelho; antes, uma versão do que existe -----
@@ -10573,7 +10590,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ch = $('usoChart'); if (ch.nextElementSibling && ch.nextElementSibling.classList.contains('uso-dias')) ch.nextElementSibling.remove();
     ch.insertAdjacentHTML('afterend', lbl);
     var sel = dias.filter(function(d){ return d.dia === usoDia; })[0] || {chamadas:0, erros:0, cota:0, dia:hoje};
-    $('usoCap').innerHTML = (sel.dia === hoje ? 'Hoje' : esc(DIA_SEM[new Date(utc(sel.dia)).getUTCDay()] + ', ' + dataBR(sel.dia))) + ': <b>' + sel.chamadas + (sel.chamadas === 1 ? ' pedido' : ' pedidos') + '</b>'
+    // 1.144.0: só do outro dia escolhido: os números de hoje já estão no quadrinho
+    $('usoCap').hidden = sel.dia === hoje;
+    $('usoCap').innerHTML = sel.dia === hoje ? '' : esc(DIA_SEM[new Date(utc(sel.dia)).getUTCDay()] + ', ' + dataBR(sel.dia)) + ': <b>' + sel.chamadas + (sel.chamadas === 1 ? ' pedido' : ' pedidos') + '</b>'
       + (sel.erros ? ', ' + sel.erros + ' com erro' : '') + (sel.cota ? ', ' + sel.cota + (sel.cota > 1 ? ' recusados' : ' recusado') + ' pelo limite' : '') + '.';
     var custo = custoUso(u);
     $('usoCusto').innerHTML = custo; $('usoCusto').hidden = !custo;
@@ -10676,7 +10695,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }
     fetch('api/testar-ia', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({uso:uso})})
       .then(function(r){ return r.json(); }).then(function(j){ IA_ST[uso] = j; pintaIA(); })
-      .catch(function(){ IA_ST[uso] = {ok:false, msg:'Sem conexão com o Home Assistant. Tente de novo.'}; pintaIA(); });
+      .catch(function(){ IA_ST[uso] = {ok:false, msg:semHA()}; pintaIA(); });
   }
   $('iaConversa').addEventListener('change', function(){
     estado.ia.conversa = this.value; IA_ST.fotos = null; IA_ST.busca = null;
@@ -10968,7 +10987,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         };
         acompanha_();
       })
-      .catch(function(){ b.disabled = false; msg.className = 'hint err'; msg.textContent = 'Sem conexão com o Home Assistant. Tente de novo.'; });
+      .catch(function(){ b.disabled = false; msg.className = 'hint err'; msg.textContent = semHA(); });
   }
   $('acharLojas').addEventListener('click', function(){ encontrarLojas(this, $('ondeMsg'), false); });
   $('benTodas').addEventListener('click', beneficiosTodas);
@@ -10998,8 +11017,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     roteiro:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
     ofertas:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>',
     reposicao:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',  // o mesmo do Mais
-    graficos:'<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',  // os do Mais
-    relatorio:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    graficos:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',  // os do Mais
+    relatorio:'<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
     mais:'<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>',
     busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'};
   var LADO_Q = '';
@@ -11427,7 +11446,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         toast(e.estado === 'fila' ? nome + ' entrou na fila: começa quando a busca de agora terminar.' : 'Procurando o preço de ' + nome + '. Leva cerca de 1 minuto.');
         acompanhaBusca(false);
       })
-      .catch(function(){ BUSCA_IT[k] = {nome:nome, estado:'erro', msg:'Sem conexão com o Home Assistant. Tente de novo.', local:true}; pintaLista(); });
+      .catch(function(){ BUSCA_IT[k] = {nome:nome, estado:'erro', msg:semHA(), local:true}; pintaLista(); });
   }
   function comparacoesDaBusca(st){  // o Comparar de cada oferta pelo /api/busca; devolve uma que terminou agora (ou null)
     var agora = {}, fim = null, cmp = arr(st.comparando);
@@ -11537,16 +11556,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     fetch('api/buscar', {method:'POST'})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){ if (!x.ok){ mostraBusca({erro:x.j.erro || 'Não consegui começar a busca. Tente de novo.'}); return; } toast(x.j.fila ? 'Na fila: começa quando a busca de agora terminar.' : 'Buscando os preços…'); acompanhaBusca(false); })
-      .catch(function(){ mostraBusca({erro:'Sem conexão com o Home Assistant. Tente de novo.'}); });
+      .catch(function(){ mostraBusca({erro:semHA()}); });
   });
 
   // 1.37.0, o padrão da família: o ícone antes do título de cada opção e campo de Mais (pelas palavras dele), a seta
   // nas abas que não cabem e toda seção fecha e abre pelo cabeçalho (o aparelho lembra, economia.fechadas)
   var T_IC = {
-    zap: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>', spark: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/>',
+    zap: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>', spark: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>', image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', store: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18"/>',
     tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>', key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14 9l2 2"/>',
     pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', truck: '<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -11589,10 +11608,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     });
   }
   // e todo botão com texto, com o ícone do que ele faz (os que ainda não trazem o seu)
-  T_IC.chat = '<path d="M21 12a8 8 0 0 1-11.7 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/>';  // 1.41.0: Para conversar
+  T_IC.chat = '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>';  // 1.41.0: Para conversar
   T_IC.check = '<path d="M20 6L9 17l-5-5"/>'; T_IC.x = '<path d="M18 6L6 18M6 6l12 12"/>'; T_IC.trash = '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>';
   T_IC.refresh = '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>'; T_IC.link = '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>';
-  T_IC.upload = '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'; T_IC.columns = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>';
+  T_IC.upload = '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'; T_IC.columns = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>';
   var B_PAL = [[/^Salvar|^Guardar/, 'check'], [/^Testar/, 'refresh'], [/^Apagar|^Limpar|^Tirar/, 'trash'], [/^Conectar/, 'link'], [/^Cancelar|^Fechar/, 'x'],
     [/^Adicionar|^Pôr|^Nova/, 'plus'], [/IA$|^Ler/, 'spark'], [/^Buscar|^Procurar/, 'search'], [/^Importar/, 'upload'], [/^Comparar/, 'columns'],
     [/^Preencher/, 'edit'], [/^Completa|^Resumida/, 'list'], [/^Já /, 'check'],
@@ -11692,7 +11711,6 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function iniciar(){
     telaCarga('');
-    if (window.__selectSheet) window.__selectSheet.theme = function(){ return {accent: corCss('--accent-text')}; };  // 1.144.0: o ícone e o certo da caixa de escolher, na cor da letra
     cfgParesObservar();
     if (haAndroid()) ['encArq', 'fotoArq', 'cupArq'].forEach(function(id){ var x = $(id); if (x) x.multiple = false; });  // 1.55.0: uma foto de cada vez lá
     iconesTitulos(); iconesGrupos(); iconesBotoes(); aplicaDobras(); marcaAbas();
@@ -11734,7 +11752,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var cls = document.documentElement.classList;
     cls.toggle('sem-dados', !!qual); cls.toggle('caiu', qual === 'caiu');
     $('v-carga').hidden = !qual;
-    $('cargaTxt').textContent = qual === 'caiu' ? 'Sem conexão com o Home Assistant.' : 'Carregando…';
+    $('cargaTxt').textContent = qual === 'caiu' ? semHA(true) : 'Carregando…';
     $('cargaAcao').hidden = qual !== 'caiu';
   }
   // o toque de antes de os dados chegarem (o + logo ao abrir) espera por eles: o iniciar() toca de novo

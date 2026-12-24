@@ -23,6 +23,11 @@ CASAS = {
 ALTOS = """() => { const r = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.bottom)]; };
   const hero = [...document.querySelector('#v-lista .hero').children].filter((e) => e.getClientRects().length).map((e) => e.id || (e.classList.contains('agora-buscar') ? 'agora-buscar' : e.className.split(' ')[0]));
   return {hero, cupom: r('.recibo-wrap'), buscar: r('.agora-buscar'), opps: r('#heroChips')}; }"""
+# 1.144.0: o valor do cupom numa linha só, em qualquer largura, também com a letra um pouco mais larga (o Linux e o Android)
+VALOR = """(texto) => { if (!document.getElementById('larga')) { const s = document.createElement('style'); s.id = 'larga'; s.textContent = '#heroValor { letter-spacing: .3px }'; document.head.append(s); }
+  const e = document.getElementById('heroValor'), diz = [e.textContent, e.style.getPropertyValue('--letras')]; if (texto) { e.textContent = texto; e.style.setProperty('--letras', texto.length); }
+  const g = document.createRange(); g.selectNodeContents(e); const l = new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size, px = Math.round(parseFloat(getComputedStyle(e).fontSize));
+  e.textContent = diz[0]; e.style.setProperty('--letras', diz[1]); return [...diz, l, px]; }"""
 OFERTAS = "() => [...document.querySelectorAll('#heroChips *')].filter((e) => !e.children.length && /Ofertas para você/.test(e.textContent)).map((e) => e.getClientRects().length > 0)"
 
 
@@ -41,6 +46,16 @@ async def main():
                     check(all(x in t for x in ("CEP salvo.", "Toque em Buscar ofertas.", "Adicione o primeiro item.")), f"os três passos ({t})")
                     bt = [" ".join(x.split()) for x in await pg.locator("#comecar .row-form button").all_inner_texts()]
                     check(bt == ["Preencher o perfil", "Adicionar item", "Importar lista"], f"os botões dos passos ({bt})")
+                await b.close()
+
+        with App(BASE, buscar=False) as app:
+            for largura in (320, 390, 768, 1000, 1100, 1280):
+                b, pg = await pagina(p, largura, 900)
+                await pg.goto(app.url)
+                await pg.wait_for_timeout(900)
+                for texto in ("", "R$\xa025,43", "R$\xa01.250,43", "R$\xa012.250,43"):
+                    v = await pg.evaluate(VALOR, texto)
+                    check(v[:3] == ["EconomIA", "8", 1] and v[3] >= 38, f"[{largura}] o cupom diz «{texto or 'EconomIA'}» numa linha só ({v})")
                 await b.close()
 
         # o Buscar ofertas e o Ofertas para você, numa casa com a lista e as ofertas do exemplo

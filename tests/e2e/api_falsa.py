@@ -36,7 +36,7 @@ def exemplo():
 
 class ApiFalsa:
     def __init__(self, modo):
-        self.modo = modo  # "cai": o pedido cai (sem conexão); "erro": 500 com {erro}; "vazio": 200 com {}; "pagina": 502 que não é JSON
+        self.modo = modo  # "cai": o pedido cai (sem conexão); "erro": 500 com {erro}; "vazio": 200 com {}; "pagina": 502 que não é JSON; "sessao": 401 que não é JSON
         self.respostas = {}
         self.pedidos = []
         ex = exemplo()
@@ -70,6 +70,8 @@ class ApiFalsa:
             await route.fulfill(status=500, body=json.dumps({"erro": "O Home Assistant de teste recusou."}), content_type="application/json")
         elif self.modo == "pagina":  # 1.144.0: o que o Home Assistant responde enquanto o app reinicia
             await route.fulfill(status=502, body="502: Bad Gateway", content_type="text/plain")
+        elif self.modo == "sessao":  # 1.144.0: e quando a sessão dele acabou (a aba aberta desde ontem)
+            await route.fulfill(status=401, body="401: Unauthorized", content_type="text/plain")
         else:
             await route.fulfill(body="{}", content_type="application/json")
 

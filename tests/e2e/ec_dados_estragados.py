@@ -2,7 +2,8 @@
 # - com uma versão de antes que abre, o app volta a ela, e o alto do Agora conta: «Os dados não abriram», a data da versão, o
 #   Ver versões e o Entendi, que tira o aviso para a casa toda;
 # - sem nenhuma, o aviso com o Ver backups; o que a pessoa põe na lista espera na tela, nada é gravado por cima, e em
-#   Configurações › Dados o Exportar e o Criar backup ficam apagados, com o porquê em cima;
+#   Configurações › Dados o Exportar e o Criar backup ficam apagados, com o porquê em cima; os Gráficos e o Relatório dizem o
+#   mesmo, sem os zeros de uma casa vazia, e o Baixar PDF fica apagado;
 # - o Restaurar traz a casa de volta, com o que esperava na tela junto; o Importar e o Começar do zero também saem dali.
 # Casa e itens inventados.
 import asyncio
@@ -22,6 +23,9 @@ CARTAO = """() => { const c = document.getElementById('dadosAviso'), v = (e) => 
     primeiro: [...document.querySelectorAll('#v-lista .panel')].filter(v)[0] === c, abre: c.querySelector('.sec-head').getAttribute('role'),
     comecar: q('#comecar'), banner: q('#bannerAcao'), itens: [...document.querySelectorAll('#wish li[data-k]')].length,
     sobra: document.documentElement.scrollWidth - innerWidth}; }"""
+REL = """(tela) => { const v = (e) => !!(e && e.getClientRects().length), c = document.getElementById(tela === 'graficos' ? 'grCorpo' : 'relCorpo'), a = document.getElementById('relPdf');
+  return {frase: (c.querySelector('.hint') || {textContent: ''}).textContent, zeros: c.querySelectorAll('.g-num, .g-svg, .rel-cab').length, tentar: v(c.querySelector('[data-tenta]')),
+    pdf: [a.getAttribute('href'), getComputedStyle(a).opacity < .6], sobra: document.documentElement.scrollWidth - innerWidth}; }"""
 DADOS = """() => { const v = (e) => !!(e && e.getClientRects().length); const a = ['expXlsx', 'expJson', 'expOf'].map((i) => document.getElementById(i));
   return {aviso: v(document.getElementById('dadosNao')) ? document.querySelector('#dadosNao .sec-meta').textContent : '',
     baixar: a.filter((x) => x.getAttribute('href')).length, apagados: a.filter((x) => getComputedStyle(x).opacity < .6).length,
@@ -96,6 +100,14 @@ async def nao_abriu(p):
             check(d["baixar"] == 0 and d["apagados"] == 3 and not d["criar"] and d["sobra"] <= 0, f"[{largura}] o Exportar e o Criar backup apagados ({d})")
             await pg.evaluate("() => window.scrollTo(0, 0)")
             await shot(pg, f"dados-nao-abriu-config-{largura}")
+            for tela in ("graficos", "relatorio"):
+                await abrir_mais(pg, tela, largura > 999)
+                await espera(pg, f"() => document.querySelector('#{'grCorpo' if tela == 'graficos' else 'relCorpo'} .hint')")
+                r = await pg.evaluate(REL, tela)
+                check(r["frase"] == app.S.NAO_ABRIU_TXT and r["zeros"] == 0 and r["tentar"] and r["sobra"] <= 0, f"[{largura}] {tela}: o porquê, sem os zeros de uma casa vazia ({r})")
+            check(r["pdf"] == [None, True], f"[{largura}] o Baixar PDF apagado ({r['pdf']})")
+            await shot(pg, f"dados-nao-abriu-relatorio-{largura}")
+            await abrir_mais(pg, "dados", largura > 999)
             await pg.click("#bkVer")
             await pg.click('#bkLista [data-bk="0"]')
             await pg.click('#bkLista [data-bk-sim="0"]')
@@ -105,6 +117,10 @@ async def nao_abriu(p):
             check(app.config_salva()["cep"] == CEP, f"[{largura}] e o CEP da casa")
             d = await pg.evaluate(DADOS)
             check(not d["aviso"] and d["baixar"] == 3 and d["criar"], f"[{largura}] o Exportar e o Criar backup voltam ({d})")
+            await abrir_mais(pg, "relatorio", largura > 999)
+            await espera(pg, "() => document.querySelector('#relCorpo .rel-cab')")
+            r = await pg.evaluate(REL, "relatorio")
+            check(r["zeros"] > 1 and not r["frase"] and r["pdf"][0].startswith("api/relatorio.pdf?") and not r["pdf"][1], f"[{largura}] e o Relatório, com o Baixar PDF ({r})")
             check(not pg.erros, f"[{largura}] sem erros na página {pg.erros}")
             await b.close()
 

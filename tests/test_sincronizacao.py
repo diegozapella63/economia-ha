@@ -389,7 +389,7 @@ class Sincronizar(BaseSincronizar):
         S, ha = self.S, self.ha
         ha.token = "outra-chave"
         self.config(sync=self.sync())
-        with self.assertRaisesRegex(S.ErroBusca, r"^O Home Assistant recusou o pedido. Veja o motivo no Registro do app.$"):
+        with self.assertRaisesRegex(S.ErroBusca, r"^O Home Assistant recusou o pedido. Tente de novo.$"):
             S.sincronizar_lista()
 
 

@@ -9,8 +9,10 @@ A revisão para a primeira versão. A lista da casa não se perde mais quando a 
 - **Duas pessoas na mesma lista**: o que cada uma mudou fica. Antes, o toque da segunda era recusado.
 - **Abrir o app**: a lista aparece na hora, mesmo quando o InventarIA demora.
 - **Casa nova**: a lista começa vazia, e o **Vamos começar** mostra os três primeiros passos. Os itens de exemplo não vão mais para a lista do Home Assistant.
-- **Dados**: se o arquivo dos dados estragar, o app volta sozinho à última versão boa e avisa no **Agora**.
+- **App reiniciando** ou sessão do Home Assistant acabada: o aviso diz isso e o que fazer. Antes, dizia **Sem conexão**.
+- **Dados**: se o arquivo dos dados estragar, o app volta sozinho à última versão boa e avisa no **Agora**. Sem nenhuma versão boa, os **Gráficos** e o **Relatório** dizem o porquê, em vez de mostrar zeros.
 - **Buscar ofertas**: os preços de antes continuam quando as lojas não respondem, e o aviso diz quais foram. Uma loja fora do ar não segura mais a busca.
+- **Lojas que não abriam**: quando o primeiro endereço de um site não responde, o app tenta os outros.
 - **Preço errado**: o preço baixo demais fica à parte, com **preço baixo demais: confira na loja**. No site que vende também de outras lojas, vale o preço do próprio mercado.
 - **Número do Agora**: em vermelho, diz quantas coisas esperam uma ação sua. São os itens do **Para repor** e do **Acabando no InventarIA** que não estão em nenhuma lista para comprar.
 - **Outro** em toda escolha de tempo: toque nele e diga o número. Vale em **Encontrar lojas a cada**, **Procurar os benefícios a cada**, **Buscar o preço a cada**, **Espaço para estoque** e **Dura quanto tempo?**.
@@ -19,10 +21,11 @@ A revisão para a primeira versão. A lista da casa não se perde mais quando a 
 - **Desfazer**: aparece depois de **Comprei hoje**, **Tirar da lista** e **Limpar lista**, e volta só o que aquele toque mudou. Vale também no **Selecionar** e no **Para repor**.
 - **Foto, mensagem e voz**: a quantidade lida aparece ao lado do nome, e dá para mudar antes de **Adicionar**.
 - **Ofertas**: cada oferta tem **Abrir na loja** e **Ações**, que mostra o resto embaixo. As categorias cabem inteiras na tela do celular.
+- **Outras opções** de um item, no celular estreito: o nome da loja e o **c/ frete** aparecem inteiros.
 - **Lojas**: cada loja mostra só o que tem. O **Desconto**, os **Benefícios** e o **Testar agora** ficam nas **Ações**.
 - **Cupons**: os que só existem no app da loja ficam num cartão só, com o **Mandar print**. Em **Lojas › Cupons do app**, os vencidos vão para o fim, fechados.
 - **Limpar lista** foi para o fim dos **Itens da lista**. As outras ações da lista, como **Editar** e **Mover itens**, viraram botões.
-- **Agora** no computador: o cupom fica ao lado das **Listas**, e as oportunidades, embaixo, na largura toda. No **Para repor**, o nome do item aparece inteiro.
+- **Agora** no computador: o cupom fica ao lado das **Listas**, e as oportunidades, embaixo, na largura toda. O valor do cupom cabe numa linha só. No **Para repor**, o nome do item aparece inteiro.
 - **Lista e perfil (JSON)**: leva também as listas prontas, a Reposição, os cupons e o Histórico. O **Importar** traz tudo de volta.
 - **Gráficos** e **Relatório**: a letra tem o mesmo tamanho no celular e no computador, e o número da escala não é mais arredondado. No computador, os cartões ficam dois por linha.
 - **Relatório**: o **Para repor** conta o mesmo que o Agora. No PDF, os gráficos ocupam a largura da folha, nas cores da tela.
@@ -34,11 +37,13 @@ A revisão para a primeira versão. A lista da casa não se perde mais quando a 
 - **Botões de escolha**: um nome não se parte mais no meio, e a fileira ocupa a largura toda. **Onde comprar** e **Espaço para estoque** também viraram botões.
 - **Tema**: os botões têm o ícone também no celular estreito.
 - **Tema claro**: os botões, as chaves e os ícones usam a cor do app como nos outros apps. Os textos ficaram mais fáceis de ler.
+- **Ícones** das telas, dos cartões e dos botões: os mesmos dos outros apps.
 - **Desenhos**: o ícone do item segue a primeira palavra do nome, e cada fruta e cada verdura tem o seu. Cada opção de **Interesses**, **Restrições** e **Nunca mostrar** também.
 - **Voltar do celular**: com a foto aberta, fecha só a foto.
 - **Lista do Home Assistant**: trocar o nome de um item lá troca aqui também, com as compras de antes.
 - **Nomes com emoji ou em outro alfabeto**: dois itens diferentes não contam mais como repetidos.
-- **Avisos de erro**: dizem o que houve e o que fazer, sem códigos nem texto em inglês. Vale na busca, nas fotos, no **Falar** e na **Conversa**.
+- **Avisos de erro**: dizem o que houve e o que fazer, sem códigos nem texto em inglês. Vale na busca, nas fotos, no **Falar** e na **Conversa**. Se a IA estiver fora do ar, o aviso diz que é ela.
+- **Uso da IA**: os números de hoje aparecem uma vez só.
 - **Escolher a IA** fica só em **Configurações › Integrações › IA**. A opção que havia na aba **Configuração** do Home Assistant saiu, e a sua escolha passa sozinha para o app.
 - **CorrerIA**: a Reposição de lá conta o mesmo que o Agora e diz o que está acabando no InventarIA.
 - **Janelas e cartões**: os espaços e os tamanhos de letra dos outros apps.

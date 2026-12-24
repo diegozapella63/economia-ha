@@ -194,10 +194,10 @@ async def main():
                 pass
             tiles = [t.replace("\n", " ") for t in await pg.locator("#usoTiles .uso-tile").all_inner_texts()]
             check(tiles[0].upper().startswith("HOJE 1") and tiles[1].upper().startswith("7 DIAS 3") and "1 recusado pelo limite" in tiles[1], f"quadros de uso ({tiles})")
-            check((await pg.text_content("#usoCap")).startswith("Hoje: 1 pedido"), "hoje no gráfico")
+            check(await pg.locator("#usoCap").is_hidden(), "1.144.0: hoje, a linha do dia não aparece: o número já está no quadrinho")
             await pg.locator("#usoChart .uso-bar").nth(5).click()
             cap = await pg.text_content("#usoCap")
-            check(cap.endswith(f"{(HOJE - timedelta(days=1)):%d/%m}: 2 pedidos, 1 recusado pelo limite."), f"tocar na barra de ontem ({cap})")
+            check(await pg.locator("#usoCap").is_visible() and cap.endswith(f"{(HOJE - timedelta(days=1)):%d/%m}: 2 pedidos, 1 recusado pelo limite."), f"tocar na barra de ontem ({cap})")
             # 1.125.0 (o Uso da IA no visual do InventarIA): os quadros com a borda, no tom do cartão; as barras cinza e a do dia
             # escolhido na cor do app, sem transparência
             vis = await pg.evaluate("""() => { const t = getComputedStyle(document.querySelector('#usoTiles .uso-tile')), c = getComputedStyle(document.querySelector('#usoTiles').closest('section'));

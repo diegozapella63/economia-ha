@@ -27,10 +27,13 @@ class NaTela(unittest.TestCase):
     def test_as_frases_da_familia(self):
         S, pasta, _ = servidor({})
         self.addCleanup(limpa, pasta)
-        self.assertEqual((S.HA_MUDO, S.IA_MUDA, S.IA_COTA), ("O Home Assistant não respondeu. Espere um pouco e tente de novo.",
-                                                             "A IA não respondeu. Tente de novo.",
-                                                             "A IA chegou ao limite de uso por agora. Tente de novo mais tarde."))
-        self.assertIn("Sem conexão com o Home Assistant. Tente de novo.", PAGINA)
+        self.assertEqual((S.HA_MUDO, S.HA_RECUSOU, S.IA_MUDA, S.IA_COTA, S.IA_FORA_DO_AR), ("O Home Assistant não respondeu. Espere um pouco e tente de novo.",
+                                                                                            "O Home Assistant recusou o pedido. Tente de novo.",
+                                                                                            "A IA não respondeu. Tente de novo.",
+                                                                                            "A IA chegou ao limite de uso por agora. Tente de novo mais tarde.",
+                                                                                            "A IA está fora do ar ou sobrecarregada agora. Tente de novo daqui a pouco."))
+        for onde, frase, passo in (("rede", "Sem conexão com o Home Assistant.", "Tente de novo."), ("app", "O EconomIA não respondeu.", "Espere um pouco e tente de novo.")):
+            self.assertIn(f"{onde}:['{frase}', '{passo}']", PAGINA)
         self.assertIn("As chaves das Integrações não vão junto.", PAGINA)
 
     def test_os_textos_que_sairam(self):

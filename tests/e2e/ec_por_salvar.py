@@ -2,7 +2,9 @@
 # - sem rede, o item fica na tela com a linha «Sem conexão: 1 mudança por salvar.» no alto e vai sozinho quando a rede volta,
 #   também depois de fechar e abrir o app;
 # - duas pessoas na mesma lista: o toque da segunda não é recusado, os dois ficam;
-# - o disco cheio (o servidor recusa com o motivo) diz o que foi, e a mudança espera;
+# - o disco cheio (o servidor recusa com o motivo) diz o que foi, e a mudança espera; com o app reiniciando ou a sessão do Home
+#   Assistant acabada, a linha e o aviso dizem isso, e não «Sem conexão»;
+# - a resposta que se perde (o servidor gravou e a página não soube): ela manda de novo, e nada entra duas vezes;
 # - o juntaTres da página: o que cada um mudou, a ordem, o que saiu e a escolha inteira.
 # Itens e pessoas inventados (Ana e Beto).
 import asyncio
@@ -136,6 +138,75 @@ async def recusado(p):
         await b.close()
 
 
+async def fora_do_ar(p):
+    with App(CFG, buscar=False) as app:
+        b, pg = await pagina(p)
+        resposta = {"st": 502, "txt": "502: Bad Gateway"}
+
+        async def talvez(route):
+            if route.request.method == "PUT" and resposta["st"]:
+                await route.fulfill(status=resposta["st"], body=resposta["txt"], content_type="text/plain")
+            else:
+                await route.continue_()
+        await pg.route("**/api/config", talvez)
+        await pg.goto(app.url)
+        await espera(pg, "() => document.querySelectorAll('#wish li[data-k]').length === 8")
+        await adicionar(pg, "Com o app reiniciando")
+        await espera(pg, "() => !document.getElementById('porSalvar').hidden")
+        v = [await pg.evaluate(LINHA), await pg.evaluate(AVISO)]
+        check(v == ["O EconomIA não respondeu: 1 mudança por salvar.", "O EconomIA não respondeu. A mudança vai sozinha daqui a pouco."], f"o app reiniciando: a linha e o aviso ({v})")
+        resposta.update(st=401, txt="401: Unauthorized")
+        await adicionar(pg, "Com a sessão acabada")
+        await espera(pg, "() => /2 mudanças/.test(document.getElementById('porSalvar').textContent)")
+        v = [await pg.evaluate(LINHA), await pg.evaluate(AVISO)]
+        check(v == ["A sessão do Home Assistant expirou: 2 mudanças por salvar.", "A sessão do Home Assistant expirou. Recarregue a página."], f"a sessão acabada: a linha e o aviso ({v})")
+        resposta["st"] = 0
+        await pg.reload()  # o que faltava espera no aparelho, e vai depois de recarregar
+        await espera(pg, "() => document.querySelectorAll('#wish li[data-k]').length === 10 && document.getElementById('porSalvar').hidden", 9000)
+        check({"Com o app reiniciando", "Com a sessão acabada"} <= set(nomes(app)) and len(nomes(app)) == 10, f"e as duas vão, uma vez cada ({nomes(app)[-2:]})")
+        await b.close()
+
+
+async def resposta_perdida(p):
+    rep = [{"id": "r1", "nome": "Ração de Exemplo", "cada": 1, "unidade": "mes", "desde": "2026-01-01"}]
+    with App(dict(CFG, reposicao=rep), buscar=False) as app:
+        b, pg = await pagina(p, abertos=True)
+        perde = {"on": False}
+
+        async def rota(route):
+            if route.request.method == "PUT" and perde["on"]:
+                perde["on"] = False
+                await route.fetch()  # o servidor recebe e grava
+                await route.abort()  # e a página não fica sabendo
+            else:
+                await route.continue_()
+        await pg.route("**/api/config", rota)
+        await pg.goto(app.url)
+        await espera(pg, "() => document.querySelectorAll('#wish li[data-k]').length === 8")
+        await pg.wait_for_timeout(800)
+
+        async def comprei():
+            await pg.locator("#wish li[data-k]", has_text="Arroz de Exemplo").first.locator("[data-comprei]").click()
+
+        async def ja_tenho():
+            await pg.locator("#v-lista button", has_text="Já tenho").first.click()
+        for nome, faz in (("Adicionar", lambda: adicionar(pg, "Farinha de trigo")), ("Comprei hoje", comprei), ("Já tenho", ja_tenho)):
+            rev = app.config_salva()["rev"]
+            perde["on"] = True
+            await faz()
+            await espera(pg, "() => !document.getElementById('porSalvar').hidden")
+            check(not perde["on"] and app.config_salva()["rev"] == rev + 1, f"{nome}: o servidor gravou, e a página não soube")
+            await espera(pg, "() => document.getElementById('porSalvar').hidden", 12000)
+        c = app.config_salva()
+        n = [i["produto"] for i in c["lista"]]
+        check(n.count("Farinha de trigo") == 1 and len(n) == 9, f"o item entra uma vez ({n[-2:]})")
+        arroz = next(i for i in c["lista"] if i["produto"] == "Arroz de Exemplo")
+        check((arroz.get("compras") or []).count(HOJE) == 1, f"a compra de hoje conta uma vez ({arroz.get('compras')})")
+        check(len(c["reposicao"]) == 1 and c["reposicao"][0]["desde"] == HOJE, f"a Reposição começa hoje, uma só ({c['reposicao']})")
+        check(not pg.erros, f"sem erros na página {pg.erros}")
+        await b.close()
+
+
 # base, o meu, o do outro → o que fica
 CASOS = [
     ("os dois acrescentam", {"lista": [{"produto": "A"}]}, {"lista": [{"produto": "A"}, {"produto": "B"}]}, {"lista": [{"produto": "A"}, {"produto": "C"}]},
@@ -180,6 +251,8 @@ async def main():
         await sem_rede(p)
         await duas_pessoas(p)
         await recusado(p)
+        await fora_do_ar(p)
+        await resposta_perdida(p)
         await as_contas(p)
     resumo()
 

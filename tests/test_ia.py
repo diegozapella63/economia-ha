@@ -151,7 +151,10 @@ class ChamarIA(Cenario):
         self.config()
         casos = [(Erro(401, "Unauthorized"), "não tem permissão"),
                  (Erro(500, "Internal error: boom"), r"^A IA não respondeu. Tente de novo.$"),
-                 (Erro(400, "This entity does not support attachments"), "não lê imagens")]
+                 (Erro(400, "This entity does not support attachments"), "não lê imagens"),
+                 # 1.144.0: o Gemini (503) e o Claude (529) fora do ar: a tela diz que o problema é do lado da IA
+                 (Erro(500, '503 UNAVAILABLE. {"error": {"code": 503, "status": "UNAVAILABLE"}}'), "^A IA está fora do ar ou sobrecarregada agora. Tente de novo daqui a pouco.$"),
+                 (Erro(500, "Error code: 529 - {'type': 'overloaded_error', 'message': 'Overloaded'}"), "^A IA está fora do ar ou sobrecarregada agora. Tente de novo daqui a pouco.$")]
         for i, (erro, msg) in enumerate(casos):
             ha.responde_ia(f"caso{i}", erro)
             anexos = [{"media_content_id": "m", "media_content_type": "image/png"}] if i == 2 else None
@@ -244,12 +247,15 @@ class Conversa(Cenario):
         with self.assertRaisesRegex(S.ErroBusca, "^A IA não respondeu. Tente de novo.$"):
             S.chamar_ai_task("EconomIA: x", "i")
         self.assertIn("A IA não respondeu. Tente de novo. (Desculpe, não entendi)", self.log, "1.144.0: o que o assistente disse fica no Registro")
+        ha.responde_conversa("gemini", "Error talking to Google Generative AI: 503 UNAVAILABLE. The model is overloaded.", tipo="error", vezes=1)
+        with self.assertRaisesRegex(S.ErroBusca, "^A IA está fora do ar ou sobrecarregada agora. Tente de novo daqui a pouco.$"):
+            S.chamar_ai_task("EconomIA: x", "i")
         ha.responde_conversa("gemini", "Error talking to Google Generative AI: 429 RESOURCE_EXHAUSTED", vezes=1)
         with self.assertRaises(S.ErroCota) as e:
             S.chamar_ai_task("EconomIA: x", "i")
         self.assertEqual(str(e.exception), "A IA chegou ao limite de uso por agora. Tente de novo mais tarde.")
         self.assertTrue(any("429 RESOURCE_EXHAUSTED" in str(m) for m in self.log), "o texto do serviço, em inglês, só no Registro")
-        self.assertEqual(S.uso_resumo()["hoje"]["ias"], {"conversation.gemini": 2})
+        self.assertEqual(S.uso_resumo()["hoje"]["ias"], {"conversation.gemini": 3})
 
 
 class UsoESensor(Cenario):
