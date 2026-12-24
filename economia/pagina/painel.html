@@ -1458,9 +1458,10 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .tsw span{font-size:13px;line-height:1.2;color:var(--muted);white-space:nowrap}
 .tsw[aria-checked="true"] .sw-ring,.tsw[aria-checked="true"] .sw-gap,.tsw[aria-checked="true"] .sw-check{visibility:visible}
 .tsw[aria-checked="true"] span{color:var(--ink);font-weight:600}
-/* Exportar: uma linha por arquivo */
-.opts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.opts > li{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:14px 2px;border-bottom:1px solid var(--line)}
+/* Exportar: uma linha por arquivo, sem risco, como as opções dos outros cartões (1.144.0: sobrava o de cima, com 35 px até o título) */
+.opts{list-style:none;margin:0;padding:0}
+.opts > li{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:10px 0}
+.opts > li:first-child{padding-top:0}
 .opts .ot{flex:1;min-width:220px}
 .opts .ot b{display:block;font-weight:600;font-size:15px}
 .opts .ot span{display:block;margin-top:2px;font-size:13.5px;line-height:1.4;color:var(--muted)}
@@ -1840,7 +1841,6 @@ input.field,select.field{min-height:var(--altura)}
 /* 1.123.0 (o dono, com o print das Opções: «Esse espaçamento. Está correto? Exagerado não?»): entre uma opção e outra, 20 px,
    como no GerencIA (o vão do cartão, 18 px desde a 1.138.0, mais 1 px de cada lado; antes, 42 px) */
 .panel.settings > .set-row{padding-top:1px;padding-bottom:1px}
-.panel.settings .opts > li{border-bottom:0}
 .sub-op{padding:0 0 14px 26px}
 .sub-box{padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
 .sub-box > .set-row:first-child{padding-top:0}
@@ -3928,7 +3928,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     ['InventarIA', 'inventario-ha', 'pacote', 'Inventário da casa: cômodos, itens e valores.'],
     ['EconomIA', 'economia-ha', 'recibo', 'Lista de compras com o melhor preço perto de casa.'],
     ['MemorIA', 'memoria-ha', 'livro', 'Cadernos de anotação que abrem na hora certa.'],
-    ['OdisseIA', 'odisseia', 'filme', 'Filmes, séries e jogos: o que ver, jogar e onde.'],
+    ['OdisseIA', 'odisseia', 'filme', 'Filmes, séries, jogos e livros da casa.'],
     ['CorrerIA', 'correria-ha', 'conversa', 'Pergunte e peça a qualquer app, na Conversa ou no WhatsApp.']
   ];
   function svgSobre(k, cls){ return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + IC_SOBRE[k] + '</svg>'; }

@@ -87,6 +87,10 @@ async def buscas(p, w):
       return [!!s && Math.round(R(s).width), Math.round(R(n).left - R(f).left), o.querySelector('span').textContent]; }); }""")
     check([x[0] for x in e] == [18, 18, 18] and all(abs(x[1]) <= 1 for x in e), f"{w}: cada formato com o ícone, e a frase embaixo do nome ({[x[:2] for x in e]})")
     check("As chaves das Integrações não vão junto." in e[1][2] and "As chaves das Integrações não vão junto." in await pg.inner_text('[aria-labelledby="h-bk"]'), f"{w}: o arquivo e o backup avisam que as chaves não vão")
+    # sem risco (sobrava um embaixo do título), à distância das opções dos outros cartões, 20 px entre um e outro e os botões na borda
+    x = await pg.evaluate("""() => { const R = (x) => x.getBoundingClientRect(), s = document.querySelector('#mp-dados [aria-labelledby="h-exp"]'), li = [...s.querySelectorAll('.opts > li')], b = li.map((l) => R(l.querySelector('.ghost.big'))), out = R(document.querySelector('label[for="impArq"]'));
+      return {risco: [...s.querySelectorAll('.opts, .opts > li')].filter((x) => parseFloat(getComputedStyle(x).borderTopWidth) + parseFloat(getComputedStyle(x).borderBottomWidth) > 0).length, alto: Math.round(R(li[0].querySelector('svg')).top - R(s.querySelector('.set-head')).bottom), vaos: li.slice(1).map((l, i) => Math.round(R(l.querySelector('.ot')).top - b[i].bottom)), borda: b.map((q) => Math.round(Math.abs(q.left - out.left) + Math.abs(q.right - out.right)))}; }""")
+    check(x["risco"] == 0 and abs(x["alto"] - 20) <= 1 and x["vaos"] == [20, 20] and max(x["borda"]) <= 1, f"{w}: o Exportar sem risco, com os vãos e a borda dos outros cartões ({x})")
     # o Escolher a marca: a busca de dentro da janela
     if w in (390, 1280):
         await pg.click('[data-lado="lista"]' if pc else '.tabbar [data-view="lista"]')
