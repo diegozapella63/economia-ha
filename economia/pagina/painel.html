@@ -1412,7 +1412,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .menu-row .h-ic{width:38px;height:38px;border-radius:11px}
 .menu-row .h-ic svg{width:21px;height:21px}
 .menu-row .mb,.sb-app .mb{flex:1;min-width:0;display:grid;gap:2px}
-.menu-row b{font-size:15px;font-weight:600;line-height:1.3}
+.menu-row b{font-size:17px;font-weight:600;line-height:1.3}
 .menu-row .mb > span,.sb-app .mb > span{color:var(--muted);font-size:14px;line-height:1.35}
 .menu-row .chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .menu-row:active{background:var(--surface)}
@@ -1462,6 +1462,7 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .opts .ot{flex:1;min-width:220px}
 .opts .ot b{display:block;font-weight:600;font-size:15px}
 .opts .ot span{display:block;margin-top:2px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.opts .ot > b:has(> .t-ic) ~ span{padding-left:26px}
 /* versões anteriores */
 .ver-lista{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--line)}
 .ver-lista li{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 2px;border-bottom:1px solid var(--line)}
@@ -1518,7 +1519,13 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .field[aria-required="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
 .field[aria-invalid="true"],.field[aria-invalid="true"]:focus{border-color:var(--deal)}
 .field[aria-invalid="true"]:focus-visible{outline-color:var(--deal)}
-.busca-nada{margin:0 0 14px}
+/* 1.144.0 (a revisão final, nos 8 apps; o PADROES.md, «Vazio, espera e erro com as mesmas frases»): a busca que não acha nada diz o
+   mesmo em toda tela (a nadaAchado), com o Limpar embaixo */
+.busca-nada{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.45}
+.busca-nada > p{margin:0 0 12px}
+.busca-nada > .ghost.big{width:100%}
+@media (min-width:700px){.busca-nada > .ghost.big{width:280px}}
+:is(.deals,.tickets,.panel) > .busca-nada:last-child{margin-bottom:0}
 #memBusca{margin-top:14px}
 /* 1.68.0: «Salvar as mudanças?», por cima da janela */
 .sair-fundo{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -1532,7 +1539,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .janela{width:100%;max-height:min(86vh,720px);max-height:min(86dvh,720px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);
   border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .jn-cab{display:flex;align-items:center;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line)}
-.jn-cab h2{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:23px;line-height:1.1}
+.jn-cab h2{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.2}
 .jn-corpo{overflow:auto;padding:4px 18px 18px}
 .jn-corpo .ver-lista{border-top:0;margin:0}
 .jn-corpo .ver-lista li:last-child{border-bottom:0}
@@ -1558,7 +1565,7 @@ html.so-janela .toast{z-index:80;bottom:calc(16px + env(safe-area-inset-bottom,0
 html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Falar é o dele */
 .chat{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;flex-direction:column;height:min(88vh,760px);height:min(88dvh,760px);background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .chat-cab{display:flex;align-items:center;gap:6px;padding:12px 12px 10px 18px;border-bottom:1px solid var(--line)}
-.chat-cab h2{flex:1;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:23px;line-height:1.1}
+.chat-cab h2{flex:1;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.2}
 /* 1.107.0 (o dono: "no economia acho que o chat e o falar também estão fora do padrão, dos outros apps"): como a Conversa da
    CronologIA e do GerencIA, o ícone no título, o X sem fundo e o microfone da caixa sem o círculo; o Nova conversa só com
    mensagens */
@@ -2486,7 +2493,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </ul></nav>
     <div class="busca-linha" id="cfgLinha" hidden><!-- 1.72.1 (o dono: "Deixa o abrir e o fechar ao lado da busca") -->
       <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" data-todas hidden></button></div>
-    <p class="hint busca-nada" id="cfgBuscaNada" hidden>Nenhuma configuração com isso.</p>
+    <div class="busca-nada" id="cfgBuscaNada" role="status" hidden></div>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Integrações</span></button>
       <button type="button" role="tab" id="aba-casa" data-aba="casa" aria-controls="mp-casa" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Casa</span></button>
@@ -2575,7 +2582,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <div class="alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>
       <!-- 1.123.0 (o dono: «Ter opção de selecionar vários e apagar, igual os padrões dos outros apps»): a linha da contagem com o Selecionar -->
       <div class="lista-barra" id="repBarra" hidden><span class="lista-n num" id="repN"></span><button type="button" class="ghost big sel-btn" id="repSel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
-      <p class="hint busca-nada" id="repNada" hidden>Nada na reposição com isso.</p>
+      <div class="busca-nada" id="repNada" role="status" hidden></div>
       <div id="repLista" class="rep-grupos" data-resultados></div>
       <!-- 1.67.0: o formulário abre na janela da família (Nova reposição e o toque num item); fica guardado aqui fechado -->
       <div id="repFormCasa" hidden><form class="rep-form" id="repForm" novalidate>
@@ -2589,10 +2596,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </form></div>
     </div>
     <div class="mais-painel" id="mp-combustivel" aria-label="Combustíveis" hidden><!-- 1.98.0: era um cartão de Mais › Casa -->
-      <div class="busca-linha" id="combLinha">
+      <div class="busca-linha" id="combLinha" hidden>
         <div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="combBusca" placeholder="Procurar" aria-label="Procurar posto ou bairro" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="combDobrar" data-cabecas="#mp-combustivel .panel > .sec-head" data-escopo="#mp-combustivel" hidden></button>
       </div>
-      <p class="hint busca-nada" id="combNada" hidden>Nenhum posto com isso.</p>
+      <div class="busca-nada" id="combNada" role="status" hidden></div>
       <div id="combCorpo" data-resultados></div>
     </div>
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
@@ -2723,7 +2730,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       </div>
       <div class="row-form"><button type="button" class="btn nova" id="memSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar na memória</button></div>
       <div class="busca-rapida" id="memBusca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="memBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar na memória" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="memBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <p class="hint busca-nada" id="memBuscaNada" hidden>Nenhuma frase com isso.</p>
+      <div class="busca-nada" id="memBuscaNada" role="status" hidden></div>
       <ul class="mem-lista" id="memLista"></ul>
     </section>
     <section class="panel settings so-ia" aria-labelledby="h-falar">
@@ -2895,13 +2902,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <section class="panel settings" aria-labelledby="h-exp">
       <div class="set-head"><h2 id="h-exp"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span>Exportar</h2></div>
       <ul class="opts">
-        <li><div class="ot"><b>Planilha (Excel)</b><span>A lista com o preço em cada loja.</span></div><a class="ghost big" id="expXlsx" href="api/exportar/lista.xlsx" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar Excel</a></li>
-        <li><div class="ot"><b>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico. O Importar traz tudo de volta.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
-        <li><div class="ot"><b>Ofertas da última busca (JSON)</b><span>Lojas, ofertas e preços.</span></div><a class="ghost big" id="expOf" href="api/exportar/ofertas.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12M15 9v12"/></svg>Planilha (Excel)</b><span>A lista com o preço em cada loja.</span></div><a class="ghost big" id="expXlsx" href="api/exportar/lista.xlsx" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar Excel</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>Lista e perfil (JSON)</b><span>Vai com a Reposição, os cupons e o Histórico. O Importar traz tudo de volta. As chaves das Integrações não vão junto.</span></div><a class="ghost big" id="expJson" href="api/exportar/lista.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
+        <li><div class="ot"><b><svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Ofertas da última busca (JSON)</b><span>Lojas, ofertas e preços.</span></div><a class="ghost big" id="expOf" href="api/exportar/ofertas.json" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar JSON</a></li>
       </ul>
     </section>
     <section class="panel settings" aria-labelledby="h-bk">
-      <div class="set-head"><h2 id="h-bk"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span>Backup na pasta share</h2><p class="sec-meta">Cópia da lista, do perfil, dos ajustes e da última busca em <code>share/economia</code>. Os backups do Home Assistant também incluem o EconomIA.</p></div>
+      <div class="set-head"><h2 id="h-bk"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span>Backup na pasta share</h2><p class="sec-meta">Cópia da lista, do perfil, dos ajustes e da última busca em <code>share/economia</code>. As chaves das Integrações não vão junto. Os backups do Home Assistant também incluem o EconomIA.</p></div>
       <div class="row-form dois"><button type="button" class="btn" id="bkCriar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Criar backup</button><button type="button" class="ghost big" id="bkVer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Ver backups</button></div>
       <p class="hint" id="bkMsg" aria-live="polite"></p>
     </section>
@@ -4069,13 +4076,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('sumTopS').textContent = top ? top.produto.split(' · ')[0] + ' · ' + G[top.rede].nome + (porQue(top) ? ' · ' + porQue(top).toLowerCase() : '') : 'Nada por enquanto';
     // quadro vazio não ocupa espaço: sem cupom ou sem destaque, ele some (as escondidas ficam no fim das ofertas)
     $('factCupom').hidden = !cup; $('factTop').hidden = !top;
-    $('resumo').hidden = !cup && !top;
+    mostraResumo();
   }
+  // 1.144.0 (a revisão final: no celular, a resposta do Procurar ficava embaixo do Resumo, fora da tela): procurando, só o que é achado
+  function mostraResumo(){ $('resumo').hidden = !!OF_BUSCA || ($('factCupom').hidden && $('factTop').hidden); }
   var TOP_ID = null;
   // tocar no Destaque leva à oferta: Todas as lojas, a linha no meio da tela, piscando
   $('factTop').addEventListener('click', function(){
     if (!TOP_ID) return;
-    if (filtro !== 'todas' || OF_BUSCA){ filtro = 'todas'; OF_BUSCA = ''; $('ofBusca').value = ''; pintaFiltros(); pintaCupons(); }
+    if (filtro !== 'todas' || OF_BUSCA){ filtro = 'todas'; OF_BUSCA = ''; $('ofBusca').value = ''; mostraResumo(); pintaFiltros(); pintaCupons(); }
     menuAberto = null; pintaDeals();
     var li = [].filter.call($('deals').children, function(x){ return x.dataset.oferta === TOP_ID; })[0];
     if (!li) return;
@@ -4103,8 +4112,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       + (reg.length ? '<optgroup label="Mercados da região que entregam">' + reg.map(op).join('') + '</optgroup>' : '');
   }
   $('filters').addEventListener('change', function(){ filtro = this.value || 'todas'; menuAberto = null; pintaDeals(); });
+  // 1.144.0 (a revisão final, nos 8 apps): a busca que não acha nada: a mesma frase em toda tela e o Limpar, que é o X do campo (o
+  // nosso ou o do navegador). Onde o campo está logo em cima (a barra lateral), só a frase
+  var NADA_ACHADO = 'Nada com esse nome. Tente outra palavra.';
+  function nadaAchado(campo){ return '<p>' + NADA_ACHADO + '</p><button type="button" class="ghost big" data-limpa-busca="' + campo + '">' + bIc('x') + 'Limpar</button>'; }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-limpa-busca]'), i = b && $(b.dataset.limpaBusca), x = i && i.parentNode.querySelector('.busca-x');
+    if (!i) return;
+    if (x) x.click(); else { i.value = ''; i.dispatchEvent(new Event('input', {bubbles:true})); }
+    i.focus({preventScroll:true});
+  });
   var OF_BUSCA = '';
-  $('ofBusca').addEventListener('input', function(){ OF_BUSCA = norm(this.value); menuAberto = null; pintaDeals(); pintaCupons(); });
+  $('ofBusca').addEventListener('input', function(){ OF_BUSCA = norm(this.value); menuAberto = null; mostraResumo(); pintaDeals(); pintaCupons(); });
   function casaBusca(t){ return OF_BUSCA.split(' ').every(function(w){ return !w || t.indexOf(w) >= 0; }); }
   // 1.103.0: o Procurar do alto vale também para os cupons (a loja, o benefício, a condição e o código)
   function achaCupom(c){ return !OF_BUSCA || casaBusca(norm([(G[c.rede] || {}).nome, c.beneficio, c.condicao, c.codigo].join(' '))); }
@@ -4123,8 +4142,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('dealsInat').innerHTML = ocu.length ? '<details class="inativas" data-inat="ofertas"' + (OCULTAS_ABERTO ? ' open' : '') + '><summary>Escondidas (' + ocu.length + ')</summary><ul class="deals">'
       + ocu.map(function(o){ return linhaOferta(o, escondida(o)); }).join('') + '</ul></details>' : '';
     if (!vis.length){
-      var n = OF_BUSCA ? 'Nenhuma oferta com “' + $('ofBusca').value.trim() + '”.' : filtro !== 'todas' && G[filtro] ? G[filtro].nota : '';
-      $('deals').innerHTML = '<li class="empty">' + esc(n || (base.length ? 'Todas as ofertas daqui foram escondidas pelo seu perfil.' : 'Nenhuma oferta nas lojas que você acompanha. Toque em Buscar ofertas.')) + '</li>';
+      var n = filtro !== 'todas' && G[filtro] ? G[filtro].nota : '';
+      $('deals').innerHTML = OF_BUSCA ? '<li class="busca-nada" role="status">' + nadaAchado('ofBusca') + '</li>' : '<li class="empty">' + esc(n || (base.length ? 'Todas as ofertas daqui foram escondidas pelo seu perfil.' : 'Nenhuma oferta nas lojas que você acompanha. Toque em Buscar ofertas.')) + '</li>';
       return;
     }
     $('deals').innerHTML = vis.map(function(o){ return linhaOferta(o, null); }).join('');
@@ -4293,7 +4312,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     };
     $('ticketsInat').innerHTML = venc.length ? '<details class="inativas" data-inat="cupons"' + (VENCIDOS_ABERTO ? ' open' : '') + '><summary>Vencidos (' + venc.length + ')</summary><div class="tickets">'
       + venc.map(function(c, i){ return tiquete(c, lista.length + i); }).join('') + '</div></details>' : '';
-    $('tickets').innerHTML = lista.length || cartaoApp ? lista.map(tiquete).join('') + cartaoApp : '<p class="empty">' + (OF_BUSCA ? 'Nenhum cupom com “' + esc($('ofBusca').value.trim()) + '”.' : venc.length ? 'Nenhum cupom válido agora.' : 'Nenhum cupom das lojas que você acompanha.') + '</p>';
+    $('tickets').innerHTML = lista.length || cartaoApp ? lista.map(tiquete).join('') + cartaoApp : OF_BUSCA ? '<p class="busca-nada">' + NADA_ACHADO + '</p>' : '<p class="empty">' + (venc.length ? 'Nenhum cupom válido agora.' : 'Nenhum cupom das lojas que você acompanha.') + '</p>';
   }
   aoAbrir($('ticketsInat'), function(d, abriu){ if (d.dataset.inat === 'cupons') VENCIDOS_ABERTO = abriu; });
   document.addEventListener('click', function(e){
@@ -6358,7 +6377,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   $('cfgBuscaX').addEventListener('click', function(){ CFG_Q = ''; $('cfgBuscaIn').value = ''; if (ui.view === 'mais' && ui.maisTela === 'config') abaConfig(ui.maisAba); aplicaBuscaCfg(); });
   // 1.63.0: Mais › Combustíveis: os preços dos postos da cidade pela pesquisa semanal da ANP. O servidor só baixa o
   // arquivo quando alguém pede (o botão) e guarda só a cidade; buscando, a tela pergunta de novo a cada 3 s.
-  var COMB = null, COMB_T = null;
+  var COMB = null, COMB_T = null, COMB_ERRO = '';
   var COMB_EX = {cidade:'Exemplópolis', uf:'EX', buscado_em:'2026-11-24T09:00:00+00:00', buscando:false, erro:'', produtos:[
     {produto:'gasolina', nome:'Gasolina', data:'2026-11-23', media:6.09, n:2, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:5.99, data:'2026-11-23', km:1.2}, {posto:'Posto Do Beto', bairro:'Jardim', rua:'Rua Do Sol 20', preco:6.19, data:'2026-11-23', km:4.6}]},
     {produto:'etanol', nome:'Etanol', data:'2026-11-23', media:4.19, n:1, postos:[{posto:'Posto Da Ana', bairro:'Centro', rua:'Rua Das Flores 10', preco:4.19, data:'2026-11-23', km:1.2}]}]};
@@ -6374,11 +6393,25 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function carregaComb(buscar){
     if (MODO !== 'addon'){ COMB = buscar ? combEx() : (COMB || {cidade:'Exemplópolis', produtos:[], buscando:false, erro:''}); pintaComb(); return; }
     clearTimeout(COMB_T);
-    fetch('api/combustivel' + (buscar ? '?buscar=1' : ''), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
-      COMB = j; pintaComb();
-      if (j.buscando && ui.view === 'mais' && ui.maisTela === 'combustivel') COMB_T = setTimeout(function(){ carregaComb(false); }, 3000);
-    }).catch(function(){});
+    if (!COMB && !COMB_ERRO) pintaComb();
+    fetch('api/combustivel' + (buscar ? '?buscar=1' : ''), {cache:'no-store'}).then(respostaJson).then(function(j){
+      COMB = j; COMB_ERRO = ''; pintaComb();
+      if (j.buscando && naComb()) COMB_T = setTimeout(function(){ carregaComb(false); }, 3000);
+    }).catch(function(e){
+      COMB_ERRO = semRespostaTxt(e);
+      if (buscar && COMB){ COMB.buscando = false; toast(COMB_ERRO + ' Tente de novo.'); }
+      pintaComb();
+      COMB_T = setTimeout(tentaComb, 5000);
+    });
   }
+  // 1.144.0 (a revisão final: a tela abria só com o Procurar e, sem resposta, ficava assim): a espera, a frase da família com o
+  // botão e, com a conexão de volta, os preços sozinhos. Com os preços já na tela, eles ficam, e ela tenta de novo por trás
+  function naComb(){ return ui.view === 'mais' && ui.maisTela === 'combustivel'; }
+  function tentaComb(){ if (COMB_ERRO && naComb()) carregaComb(false); }
+  window.addEventListener('online', tentaComb);
+  function respostaJson(r){ if (!r.ok) throw r.status === 500 ? new Error('Não consegui abrir agora.') : new TypeError('sem o app'); return r.json(); }
+  function semRespostaTxt(e){ return e instanceof TypeError ? 'Sem conexão com o Home Assistant.' : e.message; }
+  function semResposta(txt, qual){ return '<div class="panel"><p class="hint" role="status">' + esc(txt) + '</p><div class="row-form"><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
   // 1.112.0 (o dono: «Gostei de todas as sugestões, faça todas»): Mais › Gráficos e Mais › Relatório. O servidor faz as contas
   // e o desenho (graficos.py: a tela, o PDF e a ferramenta indicadores do CorrerIA saem das mesmas funções) e manda o SVG
   // pronto. Abrir de novo não pisca: o que está à vista fica, apagado depois de 150 ms (aria-busy), até chegar o novo; o
@@ -6395,16 +6428,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     clearTimeout(GR_T);
     GR_LENDO = true; pintaLendo();
     if (!INTEG && MODO === 'addon') carregaShopee(false);
-    fetch('api/graficos', {cache:'no-store'}).then(function(r){ if (!r.ok) throw r.status === 500 ? new Error('Não consegui abrir agora.') : new TypeError('sem o app'); return r.json(); })
-      .then(function(j){ GR = j; }).catch(function(e){ GR = GR && !GR.erro ? GR : {erro:e instanceof TypeError ? 'Sem conexão com o Home Assistant.' : e.message, resumo:[], blocos:[], itens:[]}; })
+    fetch('api/graficos', {cache:'no-store'}).then(respostaJson)
+      .then(function(j){ GR = j; }).catch(function(e){ GR = GR && !GR.erro ? GR : {erro:semRespostaTxt(e), resumo:[], blocos:[], itens:[]}; })
       .then(function(){ GR_LENDO = false; pintaGraficos(); if (GR.erro) GR_T = setTimeout(tentaGraficos, 5000); });
   }
   // 1.144.0 (a revisão final: a tela dizia «Tente de novo» e não havia onde tocar): a frase da família, o botão embaixo e, com a
   // conexão de volta, os Gráficos e o Relatório carregam sozinhos
-  function semGraficos(){ return '<div class="panel"><p class="hint" role="status">' + esc(GR.erro) + '</p><div class="row-form"><button type="button" class="ghost big" data-gr-tenta>' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
   function tentaGraficos(){ if (GR && GR.erro && !GR_LENDO && ui.view === 'mais' && /^(graficos|relatorio)$/.test(ui.maisTela)) carregaGraficos(); }
   window.addEventListener('online', tentaGraficos);
-  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-gr-tenta]')){ GR = null; carregaGraficos(); } });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-tenta]'); if (!b) return;
+    if (b.dataset.tenta === 'graficos'){ GR = null; carregaGraficos(); } else { COMB_ERRO = ''; carregaComb(false); }
+  });
   function pintaLendo(){
     ['grCorpo', 'relCorpo'].forEach(function(id){
       var el = $(id);
@@ -6428,7 +6463,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // 1.122.0: na Ordem dos cartões, sem os escondidos; no fim, o botão dela (o Relatório continua na ordem de sempre, com todos)
     var vistos = blocosGr(), mostra = graficosAMostrar(estado).filter(function(id){ return vistos[id]; }).map(function(id){ return vistos[id]; })
       .concat(GR.blocos.filter(function(b){ return grafIds().indexOf(b.id) < 0; }));
-    $('grCorpo').innerHTML = (GR.erro ? semGraficos()
+    $('grCorpo').innerHTML = (GR.erro ? semResposta(GR.erro, 'graficos')
       : !GR.blocos.length ? '<p class="hint">Os gráficos aparecem no app instalado, com as suas compras.</p>' : '')
       + mostra.map(function(b){ return blocoGr(b, 'gr-'); }).join('')
       + cotasGraficoHtml()
@@ -6568,7 +6603,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('relItens').checked = it;
     $('relPdf').href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink'));  // 1.144.0: a cheia e a da letra (a que se lê no papel)
     if (!GR) return;
-    if (GR.erro){ $('relCorpo').innerHTML = semGraficos(); return; }
+    if (GR.erro){ $('relCorpo').innerHTML = semResposta(GR.erro, 'graficos'); return; }
     var n = arr(GR.itens).length, d = GR.em || hojeSP();
     var cab = '<header class="rel-cab"><span class="rel-ic">' + ICONE_APP + '</span><div><p class="rel-app">Econom<span>IA</span> <small>· compras</small></p>'
       + '<h2 class="rel-tit">Relatório</h2><p class="rel-meta">' + n + (n === 1 ? ' item' : ' itens') + ' na lista · ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + '</p></div></header>';
@@ -6595,7 +6630,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function pintaComb(){
     var el = $('combCorpo'); if (!el) return;
-    var c = COMB || {produtos:[]}, dm = function(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }, h = '', sel = combSel(), q = dobraTxt(COMB_Q), achou = false;
+    if (!COMB){ $('combLinha').hidden = $('combNada').hidden = true; el.innerHTML = COMB_ERRO ? semResposta(COMB_ERRO, 'comb') : '<p class="hint g-esperando">Carregando…</p>'; return; }
+    var c = COMB, dm = function(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }, h = '', sel = combSel(), q = dobraTxt(COMB_Q), achou = false;
     var anpLink = '<a class="site" href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis" target="_blank" rel="noopener noreferrer">ANP</a>';
     var fuel = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
     var ps = arr(c.produtos).filter(function(p){ return sel.indexOf(p.produto) >= 0; });
@@ -8992,7 +9028,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     else if (!todasAtivas.some(function(c){ return c.id === 'online'; })) html += ativas.map(function(c){ return grupo(c, 'semLocal'); }).join('');
     var kInat = TERMO_LOJA ? 'busca' : 'aba:' + aba;
     if (todasInat.length) html += '<div class="group"><details class="inativas" data-inat="' + kInat + '"' + (INAT_ABERTO[kInat] || TERMO_LOJA ? ' open' : '') + '><summary>Inativas (' + todasInat.length + ')</summary><ul class="rows">' + todasInat.join('') + '</ul></details></div>';
-    $('lojasCats').innerHTML = html || (TERMO_LOJA ? '<p class="hint">Nenhuma loja com esse nome.</p>' : SO_SEM_FONTE ? '<p class="hint">Todas as lojas têm fonte de preço.</p>' : ''); iconesGrupos($('lojasCats'));
+    $('lojasCats').innerHTML = html || (TERMO_LOJA ? '<div class="busca-nada" role="status">' + nadaAchado('lojaBusca') + '</div>' : SO_SEM_FONTE ? '<p class="hint">Todas as lojas têm fonte de preço.</p>' : ''); iconesGrupos($('lojasCats'));
     $('clubeSemIA').hidden = iaOn() || !estado.clubes.length;
     var nSem = contaSemFonte(todasAtivas);
     $('nSemFonte').textContent = nSem ? '(' + nSem + ')' : '';
@@ -10971,7 +11007,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         var p = precosDe(x.it.produto), k = norm(x.it.produto);  // 1.144.0: o preço que a lista mostra (a sua escolha, o tamanho que compensa ou o mais barato)
         return '<button type="button" class="side-item" data-resultado data-lado-item="' + esc(k) + '" data-bt="' + esc(dobraTxt(x.it.produto)) + '" title="' + esc(x.it.produto) + '"><span class="sl-nome">' + esc(x.it.produto) + '</span>'
           + (p.length ? '<span class="sl-num">' + brl.format(precoResumido(x, p).v) + '</span>' : '') + '</button>';
-      }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? 'Nada encontrado.' : 'A lista está vazia.') + '</p>';
+      }).join('') + '</div><p class="busca-nada side-nada" id="ladoNada" hidden>' + (para.length ? NADA_ACHADO : 'A lista está vazia.') + '</p>';
     el.innerHTML = h + '<p class="side-foot">EconomIA' + (VERSAO ? ' ' + VERSAO : '') + (MODO !== 'addon' ? ' · exemplo' : '') + '</p>';
     aplicaBuscaLado(); pintaConta();
     if (foco != null){ var i = $('ladoBuscaIn'); i.focus(); try { i.setSelectionRange(foco, foco); } catch(e){ /* sem cursor */ } }
@@ -11123,7 +11159,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         }
         return li;
       }).join('') + '</ul>';
-      h += '<p class="hint" id="marcaNada"' + (fq && !vis ? '' : ' hidden') + '>Nenhum produto encontrado.</p>';
+      h += '<div class="busca-nada" id="marcaNada" role="status"' + (fq && !vis ? '' : ' hidden') + '>' + nadaAchado('marcaBuscaIn') + '</div>';
     } else if (j.em && !anda && j.estado !== 'erro'){
       h += '<p class="hint">Não achei ' + esc(nome) + ' nas lojas com busca no site' + (arr(j.lojas).length ? ' (' + esc(j.lojas.join(', ')) + ')' : '') + '. Tente com outro nome.</p>';
     }
@@ -11515,6 +11551,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     // 1.123.2 (o dono: «revisar todos os apps»): o Pronto da câmera do código de barras e o Avaliar de novo
     [/^Pronto$/, 'check'], [/^Avaliar de novo/, 'refresh']];
   function bIc(k){ return '<svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + T_IC[k] + '</svg>'; }
+  [['cfgBuscaNada', 'cfgBuscaIn'], ['memBuscaNada', 'memBuscaIn'], ['repNada', 'repBusca'], ['combNada', 'combBusca']].forEach(function(p){ $(p[0]).innerHTML = nadaAchado(p[1]); });
   function iconesBotoes(raiz){
     Array.prototype.forEach.call((raiz || document).querySelectorAll('button'), function(b){
       // 1.105.0: os links de texto (o Desfazer do aviso, o Editar da lista) ficam como estão

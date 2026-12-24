@@ -26,17 +26,20 @@ def _regra(sel):
 
 class Escala(unittest.TestCase):
     def test_letras_na_escala(self):
-        fora = sorted({o for t, o, _ in estilo.casos(T) if t == "letra"})
+        # 1.144.0 (a escala nova da família, igual nos 8 apps): o 17 é o nome da linha do Mais, e o 22, o título da janela
+        fora = sorted({o for t, o, _ in estilo.casos(T) if t == "letra"} - {"17px", "22px"})
         self.assertEqual(fora, ["10.5px"], "só o desenho do ícone do app (o SVG) fica de fora")
 
     def test_numero_de_destaque_com_tabular_nums(self):
-        for sel in (".rc-v", ".av-media b", ".rep-dias-val b", ".i-best .por", ".rot-total .por", ".fact .v", ".g-num b", ".rc-itens .v"):
+        # 1.144.0: o número do alto dos Gráficos e do Relatório é o do quadro das Ofertas (o .fact .v)
+        self.assertIn('class="fact g-num', T)
+        for sel in (".rc-v", ".av-media b", ".rep-dias-val b", ".i-best .por", ".rot-total .por", ".fact .v", ".rc-itens .v"):
             self.assertEqual((_regra(sel) or {}).get("font-variant-numeric"), "tabular-nums", sel)
 
     def test_papeis(self):
-        self.assertEqual(_regra(".jn-cab h2")["font-size"], "23px", "o título da janela")
-        self.assertEqual(_regra(".chat-cab h2")["font-size"], "23px", "o da Conversa também")
-        self.assertEqual(_regra(".menu-row b")["font-size"], "15px", "a linha do Mais")
+        self.assertEqual(_regra(".jn-cab h2")["font-size"], "22px", "o título da janela")
+        self.assertEqual(_regra(".chat-cab h2")["font-size"], "22px", "o da Conversa também")
+        self.assertEqual(_regra(".menu-row b")["font-size"], "17px", "a linha do Mais")
         self.assertEqual(_regra(".sb-nome")["font-size"], "34px", "o nome no Sobre")
 
     def test_so_as_marcas_em_maiusculas(self):

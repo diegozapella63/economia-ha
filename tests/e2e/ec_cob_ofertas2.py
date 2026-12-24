@@ -31,7 +31,7 @@ ACAO = """() => { window.acao = async (attrs, raiz = 'deals', ms = 120) => {
   const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
   const b = document.createElement('button'); b.type = 'button'; Object.entries(attrs).forEach(([k, v]) => b.setAttribute(k, v));
   document.getElementById(raiz).appendChild(b); b.click(); await dorme(ms); return t.hidden ? '' : t.textContent.trim(); };
-  window.vazio = () => (document.querySelector('#deals .empty') || {}).textContent || '';
+  window.vazio = () => (document.querySelector('#deals .empty, #deals .busca-nada p') || {}).textContent || '';
   return true; }"""
 
 # o fetch do api/comparar troca pelo pedido: {ok, j} ou 'cai'
@@ -74,7 +74,7 @@ async def main():
               T.estado.ocultas = oc; const of = T.CAT.ofertas; T.CAT.ofertas = []; T.pintaDeals(); r.push(vazio()); T.CAT.ofertas = of;
               const f = document.getElementById('filters'); T.pintaOfertasTela(); f.value = ''; f.dispatchEvent(new Event('change')); r.push(T.filtro);
               return r; }""")
-            check(r[0] == "Nenhuma oferta com “nada disso”." and r[1] == "O Mercado Cinza não tem ofertas de exemplo.", f"a busca sem nada; a loja sem ofertas ({r[:2]})")
+            check(r[0] == "Nada com esse nome. Tente outra palavra." and r[1] == "O Mercado Cinza não tem ofertas de exemplo.", f"a busca sem nada; a loja sem ofertas ({r[:2]})")
             check(r[2] == "Todas as ofertas daqui foram escondidas pelo seu perfil." and r[3] == "Nenhuma oferta nas lojas que você acompanha. Toque em Buscar ofertas.", f"escondidas; nenhuma ({r[2:4]})")
             check(r[4] == "todas", "o filtro vazio é Todas as lojas")
 

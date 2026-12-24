@@ -145,12 +145,12 @@ async def main():
             await pg.fill("#ofBusca", "dipirona")
             check(await deals(pg) == ["Dipirona 1 g · 10 comprimidos"], f"a busca nas ofertas ({await deals(pg)})")
             await pg.fill("#ofBusca", "xyz")
-            check("Nenhuma oferta com “xyz”." in await pg.text_content("#deals"), "nada com a palavra")
+            check(await pg.text_content("#deals .busca-nada p") == "Nada com esse nome. Tente outra palavra.", "nada com a palavra")
             # 1.103.0 (o dono: "o botão procurar deve estar lá no topo com opção de abrir e fechar, nosso padrão"): o Procurar
             # no alto da tela, fora do cartão das Ofertas, com o Abrir tudo ao lado; vale também para os cupons
             check(await pg.locator("#ofLinha #ofBusca").count() == 1 and await pg.locator('section[aria-labelledby="h-ofertas"] #ofBusca').count() == 0
                   and await pg.locator("#ofLinha #ofDobrar").is_visible(), "o Procurar no alto, com o Abrir tudo ao lado")
-            check("Nenhum cupom com “xyz”." in await pg.text_content("#tickets"), "os cupons também pelo Procurar")
+            check(await pg.text_content("#tickets") == "Nada com esse nome. Tente outra palavra.", "os cupons também pelo Procurar")
             await pg.fill("#ofBusca", "nissei")
             cups = [t.replace("\xa0", " ") for t in await pg.locator("#tickets .ticket").all_inner_texts()]
             check(len(cups) == 3 and all("nissei" in c.lower() and "panvel" not in c.lower() for c in cups), f"só os cupons da Nissei, com o que está no app dela ({cups})")

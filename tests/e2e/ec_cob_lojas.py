@@ -81,7 +81,7 @@ async def main():
             p1 = await pinta(termo="azul")
             check("Mercado Azul" in p1["txt"] and "Mercado Verde" not in p1["txt"], "procurando, só o nome")
             p2 = await pinta(termo="nao existe nada")
-            check(p2["txt"] == "Nenhuma loja com esse nome.", f"procurando sem nada ({p2['txt']})")
+            check("Nada com esse nome. Tente outra palavra." in p2["txt"], f"procurando sem nada ({p2['txt']})")
             p3 = await pinta(termo="novo")
             check("Mercado Novo Exemplo" in p3["txt"], f"procurando a adicionada ({p3['txt'][:200]})")
 

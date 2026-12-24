@@ -89,9 +89,9 @@ async def main():
             # ----- Configurações › Casa e Lojas -----
             await abrir_mais(pg, "casa")
             await ve("Encontrar lojas", clica("#acharLojas"), "#ondeMsg", SEM if modo == "cai" else "Sem resposta.")
-            if modo == "erro":  # 1.98.0: os postos são a tela Mais › Combustíveis
-                await abrir_mais(pg, "combustivel")
-                await ve("os postos de combustível", clica("#combBuscar"), "#combHint", aviso)
+            # 1.98.0: os postos são a tela Mais › Combustíveis. 1.144.0: sem resposta, a tela diz o que houve, com o Tentar de novo
+            await abrir_mais(pg, "combustivel")
+            await ve("os postos de combustível", clica('#combCorpo [data-tenta="comb"]'), "#combCorpo .hint", "Sem conexão com o Home Assistant." if modo == "cai" else "Não consegui abrir agora.")
             await abrir_mais(pg, "lojas")
             await abre_acoes(pg.locator("#lojasCats"))
             await ve("Testar agora uma loja", clica("[data-testar] >> nth=0"), "#toast", "Sem conexão com o Home Assistant." if modo == "cai" else "Não deu para testar agora.")

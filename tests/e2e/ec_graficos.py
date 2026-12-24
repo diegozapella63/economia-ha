@@ -142,21 +142,21 @@ async def main():
         await espera(pg, "() => !!document.querySelector('.tabbar [data-view=\"mais\"]')")
         for tela, corpo in (("graficos", "#grCorpo"), ("relatorio", "#relCorpo")):
             await abrir_mais(pg, tela)
-            await espera(pg, f"() => !!document.querySelector('{corpo} [data-gr-tenta]')")
+            await espera(pg, f"() => !!document.querySelector('{corpo} [data-tenta]')")
             t = " ".join((await pg.inner_text(corpo)).split())
             check(t.startswith("Sem conexão com o Home Assistant. Tentar de novo") and "0 itens" not in t, f"{tela} sem conexão: a frase e o botão ({t[:90]})")
-            cx = await pg.locator(corpo + " [data-gr-tenta]").bounding_box()
+            cx = await pg.locator(corpo + " [data-tenta]").bounding_box()
             check(cx and cx["height"] >= 49.5, f"o botão com 50 px ({cx})")
         await shot(pg, "relatorio-sem-conexao")
-        await pg.click("#relCorpo [data-gr-tenta]")
-        await espera(pg, "() => !!document.querySelector('#relCorpo [data-gr-tenta]')")
+        await pg.click("#relCorpo [data-tenta]")
+        await espera(pg, "() => !!document.querySelector('#relCorpo [data-tenta]')")
         fora["on"] = False
-        await pg.click("#relCorpo [data-gr-tenta]")
+        await pg.click("#relCorpo [data-tenta]")
         await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length === 5")
         check(True, "o Tentar de novo carrega")
         fora["on"] = True
         await pg.reload()
-        await espera(pg, "() => !!document.querySelector('#relCorpo [data-gr-tenta]')")
+        await espera(pg, "() => !!document.querySelector('#relCorpo [data-tenta]')")
         fora["on"] = False
         await pg.wait_for_function("() => document.querySelectorAll('#relCorpo .g-bloco').length === 5", timeout=9000)
         check(True, "com a conexão de volta, carrega sozinho")
@@ -164,7 +164,7 @@ async def main():
         api.respostas["GET api/graficos"] = lambda _r: (500, {"erro": "fora"})
         fora["on"] = False
         await pg.reload()
-        await espera(pg, "() => !!document.querySelector('#relCorpo [data-gr-tenta]')")
+        await espera(pg, "() => !!document.querySelector('#relCorpo [data-tenta]')")
         check((await pg.inner_text("#relCorpo .hint")).strip() == "Não consegui abrir agora.", "o erro do app não vira falta de conexão")
         await b.close()
 
