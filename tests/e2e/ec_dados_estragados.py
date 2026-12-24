@@ -102,7 +102,7 @@ async def nao_abriu(p):
             await shot(pg, f"dados-nao-abriu-config-{largura}")
             for tela in ("graficos", "relatorio"):
                 await abrir_mais(pg, tela, largura > 999)
-                await espera(pg, f"() => document.querySelector('#{'grCorpo' if tela == 'graficos' else 'relCorpo'} .hint')")
+                await espera(pg, f"() => document.querySelector('#{'grCorpo' if tela == 'graficos' else 'relCorpo'} [data-tenta]')")  # o Carregando… também é uma .hint
                 r = await pg.evaluate(REL, tela)
                 check(r["frase"] == app.S.NAO_ABRIU_TXT and r["zeros"] == 0 and r["tentar"] and r["sobra"] <= 0, f"[{largura}] {tela}: o porquê, sem os zeros de uma casa vazia ({r})")
             check(r["pdf"] == [None, True], f"[{largura}] o Baixar PDF apagado ({r['pdf']})")

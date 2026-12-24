@@ -86,6 +86,10 @@ async def buscas(p, w):
     e = await pg.evaluate("""() => { const R = (x) => x.getBoundingClientRect(); return [...document.querySelectorAll('#mp-dados .opts .ot')].map((o) => { const s = o.querySelector('svg.t-ic'), n = document.createRange(); n.selectNodeContents(o.querySelector('b').lastChild); const f = document.createRange(); f.selectNodeContents(o.querySelector('span'));
       return [!!s && Math.round(R(s).width), Math.round(R(n).left - R(f).left), o.querySelector('span').textContent]; }); }""")
     check([x[0] for x in e] == [18, 18, 18] and all(abs(x[1]) <= 1 for x in e), f"{w}: cada formato com o ícone, e a frase embaixo do nome ({[x[:2] for x in e]})")
+    # um nome em duas linhas (a letra maior do aparelho) fica todo ao lado do ícone, e não embaixo dele
+    e2 = await pg.evaluate("""() => { const o = [...document.querySelectorAll('#mp-dados .opts .ot')][2], n = document.createRange(), f = document.createRange(); o.style.cssText = 'flex:none;width:150px;min-width:0'; n.selectNodeContents(o.querySelector('b').lastChild); f.selectNodeContents(o.querySelector('span'));
+      const x = [n.getClientRects().length, Math.round(n.getBoundingClientRect().left - f.getBoundingClientRect().left)]; o.style.cssText = ''; return x; }""")
+    check(e2[0] >= 2 and e2[1] == 0, f"{w}: o nome de um formato em duas linhas fica ao lado do ícone ({e2})")
     check("As chaves das Integrações não vão junto." in e[1][2] and "As chaves das Integrações não vão junto." in await pg.inner_text('[aria-labelledby="h-bk"]'), f"{w}: o arquivo e o backup avisam que as chaves não vão")
     # sem risco (sobrava um embaixo do título), à distância das opções dos outros cartões, 20 px entre um e outro e os botões na borda
     x = await pg.evaluate("""() => { const R = (x) => x.getBoundingClientRect(), s = document.querySelector('#mp-dados [aria-labelledby="h-exp"]'), li = [...s.querySelectorAll('.opts > li')], b = li.map((l) => R(l.querySelector('.ghost.big'))), out = R(document.querySelector('label[for="impArq"]'));

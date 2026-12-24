@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.144.1
+
+- **Exportar**: com a letra grande no aparelho, o nome comprido passa para a linha de baixo ao lado do ícone, e não embaixo dele.
+
 ## 1.144.0
 
 A revisão para a primeira versão. A lista da casa não se perde mais quando a conexão falha. O desenho e os textos seguem os outros apps da família.

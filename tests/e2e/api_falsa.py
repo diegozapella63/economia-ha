@@ -51,6 +51,10 @@ class ApiFalsa:
             with open(PAGINA, "rb") as f:
                 await route.fulfill(body=f.read(), content_type="text/html")
             return
+        if base.startswith("fonts/"):  # a letra do app: sem ela, cada máquina mede com a dela (a do Linux é bem mais larga)
+            with open(os.path.join(os.path.dirname(PAGINA), *base.split("/")), "rb") as f:
+                await route.fulfill(body=f.read(), content_type="font/woff")
+            return
         self.pedidos.append((route.request.method, caminho))
         metodo = route.request.method
         for chave in (f"{metodo} {caminho}", f"{metodo} {base}", caminho, base):
