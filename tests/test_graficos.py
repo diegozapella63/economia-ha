@@ -212,6 +212,43 @@ class Desenhos(Cenario):
         self.assertAlmostEqual(neg[2], pos[2] + pos[4], 3, "o negativo desce do zero, onde o positivo começa")
         self.assertGreater([x for x in f if x[0] == "txt" and x[3] == "−1"][0][2], neg[2] + neg[4], "o número embaixo da barra que desce")
 
+    def test_na_largura_do_cartao_com_a_letra_de_12(self):
+        """1.144.0 (a revisão final: a letra saía com 9 e 10 px no celular e com 17 no computador): a página pede na largura do
+        cartão, e a letra é sempre de 12 px; o que não cabe lado a lado é pulado, menos o mês de agora."""
+        d = tudo()
+        letras = lambda t: {x for b in t["blocos"] for x in re.findall(r'font-size="([\d.]+)"', b["svg"])}  # noqa: E731
+        for larg, w in (("320", 320), ("889.6", 890), (None, 360), ("", 360), ("abc", 360), ("nan", 360), ("5", 200), ("99999", 2400)):
+            t = G.para_tela(d, larg)
+            self.assertTrue(all(b["svg"].startswith(f'<svg class="graf" viewBox="0 0 {w} ') for b in t["blocos"]), larg)
+            self.assertEqual(letras(t), {"12"}, larg)
+            self.assertFalse(any("svg_cheia" in b for b in t["blocos"]), "sem o cheia, só um desenho")
+        t = G.para_tela(d, "409", "874")
+        self.assertTrue(all(' 0 409 ' in b["svg"] and ' 0 874 ' in b["svg_cheia"] for b in t["blocos"]), "o do que sobra sozinho, na largura toda")
+        meses, vs = list(G.MESES_CURTOS), (1350, 1820, 990, 2140, 1760, 1240, 1980, 2310, 1450, 1120, 2650, 1430)
+
+        def caixas(g, tam):
+            return [(x - m, x + m, y - tam * 0.7, y, t) for x, y, t, m in ((f[1], f[2], f[3], G.pdf.largura(f[3], tam, True) / 2) for f in g["formas"] if f[0] == "txt" and f[6] == "centro")]
+        for w, todos in ((250, False), (320, False), (890, True)):
+            g = G.barras(meses, [[(v, "l0")] for v in vs], topo=[G.curto(v) for v in vs], destaque=11, larg=w, letra=12)
+            cs = caixas(g, 12)
+            for i, a in enumerate(cs):
+                for b in cs[i + 1:]:
+                    self.assertFalse(a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3], f"{w}: {a} e {b}")
+            ts = [c[4] for c in cs]
+            self.assertTrue("dez" in ts and "1,4 mil" in ts and "2,6 mil" in ts, f"{w}: o mês de agora e o maior ({ts})")
+            self.assertEqual(all(m in ts for m in meses), todos, f"{w}: {ts}")
+            eixo = [f for f in g["formas"] if f[0] == "txt" and f[6] == "direita"]
+            self.assertTrue(all(f[1] - G.pdf.largura(f[3], 12) >= 0 for f in eixo), f"{w}: a margem é a do número mais largo ({[f[3] for f in eixo]})")
+        # a barra que desce até o fim da escala: o número em cima do zero, e não em cima do mês
+        g = G.barras(["nov", "dez"], [[(-10, "ruim")], [(3, "bom")]], topo=["−10", "3,00"], larg=320, letra=12)
+        zero = [f[2] for f in g["formas"] if f[0] == "ret"][0]
+        self.assertAlmostEqual([f[2] for f in g["formas"] if f[0] == "txt" and f[3] == "−10" and f[6] == "centro"][0], zero - 4, 3)
+        g = G.pares([{"nome": "Filtro da geladeira da cozinha nova", "real": 180, "plano": 182, "estado": "ok"}, {"nome": "Café", "real": 19, "plano": 30, "estado": "antes"}], 250, 12)
+        nome, barra = [f for f in g["formas"] if f[0] == "txt"][0], [f for f in g["formas"] if f[0] == "ret"][0]
+        self.assertTrue(nome[3].endswith("…") and G.pdf.largura(nome[3], 12) < barra[1], f"o nome comprido para antes da barra ({nome[3]})")
+        self.assertGreater(barra[3], 40, "a barra ainda aparece no celular estreito")
+        self.assertTrue(all(b["svg"] == "" and b["svg_cheia"] == "" for b in G.para_tela(G.dados({}, {}, {}, [], {}, HOJE, comb={}), 320, 700)["blocos"]))
+
     def test_o_numero_ao_lado_e_o_da_linha(self):
         """1.144.0 (a revisão final): com o maior valor em 7, as linhas eram 0, 2,5, 5 e 7,5 e os números ao lado, 0, 2, 5 e 8."""
         self.assertEqual([G.no_eixo(v) for v in (0, 2.5, 7.5, 250, 1000, 2500, -0.5, 1250)], ["0", "2,5", "7,5", "250", "1 mil", "2,5 mil", "−0,5", "1,25 mil"])

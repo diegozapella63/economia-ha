@@ -8,6 +8,7 @@ import asyncio
 import json
 import os
 import sys
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.async_api import async_playwright
 
@@ -34,6 +35,28 @@ LISTA = [{"produto": "Café Serra Azul", "loja": "Mercado Sol", "preco": 18.5}, 
 CHEIO = json.loads(json.dumps(G.para_tela(G.dados(PAGOS, PRECOS, GASTOS, REP, COMPRAS, HOJE, comb=COMB, lista=LISTA, hora_de_repor=2, para_repor=3))))
 VAZIO = json.loads(json.dumps(G.para_tela(G.dados({}, {}, {}, [], {}, HOJE, comb=None, lista=[]))))
 IDS = ["pago_acima", "economia", "gasto", "reposicao", "combustivel"]
+# 1.144.0: um ano cheio, com gastos em milhares, para o que não cabe lado a lado no celular
+ANO = {"dias": {f"2026-{m:02d}-10": [{"loja": "Mercado Sol", "total": t, "fonte": "nota"}] for m, t in enumerate((1350, 1820, 990, 2140, 1760, 1240, 1980, 2310, 1450, 1120, 2650, 1430), 1)}}
+CHEIO_ANO = G.dados(PAGOS, PRECOS, ANO, REP + [{"nome": "Filtro da geladeira da cozinha nova", "cada": 6, "unidade": "mes"}], dict(COMPRAS, **{"filtro da geladeira da cozinha nova": ["2025-12-01", "2026-06-01"]}), HOJE, comb=COMB, lista=LISTA, hora_de_repor=2, para_repor=3)
+# as letras (o tamanho na tela), o desenho e o cartão, e os textos que encostam um no outro ou saem do cartão
+DESENHOS = """(onde) => [...document.querySelectorAll(onde + ' .g-desenho svg.graf')].filter((s) => s.getClientRects().length).map((s) => {
+  const R = (e) => e.getBoundingClientRect(), d = R(s.parentElement), c = R(s.closest('.panel')), ts = [...s.querySelectorAll('text')], rs = ts.map(R), bate = [];
+  rs.forEach((a, i) => rs.slice(i + 1).forEach((b, j) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 5) bate.push(ts[i].textContent + '×' + ts[i + 1 + j].textContent); }));
+  return {g: s.closest('.panel').dataset.g, letras: [...new Set(ts.map((t) => Math.round(parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a * 10) / 10))], larg: Math.round(R(s).width - d.width),
+    bate, fora: rs.filter((r) => r.left < c.left + 6 || r.right > c.right - 6).length, ultimo: ts.some((t) => t.textContent === 'dez')}; })"""
+# os cartões dos gráficos, linha por linha: o topo, o fim e a largura
+CAIXAS = "(onde) => [...document.querySelectorAll(onde + ' > .g-bloco')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top + scrollY), Math.round(r.bottom + scrollY), Math.round(r.width)]; })"
+
+
+def na_largura(dados):
+    """O servidor de mentira que desenha na largura que a página pede (o larg e o cheia), como o server.py."""
+    pedidos = []
+
+    def responde(req):
+        q = parse_qs(urlsplit(req.url).query)
+        pedidos.append([(q.get(k) or [""])[0] for k in ("larg", "cheia")])
+        return 200, G.para_tela(dados, *((q.get(k) or [None])[0] for k in ("larg", "cheia")))
+    return pedidos, responde
 
 
 async def blocos(pg, onde):
@@ -136,7 +159,7 @@ async def main():
         b, pg = await pagina(p, escuro=True)
         fora = {"on": True}
         await pg.context.route(URL + "**", api.servir)
-        await pg.context.route("**/api/graficos", lambda r: r.abort() if fora["on"] else r.fallback())
+        await pg.context.route("**/api/graficos*", lambda r: r.abort() if fora["on"] else r.fallback())
         api.respostas["GET api/graficos"] = lambda _r: (200, CHEIO)
         await pg.goto(URL)
         await espera(pg, "() => !!document.querySelector('.tabbar [data-view=\"mais\"]')")
@@ -174,10 +197,52 @@ async def main():
         await pg.context.route(URL + "**", api.servir)
         await pg.goto(URL + "#/relatorio")
         await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length === 5")
-        larg = await pg.evaluate("Math.round(document.querySelector('#relCorpo .g-desenho svg').getBoundingClientRect().width)")
-        check(0 < larg <= 560, f"o desenho com a largura que cabe ({larg})")
         await shot(pg, "relatorio-escuro-pc", full_page=True)
         await b.close()
+
+        # 1.144.0 (a revisão final: a letra saía com 9 e 10 px no celular e com 17 no computador): o servidor desenha na largura do
+        # cartão, com a letra de 12 px, e no computador os gráficos ficam em linhas de dois
+        for w in (390, 320, 1000, 1280, 1920):
+            pc = w >= 1000
+            pedidos, api.respostas["GET api/graficos"] = na_largura(CHEIO_ANO)
+            b, pg = await pagina(p, largura=w, altura=900 if pc else 844, escuro=w in (320, 1280), toque=not pc)
+            await pg.context.route(URL + "**", api.servir)
+            await pg.goto(URL)
+            for tela, corpo in (("graficos", "#grCorpo"), ("relatorio", "#relCorpo")):
+                await abrir_mais(pg, tela, computador=pc)
+                await espera(pg, f"() => document.querySelectorAll('{corpo} .g-desenho svg.graf').length === 5 && !document.querySelector('{corpo}').hasAttribute('aria-busy')")
+                ds = await pg.evaluate(DESENHOS, corpo)
+                check(all(12 <= min(d["letras"]) and max(d["letras"]) <= 12.5 for d in ds), f"{w} · {tela}: toda letra dos gráficos com 12 px ({[d['letras'] for d in ds]})")
+                check(all(d["larg"] == 0 and not d["bate"] and not d["fora"] for d in ds), f"{w} · {tela}: o desenho na largura do cartão, e nenhum texto em cima do outro nem fora ({[(d['g'], d['larg'], d['bate'], d['fora']) for d in ds]})")
+                check(all(d["ultimo"] for d in ds if d["g"] != "reposicao"), f"{w} · {tela}: o mês de agora sempre escrito")
+                sn = await pg.evaluate("""(onde) => [...document.querySelectorAll(onde + ' .g-sinal')].map((s) => { const a = s.getBoundingClientRect(), b = s.parentElement.querySelector('h2').getBoundingClientRect();
+                  return Math.abs(a.top + a.bottom - b.top - b.bottom) <= 3 && a.left >= b.right; })""", corpo)
+                check(len(sn) == 5 and all(sn), f"{w} · {tela}: o Atenção e o Bom ao lado do título ({sn})")
+                cx = await pg.evaluate(CAIXAS, corpo)
+                if pc:
+                    check(cx[0][:2] == cx[1][:2] and cx[2][:2] == cx[3][:2] and cx[2][0] == cx[0][1] + 18 and cx[0][2] == cx[1][2], f"{w} · {tela}: em linhas de dois, os dois terminando juntos ({cx})")
+                    check(cx[4][2] == cx[0][2] * 2 + 18, f"{w} · {tela}: o que sobra sozinho usa a largura toda ({cx[4]})")
+                else:
+                    check(len({c[2] for c in cx}) == 1 and all(cx[i + 1][0] - cx[i][1] == 18 for i in range(4)), f"{w} · {tela}: um embaixo do outro ({cx})")
+                await shot(pg, f"{tela}-{w}", full_page=True)
+            if w == 1280:
+                # um fechado fica só com o título; com um a menos, ninguém sobra; e a janela que muda de tamanho pede de novo
+                await abrir_mais(pg, "graficos", computador=True)
+                await espera(pg, "() => !document.querySelector('#grCorpo').hasAttribute('aria-busy')")
+                await pg.click('#grCorpo [data-g="pago_acima"] > .sec-head')
+                cx = await pg.evaluate(CAIXAS, "#grCorpo")
+                check(cx[0][1] - cx[0][0] < 90 < cx[1][1] - cx[1][0], f"o cartão fechado não estica até o do lado ({cx[:2]})")
+                await pg.click('#grCorpo [data-g="pago_acima"] > .sec-head')
+                n = len(pedidos)
+                await pg.set_viewport_size({"width": 1284, "height": 900})
+                await pg.wait_for_timeout(400)
+                check(len(pedidos) == n, "4 px a mais não pedem tudo de novo")
+                await pg.set_viewport_size({"width": 820, "height": 900})
+                await espera(pg, f"() => document.querySelector('#grCorpo .g-desenho svg.graf').getAttribute('viewBox').startsWith('0 0 {820 - 32 - 38} ')")
+                check(len(pedidos) == n + 1 and pedidos[-1][1] == "", f"a janela menor pede uma vez, na largura nova, sem a do que sobra ({pedidos[-1]})")
+                ds = await pg.evaluate(DESENHOS, "#grCorpo")
+                check(all(d["letras"] == [12] and d["larg"] == 0 for d in ds), f"e a letra continua com 12 px ({[(d['letras'], d['larg']) for d in ds]})")
+            await b.close()
     resumo()
 
 

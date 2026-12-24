@@ -15530,8 +15530,9 @@ class Painel(BaseHTTPRequestHandler):
         elif rota == "/api/cep":  # 1.109.0: o endereço do CEP (a BrasilAPI), para o campo preencher o resto
             g = cep_endereco((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("cep") or [""])[0])
             self._json(200, dict(g, ok=not g.get("nada"), endereco=endereco_txt(g)) if g else {"ok": False})
-        elif rota == "/api/graficos":  # 1.112.0: Mais › Gráficos e Mais › Relatório, com o SVG pronto
-            self._json(200, graficos.para_tela(dados_graficos()))
+        elif rota == "/api/graficos":  # 1.112.0: Mais › Gráficos e Mais › Relatório, com o SVG pronto; 1.144.0: na largura do cartão
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            self._json(200, graficos.para_tela(dados_graficos(), *((q.get(k) or [None])[0] for k in ("larg", "cheia"))))
         elif rota == "/api/relatorio.pdf":  # 1.112.0: o Baixar PDF do Relatório (o app do Home Assistant não imprime)
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             cor, tinta = [(x if re.fullmatch(r"#[0-9a-fA-F]{6}", x) else "") for x in ((q.get(k) or [""])[0].strip() for k in ("cor", "tinta"))]

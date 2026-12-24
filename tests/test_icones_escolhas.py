@@ -60,6 +60,16 @@ class IconesDasEscolhas(unittest.TestCase):
         for grupo in (interesses, nunca, restr):
             self.assertEqual(len({desenho[k] for k in grupo}), len(grupo), grupo)
 
+    def test_nenhum_css_esconde_o_icone_de_um_botao(self):
+        """1.144.0 (o PADROES.md, «O texto de um botão nunca é cortado»): por falta de lugar, só o semcorte.js tira o ícone de um
+        botão, medindo, e por último. Uma regra daqui tirava os do Tema nas telas de até 380 px. Só as abas podem (no celular, só
+        o nome). O desenho do item (.i-ic) e o do título de um campo (.t-ic) não são o ícone de um botão."""
+        css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", self.p, re.S)), flags=re.S)
+        some = r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|(?<![-\w])(?:width|height)\s*:\s*0(?![.\d])"
+        ruins = [" ".join(sel.split()) for lista, corpo in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if re.search(some, corpo)
+                 for sel in lista.split(",") if re.search(r"(?:\bsvg|\.(?:pick|b|h)-ic|\.ic)(?![-\w])[^ >+~]*\s*$", sel)]
+        self.assertEqual(ruins, [".mais-abas button > svg"])
+
 
 if __name__ == "__main__":
     unittest.main()

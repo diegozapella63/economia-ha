@@ -175,7 +175,8 @@ h2.big{font-family:var(--font-display);font-stretch:75%;font-weight:800;line-hei
 .view{display:flex;flex-direction:column;gap:18px}
 
 /* categorias */
-.catbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.catbar{display:flex;flex-wrap:wrap;align-items:center;gap:18px 16px}  /* 1.144.0: a faixa Sem preços a 18 px das abas e do Resumo (eram 10 e 36) */
+.enc:not(:has(> #encBox:not([hidden]))){display:none}  /* vazia, ela contava mais um vão */
 /* 1.103.0 (o dono: "deixar as opções ocuparem a largura inteira da tela"); 1.144.0: a barra de abas da família, como a das Lojas */
 .catbar > .abas-wrap{flex:1 1 100%;min-width:0}
 .cat-note{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 32%,transparent);border-radius:12px;padding:11px 13px;font-size:14px;font-weight:600;color:var(--warn)}
@@ -330,7 +331,7 @@ button.btn.nova{background:var(--nova,#c83c0a)}
 .picks.dias{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .picks.quem{grid-template-columns:repeat(2,minmax(0,1fr))}
 .picks.quem .pick{flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.2}
-.picks.quem .pick small{flex-basis:100%;text-align:center;font-size:13px;font-weight:500;opacity:.75}
+.picks.quem .pick small{flex-basis:100%;text-align:center;font-size:13px;font-weight:500}
 /* 1.102.0 (o dono: "arrumar espaçamentos fora do padrão, verificar isso nas coisas novas que fizemos hoje"; o PADROES.md,
    «Espaçamentos»): no cartão de campos com título (.panel.campos: Lojas e Combustíveis), 18 px entre o texto do alto e cada
    campo (.op-campo); o título a 7 px das escolhas; o quadro recuado a 14 px delas; no quadro, 18 px da chave ao Quem recebe
@@ -557,7 +558,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 .recibo{position:relative;background:var(--tag-bg);color:var(--tag-ink);padding:24px 20px 36px;--zz:14px;
   -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--zz) 100%;
   mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--zz) 100%}
-.rc-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.rc-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
 .rc-itens{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:2px dashed var(--tag-line);display:flex;flex-direction:column;gap:6px;font-size:15px}
 .rc-itens li{display:flex;align-items:baseline;gap:8px;min-width:0}
 .rc-itens .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
@@ -582,11 +583,11 @@ li.deal > .off{grid-column:2;justify-self:start}
 .tag-valor{font-variant-numeric:tabular-nums;font-family:var(--font-display);font-stretch:70%;font-weight:800;font-size:clamp(2.7rem,11vw,4.4rem);line-height:.95;letter-spacing:.005em}
 .tag-sub{font-size:14px;opacity:.88;max-width:42ch}
 .opps{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.opps-h{padding:16px 14px 8px}
-.opp{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.opps-h{padding:18px 18px 8px}  /* 1.144.0: 18 px dos lados e em cima, como os outros cartões */
+.opp{display:grid;grid-template-columns:40px minmax(0,1fr) auto 14px;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 18px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .opps-h + .opp{border-top:0}
 .panel.opps{padding:0;gap:0}
-.panel.opps.fechada > .opps-h{padding-bottom:16px}
+.panel.opps.fechada > .opps-h{padding-bottom:18px}
 .opp-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text)}
 .opp-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .opp.warn .opp-ic{background:var(--warn-soft);color:var(--warn)}
@@ -653,15 +654,15 @@ li.deal > .off{grid-column:2;justify-self:start}
 .i-proc .i-foot{margin:0}  /* 1.129.0: o «Em 2 mercados · preços de…» dentro do Procurado em */
 /* 1.110.0: o Escolher a marca (a janela do Buscar item de um item sem marca): a foto, o nome, a loja e o preço numa linha que
    se toca para escolher; ao lado, o Amar e o Odiar (o InventarIA). Os amados no alto com o coração; os odiados no fim, em cinza */
-.marca-corpo{display:flex;flex-direction:column;gap:14px}
-.marca-corpo > .busca-rapida{margin:0}
-.marca-info{display:flex;align-items:flex-start;gap:7px;margin:2px 0 4px;line-height:1.4}
+.marca-corpo{display:flex;flex-direction:column;gap:18px}
+.marca-info{display:flex;align-items:flex-start;gap:7px;line-height:1.4}
 .marca-info svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .marca-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .marca-l{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:0 6px 0 0}
 .marca-l.amada{border-color:color-mix(in srgb,var(--deal) 45%,var(--line))}
 .marca-esc{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 4px 6px 8px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.marca-l.odiada .marca-esc{opacity:.55;filter:grayscale(1)}
+.marca-l.odiada .marca-esc{color:var(--muted);filter:grayscale(1)}  /* 1.144.0: o cinza da letra de apoio (com a opacidade, o contraste era de 2,4) */
+.marca-l.odiada .marca-foto{opacity:.55}
 .marca-foto{flex:none;width:48px;height:48px;border-radius:8px;object-fit:contain;background:#fff;cursor:zoom-in}
 .marca-foto.vazia{background:color-mix(in srgb,var(--line) 60%,transparent);cursor:default}
 .marca-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -686,18 +687,17 @@ li.deal > .off{grid-column:2;justify-self:start}
 /* 1.111.0: o Avaliar: a estrela no cartão, nos Similares e no Comparar tamanhos; a janela Avaliação */
 .i-botoes > .i-avaliar svg{fill:none}
 .av-btn svg{stroke:var(--muted)}
-.av-prod{margin:0 0 10px;display:flex;flex-direction:column;gap:2px}
+.av-prod{display:flex;flex-direction:column;gap:2px}
 .av-prod b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .av-prod small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.av-media{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;color:var(--muted)}
+.av-media{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .av-media b{font-variant-numeric:tabular-nums;font-size:23px;font-weight:700;color:var(--ink)}
 .av-media svg{width:24px;height:24px;flex:none;fill:var(--warn,#e0a100);stroke:none}
-.av-fontes{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
+.av-fontes{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}
 .av-fontes a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:14px}
 .av-fontes a span{color:var(--muted);white-space:nowrap}
-.av-veredito{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px}
+.av-veredito{padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px}
 .av-veredito.pior{background:color-mix(in srgb,var(--muted) 18%,transparent)}
-.av-bloco{margin:0 0 10px}
 .av-bloco > b{display:block;font-size:14px;font-weight:500;line-height:1.3;color:var(--muted);margin-bottom:4px}
 .av-bloco ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .av-bloco.alertas li::marker{color:var(--accent-text)}
@@ -870,7 +870,8 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 .panel > .cmp-bar.sel-bar{margin:0 -18px -18px;padding:10px 18px;background:var(--surface);border-radius:0 0 13px 13px}
 @media (min-width:1000px){.cmp-bar.sel-bar{bottom:0}}
 @media (max-width:999px){html.selecionando .mwg-topo{margin-bottom:71px}}  /* o Ir para o começo (teclas.js) por cima da barra, e não do botão */
-.sel-alt .jn-campo > .seg.escolhas{grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}
+.sel-alt .seg.escolhas:has(> button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.sel-alt .seg.escolhas:has(> button:nth-child(4)) > :last-child:nth-child(odd){grid-column:1 / -1}  /* 1.144.0: também no computador, sem espaço vazio no fim da linha */
 .sel-bar .cmp-acoes > button{padding:12px 8px}  /* o «Alterar 10 itens» numa linha só no celular */
 .sel-top .sel-x{margin-left:-10px}
 html.selecionando #listaBarra{display:none}
@@ -893,7 +894,7 @@ html.selecionando #listaBarra{display:none}
 #listasExtra:empty{display:none}
 /* 1.144.0 (a revisão final: eram palavras sublinhadas de 20 px, com o Apagar colado no Editar): botões de contorno, dois por
    linha, como os do item (.i-botoes); o Apagar lista por último, em vermelho com a lixeira */
-.listas-wrap .lista-form,.listas-wrap .lista-mover,.listas-wrap .confirma{margin-top:0}
+.listas-wrap .confirma{margin-top:0}
 .listas-bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .listas-bar::-webkit-scrollbar{display:none}
 .listas-bar .pick{flex:none;padding:6px 16px;white-space:nowrap;gap:6px}
@@ -910,13 +911,9 @@ html.selecionando #listaBarra{display:none}
 .listas-wrap > .listas-bar .pick{width:100%;min-height:var(--altura);padding:6px 12px;white-space:normal}
 .listas-wrap > .listas-bar .lista-nova{gap:6px}
 .listas-bar .lista-nova svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lista-form{margin-top:10px}
-.lista-mover{display:flex;flex-direction:column;gap:8px;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.lista-mover h3{margin:0}
 .lm-itens .set-line{min-height:36px}
 .lm-fim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled]{opacity:.45;cursor:default}
-.lista-form{display:flex;flex-direction:column;gap:10px}
 .lista-form .field{flex:none;width:100%}
 /* 1.26.0: os ícones das listas, seis por linha no celular e todos numa linha no computador */
 .lista-icones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -1090,7 +1087,7 @@ li.escolhida{border-color:var(--accent-text) !important}
 /* 1.27.0: o que põe itens na lista, junto (some sem lista aberta, com as listas ligadas); o mesmo espaço do .panel */
 /* 1.108.0 (o dono: "Espaçamentos fora do padrão"; o PADROES.md, «Espaçamentos»): na janela Novo item, 18 px entre os blocos
    (os quadrinhos, o Item, o Onde comprar, a Lista e o pé) e 7 px do título de cada campo ao campo (o .jn-campo) */
-#addArea{display:flex;flex-direction:column;gap:18px;min-width:0;padding-top:12px}
+#addArea{display:flex;flex-direction:column;gap:18px;min-width:0}
 #addForm{display:flex;flex-direction:column;gap:18px;min-width:0}
 #addMsg:empty,#addBloq:empty{display:none}
 #addArea [data-acampo="trazer"] > :is(.hist-box, .foto-box){margin-top:3px}
@@ -1117,7 +1114,7 @@ li.escolhida{border-color:var(--accent-text) !important}
 .hist-tirar{display:inline-flex;align-items:center;justify-content:center;padding:0}
 .hist-tirar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* 1.46.0: Reposição (Mais › Reposição e o cartão Hora de repor na Minha lista) */
-.rep-form,.jn-form{display:flex;flex-direction:column;gap:18px;padding-top:12px}
+.rep-form,.jn-form{display:flex;flex-direction:column;gap:18px}
 .jn-form .hint{margin:0}
 .jn-campo > .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
 /* 1.109.0: as escolhas em botões de uma janela (o Onde comprar e a Lista do Novo item, o Mover para e o Todos do Mover itens):
@@ -1449,10 +1446,12 @@ html:not(.sem-ia) .so-semia{display:none!important}
 .sb-aqui{padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-family:var(--font-body);font-size:12px;font-style:normal;font-weight:600;line-height:1.3}
 .sb-github{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;text-decoration:none}
 .sb-github svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* tema: três botões iguais com o ícone em cima */
+/* o Tema: três escolhas numa linha, como as outras (.seg.escolhas), com o ícone ao lado. 1.144.0: ele aparece também nas telas de
+   até 380 px (uma regra daqui o tirava); por falta de lugar, só o semcorte.js tira o ícone de um botão, e por último */
 .seg.temas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
-.seg.temas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:66px;padding:10px 4px 9px;font-size:15px;font-weight:500}
-.seg.temas svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.seg.temas button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:var(--altura,50px);padding:0 5px;font-size:14px;line-height:1.2}
+@media (max-width:359px){.seg.temas button{gap:4px}}
+.seg.temas svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .seg.temas button[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .seg.temas button[aria-checked="true"] svg{color:inherit}
 /* cor do app: etiquetas com nome */
@@ -1542,7 +1541,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .sair-fundo{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
 .sair-fundo[hidden]{display:none}
 .sair-caixa{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.sair-caixa h2{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.sair-caixa h2{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.2}
 .sair-caixa p{margin:0 0 16px;color:var(--muted)}
 .sair-caixa .sair-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .jn-fundo{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
@@ -1551,10 +1550,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
   border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
 .jn-cab{display:flex;align-items:center;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line)}
 .jn-cab h2{flex:1;min-width:0;margin:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.2}
-.jn-corpo{overflow:auto;padding:4px 18px 18px}
+/* 1.144.0 (a revisão final: de 4 a 28 px, conforme a janela): 18 px dos quatro lados em toda janela */
+.jn-corpo{overflow:auto;padding:18px}
 .jn-corpo .ver-lista{border-top:0;margin:0}
 .jn-corpo .ver-lista li:last-child{border-bottom:0}
 .jn-corpo .hint{margin:12px 0 0}
+.jn-corpo > :first-child,.jn-corpo > .jn-form > :first-child,.jn-corpo > .marca-corpo > *{margin-top:0;margin-bottom:0}
 html.com-janela{overflow:hidden}
 /* 1.108.0: com a janela aberta, o aviso aparece por cima dela, sem pegar o toque (só o Desfazer e o nome do «Quis dizer…?») */
 html.com-janela .toast{z-index:65;pointer-events:none}
@@ -1580,10 +1581,10 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 /* 1.107.0 (o dono: "no economia acho que o chat e o falar também estão fora do padrão, dos outros apps"): como a Conversa da
    CronologIA e do GerencIA, o ícone no título, o X sem fundo e o microfone da caixa sem o círculo; o Nova conversa só com
    mensagens */
-.chat-cab h2 .h-ic{width:32px;height:32px;border-radius:9px}
-.chat-cab h2 .h-ic svg{width:19px;height:19px}
+.chat-cab h2 .h-ic,.jn-cab h2 .h-ic,.sair-caixa h2 .h-ic{width:32px;height:32px;border-radius:9px}  /* 1.144.0: as outras janelas também (eram 38 px, o ícone de um cartão) */
+.chat-cab h2 .h-ic svg,.jn-cab h2 .h-ic svg,.sair-caixa h2 .h-ic svg{width:19px;height:19px}
 /* 1.107.0: o pé da janela do Falar, só o Pronto verde, na largura da janela */
-.jn-corpo > .voz{padding-top:6px}
+.jn-corpo > .voz{padding-top:0}
 .voz-pe{margin-top:18px}
 .voz-pe > #vozPronto{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--altura)}
 .voz-pe > #vozPronto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1841,9 +1842,6 @@ body.com-cam{overflow:hidden}
 input.field,select.field{min-height:var(--altura)}
 .seg{min-height:var(--altura);align-items:stretch}
 .seg button{padding-top:0;padding-bottom:0}
-.seg.temas button{flex-direction:row;gap:7px;min-height:0;padding:0 6px}
-.seg.temas svg{width:17px;height:17px;flex:none}
-@media (max-width:380px){.seg.temas svg{display:none}}
 /* 1.37.0, o padrão da família: sem linha entre as opções; o que depende de uma chave num quadro embaixo dela; o ícone
    antes do título de cada opção e campo; a seta nas abas que não cabem; toda seção fecha e abre pelo cabeçalho */
 .panel.settings .set-row{border-top:0}
@@ -1974,15 +1972,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 /* 1.112.0 (o dono: «Gostei de todas as sugestões, faça todas»): Mais › Gráficos e Mais › Relatório. O PADROES.md: os
    Relatórios (o cartão do app, os números, os gráficos e a marca da CorrerIA Code), O relatório é uma tela do app, Mostrar
    itens e Trocar o filtro não pisca (o de antes fica à vista, apagado depois de 150 ms) */
-.g-bloco .sec-head{display:flex;align-items:center;gap:8px}
-.g-sinal{margin-left:auto;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.g-bloco .sec-head{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}  /* 1.144.0: no Relatório também, o Atenção ao lado do título (caía sozinho para baixo) */
+.g-sinal{flex:none;margin-left:auto;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .g-sinal.s-ruim{color:var(--deal);background:var(--deal-soft)}
 .g-sinal.s-bom{color:var(--accent-text);background:var(--accent-soft)}
 .g-frase{margin:0 0 10px;display:flex;gap:8px;align-items:baseline;font-size:15px;line-height:1.4}
 .g-frase::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none;transform:translateY(-1px)}
 .g-frase.s-ruim::before{background:var(--deal)}
 .g-frase.s-bom::before{background:var(--accent)}
-.g-desenho svg.graf{width:100%;max-width:560px;height:auto;display:block;font-family:inherit;overflow:visible}
+.g-desenho svg.graf{width:100%;height:auto;display:block;font-family:inherit;overflow:visible}  /* 1.144.0: o servidor desenha nesta largura (o largGr), com a letra de 12 px */
 .g-vazio{margin:0;color:var(--muted);font-size:14px}
 .g-leg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
 .g-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--accent)}
@@ -2010,7 +2008,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .ordem-fim{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:0;padding:10px 4px 14px;border:0;background:none;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ordem-fim svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ordem-vazio{margin:6px 6px 0;text-align:center;font-size:14px}
-.ord-nota{margin:0 0 6px;font-size:13.5px}
+.jn-corpo > .ord-nota{margin-bottom:10px}
 .ord-lista{list-style:none;margin:0;padding:0}
 .ord-linha{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .ord-linha:first-child{border-top:0}
@@ -2038,6 +2036,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 #relCorpo{display:flex;flex-direction:column;gap:18px}
 #relCorpo > .rel-cab,#relCorpo > .g-nums{margin:0}
 #relCorpo > .rel-marca{margin:0 0 6px}
+/* 1.144.0 (a revisão final; o PADROES.md, «Tela grande»): no computador, os gráficos em linhas de dois, como os cartões das
+   Configurações: os dois de uma linha com a altura do maior, um fechado só com o título e o que sobra sozinho na largura toda */
+@media (min-width:1000px){
+  #grCorpo,#relCorpo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  #grCorpo > :not(.g-bloco),#relCorpo > :not(.g-bloco),.g-bloco.so{grid-column:1 / -1}
+  #grCorpo > .fechada{align-self:start}
+}
 .rel-itens{gap:12px}
 .rel-cab{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:var(--surface)}
 .rel-ic svg{width:48px;height:48px;color:var(--ink);display:block}
@@ -3095,7 +3100,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 </div></div>
 <div class="sair-fundo" id="sairJn" data-noswipe hidden><div class="sair-caixa" role="alertdialog" aria-modal="true" aria-labelledby="sairTit">
   <h2 id="sairTit"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Salvar as mudanças?</h2>
-  <p>Você mudou e ainda não salvou.</p>
+  <p>Você mudou e não salvou.</p>
   <div class="sair-bts"><button type="button" class="ghost big perigo" id="sairDescartar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Descartar</button><button type="button" class="btn" id="sairSalvar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Salvar</button></div>
 </div></div>
 <div class="chat-fundo" id="chatFundo" data-noswipe hidden></div>
@@ -7229,28 +7234,36 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('addMsg').className = 'hint ok'; $('addMsg').textContent = '"' + h.produto + '" voltou para a lista.';
     salvar('"' + h.produto + '" voltou para a lista'); pintaLista(); pintaOfertasTela(); pintaHist();
   });
-  // ícone de cada item, para achar o item rolando a lista: pelo tipo de produto; sem tipo conhecido, pelo tipo de loja
+  // ícone de cada item, para achar o item rolando a lista: pelo tipo de produto; sem tipo conhecido, pelo tipo de loja.
+  // 1.144.0 (a revisão final: o «Detergente… perfume de limão» e o abacaxi ganhavam uma maçã): vale a palavra que vem primeiro
+  // no nome (começando no mesmo lugar, a regra de cima), e cada fruta e cada verdura tem o desenho dela
   var ICONES_ITEM = [
-    [/\b(cafe|capsula|nescafe)/, '☕'], [/\b(leite|iogurte|bebida lactea)/, '🥛'], [/\b(queijo|requeijao|mussarela)/, '🧀'], [/\b(manteiga|margarina)/, '🧈'],
-    [/\bovo/, '🥚'], [/\b(pao|torrada|bisnaguinha)/, '🍞'], [/\b(biscoito|bolacha|cookie|wafer)/, '🍪'], [/\b(chocolate|achocolatado|nescau|toddy)/, '🍫'],
+    [/\b(agua de coco|leite de coco)/, '🥥'],
+    [/\b(cafe|capsula|nescafe)/, '☕'], [/\b(creme de leite|leite|iogurte|bebida lactea)/, '🥛'], [/\b(queijo|requeijao|mussarela)/, '🧀'], [/\b(manteiga|margarina)/, '🧈'],
+    [/\bovo/, '🥚'], [/\b(pao|torrada|bisnaguinha)/, '🍞'], [/\b(bolo|torta|panetone)/, '🍰'], [/\b(biscoito|bolacha|cookie|wafer)/, '🍪'], [/\b(chocolate|achocolatado|nescau|toddy)/, '🍫'],
     [/\b(arroz)/, '🍚'], [/\b(feijao|lentilha|grao de bico)/, '🫘'], [/\b(macarrao|massa|espaguete|lasanha|miojo)/, '🍝'], [/\b(farinha|fuba|aveia|granola|cereal)/, '🌾'],
     [/\b(acucar|adocante|mel)\b/, '🍯'], [/\b(sal|tempero|pimenta|caldo)\b/, '🧂'], [/\b(oleo|azeite)/, '🫒'], [/\b(molho|extrato|catchup|ketchup|maionese|mostarda)/, '🥫'],
     [/\b(carne|patinho|alcatra|picanha|acem|bife|linguica|bacon|presunto|salsicha|mortadela)/, '🥩'], [/\b(frango|peito|coxa|sobrecoxa|asa)\b/, '🍗'], [/\b(peixe|atum|sardinha|salmao|tilapia)/, '🐟'],
-    [/\b(banana|maca|laranja|uva|mamao|fruta|limao|abacaxi|morango|melancia)/, '🍎'], [/\b(alface|tomate|cebola|batata|cenoura|legume|verdura|alho)/, '🥬'],
-    [/\b(cerveja|chopp)/, '🍺'], [/\b(vinho|espumante)/, '🍷'], [/\b(refrigerante|coca|guarana|agua com gas)/, '🥤'], [/\b(suco|nectar)/, '🧃'], [/\b(agua)\b/, '💧'],
+    [/\bbanana/, '🍌'], [/\b(maca|macas|fruta|frutas)\b/, '🍎'], [/\b(laranja|mexerica|tangerina|bergamota|ponkan)/, '🍊'], [/\buva/, '🍇'], [/\blimao/, '🍋'],
+    [/\babacaxi/, '🍍'], [/\bmorango/, '🍓'], [/\bmelancia/, '🍉'], [/\bmelao/, '🍈'], [/\b(manga|mangas|mamao|papaia)\b/, '🥭'], [/\b(pera|peras)\b/, '🍐'],
+    [/\b(pessego|nectarina|ameixa)/, '🍑'], [/\bkiwi/, '🥝'], [/\bcoco\b/, '🥥'], [/\babacate/, '🥑'], [/\bcereja/, '🍒'],
+    [/\btomate/, '🍅'], [/\bcebola/, '🧅'], [/\bbatata doce/, '🍠'], [/\bbatata/, '🥔'], [/\bcenoura/, '🥕'], [/\balho/, '🧄'], [/\b(brocolis|couve flor)/, '🥦'],
+    [/\b(milho|pipoca)/, '🌽'], [/\b(pepino|abobrinha)/, '🥒'], [/\bberinjela/, '🍆'], [/\bpimentao/, '🫑'], [/\babobora/, '🎃'], [/\b(cogumelo|champignon)/, '🍄'],
+    [/\b(alface|couve|repolho|rucula|espinafre|legume|verdura|salada)/, '🥬'],
+    [/\b(cerveja|chopp)/, '🍺'], [/\b(vinho|espumante)/, '🍷'], [/\b(refrigerante|coca|guarana|agua com gas)/, '🥤'], [/\b(suco|nectar|refresco)/, '🧃'], [/\bagua sanitaria/, '🧹'], [/\b(agua)\b/, '💧'],
     [/\b(sorvete|congelad|pizza)/, '❄️'],
-    [/\b(papel higienico|papel toalha|guardanapo|lenco)/, '🧻'], [/\b(fralda|lenco umedecido|mamadeira|bebe)/, '🍼'], [/\b(absorvente)/, '🩷'],
+    [/\b(fralda|lenco umedecido|mamadeira|bebe)/, '🍼'], [/\b(papel higienico|papel toalha|guardanapo|lenco)/, '🧻'], [/\b(absorvente)/, '🩷'],
     [/\b(creme dental|pasta de dente|escova de dente|fio dental|enxaguante)/, '🪥'], [/\b(shampoo|condicionador|sabonete|desodorante|hidratante|protetor|creme|locao)/, '🧴'],
     [/\b(detergente|esponja|lava louca|secante)/, '🧽'], [/\b(sabao|amaciante|alvejante|tira manchas|lava roupa)/, '🧺'],
-    [/\b(alcool|desinfetante|agua sanitaria|limpador|multiuso|cloro|lysoform|veja|pinho)/, '🧹'], [/\b(saco de lixo|lixo)/, '🗑️'],
+    [/\b(alcool|desinfetante|limpador|multiuso|cloro|lysoform|veja|pinho)/, '🧹'], [/\b(saco de lixo|lixo)/, '🗑️'],
     [/\b(racao|petisco|sache)/, '🐾'], [/\b(areia)\b/, '🐈'], [/\b(gato|felino)/, '🐈'], [/\b(cachorro|cao|caes)\b/, '🐕'],
     [/\b(remedio|comprimido|capsulas|mg|gotas|xarope|dipirona|paracetamol|ibuprofeno|losartana|atorvastatina|vitamina|suplemento)\b/, '💊'],
     [/\b(curativo|band aid|gaze|seringa|termometro)/, '🩹'], [/\b(pilha|bateria|lampada)/, '🔋']
   ];
   var ICONE_CAT = {farmacias:'💊', mercados:'🛒', petshops:'🐾', online:'📦'};
   function iconeItem(produto, cat){
-    var n = norm(produto), ic = '';
-    for (var i = 0; i < ICONES_ITEM.length && !ic; i++) if (ICONES_ITEM[i][0].test(n)) ic = ICONES_ITEM[i][1];
+    var n = norm(produto), ic = '', onde = n.length;
+    ICONES_ITEM.forEach(function(r){ var p = n.search(r[0]); if (p >= 0 && p < onde){ onde = p; ic = r[1]; } });
     return '<span class="i-ic" aria-hidden="true">' + (ic || ICONE_CAT[cat] || '🛒') + '</span>';
   }
   // ===== Listas prontas (Mais › Configurações › Opções › Listas; desligadas de começo): Compra semanal, Compra mensal…
@@ -8697,13 +8710,32 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     clearTimeout(GR_T);
     GR_LENDO = true; pintaLendo();
     if (!INTEG && MODO === 'addon') carregaShopee(false);
-    fetch('api/graficos', {cache:'no-store'}).then(respostaJson)
+    var l = largGr();
+    fetch('api/graficos' + (l[0] ? '?larg=' + l[0] + (l[1] ? '&cheia=' + l[1] : '') : ''), {cache:'no-store'}).then(respostaJson)
       .then(function(j){ GR = j; }).catch(function(e){ GR = GR && !GR.erro ? GR : {erro:semRespostaTxt(e), resumo:[], blocos:[], itens:[]}; })
       .then(function(){ GR_LENDO = false; pintaGraficos(); if (GR.erro) GR_T = setTimeout(tentaGraficos, 5000); });
   }
+  // 1.144.0 (a revisão final: a letra dos gráficos saía com 9 e 10 px no celular e com 17 no computador): o servidor desenha na
+  // largura do cartão (sem os 18 px de cada lado e a borda), com a letra de 12 px: [a do cartão, a do que sobra sozinho em
+  // linhas de dois]. No computador, conta com a barra de rolagem, que aparece quando os gráficos chegam; e uma diferença de até
+  // 9 px não pede tudo de novo
+  var GR_LARG = [0, 0], GR_RZ = null;
+  function naGraficos(){ return ui.view === 'mais' && /^(graficos|relatorio)$/.test(ui.maisTela); }
+  function largGr(){
+    var el = $(ui.maisTela === 'relatorio' ? 'relCorpo' : 'grCorpo'), w = el.clientWidth, dois = getComputedStyle(el).display === 'grid';
+    if (!w) return GR_LARG;
+    if (dois && innerWidth === document.documentElement.clientWidth) w -= 16;
+    var l = dois ? [Math.floor((w - 18) / 2) - 38, w - 38] : [w - 38, 0];
+    if (Math.abs(l[0] - GR_LARG[0]) > 9 || !l[1] !== !GR_LARG[1]) GR_LARG = l;
+    return GR_LARG;
+  }
+  window.addEventListener('resize', function(){
+    clearTimeout(GR_RZ);
+    GR_RZ = setTimeout(function(){ var l = GR_LARG; if (naGraficos() && GR && !GR.erro && largGr() !== l) carregaGraficos(); }, 200);
+  });
   // 1.144.0 (a revisão final: a tela dizia «Tente de novo» e não havia onde tocar): a frase da família, o botão embaixo e, com a
   // conexão de volta, os Gráficos e o Relatório carregam sozinhos
-  function tentaGraficos(){ if (GR && GR.erro && !GR_LENDO && ui.view === 'mais' && /^(graficos|relatorio)$/.test(ui.maisTela)) carregaGraficos(); }
+  function tentaGraficos(){ if (GR && GR.erro && !GR_LENDO && naGraficos()) carregaGraficos(); }
   window.addEventListener('online', tentaGraficos);
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-tenta]'); if (!b) return;
@@ -8717,13 +8749,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       if (GR_LENDO && !GR) el.innerHTML = '<p class="hint g-esperando">Carregando…</p>';
     });
   }
-  function blocoGr(b, pre){
+  function blocoGr(b, pre, so){  // so: o que sobra sozinho na última linha de dois (na largura toda, com o desenho dela)
     var id = pre + esc(b.id);
     var leg = arr(b.legenda).length ? '<ul class="g-leg">' + b.legenda.map(function(l){ return '<li><i class="c-' + esc(l[0]) + '"></i>' + esc(l[1]) + '</li>'; }).join('') + '</ul>' : '';
     var sinal = !b.vazio && (b.sinal === 'ruim' || b.sinal === 'bom') ? '<span class="g-sinal s-' + b.sinal + '">' + (b.sinal === 'ruim' ? 'Atenção' : 'Bom') + '</span>' : '';
-    return '<section class="panel g-bloco" data-g="' + esc(b.id) + '" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + icGr(b.ic) + '</span>' + esc(b.titulo) + '</h2>' + sinal + '</div>'
+    return '<section class="panel g-bloco' + (so ? ' so' : '') + '" data-g="' + esc(b.id) + '" aria-labelledby="' + id + '"><div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + icGr(b.ic) + '</span>' + esc(b.titulo) + '</h2>' + sinal + '</div>'
       + (b.texto ? '<p class="g-frase s-' + esc(b.sinal) + '">' + esc(b.texto) + '</p>' : '')
-      + (b.vazio ? '<p class="g-vazio">' + esc(b.vazio) + '</p>' : '<div class="g-desenho">' + b.svg + '</div>' + leg)
+      + (b.vazio ? '<p class="g-vazio">' + esc(b.vazio) + '</p>' : '<div class="g-desenho">' + (so && b.svg_cheia || b.svg) + '</div>' + leg)
       + '<p class="sec-meta g-nota">' + esc(b.nota) + '</p></section>';
   }
   function pintaGraficos(){
@@ -8732,10 +8764,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // 1.122.0: na Ordem dos cartões, sem os escondidos; no fim, o botão dela (o Relatório continua na ordem de sempre, com todos)
     var vistos = blocosGr(), mostra = graficosAMostrar(estado).filter(function(id){ return vistos[id]; }).map(function(id){ return vistos[id]; })
       .concat(GR.blocos.filter(function(b){ return grafIds().indexOf(b.id) < 0; }));
+    var cotas = cotasGraficoHtml(), n = mostra.length + (cotas ? 1 : 0), so = n % 2 ? n - 1 : -1;
     $('grCorpo').innerHTML = (GR.erro ? semResposta(GR.erro, 'graficos')
       : !GR.blocos.length ? '<p class="hint">Os gráficos aparecem no app instalado, com as suas compras.</p>' : '')
-      + mostra.map(function(b){ return blocoGr(b, 'gr-'); }).join('')
-      + cotasGraficoHtml()
+      + mostra.map(function(b, i){ return blocoGr(b, 'gr-', i === so); }).join('')
+      + (so === mostra.length ? cotas.replace('g-bloco', 'g-bloco so') : cotas)
       + (GR.blocos.length ? (mostra.length ? '' : '<p class="hint ordem-vazio">Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.</p>')
         + '<button type="button" class="ordem-fim" id="grOrdem"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.sliders + '</svg>Ordem dos cartões</button>' : '');
     pintaRelatorio();
@@ -8880,7 +8913,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var lista = it && n ? '<section class="panel" aria-labelledby="rel-h-itens"><div class="sec-head"><h2 id="rel-h-itens"><span class="h-ic" aria-hidden="true">' + icGr('lista') + '</span>Itens</h2></div><ul class="rel-lista">'
       + GR.itens.map(function(x){ return '<li><span>' + esc(x.produto) + '</span><span class="m">' + esc(x.loja || '—') + '</span><b>' + (x.preco != null ? brl.format(x.preco) : 'sem preço') + '</b></li>'; }).join('') + '</ul></section>' : '';
     var marca = '<footer class="rel-marca"><span class="rel-raio" aria-hidden="true">' + svgSobre('zap') + '</span><b>Correr<span>IA</span> Code</b><small>desenvolvimento de softwares</small></footer>';
-    $('relCorpo').innerHTML = cab + nums + GR.blocos.map(function(b){ return blocoGr(b, 'rel-'); }).join('') + lista + marca;
+    $('relCorpo').innerHTML = cab + nums + GR.blocos.map(function(b, i, a){ return blocoGr(b, 'rel-', a.length % 2 && i === a.length - 1); }).join('') + lista + marca;
   }
   $('relItens').addEventListener('change', function(){ ui.relItens = this.checked; salvarUI(); pintaRelatorio(); });
   // 1.98.0 (o dono: "nova sessão de combustiveis… poder configurar se é só gasolina nas configs"): Mais › Combustíveis, um
@@ -9082,7 +9115,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var box = $('vozBox');
     VOZ_CASA = {pai:box.parentNode, prox:box.nextSibling}; VOZ_PRONTO = false;
     $('jnCorpo').appendChild(box); $('fotoBox').hidden = true;  // a caixa do Adicionar item volta só com o que foi dito
-    $('jnCorpo').insertAdjacentHTML('beforeend', '<div class="row-form jn-acoes voz-pe"><button type="button" class="btn" id="vozPronto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Pronto</button></div>');
+    $('jnCorpo').insertAdjacentHTML('beforeend', '<div class="row-form jn-acoes voz-pe"><button type="button" class="btn" id="vozPronto">' + SVG_FEITO_BTN + 'Pronto</button></div>');
     JN.aoFechar = function(){
       var b = $('vozBox'), dois = false, manda = VOZ_PRONTO && !!GRAV;
       if (VOZ_CASA){ VOZ_CASA.pai.insertBefore(b, VOZ_CASA.prox); VOZ_CASA = null; }
@@ -13571,7 +13604,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     return g ? {nome:nome, chave:'av', amado:arr(g.amados).filter(igual)[0], odiado:arr(g.odiados).filter(igual)[0]} : null;
   }
   function htmlAvaliacao(a){
-    var j = a.dado || {}, anda = j.estado === 'buscando' || j.estado === 'novo', v = j.veredito, h = '<p class="av-prod"><b>' + esc(a.produto) + '</b>'
+    var j = a.dado || {}, anda = j.estado === 'buscando' || j.estado === 'novo', v = j.veredito, h = '<div class="marca-corpo"><p class="av-prod"><b>' + esc(a.produto) + '</b>'
       + (a.atual ? '<small>Comparado com «' + esc(a.atual) + '», o item de agora</small>' : '') + '</p>';
     if (anda) h += '<p class="hint marca-anda" role="status"><svg class="marca-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>'
       + 'Procurando as avaliações de ' + esc(a.produto) + ' na internet. Leva cerca de 1 minuto.</span></p>';
@@ -13589,7 +13622,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     }
     var l = gostoAv(a.produto);
     return h + '<div class="row-form jn-acoes av-acoes"><button type="button" class="ghost big" data-av="de-novo"' + (anda ? ' disabled' : '') + '>Avaliar de novo</button>'
-      + (l ? '<span class="marca-gostos">' + botaoGosto(l, 'amei') + botaoGosto(l, 'odiei') + '</span>' : '') + '</div>';
+      + (l ? '<span class="marca-gostos">' + botaoGosto(l, 'amei') + botaoGosto(l, 'odiei') + '</span>' : '') + '</div></div>';
   }
   function cliqueAvaliacao(e){
     var b = e.target.closest('button');

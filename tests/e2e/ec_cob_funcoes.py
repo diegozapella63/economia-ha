@@ -52,6 +52,16 @@ async def main():
             nome = await pg.evaluate("""(async () => { const m = ECO_T.MODO; ECO_T.MODO = 'exemplo';
               try { return await ECO_T.nomeDoItem('Arroz de Exemplo 5kg'); } finally { ECO_T.MODO = m; } })()""")
             check(nome == "Arroz de Exemplo", f"nomeDoItem na prévia: só sai o tamanho ({nome})")
+            # 1.144.0 (a revisão final: o «Detergente… perfume de limão» e o abacaxi ganhavam uma maçã): o desenho é o da
+            # palavra que vem primeiro no nome, e cada fruta tem a dela
+            DESENHOS = {"Detergente líquido perfume de limão": "🧽", "Desinfetante lavanda e limão": "🧹", "Suco de laranja": "🧃", "Refrigerante de laranja 2 L": "🥤",
+                        "Bolo de cenoura": "🍰", "Ração para gatos sabor frango": "🐾", "Sabonete de aveia": "🧴", "Chocolate ao leite": "🍫", "Pão de queijo": "🍞",
+                        "Abacaxi": "🍍", "Banana prata": "🍌", "Limão taiti": "🍋", "Uva sem semente": "🍇", "Maçã gala": "🍎", "Laranja pera": "🍊", "Morango": "🍓",
+                        "Lenço umedecido": "🍼", "Água sanitária": "🧹", "Água de coco": "🥥", "Água mineral": "💧", "Creme de leite": "🥛", "Creme dental": "🪥",
+                        "Cápsulas de café": "☕", "Leite UHT integral": "🥛", "Peito de frango": "🍗", "Vela Flor": "🛒"}
+            ic = await pg.evaluate("(ns) => ns.map((n) => ECO_T.iconeItem(n).replace(/<[^>]+>/g, ''))", list(DESENHOS))
+            ruins = {n: v for n, v in zip(DESENHOS, ic) if v != DESENHOS[n]}
+            check(not ruins, f"iconeItem: o desenho da palavra que vem primeiro no nome ({ruins})")
             cancel = await pg.evaluate("(() => { const g = {iv: setInterval(() => {}, 1000)}; ECO_T.GravadorSimulado.prototype.cancel.call(g); return true; })()")
             check(cancel, "GravadorSimulado.cancel para o relógio")
 

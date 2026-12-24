@@ -4,7 +4,7 @@ achado, a Reposição real × a planejada, o gasto por mês e por loja, a econom
 
 Tudo sai daqui: a tela (`/api/graficos`, o SVG pronto), o PDF (`gerar_pdf`, com o pdf.py) e a ferramenta `indicadores` do
 CorrerIA. As funções recebem o que o server.py leu de /data (nada é lido aqui) e o dia de hoje; os desenhos são listas de
-formas numa caixa de 360 de largura (o modelo do GerencIA): `svg` as escreve para a página e `no_pdf`, para o PDF."""
+formas na largura do cartão ou da folha (o modelo do GerencIA): `svg` as escreve para a página e `no_pdf`, para o PDF."""
 import html
 import math
 import unicodedata
@@ -322,10 +322,12 @@ def texto_combustivel(c):
 
 
 # ---------------------------------------------------------------- o desenho (o modelo do GerencIA)
-# Cada gráfico vira uma lista de formas numa caixa de 360 de largura (no PDF, a da folha: blocos); a página as escreve em SVG
-# (com as cores do tema) e o PDF, com o pdf.py. As cores pelo nome: a (a do app, nas barras), traco (a da letra, nas linhas
-# finas), ruim, bom, mut, linha, txt e as fixas das lojas.
-W = 360
+# Cada gráfico vira uma lista de formas; a página as escreve em SVG (com as cores do tema) e o PDF, com o pdf.py. As cores pelo
+# nome: a (a do app, nas barras), traco (a da letra, nas linhas finas), ruim, bom, mut, linha, txt e as fixas das lojas.
+# 1.144.0 (a revisão final: numa caixa fixa de 360, a letra saía com 9 e 10 px no celular e 17 no computador): na página, o
+# desenho tem a largura do cartão (o larg do pedido) e a letra é sempre de 12 px (a LETRA); no PDF, a largura da folha e as
+# medidas do papel (letra=0). A margem é a do número mais largo da escala, e o mês e o número que não cabem são pulados.
+W, LETRA = 360, 12
 CORES_FIXAS = {"l0": "#3B8FD9", "l1": "#E8892B", "l2": "#8E6FD8", "outras": "#9AA5B1", "etanol": "#E8892B"}
 
 
@@ -338,10 +340,38 @@ def passo(x):
     return (1 if f <= 1 else 2 if f <= 2 else 2.5 if f <= 2.5 else 5 if f <= 5 else 10) * p
 
 
-def barras(rotulos, pilhas, H=170, fmt=no_eixo, topo=None, destaque=None, larg=W):
+def _margem(textos, letra):
+    """A margem da escala: a do número mais largo, com o espaço até o gráfico."""
+    return math.ceil(max(pdf.largura(t, letra) for t in textos)) + 8
+
+
+def _meses_que_cabem(rotulos, vao, letra):
+    """Os índices dos meses escritos: todos, ou de dois em dois (de três em três…), contando do último."""
+    salto = max(1, math.ceil((max(pdf.largura(r, letra, True) for r in rotulos) + 4) / vao)) if rotulos else 1
+    return {i for i in range(len(rotulos)) if (len(rotulos) - 1 - i) % salto == 0}
+
+
+def _numeros_que_cabem(textos, xs, ys, caixas, letra):
+    """Os índices dos números das barras (o texto, o meio, a linha de base e a caixa de cada barra) que cabem: do último mês, que
+    fica sempre, para trás, o que não encosta noutro número nem cai em cima da barra do lado."""
+    bate = lambda a, b: a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]  # noqa: E731
+    vale, postos = set(), []
+    for i in range(len(textos) - 1, -1, -1):
+        if not textos[i]:
+            continue
+        meio = pdf.largura(textos[i], letra, True) / 2
+        c = (xs[i] - meio - 2, ys[i] - letra, xs[i] + meio + 2, ys[i])
+        if not postos or not (any(bate(c, p) for p in postos) or any(bate(c, b) for j, b in enumerate(caixas) if j != i)):
+            vale.add(i)
+            postos.append(c)
+    return vale
+
+
+def barras(rotulos, pilhas, H=170, fmt=no_eixo, topo=None, destaque=None, larg=W, letra=0):
     """Barras empilhadas por mês. pilhas: [[(valor, cor)], ...] de baixo para cima (o valor negativo desce do zero); topo: o
-    texto em cima de cada barra (embaixo, na que desce); destaque: o índice do mês de agora."""
-    pl, pr, pt, pb = 34, 6, 16, 20
+    texto em cima de cada barra (embaixo, na que desce); destaque: o índice do mês de agora; letra: a da tela (0: as do papel)."""
+    pr, pt, pb = 6, 16, 20
+    l_eixo, l_topo = letra or 11, letra or 10
     n = max(1, len(rotulos))
     tops = [sum(v for v, _ in p if v > 0) for p in pilhas]
     fundos = [sum(v for v, _ in p if v < 0) for p in pilhas]
@@ -349,16 +379,22 @@ def barras(rotulos, pilhas, H=170, fmt=no_eixo, topo=None, destaque=None, larg=W
     st = passo((mx - mn) / 3)
     alto, baixo = math.ceil(mx / st) * st, math.floor(mn / st) * st
     y = lambda v: pt + (1 - (v - baixo) / (alto - baixo)) * (H - pt - pb)  # noqa: E731
+    marcas = [baixo + k * st for k in range(round((alto - baixo) / st) + 1)]
+    pl = _margem([fmt(v) for v in marcas], l_eixo)
     f = []
-    v = baixo
-    while v <= alto + st / 2:
+    for v in marcas:
         f.append(("lin", pl, y(v), larg - pr, y(v), "linha", 1, False))
-        f.append(("txt", pl - 6, y(v) + 4, fmt(v), 11, "mut", "direita", False))
-        v += st
+        f.append(("txt", pl - 6, y(v) + 4, fmt(v), l_eixo, "mut", "direita", False))
     banda = (larg - pl - pr) / n
     bw = min(22 * larg / W, banda * 0.62)
+    meios = [pl + (i + 0.5) * banda for i in range(n)]
+    # o número em cima da barra; na que desce, embaixo (e em cima do zero, se embaixo ficaria por cima do mês)
+    bases = [y(t) - 4 if t or not b else y(b) + 2 + l_topo for t, b in zip(tops, fundos)]
+    bases = [v if v <= H - pb else y(0) - 4 for v in bases]
+    meses = _meses_que_cabem(rotulos, banda, l_eixo)
+    numeros = _numeros_que_cabem(topo or [], meios, bases, [(m - bw / 2, y(t), m + bw / 2, y(b)) for m, t, b in zip(meios, tops, fundos)], l_topo)
     for i, p in enumerate(pilhas):
-        x = pl + i * banda + (banda - bw) / 2
+        x = meios[i] - bw / 2
         acc = neg = 0
         for val, cor in p:
             if val > 0:
@@ -370,16 +406,18 @@ def barras(rotulos, pilhas, H=170, fmt=no_eixo, topo=None, destaque=None, larg=W
             else:
                 continue
             f.append(("ret", x, y0, bw, max(0.5, y1 - y0), cor, 0, 1))
-        if topo and topo[i]:
-            f.append(("txt", x + bw / 2, y(acc) - 4 if acc or not neg else y(neg) + 12, topo[i], 10, "txt", "centro", True))
-        f.append(("txt", pl + i * banda + banda / 2, H - 6, rotulos[i], 11, "txt" if i == destaque else "mut", "centro", i == destaque))
+        if i in numeros:  # o último: com o fundo do cartão atrás, para a linha da escala não cortar o número
+            f.append(("txt", meios[i], bases[i], topo[i], l_topo, "txt", "centro", True, True))
+        if i in meses:
+            f.append(("txt", meios[i], H - 6, rotulos[i], l_eixo, "txt" if i == destaque else "mut", "centro", i == destaque))
     return {"w": larg, "h": H, "formas": f}
 
 
-def linhas(rotulos, series, H=170, fmt=lambda v: fmt_num(v, 2), larg=W):
+def linhas(rotulos, series, H=170, fmt=lambda v: fmt_num(v, 2), larg=W, letra=0):
     """Uma linha por série ([(valores, cor)]; o mês sem dado (None) fica sem ponto, e a linha liga os vizinhos), com os
-    pontos e as marcas do eixo."""
-    pl, pr, pt, pb = 40, 8, 12, 20
+    pontos e as marcas do eixo. letra: a da tela (0: a do papel)."""
+    pr, pt, pb = 8, 12, 20
+    l_eixo = letra or 11
     n = max(1, len(rotulos))
     vs = [v for vals, _ in series for v in vals if v is not None]
     lo, hi = (min(vs), max(vs)) if vs else (0, 1)
@@ -388,13 +426,13 @@ def linhas(rotulos, series, H=170, fmt=lambda v: fmt_num(v, 2), larg=W):
     if hi == lo:
         hi = lo + st
     y = lambda v: pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb)  # noqa: E731
+    marcas = [lo + k * st for k in range(round((hi - lo) / st) + 1)]
+    pl = _margem([fmt(v) for v in marcas], l_eixo)
     x = lambda i: pl + (i + 0.5) * (larg - pl - pr) / n  # noqa: E731
     f = []
-    v = lo
-    while v <= hi + st / 2:
+    for v in marcas:
         f.append(("lin", pl, y(v), larg - pr, y(v), "linha", 1, False))
-        f.append(("txt", pl - 6, y(v) + 4, fmt(v), 11, "mut", "direita", False))
-        v += st
+        f.append(("txt", pl - 6, y(v) + 4, fmt(v), l_eixo, "mut", "direita", False))
     for vals, cor in series:
         trecho = [(x(i), y(val)) for i, val in enumerate(vals) if val is not None]
         if len(trecho) > 1:
@@ -402,10 +440,8 @@ def linhas(rotulos, series, H=170, fmt=lambda v: fmt_num(v, 2), larg=W):
         for i, val in enumerate(vals):
             if val is not None:
                 f.append(("cir", x(i), y(val), 3.4, cor))
-    passo_n = 1 if n <= 7 else 2
-    for i, r in enumerate(rotulos):
-        if i % passo_n == (n - 1) % passo_n:
-            f.append(("txt", x(i), H - 6, r, 11, "mut", "centro", False))
+    for i in sorted(_meses_que_cabem(rotulos, (larg - pl - pr) / n, l_eixo)):
+        f.append(("txt", x(i), H - 6, rotulos[i], l_eixo, "mut", "centro", False))
     return {"w": larg, "h": H, "formas": f}
 
 
@@ -414,23 +450,26 @@ def _cortar(t, n):
     return t if len(t) <= n else t[:n - 1].rstrip() + "…"
 
 
-def pares(itens, larg=W):
+def pares(itens, larg=W, letra=0):
     """A Reposição real × a planejada: uma linha por item, a barra do intervalo real (vermelha quando acaba antes) e a marca
-    do planejado; à direita, os dias."""
+    do planejado; à direita, os dias. A barra ocupa o que o nome e os dias mais largos deixam. letra: a da tela (0: as do papel)."""
     lh, pt = 26, 4
+    l_nome, l_dias = letra or 12, letra or 11
     H = pt + lh * max(1, len(itens)) + 4
-    x0, x1 = 112 * larg / W, larg - 70
+    dias = [f"{i['real']} de {i['plano']} d" for i in itens]
+    x0 = min(max([pdf.largura(i["nome"], l_nome) for i in itens] + [0]), larg * 0.4) + 12
+    x1 = larg - max([pdf.largura(t, l_dias, True) for t in dias] + [0]) - 12
     mx = max([max(i["real"], i["plano"]) for i in itens] + [1])
     f = []
     for k, i in enumerate(itens):
         yc = pt + k * lh + lh / 2
-        f.append(("txt", 0, yc + 4, _cortar(i["nome"], int(17 * larg / W)), 12, "txt", "esquerda", False))
+        f.append(("txt", 0, yc + 4, pdf.cortar(i["nome"], x0 - 8, l_nome), l_nome, "txt", "esquerda", False))
         f.append(("ret", x0, yc - 5, x1 - x0, 10, "linha", 3, 1))
         w = (x1 - x0) * i["real"] / mx
         f.append(("ret", x0, yc - 5, max(2, w), 10, "ruim" if i["estado"] == "antes" else "a", 3, 1))
         xp = x0 + (x1 - x0) * i["plano"] / mx
         f.append(("lin", xp, yc - 9, xp, yc + 9, "txt", 2, False))
-        f.append(("txt", larg, yc + 4, f"{i['real']} de {i['plano']} d", 11, "ruim" if i["estado"] == "antes" else "mut", "direita", True))
+        f.append(("txt", larg, yc + 4, dias[k], l_dias, "ruim" if i["estado"] == "antes" else "mut", "direita", True))
     return {"w": larg, "h": H, "formas": f}
 
 
@@ -455,10 +494,10 @@ def svg(g, rotulo=""):
             p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{_svg_cor(cor)}" stroke-width="{esp}"'
                      + (' stroke-dasharray="5 4"' if trac else "") + "/>")
         elif k == "txt":
-            _, x, y, t, tam, cor, al, neg = s
+            _, x, y, t, tam, cor, al, neg, *atras = s
             anc = {"esquerda": "start", "centro": "middle", "direita": "end"}[al]
             p.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{tam}" fill="{_svg_cor(cor)}" text-anchor="{anc}"'
-                     + (' font-weight="700"' if neg else "") + f">{e(str(t))}</text>")
+                     + (' font-weight="700"' if neg else "") + (' stroke="var(--surface)" stroke-width="4" paint-order="stroke"' if atras else "") + f">{e(str(t))}</text>")
         elif k == "ret":
             _, x, y, w, h, cor, raio, op = s
             p.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{raio}" fill="{_svg_cor(cor)}"'
@@ -498,7 +537,10 @@ def no_pdf(doc, g, x0, y0, cor_app, tinta):
             _, x1, y1, x2, y2, cor, esp, _trac = f
             doc.linha(X(x1), Y(y1), X(x2), Y(y2), _rgb(cor, cor_app, tinta), esp * 0.8)
         elif k == "txt":
-            _, x, y, t, tam, cor, al, neg = f
+            _, x, y, t, tam, cor, al, neg, *atras = f
+            if atras:
+                larg = pdf.largura(t, tam * 0.92, neg) + 3
+                doc.retangulo(X(x) - larg / 2, Y(y) - tam * 0.76, larg, tam * 0.92, fundo=(1, 1, 1))
             doc.texto(X(x), Y(y), str(t), tam * 0.92, neg, _rgb(cor, cor_app, tinta), al)
         elif k == "ret":
             _, x, y, w, h, cor, raio, _op = f
@@ -524,10 +566,12 @@ ICONES = {  # os da tela (24 x 24), para o PDF
 SINAL_TXT = {"ruim": "Atenção", "bom": "Bom"}
 
 
-def blocos(d, larg=W):
+def blocos(d, larg=W, letra=0):
     """Os gráficos, na ordem da tela: [{id, titulo, ic, pergunta, sinal, texto, vazio, desenho, legenda, nota}]. vazio: o
-    «Ainda juntando dados» no lugar do desenho; larg: a largura do desenho (a da folha, no PDF)."""
+    «Ainda juntando dados» no lugar do desenho; larg: a largura do desenho (a do cartão; no PDF, a da folha); letra: a da tela
+    (0: as medidas do papel)."""
     out = []
+    tela = {"larg": larg, "letra": letra}
     p = d["pago"]
     ms = p["meses"]
     out.append({
@@ -535,7 +579,7 @@ def blocos(d, larg=W):
         "sinal": p["sinal"], "texto": texto_pago(p) if p["total"] >= 2 else "",
         "vazio": "" if p["total"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 compras com o preço pago (diga quanto pagou ao CorrerIA ou mande a nota).",
         "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["acima"], "ruim")] for x in ms],
-                          topo=[(curto(x["acima"]) if x["acima"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1, larg=larg),
+                          topo=[(curto(x["acima"]) if x["acima"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1, **tela),
         "legenda": [("ruim", "Pago a mais")],
         "nota": "O que você pagou contra o menor preço do mesmo tamanho que o app achou no dia (ou até 7 dias antes)."})
     e = d["economia"]
@@ -546,7 +590,7 @@ def blocos(d, larg=W):
         "vazio": "" if e["n"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 compras com o preço pago e o preço de mais de uma loja no dia.",
         "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["valor"], "bom" if x["valor"] >= 0 else "ruim")] for x in ms],
                           topo=[(curto(x["valor"]) if abs(x["valor"]) >= 0.01 else "") for x in ms],
-                          destaque=len(ms) - 1, larg=larg),
+                          destaque=len(ms) - 1, **tela),
         "legenda": [("bom", "Abaixo da média das lojas"), ("ruim", "Acima")],
         "nota": "A média das lojas (do mesmo tamanho, sem os preços à parte) menos o que você pagou, em cada compra."})
     g = d["gasto"]
@@ -557,7 +601,7 @@ def blocos(d, larg=W):
         "sinal": g["sinal"], "texto": texto_gasto(g) if g["dias"] >= 2 else "",
         "vazio": "" if g["dias"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 dias de compras com o valor (a nota lida pelo CorrerIA ou o preço pago).",
         "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["lojas"][lj], c) for lj, c in zip(g["lojas"], cores)] + [(x["outras"], "outras")] for x in ms],
-                          topo=[(curto(x["total"]) if x["total"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1, larg=larg),
+                          topo=[(curto(x["total"]) if x["total"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1, **tela),
         "legenda": [(c, _cortar(lj, 18)) for lj, c in zip(g["lojas"], cores)] + ([("outras", "Outras")] if any(x["outras"] for x in ms) else []),
         "nota": "As notas lidas e as compras com o preço pago. No mesmo dia e loja, a nota vale pelo todo."})
     r = d["reposicao"]
@@ -565,7 +609,7 @@ def blocos(d, larg=W):
         "id": "reposicao", "titulo": "Reposição: real × planejada", "ic": "repor", "pergunta": "Os itens duram o que a Reposição diz?",
         "sinal": r["sinal"], "texto": texto_reposicao(r),
         "vazio": "" if r["itens"] else "Ainda juntando dados: o gráfico aparece quando um item da Reposição tiver 2 compras.",
-        "desenho": pares(r["itens"], larg) if r["itens"] else None,
+        "desenho": pares(r["itens"], **tela) if r["itens"] else None,
         "legenda": [("a", "Intervalo real"), ("ruim", "Acaba antes"), ("txt", "Planejado")],
         "nota": "O intervalo médio entre as últimas compras (até 6) contra o da Reposição. Em vermelho, o que acaba bem antes do que você marcou."})
     c = d.get("combustivel")
@@ -575,7 +619,7 @@ def blocos(d, larg=W):
             "id": "combustivel", "titulo": "Combustível", "ic": "bomba", "pergunta": "O combustível está subindo? Etanol ou gasolina?",
             "sinal": c["sinal"], "texto": texto_combustivel(c) if c["n"] >= 2 else "",
             "vazio": "" if c["n"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 meses de preços da ANP.",
-            "desenho": linhas([rot_mes(x["mes"]) for x in ms], [([x[p] for x in ms], cor) for p, _, cor in COMB_PRODUTOS], larg=larg),
+            "desenho": linhas([rot_mes(x["mes"]) for x in ms], [([x[p] for x in ms], cor) for p, _, cor in COMB_PRODUTOS], **tela),
             "legenda": [(cor, nome) for _, nome, cor in COMB_PRODUTOS],
             "nota": "A média dos postos pesquisados pela ANP" + (f" em {c['cidade']}" if c["cidade"] else "") + ", por mês."})
     return out
@@ -608,12 +652,23 @@ def resumo(d):
     return out
 
 
-def para_tela(d):
-    """O que a página recebe: os números, os blocos com o SVG pronto e os itens."""
+def _na_faixa(larg):
+    """A largura pedida pela página, em px, dentro do que faz sentido; sem ela, None."""
+    v = num(larg)
+    return round(min(max(v, 200), 2400)) if v else None
+
+
+def para_tela(d, larg=None, cheia=None):
+    """O que a página recebe: os números, os blocos com o SVG pronto e os itens. larg: a largura do desenho no cartão; cheia: a
+    do cartão que sobra sozinho na última linha (no computador, em linhas de dois), que vai no svg_cheia."""
+    larg, cheia = _na_faixa(larg) or W, _na_faixa(cheia)
+    desenho = lambda b: svg(b["desenho"], b["titulo"]) if b["desenho"] and not b["vazio"] else ""  # noqa: E731
+    bs = [{k: b[k] for k in ("id", "titulo", "ic", "pergunta", "sinal", "texto", "vazio", "legenda", "nota")} | {"svg": desenho(b)} for b in blocos(d, larg, LETRA)]
+    if cheia:
+        for b, c in zip(bs, blocos(d, cheia, LETRA)):
+            b["svg_cheia"] = desenho(c)
     return {"em": d["em"], "resumo": [{"nome": n, "valor": v, "sinal": s, "ic": ic, "sub": sub} for n, v, s, ic, sub in d["resumo"]],
-            "blocos": [{k: b[k] for k in ("id", "titulo", "ic", "pergunta", "sinal", "texto", "vazio", "legenda", "nota")}
-                       | {"svg": svg(b["desenho"], b["titulo"]) if b["desenho"] and not b["vazio"] else ""} for b in d["blocos"]],
-            "itens": d["lista"]}
+            "blocos": bs, "itens": d["lista"]}
 
 
 # ---------------------------------------------------------------- a Ordem dos cartões da tela Gráficos

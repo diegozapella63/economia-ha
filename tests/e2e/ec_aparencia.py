@@ -45,6 +45,10 @@ DOZE_JS = """() => { const R = document.documentElement, antes = R.getAttribute(
     if (ct(rgb(t.color), cheia) < 4.5 || ct(tom, cartao) < 4.5) fora.push(b.dataset.v + ': não se lê ' + [ct(rgb(t.color), cheia).toFixed(2), ct(tom, cartao).toFixed(2)]); }
   letra.remove(); marcado.style.transition = ''; R.setAttribute('data-cor', antes); return fora; }"""
 
+# cada tema: a largura do ícone à vista, a altura, a letra e se o nome (com o ícone) passa da borda
+TEMA_JS = """() => [...document.querySelectorAll('#tema button')].map((b) => { const r = document.createRange(), s = b.querySelector('svg'), c = b.getBoundingClientRect(); r.selectNodeContents(b); const d = r.getBoundingClientRect();
+  return [s ? Math.round(s.getBoundingClientRect().width) : 0, Math.round(c.height), getComputedStyle(b).fontSize, b.scrollWidth > b.clientWidth + 1 || d.left < c.left + 1 || d.right > c.right - 1]; })"""
+
 
 async def main():
     ha = HAFalso()
@@ -82,6 +86,12 @@ async def main():
                 await pg.click(f'#tema [data-v="{tema}"]')
                 r = await pg.evaluate(DOZE_JS)
                 check(r == [], f"no {tema}, as 12 cores: o fundo na cheia, o texto na da letra e tudo se lê ({r})")
+                # 1.144.0 (o PADROES.md, «O texto de um botão nunca é cortado»): o ícone de cada tema também no celular estreito, sem cortar
+                for w in (320, 360, 390):
+                    await pg.set_viewport_size({"width": w, "height": 844})
+                    await pg.wait_for_timeout(350)
+                    m = await pg.evaluate(TEMA_JS)
+                    check(m == [[17, 50, "14px", False]] * 3, f"no {tema}, em {w} px: os três temas com o ícone e o nome inteiro ({m})")
             outra = "lilas" if hoje != "lilas" else "azul"
             acento = await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent')")
             await pg.click(f'#cores [data-v="{outra}"]')

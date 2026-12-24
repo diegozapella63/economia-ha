@@ -116,8 +116,9 @@ async def main():
                     check(await pg.locator("#jnCorpo [data-v='']").first.get_attribute("aria-pressed") == "true", "começa em Manter")
                     gr = await pg.evaluate("""() => { const g = document.querySelector('#jnCorpo .seg.escolhas'), bs = [...g.children].map((b) => b.getBoundingClientRect());
                       const pe = [...document.querySelectorAll('#jnCorpo .jn-acoes > button')].map((b) => Math.round(b.getBoundingClientRect().width));
-                      return [new Set(bs.map((r) => Math.round(r.width))).size, new Set(bs.map((r) => Math.round(r.height))).size, Math.round(bs[0].left - g.getBoundingClientRect().left),
-                        Math.round(g.getBoundingClientRect().right - Math.max(...bs.map((r) => r.right))) <= 1, [...g.querySelectorAll('span')].every((s) => s.getClientRects().length === 1), pe.length === 2 && pe[0] === pe[1],
+                      const so = bs.length % 2 && bs[bs.length - 1].top > bs[bs.length - 2].top + 9 ? bs[bs.length - 1] : null;  // 1.144.0: o último, sozinho, ocupa a linha
+                      return [new Set(bs.filter((r) => r !== so).map((r) => Math.round(r.width))).size, new Set(bs.map((r) => Math.round(r.height))).size, Math.round(bs[0].left - g.getBoundingClientRect().left),
+                        Math.round(g.getBoundingClientRect().right - Math.min(so ? so.right : 1e9, Math.max(...bs.map((r) => r.right)))) <= 1, [...g.querySelectorAll('span')].every((s) => s.getClientRects().length === 1), pe.length === 2 && pe[0] === pe[1],
                         document.getElementById('selSalvar').disabled]; }""")
                     check(gr == [1, 1, 0, True, True, True, True], f"a grade do mesmo tamanho até a borda, cada nome numa linha, o pé igual ({gr})")
                     await shot(pg, "selecionar-alterar-390")
