@@ -10,7 +10,7 @@ import zipfile
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, adicionar, categoria, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_mais, adicionar, categoria, check, espera, pagina, resumo, salvo
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-01T10:00:00-03:00", "categorias": [categoria("mercados", [("merc-giassi", "Giassi", 1.0), ("merc-fort", "Fort", 2.0)])],
            "lista": [{"produto": "Arroz 5 kg", "precos": {"merc-giassi": 24.9, "merc-fort": 22.9}}]}
@@ -93,8 +93,9 @@ async def main():
             await pg.set_input_files("#impArq", [{"name": "lista.json", "mimeType": "application/json", "buffer": json.dumps(imp).encode()}])
             await espera(pg, "() => /novo/.test(document.getElementById('impMsg').textContent)")
             check(await pg.text_content("#impMsg") == "1 item novo entrou na lista, e 1 data de compra foi juntada.", f"importado ({await pg.text_content('#impMsg')})")
-            lista = {i["produto"]: i for i in app.config_salva()["lista"]}
-            check("Detergente Ypê" in lista and sorted(lista["Arroz 5 kg"]["compras"]) == ["2026-10-01", "2026-10-15", "2026-10-29"], "o novo entra e a data nova é juntada, sem repetir")
+            nomes = lambda c: {i["produto"]: i for i in c["lista"]}  # noqa: E731
+            check(await salvo(app, lambda c: "Detergente Ypê" in nomes(c) and sorted(nomes(c)["Arroz 5 kg"]["compras"]) == ["2026-10-01", "2026-10-15", "2026-10-29"]),
+                  "o novo entra e a data nova é juntada, sem repetir")
             await pg.set_input_files("#impArq", [{"name": "lista.json", "mimeType": "application/json", "buffer": json.dumps(imp).encode()}])
             await espera(pg, "() => /Não achei/.test(document.getElementById('impMsg').textContent)")
             check(await pg.text_content("#impMsg") == "Não achei itens novos nesse arquivo.", "importar de novo não duplica")

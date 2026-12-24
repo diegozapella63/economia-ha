@@ -5,6 +5,7 @@ num processo e o Chromium do Playwright. Cada teste é um script: python3 tests/
 - as capturas vão para $E2E_TMP/shots (sem E2E_TMP, uma pasta temporária)
 - png_codigo() desenha um código de barras EAN-13/EAN-8 num PNG, sem biblioteca de imagem
 """
+import asyncio
 import json
 import os
 import random
@@ -132,6 +133,18 @@ async def espera(pg, js, ms=8000):
 
 
 CONFIG_ABAS = ("integracoes", "casa", "dados", "aparencia", "opcoes")  # 1.98.0: a Casa é uma aba das Configurações
+
+
+async def salvo(app, cond, s=8):
+    """Espera o servidor gravar: a tela muda na hora, e o arquivo, um pouco depois (mais ainda com o computador ocupado)."""
+    for _ in range(int(s * 10)):
+        try:
+            if cond(app.config_salva()):
+                return True
+        except Exception:  # noqa: BLE001 (o que se espera ainda não está lá)
+            pass
+        await asyncio.sleep(0.1)
+    return False
 
 
 async def abrir_mais(pg, onde, computador=False):

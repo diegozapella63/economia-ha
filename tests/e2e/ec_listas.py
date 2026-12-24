@@ -86,12 +86,14 @@ async def main():
                   f"a barra: Nenhuma (os de antes, sem Todas), a Compras padrão e Nova lista ({await barra(pg)}, {await padrao(pg)})")
             # 1.107.0 (o dono: "Botão nova deve estar alinhado com os outros botões"): os botões numa grade, do mesmo tamanho,
             # 50 px; o Nova lista é um deles, com o +. 1.126.0 (o dono: "Deixa o nova lista na cor normal"): de contorno, com a
-            # borda e a cor de uma lista não marcada
+            # borda e a cor de uma lista não marcada. 1.145.2 (o dono: "botões devem ocupar a largura inteira da tela"): o que sobra sozinho
+            # na última linha ocupa a linha toda
             gr = await pg.evaluate("""() => { const bs = [...document.querySelectorAll('#listasBar .pick')].map((b) => b.getBoundingClientRect()), n = document.querySelector('#listasBar .lista-nova');
                 // 1.136.0: a cor de uma lista não marcada é a secundária (a skill padroes-tela, Botão de escolha), e a borda de 1.5 px sai 1 px numa tela de densidade 1
                 const cn = getComputedStyle(n), co = getComputedStyle([...document.querySelectorAll('#listasBar .pick:not(.lista-nova)')].find((b) => b.getAttribute('aria-pressed') !== 'true'));
-                return [new Set(bs.map((r) => Math.round(r.width))).size, bs.every((r) => Math.round(r.height) === 50), !!n.querySelector('svg'), cn.backgroundColor, cn.borderTopStyle === 'solid' && ['1px', '1.5px'].includes(cn.borderTopWidth) && cn.borderTopColor === co.borderTopColor, cn.color === co.color || cn.color]; }""")
-            check(gr[:4] == [1, True, True, "rgba(0, 0, 0, 0)"] and gr[4] and gr[5] is True, f"a grade: do mesmo tamanho, 50 px, o Nova lista com o + e de contorno ({gr})")
+                const u = bs[bs.length - 1], so = bs.filter((r) => Math.abs(r.top - u.top) < 2).length === 1, linha = Math.max(...bs.map((r) => r.right)) - Math.min(...bs.map((r) => r.left));
+                return [new Set((so ? bs.slice(0, -1) : bs).map((r) => Math.round(r.width))).size, bs.every((r) => Math.round(r.height) === 50), !!n.querySelector('svg'), cn.backgroundColor, cn.borderTopStyle === 'solid' && ['1px', '1.5px'].includes(cn.borderTopWidth) && cn.borderTopColor === co.borderTopColor, cn.color === co.color || cn.color, !so || Math.abs(u.width - linha) < 1]; }""")
+            check(gr[:4] == [1, True, True, "rgba(0, 0, 0, 0)"] and gr[4] and gr[5] is True and gr[6], f"a grade: do mesmo tamanho (o que sobra sozinho, na linha toda), 50 px, o Nova lista com o + e de contorno ({gr})")
             # 1.103.0 (o dono: "colocar a lista ao lado direito em card acima das oportunidades para escolher a lista"): o
             # cartão Listas, que fecha pelo título; no celular, antes do cupom
             ordem = await pg.evaluate("() => [...document.querySelector('#v-lista .hero').children].filter(e => !e.hidden).map(e => e.id || e.className)")

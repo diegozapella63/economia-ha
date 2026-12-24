@@ -5,7 +5,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, categoria, check, fecha_janela, novo_item, pagina, resumo, shot
+from base_e2e import CEP, App, categoria, check, fecha_janela, novo_item, pagina, resumo, salvo, shot
 
 # o Comparar tamanhos ou o Online ou na loja (as Outras opções, as Ações, os Similares, o Histórico e o Procurado em têm
 # a chave com «|»)
@@ -88,8 +88,8 @@ async def main():
             check(ops == ["Automático", "Mercado", "Farmácia"], f"o setor nas Ações do item, como ao adicionar ({ops})")
             # ----- só mercado: o galão vira o preço do item -----
             await sel.locator('[data-v="mercados"]').click()
+            check(await salvo(app, lambda c: next(i for i in c["lista"] if i["produto"] == "Álcool 70").get("setor") == "mercados"), "o setor fica guardado")
             await pg.wait_for_timeout(700)
-            check(next(i for i in app.config_salva()["lista"] if i["produto"] == "Álcool 70").get("setor") == "mercados", "o setor fica guardado")
             alc = item("Álcool 70")
             t = limpo(await alc.inner_text())
             check("R$ 42,98" in t and "Atacado Sol" in t and "Farmácia Lua" not in t and "Em 1 mercado" in await alc.locator(".i-foot").text_content(), f"só mercado: o galão do atacado ({t[:200]})")

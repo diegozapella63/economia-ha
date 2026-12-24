@@ -821,7 +821,7 @@ a.i-txtlink{color:var(--accent-text);font-weight:600;text-decoration:none}
 .wish-grp .grp-h{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px 14px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wish-grp .grp-ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text)}
 .wish-grp .grp-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.wish-grp .grp-h b{flex:1;min-width:0;font-family:var(--font-display);font-size:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wish-grp .grp-h b{flex:1;min-width:0;font-family:var(--font-display);font-size:20px;font-weight:600;overflow-wrap:break-word}  /* 1.145.3: o nome inteiro; o comprido passa para a linha de baixo (também no item, na Reposição e na barra do lado) */
 .wish-grp .grp-n{flex:none;color:var(--muted);font-size:14px}
 .wish-grp .grp-h::after{content:"";flex:none;width:20px;height:20px;background:var(--muted);transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/20px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/20px no-repeat}
 .wish-grp .grp-h[aria-expanded="false"]::after{transform:rotate(-90deg)}
@@ -882,7 +882,7 @@ html.selecionando #listaBarra{display:none}
 .seg.vis-lista button{padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item.mini{padding:0;gap:0}
 .i-mini{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 14px;background:none;border:0;border-radius:12px;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.i-mini .i-prod{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.i-mini .i-prod{flex:1;min-width:0;overflow-wrap:break-word;line-height:1.25}
 .i-mini-v{display:flex;flex-direction:column;align-items:flex-end;flex:none;max-width:48%;text-align:right}
 .i-mini-v b{font-size:16px;white-space:nowrap}
 .i-mini-v small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
@@ -1134,7 +1134,7 @@ li.escolhida{border-color:var(--accent-text) !important}
    um por linha, com o X; todos vão com o mesmo A cada */
 .rep-varios{display:grid;gap:8px;margin-bottom:8px}
 .rep-vario{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 8px 0 14px}
-.rep-vario-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-vario-n{flex:1 1 auto;min-width:0;padding:6px 0;line-height:1.25;overflow-wrap:break-word}
 /* 1.144.0: o número e, embaixo, dias, semanas e meses em botões; com espaço no campo (a .prazo em volta), os três numa linha e, com
    mais, ao lado do número */
 .rep-cada{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -1707,7 +1707,7 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
 .side-h small{font-size:13px;color:var(--muted)}
 .side-item{min-height:38px;padding:5px 10px;font-weight:400}
 .side-tile{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent-text);font-family:var(--font-display);font-weight:700;font-size:14px}
-.sl-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-nome{flex:1;min-width:0;overflow-wrap:break-word;line-height:1.25}
 .sl-num{margin-left:auto;font-family:var(--font-display);font-weight:500;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
 .side-foot{margin:auto 0 0;padding:18px 10px 0;font-size:13px;color:var(--muted)}
 @media (min-width:1000px){
@@ -6390,7 +6390,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.145.2';
+  var VERSAO = '1.145.3';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
