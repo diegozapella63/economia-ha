@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.145.1
+
+- **Tentar de novo**, sem conexão nos **Gráficos**, no **Relatório** e nos **Combustíveis**: o toque vale sempre. Antes, ele podia se perder quando o app tentava sozinho na mesma hora.
+
 ## 1.145.0
 
 - **Dados**: **Importar**, **Versões anteriores**, **Ver backups** e **Começar do zero** aparecem só para quem administra o Home Assistant. Exportar e criar backup continuam para todos.

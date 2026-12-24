@@ -6350,7 +6350,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.145.0';
+  var VERSAO = '1.145.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8892,6 +8892,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function semRespostaTxt(e){ return e instanceof TypeError || e instanceof SyntaxError ? semHA(true) : e.message; }
   function semResposta(txt, qual){ return '<div class="panel"><p class="hint" role="status">' + esc(txt) + '</p><div class="row-form"><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
+  // 1.145.1: o app tenta de novo sozinho a cada 5 s. Com a mesma resposta, o aviso e o botão ficam os que já estão na tela:
+  // trocados por outros iguais, o toque e o cursor do teclado se perdiam
+  function poe(el, h){ if (el._posto === h && el.querySelector('[data-tenta]')) return; el._posto = h; el.innerHTML = h; }
   // 1.112.0 (o dono: «Gostei de todas as sugestões, faça todas»): Mais › Gráficos e Mais › Relatório. O servidor faz as contas
   // e o desenho (graficos.py: a tela, o PDF e a ferramenta indicadores do CorrerIA saem das mesmas funções) e manda o SVG
   // pronto. Abrir de novo não pisca: o que está à vista fica, apagado depois de 150 ms (aria-busy), até chegar o novo; o
@@ -8963,12 +8966,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var vistos = blocosGr(), mostra = graficosAMostrar(estado).filter(function(id){ return vistos[id]; }).map(function(id){ return vistos[id]; })
       .concat(GR.blocos.filter(function(b){ return grafIds().indexOf(b.id) < 0; }));
     var cotas = cotasGraficoHtml(), n = mostra.length + (cotas ? 1 : 0), so = n % 2 ? n - 1 : -1;
-    $('grCorpo').innerHTML = (GR.erro ? semResposta(GR.erro, 'graficos')
+    poe($('grCorpo'), (GR.erro ? semResposta(GR.erro, 'graficos')
       : !GR.blocos.length ? '<p class="hint">Os gráficos aparecem no app instalado, com as suas compras.</p>' : '')
       + mostra.map(function(b, i){ return blocoGr(b, 'gr-', i === so); }).join('')
       + (so === mostra.length ? cotas.replace('g-bloco', 'g-bloco so') : cotas)
       + (GR.blocos.length ? (mostra.length ? '' : '<p class="hint ordem-vazio">Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.</p>')
-        + '<button type="button" class="ordem-fim" id="grOrdem"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.sliders + '</svg>Ordem dos cartões</button>' : '');
+        + '<button type="button" class="ordem-fim" id="grOrdem"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC_ORD.sliders + '</svg>Ordem dos cartões</button>' : ''));
     pintaRelatorio();
     aplicaDobras();  // 1.123.0 (o dono: «Opção de abrir e fechar tudo»): os cartões abrem e fecham pela seta, e o Abrir tudo no alto
     if (!ARRASTANDO) pintaOrdemJn();  // no meio de um arrastar, a janela espera o soltar
@@ -9105,7 +9108,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (DADOS.nao_abriu){ pdf.removeAttribute('href'); pdf.setAttribute('aria-disabled', 'true'); }  // 1.144.0: sem os dados, não há o que baixar (como o Exportar)
     else { pdf.removeAttribute('aria-disabled'); pdf.href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink')); }  // 1.144.0: a cheia e a da letra (a que se lê no papel)
     if (!GR) return;
-    if (GR.erro){ $('relCorpo').innerHTML = semResposta(GR.erro, 'graficos'); return; }
+    if (GR.erro){ poe($('relCorpo'), semResposta(GR.erro, 'graficos')); return; }
     var n = arr(GR.itens).length, d = GR.em || hojeSP();
     var cab = '<header class="rel-cab"><span class="rel-ic">' + ICONE_APP + '</span><div><p class="rel-app">Econom<span>IA</span> <small>· compras</small></p>'
       + '<h2 class="rel-tit">Relatório</h2><p class="rel-meta">' + n + (n === 1 ? ' item' : ' itens') + ' na lista · ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + '</p></div></header>';
@@ -9132,7 +9135,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaComb(){
     var el = $('combCorpo'); if (!el) return;
-    if (!COMB){ $('combLinha').hidden = $('combNada').hidden = true; el.innerHTML = COMB_ERRO ? semResposta(COMB_ERRO, 'comb') : '<p class="hint g-esperando">Carregando…</p>'; return; }
+    if (!COMB){ $('combLinha').hidden = $('combNada').hidden = true; poe(el, COMB_ERRO ? semResposta(COMB_ERRO, 'comb') : '<p class="hint g-esperando">Carregando…</p>'); return; }
     var c = COMB, dm = function(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }, h = '', sel = combSel(), q = dobraTxt(COMB_Q), achou = false;
     var anpLink = '<a class="site" href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis" target="_blank" rel="noopener noreferrer">ANP</a>';
     var fuel = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';

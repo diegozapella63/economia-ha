@@ -157,9 +157,13 @@ async def main():
         # 1.144.0 (a revisão final: a tela dizia «Tente de novo» e não havia onde tocar): sem conexão, a frase da família e o botão;
         # com a conexão de volta, carrega sozinho
         b, pg = await pagina(p, escuro=True)
-        fora = {"on": True}
+        fora = {"on": True, "n": 0}
+
+        async def rede(r):
+            fora["n"] += 1
+            await (r.abort() if fora["on"] else r.fallback())
         await pg.context.route(URL + "**", api.servir)
-        await pg.context.route("**/api/graficos*", lambda r: r.abort() if fora["on"] else r.fallback())
+        await pg.context.route("**/api/graficos*", rede)
         api.respostas["GET api/graficos"] = lambda _r: (200, CHEIO)
         await pg.goto(URL)
         await espera(pg, "() => !!document.querySelector('.tabbar [data-view=\"mais\"]')")
@@ -170,6 +174,15 @@ async def main():
             check(t.startswith("Sem conexão com o Home Assistant. Tentar de novo") and "0 itens" not in t, f"{tela} sem conexão: a frase e o botão ({t[:90]})")
             cx = await pg.locator(corpo + " [data-tenta]").bounding_box()
             check(cx and cx["height"] >= 49.5, f"o botão com 50 px ({cx})")
+            # 1.145.1: o app tenta sozinho a cada 5 s; com a mesma resposta, o botão é o mesmo: nem o toque nem o cursor se perdem
+            await pg.focus(corpo + " [data-tenta]")
+            await pg.evaluate("c => { window.oBotao = document.querySelector(c + ' [data-tenta]'); }", corpo)
+            antes = fora["n"]
+            await pg.evaluate("window.dispatchEvent(new Event('online'))")
+            await espera(pg, f"() => !document.querySelector('{corpo}').hasAttribute('aria-busy')")
+            check(fora["n"] > antes, f"{tela}: tentou de novo sozinho ({antes} → {fora['n']})")
+            igual = await pg.evaluate("c => { const b = document.querySelector(c + ' [data-tenta]'); return b === window.oBotao && document.activeElement === b; }", corpo)
+            check(igual, f"{tela}: o botão continua o mesmo, com o cursor nele")
         await shot(pg, "relatorio-sem-conexao")
         await pg.click("#relCorpo [data-tenta]")
         await espera(pg, "() => !!document.querySelector('#relCorpo [data-tenta]')")
