@@ -58,7 +58,7 @@ class Marca(unittest.TestCase):
     def test_o_alto_e_a_barra_lateral_levam_ao_agora(self):
         attrs = 'tabindex="-1" aria-label="Ir para o Agora" title="Agora"'
         self.assertEqual(P.count('<button type="button" class="brand marca" data-acao="agora" ' + attrs + '>'), 2, "no alto da página e no nome desenhado de novo (o #hello)")
-        self.assertIn("'<button type=\"button\" class=\"side-brand marca\" data-lado=\"lista\" " + attrs + ">'", P)
+        self.assertIn("'<div class=\"side-alto\"><button type=\"button\" class=\"side-brand marca\" data-lado=\"lista\" " + attrs + ">'", P)
         self.assertIn("else if (a === 'agora'){ irPara('lista');", P)
         self.assertFalse('<span class="brand">' in P)
         self.assertFalse('<div class="side-brand">' in P)

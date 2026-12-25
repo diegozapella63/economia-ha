@@ -1,7 +1,7 @@
 # EconomIA 1.11.0: Minha lista › código de barras › Tirar foto abre a câmera do próprio app, em tela cheia (o seletor de
 # arquivo do celular, no app do Home Assistant, abria a galeria): o leitor do navegador lê o código sozinho quando ele
 # entra no quadro; o botão do meio tira a foto e lê pelo leitor próprio; o X, o Voltar do celular e o Esc fecham; sem a
-# câmera (http), explica e abre a escolha da foto. A câmera de teste do Chromium (sem código nela).
+# câmera (http), abre a escolha da foto, sem aviso. A câmera de teste do Chromium (sem código nela).
 import asyncio
 
 from playwright.async_api import async_playwright
@@ -72,7 +72,7 @@ async def main():
             await espera(pg, "() => !document.getElementById('codRes').hidden || /Procurando|Coxinha/.test(document.getElementById('codMsg').textContent)")
             check(True, "e procura o produto")
             await b.close()
-            # sem câmera (http): explica e abre a escolha da foto
+            # sem câmera (http): abre a escolha da foto, sem aviso (1.145.5, o dono: "pode tirar essa info")
             b, pg = await pagina(p)
             await pg.add_init_script(SEM_CAMERA)
             await abre_codigo(pg, app)
@@ -80,8 +80,8 @@ async def main():
                 await pg.click("#codFoto")
             await (await fc.value).set_files([])
             msg = await pg.locator("#codMsg").inner_text()
-            check("https" in msg and await pg.locator("#codGal").is_visible() and await pg.locator("#codCamUI").is_hidden(),
-                  f"sem câmera: explica, oferece escolher a foto ({msg})")
+            check(msg == "" and await pg.locator("#codGal").is_visible() and await pg.locator("#codCamUI").is_hidden(),
+                  f"sem câmera: só oferece escolher a foto ({msg})")
             await b.close()
     resumo()
 
