@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.145.5
+
+- **Relatório**: o **Mostrar itens** fica no **Filtros**, que fecha pelo título. O **Baixar PDF** fica fora, sempre à vista.
+- **Sobre**: os cartões **Por que CorrerIA?** e **Os apps** voltam a fechar pelo título, com a seta, e o **Fechar tudo** fica no alto.
+- **Câmera**: quando ela não abre, o app vai direto para a escolha da foto, sem o aviso.
+
 ## 1.145.4
 
 - **Aparência**: os cantos dos quadros, dos botões e dos campos e a chave de ligar têm a mesma medida nos 8 apps.

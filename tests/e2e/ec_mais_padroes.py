@@ -98,8 +98,8 @@ async def main():
             v = await pg.evaluate("""() => { const c = document.querySelector('#grCorpo .g-bloco'), k = [...c.children].filter((e) => e.getClientRects().length);
               return k.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - k[i].getBoundingClientRect().bottom)); }""")
             check(v and all(x == 18 for x in v), f"dentro do cartão, um vão só, 18 px ({v})")  # 1.138.0: os 18 px da skill padroes-tela
-            # ---- Relatório: 18 px entre os blocos; o Mostrar itens e o Baixar PDF do mesmo tamanho
-            for w, lado in ((430, True), (390, False)):
+            # ---- Relatório: 18 px entre os blocos; o Mostrar itens no cartão do Filtros e o Baixar PDF embaixo dele
+            for w in (430, 390):
                 await pg.set_viewport_size({"width": w, "height": 844})
                 await abrir_mais(pg, "relatorio")
                 await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length >= 3")
@@ -107,8 +107,8 @@ async def main():
                 check(vs and all(x == 18 for x in vs), f"{w} px › Relatório: 18 px entre os blocos ({vs})")
                 t = await pg.evaluate("""() => { const t = document.querySelector('#mp-relatorio .rel-topo'), [a, b] = [...t.children].map((e) => e.getBoundingClientRect());
                   const pdf = document.getElementById('relPdf'), it = document.querySelector('.rel-itens');
-                  return {cartao: t.classList.contains('panel'), mesma: Math.round(a.width) === Math.round(b.width) && Math.round(a.height) === Math.round(b.height), lado: Math.round(a.top) === Math.round(b.top),
-                    pdf: pdf.classList.contains('btn') && pdf.textContent.trim(), ordem: t.firstElementChild === it, chave: it.querySelector('.switch').getBoundingClientRect().right > it.querySelector('.rel-itens-l').getBoundingClientRect().right,
+                  return {cartao: t.firstElementChild.classList.contains('alto-lista') && t.firstElementChild.contains(it), mesma: Math.round(a.width) === Math.round(b.width), entre: Math.round(b.top - a.bottom),
+                    pdf: pdf.classList.contains('btn') && pdf.textContent.trim(), fora: pdf.parentElement === t, chave: it.querySelector('.switch').getBoundingClientRect().right > it.querySelector('.rel-itens-l').getBoundingClientRect().right,
                     vao: Math.round(document.getElementById('relCorpo').getBoundingClientRect().top - t.getBoundingClientRect().bottom)}; }""")
                 # 1.136.0 (a skill padroes-tela, Sim ou não): a chave tem 50×30, como a .switch dos outros apps
                 sw = await pg.evaluate("() => { const r = document.querySelector('.rel-itens .switch').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }")
@@ -116,8 +116,8 @@ async def main():
                 rs = await pg.evaluate("""() => [document.querySelectorAll('#relCorpo .dobra, #relCorpo [aria-expanded]').length, getComputedStyle(document.getElementById('relPdf')).backgroundColor,
                   Math.round(document.getElementById('relPdf').getBoundingClientRect().height)]""")
                 check(rs == [0, "rgb(26, 127, 55)", 50], f"{w} px › o Relatório sem a seta de fechar; o Baixar PDF no verde, com 50 px ({rs})")
-                check(t["cartao"] and t["mesma"] and t["lado"] == lado and t["pdf"] == "Baixar PDF" and t["ordem"] and t["chave"] and t["vao"] == 18,
-                      f"{w} px › o Mostrar itens e o Baixar PDF num cartão, do mesmo tamanho, {'lado a lado' if lado else 'um embaixo do outro'} ({t})")
+                check(t["cartao"] and t["mesma"] and t["entre"] == 18 and t["pdf"] == "Baixar PDF" and t["fora"] and t["chave"] and t["vao"] == 18,
+                      f"{w} px › o Mostrar itens no cartão do Filtros e o Baixar PDF embaixo, na mesma largura ({t})")
             # ---- Configurações › Opções: 20 px entre uma opção e outra
             await abrir_mais(pg, "opcoes")
             o = await pg.evaluate("""() => { const p = document.querySelector('#mp-opcoes .panel.settings'), rs = [...p.querySelectorAll(':scope > .set-row')].filter((e) => e.getClientRects().length);

@@ -250,7 +250,7 @@ async def pagina(p, largura=390, altura=844, escuro=True, args=None, permissoes=
     if agrupar is not None:
         await ctx.add_init_script("try{var k='ofertas-bairro:ui',u=JSON.parse(localStorage.getItem(k))||{};if(!('agrupar' in u)){u.agrupar=%s;localStorage.setItem(k,JSON.stringify(u));}}catch(e){}" % json.dumps(agrupar))
     if alto:
-        await ctx.add_init_script("try{var k='ofertas-bairro:ui',u=JSON.parse(localStorage.getItem(k))||{};['agruparFechado','verFechado','repAgruparFechado','lojasFiltrosFechado']"
+        await ctx.add_init_script("try{var k='ofertas-bairro:ui',u=JSON.parse(localStorage.getItem(k))||{};['agruparFechado','verFechado','repAgruparFechado','lojasFiltrosFechado','relFiltrosFechado']"
                                   ".forEach(function(x){if(!(x in u))u[x]=false;});localStorage.setItem(k,JSON.stringify(u));}catch(e){}")
     if abertos:
         await ctx.add_init_script("new MutationObserver(function(){document.querySelectorAll('#wish details.i-acoes-det:not([open]),#wish details.i-outras:not([open])')"

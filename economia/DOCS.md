@@ -492,7 +492,7 @@ Sem histórico, o gráfico não aparece: diz **Ainda juntando dados** e o que fa
 
 Em **Mais › Relatório** (1.112.0; o endereço `#/relatorio` abre direto): o cartão do EconomIA, os números do mês (o gasto, o pago a mais e a economia dos últimos 3 meses, quantos itens estão no **Para repor** e, com os Postos, a gasolina), os mesmos gráficos com a frase de cada um e, no fim, a marca da CorrerIA Code.
 
-- No alto, num cartão, o **Mostrar itens** e o **Baixar PDF**, do mesmo tamanho (no celular estreito, um embaixo do outro). Os cartões do Relatório não fecham.
+- No alto, o **Filtros**, com o **Mostrar itens**: fecha pelo título, com o escolhido ao lado, e o aparelho lembra. Embaixo dele, sempre à vista, o **Baixar PDF**. Os cartões do Relatório não fecham.
 - **Baixar PDF**: o servidor faz o PDF, igual à tela, na cor do app (`economia-relatorio-AAAA-MM-DD.pdf`).
 - **Mostrar itens**: desligado de início. Ligado, o relatório e o PDF levam a lista, cada item com a loja e o preço mais barato. O aparelho lembra.
 - Trocar o **Mostrar itens** não pisca: o relatório fica à vista e é trocado quando o novo chega.

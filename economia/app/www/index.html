@@ -2025,14 +2025,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .ghost.big.ord-voltar:disabled{opacity:.45;cursor:default;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ord-linha.abrindo{transition:none}}
 @media (prefers-reduced-motion:reduce){#grCorpo.lendo,#relCorpo.lendo{transition:none}}
-/* 1.123.0 (o dono, com o print do Relatório: «Baixar PDF fora do padrão»; o PADROES.md, «Mostrar itens»): o Mostrar itens e o
-   Baixar PDF num cartão, do mesmo tamanho, lado a lado (até 420 px, um embaixo do outro, como no ResolvIA e na CronologIA);
-   o Mostrar itens com contorno (o ícone e o nome à esquerda, a chave à direita) e o Baixar PDF cheio, no verde */
-.panel.rel-topo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
-.rel-topo > .ghost.big,.rel-topo > .btn{min-width:0;margin:0}
-.rel-topo > .rel-itens{justify-content:space-between;gap:10px;padding:0 12px 0 14px;cursor:pointer}
+/* 1.145.5 (o dono, com o print do Relatório: "cade opção de retrair? só dos filtros no caso dos relatórios"; "e o baixar pdf deve estar fora do retrair"; "igual o gerencia"):
+   o Mostrar itens no Filtros, que fecha pelo título, e, embaixo do cartão, o Baixar PDF: a largura toda no celular, 280 px à
+   direita no computador */
+.rel-topo{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:0}
+.rel-topo > .alto-lista{margin:0}
+.rel-topo > .btn{min-width:0;margin:0}
+.rel-topo .rel-itens{min-width:0;margin:0;width:100%;justify-content:space-between;gap:10px;padding:0 12px 0 14px;cursor:pointer}
+@media (min-width:1000px){.rel-topo > .btn{justify-self:end;width:280px} .rel-topo .rel-itens{width:280px}}
 .rel-itens > .rel-itens-l{display:inline-flex;align-items:center;gap:8px;min-width:0}
-@media (max-width:420px){.panel.rel-topo{grid-template-columns:minmax(0,1fr)}}
 /* 1.123.0 (o dono, com o print do Relatório: «Espaçamentos entre os cards tudo errado»): um vão só entre os blocos, 18 px,
    como nos Gráficos (antes, os cartões dos gráficos ficavam colados) */
 #relCorpo{display:flex;flex-direction:column;gap:18px}
@@ -3051,7 +3052,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </div>
     <div class="mais-painel" id="mp-graficos" aria-label="Gráficos" hidden><div class="dobrar-linha gr-dobrar"><button type="button" class="dobrar-tudo" data-cabecas="#grCorpo .panel.dobra > .sec-head" data-escopo="#mp-graficos" data-min="1" hidden></button></div><div id="grCorpo"></div></div>
     <div class="mais-painel" id="mp-relatorio" aria-label="Relatório" hidden>
-      <div class="panel rel-topo"><label class="ghost big rel-itens"><span class="rel-itens-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Mostrar itens</span></span><input type="checkbox" class="switch" role="switch" id="relItens"></label><a class="btn" id="relPdf" href="api/relatorio.pdf?itens=0" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar PDF</a></div>
+      <div class="rel-topo"><div class="alto-lista"><div class="agrupar" id="relFiltros"><button type="button" class="agrupar-l" id="relFiltrosL" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span>Filtros</span><span class="agrupar-val" id="relFiltrosVal" hidden></span></button>
+        <div id="relFiltrosCorpo"><label class="ghost big rel-itens"><span class="rel-itens-l"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Mostrar itens</span></span><input type="checkbox" class="switch" role="switch" id="relItens"></label></div></div></div><a class="btn" id="relPdf" href="api/relatorio.pdf?itens=0" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Baixar PDF</a></div>
       <div id="relCorpo"></div>
     </div>
     <div class="mais-painel sb-pagina" id="mp-sobre" aria-label="Sobre" hidden></div>
@@ -6391,7 +6393,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.145.4';
+  var VERSAO = '1.145.5';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6424,7 +6426,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // "EconomIA" com o "IA" na cor de destaque, numa peça só (o nome não quebra)
   function marcaNome(n){ return '<span class="sb-wm">' + n.slice(0, -2) + '<span>' + n.slice(-2) + '</span></span>'; }
   function cabSobre(id, ic, t){ return '<div class="sec-head"><h2 id="' + id + '"><span class="h-ic" aria-hidden="true">' + svgSobre(ic) + '</span>' + t + '</h2></div>'; }
-  $('mp-sobre').innerHTML = '<div class="sobre-topo"><span class="sb-raio" aria-hidden="true">' + svgSobre('zap') + '</span>'
+  $('mp-sobre').innerHTML = '<div class="dobrar-linha"><button type="button" class="dobrar-tudo" data-cabecas=".panel.dobra > .sec-head" data-escopo="#mp-sobre" data-min="1" hidden></button></div>'
+    + '<div class="sobre-topo"><span class="sb-raio" aria-hidden="true">' + svgSobre('zap') + '</span>'
     + '<h2 class="sb-nome">Correr<span>IA</span> Code</h2><p class="sb-oque">desenvolvimento de softwares</p><p class="sb-lema">Feito na correria, rodado pela IA.</p></div>'
     + '<section class="panel" id="por-que" aria-labelledby="h-porque">' + cabSobre('h-porque', 'hourglass', 'Por que CorrerIA?')
     + '<p class="sb-txt">Porque eu sou um programador sem tempo: vivo na correria. Então eu uso a IA para rodar tudo isso aqui. Ela escreve, testa e publica; eu dou as ideias e reclamo dos botões tortos.</p></section>'
@@ -9147,6 +9150,12 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pintaRelatorio(){
     var it = !!ui.relItens;
     $('relItens').checked = it;
+    var shut = altoFechado('relFiltrosFechado');
+    $('relFiltros').classList.toggle('fechado', shut);
+    $('relFiltrosL').setAttribute('aria-expanded', String(!shut));
+    $('relFiltrosCorpo').hidden = shut;
+    $('relFiltrosVal').hidden = !shut;
+    $('relFiltrosVal').textContent = '· ' + (it ? 'Com os itens' : 'Sem os itens');
     var pdf = $('relPdf');
     if (DADOS.nao_abriu){ pdf.removeAttribute('href'); pdf.setAttribute('aria-disabled', 'true'); }  // 1.144.0: sem os dados, não há o que baixar (como o Exportar)
     else { pdf.removeAttribute('aria-disabled'); pdf.href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink')); }  // 1.144.0: a cheia e a da letra (a que se lê no papel)
@@ -9161,6 +9170,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var marca = '<footer class="rel-marca"><span class="rel-raio" aria-hidden="true">' + svgSobre('zap') + '</span><b>Correr<span>IA</span> Code</b><small>desenvolvimento de softwares</small></footer>';
     $('relCorpo').innerHTML = cab + nums + GR.blocos.map(function(b, i, a){ return blocoGr(b, 'rel-', a.length % 2 && i === a.length - 1); }).join('') + lista + marca;
   }
+  $('relFiltrosL').addEventListener('click', function(){ ui.relFiltrosFechado = !altoFechado('relFiltrosFechado'); salvarUI(); pintaRelatorio(); });
   $('relItens').addEventListener('change', function(){ ui.relItens = this.checked; salvarUI(); pintaRelatorio(); });
   // 1.98.0 (o dono: "nova sessão de combustiveis… poder configurar se é só gasolina nas configs"): Mais › Combustíveis, um
   // cartão por combustível escolhido em Opções (combSel), com os postos mais baratos; o Procurar acha um posto ou um bairro
@@ -9992,7 +10002,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function eanDe(rs){ return (rs || []).map(function(x){ var c = String(x.rawValue || ''); return c.length === 12 ? '0' + c : c; }).filter(eanValido)[0] || null; }
   $('codFoto').addEventListener('click', function(){
     if (!camPode()){
-      codMsg('A câmera só abre aqui com o Home Assistant num endereço seguro (https), como o do Home Assistant Cloud. Dá para tirar a foto pelo celular e escolher.');
+      codMsg('');
       $('codGal').hidden = false; $('codArq').click(); return;
     }
     $('codGal').hidden = true; codMsg('');
@@ -11934,7 +11944,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('cupFechar').addEventListener('click', cupFecha);
   $('cupFoto').addEventListener('click', function(){
     if (cupFotos.length >= MAX_FOTOS){ toast('Até ' + MAX_FOTOS + ' prints por leitura'); return; }
-    if (!camPode()){ toast('A câmera só abre aqui com o Home Assistant num endereço seguro (https), como o do Home Assistant Cloud. Escolha os prints.'); $('cupArq').click(); return; }
+    if (!camPode()){ $('cupArq').click(); return; }
     abreCam('cupom');
   });
   function redeDoNome(nome){
@@ -14134,7 +14144,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
       var cab = p.firstElementChild;
       if (!cab || !(cab.classList.contains('set-head') || cab.classList.contains('sec-head'))) return;
-      if (p.id === 'dadosAviso' || p.closest('#relCorpo, #mp-sobre')) return;  // 1.144.0: nem os do Sobre (o PADROES.md: a página é a mesma nos apps)
+      if (p.id === 'dadosAviso' || p.closest('#relCorpo')) return;
        // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
       var k = chaveSecao(p); if (!k) return;
       var alvo = cab.classList.contains('set-head') ? cab.querySelector('h2') : cab;

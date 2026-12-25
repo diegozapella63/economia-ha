@@ -116,9 +116,17 @@ async def main():
         check(href == f"api/relatorio.pdf?itens=0&cor={cor}&tinta={tinta}" and cor != tinta and await pg.get_attribute("#relPdf", "download") is not None,
               f"o Baixar PDF, na cor do app ({href})")
         check(not await pg.is_checked("#relItens") and await pg.locator("#relCorpo .rel-lista").count() == 0, "o Mostrar itens começa desligado")
-        # 1.123.0: até 420 px, um embaixo do outro (uma coluna); dos dois jeitos, do mesmo tamanho
+        # 1.145.5 (o dono: "cade opção de retrair? só dos filtros no caso dos relatórios"; "e o baixar pdf deve estar fora do
+        # retrair"): o Mostrar itens no Filtros, que fecha pelo título; embaixo do cartão, na largura toda, o Baixar PDF
+        fecha = "() => { const l = document.getElementById('relFiltrosL'); return [l.getAttribute('aria-expanded'), l.textContent.trim(), document.querySelector('.rel-itens').getClientRects().length > 0, document.getElementById('relPdf').getClientRects().length > 0]; }"
+        await pg.click("#relFiltrosL")
+        f = await pg.evaluate(fecha)
+        check(f == ["false", "Filtros· Sem os itens", False, True], f"fechado, o Filtros diz o que está escolhido, e o Baixar PDF fica à vista ({f})")
+        await shot(pg, "relatorio-fechado")
+        await pg.click("#relFiltrosL")
+        check((await pg.evaluate(fecha))[2], "aberto de novo")
         caixas = await pg.eval_on_selector_all(".rel-topo > *", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.left)]; })")
-        check(len(caixas) == 2 and caixas[0] == caixas[1], f"o Baixar PDF e o Mostrar itens um embaixo do outro, do mesmo tamanho ({caixas})")
+        check(len(caixas) == 2 and [caixas[0][0], caixas[0][2]] == [caixas[1][0], caixas[1][2]] and caixas[1][1] == 50, f"o cartão do Filtros e o Baixar PDF, um embaixo do outro, da mesma largura ({caixas})")
         await shot(pg, "relatorio", full_page=True)
         await pg.click(".rel-itens")
         await espera(pg, "() => document.querySelectorAll('#relCorpo .rel-lista li').length === 2")
