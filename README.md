@@ -27,7 +27,7 @@ Ou adicione o repositório direto pelo botão:
 
 [![Adicionar o repositório ao Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fdiegozapella63%2Feconomia-ha)
 
-A primeira instalação leva alguns minutos, porque o app é montado no próprio Home Assistant. Depois, as atualizações aparecem sozinhas, com o botão **Atualizar**.
+O Home Assistant baixa o app já montado. As atualizações aparecem sozinhas, com o botão **Atualizar**.
 
 A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shopee). Para o resto, o app usa a IA do seu Home Assistant (Anthropic, OpenAI, Google Gemini...) com busca na web; para ler fotos, uma tarefa de IA que aceite imagens. Escolha e teste em **Mais › Configurações › Integrações › IA**; com o CorrerIA, o Claude e o Gemini de lá também entram nas caixas de conversar e de ler fotos (a chave fica só no CorrerIA).
 

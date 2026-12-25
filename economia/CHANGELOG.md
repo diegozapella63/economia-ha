@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.148.0
+
+- **Instalar e atualizar**: o app chega montado, e o seu Home Assistant só baixa. Atualizar fica mais rápido, e a
+  versão nova só aparece quando já dá para instalar.
+
 ## 1.147.0
 
 - **Vamos começar**: o cartão da casa nova, no Agora, ficou igual nos 8 apps: salvar o CEP e, com ele salvo, adicionar o primeiro item. Importar uma lista também fica ali.

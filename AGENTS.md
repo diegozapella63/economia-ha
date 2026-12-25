@@ -65,7 +65,8 @@ Toda mudança de comportamento vem com teste. Bug corrigido ganha o teste que o 
    algo que o usuário vê.
 4. `python3 tools/montar_pagina.py`, depois os testes (unitários, integração e visuais) todos passando.
 5. Commit com mensagem `EconomIA x.y.z: resumo em português` (como nos outros apps da família), `git pull --rebase` e push no
-   `main`. O Home Assistant oferece a atualização sozinho.
+   ramo `pronto` (`git push origin HEAD:pronto`): o `main` anda sozinho quando a imagem do app está guardada (`PADROES.md`,
+   **Toda mudança**), e o Home Assistant oferece a atualização.
 
 ## Arquivos iguais em todos os apps
 
