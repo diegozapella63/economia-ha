@@ -5,6 +5,9 @@ FROM ${BUILD_FROM}
 
 RUN apk add --no-cache python3
 
+# /app é só para ler (apparmor.txt): o Python não grava ali as cópias compiladas dele
+ENV PYTHONDONTWRITEBYTECODE=1
+
 COPY app /app
 # a versão fica só no config.yaml: o servidor lê daqui
 COPY config.yaml /app/config.yaml

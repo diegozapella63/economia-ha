@@ -113,8 +113,10 @@ async def main():
 
             # -- a leitura: sem conexão; de novo em menos de 3 s, sem ler
             r = await pg.evaluate("""async () => { window.RESP = {'GET api/integracoes': 'cai'}; ECO_T.carregaShopee(true); await dorme(100); const a = st('shSt');
-              window.PEDIDOS = []; ECO_T.carregaShopee(); await dorme(50); return [a, window.PEDIDOS.length]; }""")
-            check(r == ["Sem conexão com o Home Assistant. Tente de novo.", 0], f"a leitura sem conexão e a segunda leitura ({r})")
+              window.PEDIDOS = []; ECO_T.carregaShopee(); await dorme(50); const n = window.PEDIDOS.length, bt = () => document.querySelectorAll('#shSt + .row-form [data-tenta="integ"]');
+              const b1 = bt().length; bt()[0].click(); await dorme(100); const b2 = bt().length; window.RESP = {'GET api/integracoes': {ok: true, j: {}}}; bt()[0].click(); await dorme(100);
+              return [a, n, b1, b2, bt().length]; }""")
+            check(r == ["Sem conexão com o Home Assistant.", 0, 1, 1, 0], f"a leitura sem conexão, a segunda leitura e o Tentar de novo, que sai com a resposta ({r})")
 
             # -- o que cada uma diz, ligada ou desligada
             it = await pg.evaluate("""() => { const T = ECO_T, e = T.estado, c0 = e.categorias.slice(), m0 = e.online.marketplaces.slice(), r = [];

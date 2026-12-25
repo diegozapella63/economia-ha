@@ -64,7 +64,7 @@ async def main():
             # -- os Backups
             r = await pg.evaluate("""async (BK) => { const T = ECO_T, r = [];
               R['api/backups'] = {ok: true, j: {disponivel: false, backups: []}}; T.BACKUPS = null; await toca('#bkVer'); r.push(corpo(), document.getElementById('bkMsg').textContent, document.getElementById('bkCriar').disabled);
-              T.fechaJanela(true); R['api/backups'] = 'cai'; T.carregaBackups(); await dorme(80); r.push(document.getElementById('bkMsg').textContent);
+              T.fechaJanela(true); R['api/backups'] = 'cai'; T.carregaBackups(); await dorme(80); r.push(document.getElementById('bkMsg').textContent + document.querySelectorAll('#bkMsg + .row-form [data-tenta="backups"]').length);
               R['api/backups'] = {ok: true, j: BK}; await toca('#bkVer'); r.push(corpo());
               await toca('#jnCorpo [data-bk="1"]'); r.push(corpo().indexOf('Restaurar este backup?') >= 0); await toca('#jnCorpo [data-bk-nao]');
               await toca('#jnCorpo [data-bk="0"]'); R['api/backup/restaurar'] = {ok: false, j: {}}; await toca('#jnCorpo [data-bk-sim]'); r.push(corpo());
@@ -77,7 +77,7 @@ async def main():
               R['api/backup'] = {ok: true, j: BK}; r.push(await toca('#bkCriar'));
               ['api/backups', 'api/backup', 'api/backup/restaurar'].forEach((k) => { R[k] = null; }); return r; }""", BK)
             check(r[0] == "Nenhum backup. Toque em Criar backup." and r[1].startswith("O app não consegue gravar na pasta do Home Assistant onde ficam os backups.") and r[2] is True, f"a pasta share fora ({r[:3]})")
-            check(r[3] == "Sem conexão com o Home Assistant. Tente de novo.", f"sem conexão ({r[3]})")
+            check(r[3] == "Sem conexão com o Home Assistant.1", f"sem conexão, com o Tentar de novo ({r[3]})")
             check("2,0 MB · economia_1.zip" in r[4] and "1 KB · economia_2.zip" in r[4] and r[5] is True, f"os backups ({r[4:6]})")
             check(r[6] == "Não consegui restaurar. Tente de novo." and r[7] == "" and r[8].startswith("Backup restaurado."), f"restaurar ({r[6:9]})")
             check(r[9] == "Sem espaço de exemplo." and r[10] == "Não consegui criar o backup. Tente de novo." and r[11].startswith("Sem conexão") and r[12] is False, f"o Criar backup ({r[9:13]})")

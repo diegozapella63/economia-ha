@@ -72,8 +72,8 @@ ul,ol{padding:0;list-style:none}
 /* 1.149.0 (a cor do dia no teste das janelas): a letra do vermelho no escuro, mais clara, se lê também sobre o fundo das etiquetas (4,9:1; era 4,3:1) */
 @media (prefers-color-scheme: dark){:root[data-cor="vermelho"]:not([data-theme="light"]){--accent-text:#FF7268}}
 :root[data-theme="dark"][data-cor="vermelho"]{--accent-text:#FF7268}
-:root[data-cor="coral"]{--accent:#FF8A65;--on-accent:#291610;--accent-ink:#C2410C;--suave-claro:#FFECE6;--suave-escuro:#462D26;--tag-ring:#FFBFAA}
-:root[data-cor="laranja"]{--accent:#FFA23E;--on-accent:#291A0A;--accent-ink:#B45309;--suave-claro:#FFF0E0;--suave-escuro:#46321D;--tag-ring:#FFCC95}
+:root[data-cor="coral"]{--accent:#FF8A65;--on-accent:#291610;--accent-ink:#B23909;--suave-claro:#FFECE6;--suave-escuro:#462D26;--tag-ring:#FFBFAA}
+:root[data-cor="laranja"]{--accent:#FFA23E;--on-accent:#291A0A;--accent-ink:#A34A07;--suave-claro:#FFF0E0;--suave-escuro:#46321D;--tag-ring:#FFCC95}
 :root[data-cor="ouro"]{--accent:#F2C14E;--on-accent:#271F0C;--accent-ink:#8A6100;--suave-claro:#FDF5E3;--suave-escuro:#433921;--tag-ring:#F8DD9E}
 :root[data-cor="verde"]{--accent:#8BD45F;--on-accent:#16220F;--accent-ink:#3F7A17;--suave-claro:#ECF8E5;--suave-escuro:#2D3D24;--tag-ring:#BFE7A7}
 :root[data-cor="menta"]{--accent:#4ED3A6;--on-accent:#0C221B;--accent-ink:#0E7A57;--suave-claro:#E3F8F1;--suave-escuro:#1F3D34;--tag-ring:#9EE7CE}
@@ -2094,6 +2094,14 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .rel-marca b span{color:var(--accent-text)}
 .rel-marca small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:12px}
 .rel-raio svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linejoin:round;display:block}
+/* 40 px para o dedo (o tests/regua.py confere): a área do toque cresce em volta do que é pequeno, sem mudar o desenho */
+@media (max-width: 999.98px), (pointer: coarse) {
+  :where(.brand.marca, .dobrar-tudo, input.switch, .ml-como > summary, .uso-ult > summary, .uso-onde > summary, .ronda-ult > summary) { position: relative; }
+  :where(.brand.marca, .dobrar-tudo, input.switch, .ml-como > summary, .uso-ult > summary, .uso-onde > summary, .ronda-ult > summary)::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+  :where(.panel > .sec-head[role="button"], .set-head > h2[role="button"]) { position: relative; z-index: 0; } /* têm botões dentro: a área fica atrás deles */
+  :where(.panel > .sec-head[role="button"], .set-head > h2[role="button"])::before { content: ""; position: absolute; inset: -1px 0; z-index: -1; }
+  :where(.ml-como > summary) { z-index: 1; }
+}
 </style>
 
 <script type="application/json" id="dados">
@@ -6518,6 +6526,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function semRespostaTxt(e){ return e instanceof TypeError || e instanceof SyntaxError ? semHA(true) : e.message; }
   function semResposta(txt, qual){ return '<div class="panel"><p class="hint" role="status">' + esc(txt) + '</p><div class="row-form"><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div></div>'; }
+  // 1.150.0 (o teste igual dos 8 apps: o aviso dizia «Tente de novo.» e não havia onde tocar): o cartão que se lê sozinho ganha
+  // o botão embaixo do aviso; quando a resposta vem, o botão sai
+  function tentaAqui(el, qual){
+    var onde = el.closest('.set-row') || el, b = onde.nextElementSibling, tem = !!b && b.matches('[data-tenta-em]');
+    if (tem && !qual) b.remove();
+    if (!tem && qual) onde.insertAdjacentHTML('afterend', '<div class="row-form" data-tenta-em><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div>');
+  }
   // 1.145.1: o app tenta de novo sozinho a cada 5 s. Com a mesma resposta, o aviso e o botão ficam os que já estão na tela:
   // trocados por outros iguais, o toque e o cursor do teclado se perdiam
   function poe(el, h){ if (el._posto === h && el.querySelector('[data-tenta]')) return; el._posto = h; el.innerHTML = h; }
@@ -6566,7 +6581,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   window.addEventListener('online', tentaGraficos);
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-tenta]'); if (!b) return;
-    if (b.dataset.tenta === 'graficos'){ GR = null; carregaGraficos(); } else { COMB_ERRO = ''; carregaComb(false); }
+    var q = b.dataset.tenta;
+    if (q === 'graficos'){ GR = null; carregaGraficos(); } else if (q === 'diretas') carregaDiretas(); else if (q === 'integ') carregaShopee(true);
+    else if (q === 'backups') carregaBackups(); else { COMB_ERRO = ''; carregaComb(false); }
   });
   function pintaLendo(){
     ['grCorpo', 'relCorpo'].forEach(function(id){
@@ -9724,7 +9741,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!estado.cep){ el.className = 'ia-st'; el.textContent = 'Salve o CEP em Configurações › Casa para ver as lojas.'; return; }
     el.className = 'ia-st'; el.textContent = 'Verificando as lojas do seu CEP…';
     fetch('api/lojas-diretas', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
-      DIRETAS = arr(j.lojas);
+      DIRETAS = arr(j.lojas); tentaAqui(el);
       var ok = DIRETAS.filter(function(l){ return l.atende || l.paginas; });
       el.className = 'ia-st' + (ok.length ? ' ok' : '');
       // 1.35.0: cada loja numa linha, recolhidas em Lojas (n): abertas, só se a pessoa quiser ver
@@ -9732,7 +9749,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       det.hidden = !DIRETAS.length;
       det.querySelector('summary').textContent = 'Lojas (' + DIRETAS.length + ')';
       det.querySelector('ul').innerHTML = DIRETAS.map(function(l){ return '<li><b>' + esc(l.nome) + '</b>: ' + esc(l.paginas ? 'pelas páginas de produto' : l.atende ? (l.loja ? 'loja ' + l.loja : 'atende o seu CEP') : l.atende === false ? 'não atende o seu CEP' : 'sem resposta agora') + '</li>'; }).join('');
-    }).catch(function(e){ el.className = 'ia-st'; el.textContent = erroMsg(e); });
+    }).catch(function(e){ el.className = 'ia-st'; el.textContent = semRespostaTxt(e); tentaAqui(el, 'diretas'); });
   }
   $('usarIA').addEventListener('change', function(){
     estado.usar_ia = this.checked;
@@ -9816,7 +9833,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (MODO !== 'addon'){ shSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); alSt('No Home Assistant, aqui você liga a loja com as chaves dela.'); spSt('No Home Assistant, aqui você liga a Amazon e o Google Shopping com a chave do SerpApi.'); gSt('No Home Assistant, aqui você liga o Google Maps com a chave.'); iSt('No Home Assistant, aqui você liga o Instagram com a chave da Meta.'); pintaSentido({sentido:{correria:{msg:'No Home Assistant, aqui você escolhe a IA para reconhecer o mesmo produto nas lojas e ofertas.'}}}); bSt('No Home Assistant, aqui você liga o Brave com a chave.'); mlSt('No Home Assistant, aqui você liga o Mercado Livre com o seu app.'); return; }
     fetch('api/integracoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
       var sh = j.shopee || {}, g = j.google || {}, ig = j.instagram || {}, br = j.brave || {};
-      INTEG = j;
+      INTEG = j; tentaAqui($('shSt'));
       pintaMl(j.ml);
       pintaSentido(j); pintaPrecoBom(j);
       guardado('bKey', br.tem_chave);
@@ -9843,7 +9860,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       $('spAmazon').checked = sp.amazon !== false;
       $('spShopping').checked = sp.shopping !== false;
       pintaIntegSt();
-    }).catch(function(e){ shSt(erroMsg(e)); });
+    }).catch(function(e){ shSt(semRespostaTxt(e)); tentaAqui($('shSt'), 'integ'); });
   }
   // o que o Instagram e a Shopee trazem, só quando acontece: o Instagram precisa da IA e dos folhetos (Mais › Configurações › Opções);
   // a Shopee precisa da aba Online e, sem a API, da IA com a Shopee marcada na aba Online de Mais › Lojas
@@ -10535,7 +10552,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function tamanhoTxt(n){ return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function pintaBackups(){
     $('bkCriar').disabled = !!DADOS.nao_abriu || !!(BACKUPS && BACKUPS.disponivel === false);
-    $('bkMsg').className = 'hint';
+    $('bkMsg').className = 'hint'; tentaAqui($('bkMsg'));
     $('bkMsg').textContent = BACKUPS && BACKUPS.disponivel === false ? 'O app não consegue gravar na pasta do Home Assistant onde ficam os backups. Confira se há espaço livre e reinicie o EconomIA em Configurações › Aplicativos do Home Assistant.' : '';
   }
   function htmlBackups(msg){
@@ -10550,7 +10567,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function carregaBackups(){
     if (MODO !== 'addon'){ $('bkMsg').className = 'hint'; $('bkMsg').textContent = 'No Home Assistant, o backup vai para a pasta share/economia.'; return; }
     fetch('api/backups', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ BACKUPS = j; bkConf = null; pintaBackups(); if (JN && JN.bk) corpoJanela(htmlBackups()); })
-      .catch(function(e){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = erroMsg(e); });
+      .catch(function(e){ $('bkMsg').className = 'hint err'; $('bkMsg').textContent = semRespostaTxt(e); tentaAqui($('bkMsg'), 'backups'); });
   }
   function cliqueBackups(e){
     var b = e.target.closest('button'); if (!b) return;

@@ -569,3 +569,7 @@ Em **Mais › Combustíveis**, cada combustível tem o seu cartão, com a média
 **Lojas sozinho** (em **Configurações › Opções › Lojas**): o **Encontrar lojas a cada** (Nunca, o de início, 7, 15, 30 dias ou **Outro**, de 1 a 365) lê o mapa de novo quando o guardado passa do prazo, como o **Encontrar lojas** de Mais › Lojas. Com a IA ligada, o **Procurar os benefícios a cada** (Nunca, 30, 60, 90 dias ou **Outro**) procura uma vez por dia os benefícios das lojas que passaram do prazo, até 20 por dia, das mais perto para as mais longe, também nas lojas online. Embaixo de cada prazo, **Avisar no celular**: escolha em **Quem recebe** as pessoas da casa (as do Home Assistant, com o app do Home Assistant no celular; com o CronologIA instalado, cada uma na cor que tem lá) e toque em **Testar no meu celular** para ver como chega. O aviso diz as lojas novas perto de casa ou, por loja, o clube novo e o benefício novo; o toque abre Mais › Lojas.
 
 **Aba nova pela barra lateral**: no computador, o botão do meio do mouse (ou Ctrl + clique) numa linha da barra lateral abre aquela tela numa aba nova do navegador, dentro do Home Assistant.
+
+## Segurança
+
+O Home Assistant só deixa o EconomIA abrir as pastas dele (`/data`, `share/economia` e `media/economia`), a Memória da IA (`share/familia`) e os avisos que os outros apps deixam em `share`. Nenhum outro programa roda dentro do app.

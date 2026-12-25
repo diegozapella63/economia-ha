@@ -151,7 +151,7 @@ class TestJanelasLargas196(unittest.TestCase):
 
 
 # a paleta da família: a cor cheia (os fundos) e a da letra (o que se lê no claro), as mesmas nos 8 apps
-FAMILIA = {"vermelho": ("#FF5A4F", "#C42A1F"), "coral": ("#FF8A65", "#C2410C"), "laranja": ("#FFA23E", "#B45309"), "ouro": ("#F2C14E", "#8A6100"),
+FAMILIA = {"vermelho": ("#FF5A4F", "#C42A1F"), "coral": ("#FF8A65", "#B23909"), "laranja": ("#FFA23E", "#A34A07"), "ouro": ("#F2C14E", "#8A6100"),
            "verde": ("#8BD45F", "#3F7A17"), "menta": ("#4ED3A6", "#0E7A57"), "turquesa": ("#3CCBDA", "#0B7285"), "azul": ("#62B5FF", "#0B67A8"),
            "indigo": ("#8F9BFF", "#3D4BC2"), "lilas": ("#B99BFF", "#6D3FD6"), "rosa": ("#FF77A9", "#BE185D"), "grafite": ("#B5B9C2", "#4E5560")}
 
