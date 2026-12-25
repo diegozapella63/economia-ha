@@ -60,8 +60,15 @@ async def main():
             check((app.config_salva().get("online") or {}).get("mercados_entrega") is False, "desligado fica gravado")
             await pg.click('#onEntrega')
             await pg.wait_for_timeout(600)
+            # todos os avisos desde o toque: o «Ofertas atualizadas» que chega logo depois passa por cima deste
+            await pg.evaluate("() => { const t = document.getElementById('toast'); window._avisos = []; new MutationObserver(() => window._avisos.push(t.textContent.replace(/\\s+/g, ' ').trim())).observe(t, { childList: true, characterData: true, subtree: true }); }")
             await pg.click('#entregaKm [data-v="15"]')
-            check(" ".join((await pg.locator("#toast").inner_text()).split()) == "Mercados que entregam: até 15 km", f"o aviso ({await pg.locator('#toast').inner_text()})")
+            avisos = []
+            for _ in range(50):
+                avisos = await pg.evaluate("() => window._avisos")
+                if "Mercados que entregam: até 15 km" in avisos: break
+                await pg.wait_for_timeout(100)
+            check("Mercados que entregam: até 15 km" in avisos, f"o aviso ({avisos})")
             await pg.wait_for_timeout(800)
             check(km() == 15, f"a distância fica gravada ({km()})")
             await pg.click('#entregaKm [data-v="outro"]')
