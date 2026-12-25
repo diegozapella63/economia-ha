@@ -129,6 +129,8 @@ async def computador(app, p):
     check(all(x["aberta"] for x in m["l"]) and [x["txt"] for x in m["l"]] == ["Filtros", "Ordenar por"] and m["vao"] == 8, f"{t} no computador, as duas abertas, com 8 px entre elas ({m})")
     bs = await pg.evaluate(BOTOES, "#ofOrdem [data-ord]")
     check(len({x["top"] for x in bs}) == 1 and len({x["larg"] for x in bs}) == 1 and all(x["alto"] == 50 for x in bs), f"{t} as três numa linha, do mesmo tamanho ({bs})")
+    sobra = await pg.evaluate("Math.round(document.getElementById('filters').getBoundingClientRect().width - document.getElementById('ofSoLista').closest('label').getBoundingClientRect().width)")
+    check(sobra == 0, f"{t} a chave na largura dos botões do Filtros ({sobra})")
     # um item novo na lista: a oferta dele passa a ser da lista, sem recarregar
     await pg.click('#lado [data-lado="lista"]')
     await adicionar(pg, "Azeite 500 ml")
