@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.150.1
+
+- **Ofertas**: a escolha da loja virou o **Filtros**, com um botão para cada loja. Todas aparecem na tela, e ele fecha pelo
+  título.
+
 ## 1.150.0
 
 - **Proteção**: o Home Assistant só deixa o app abrir as pastas dele, e nenhum outro programa roda dentro dele.

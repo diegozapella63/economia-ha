@@ -137,12 +137,20 @@ async def main():
             await pg.set_viewport_size({"width": 390, "height": 844})
             await pg.wait_for_timeout(200)
             # filtro por loja
-            # 1.36.0: a loja numa caixa de seleção, ao lado da busca nas ofertas
-            filtros = [t.strip() for t in await pg.locator("#filters option").all_inner_texts()]
-            check(filtros == ["Todas as lojas", "Panvel", "Farmácias Nissei"], f"filtros: só as lojas com oferta, sem a Farmácia Vida ({filtros})")
-            await pg.select_option("#filters", "farm-nissei")
+            # 1.150.1 (o dono, com o print da caixa fechada de um filtro: "deveria aparecer todas na tela, conforme padrão"): no
+            # Filtros, um botão por loja; no celular ele começa fechado, com a escolhida ao lado do nome
+            fl = pg.locator("#ofFiltrosL")
+            check(await fl.get_attribute("aria-expanded") == "false" and " ".join((await fl.inner_text()).split()) == "Filtros · Todas as lojas" and await pg.locator("#filters").is_hidden(), f"o Filtros fechado no celular ({await fl.inner_text()!r})")
+            await fl.click()
+            filtros = [t.strip() for t in await pg.locator("#filters .pick").all_inner_texts()]
+            check(filtros == ["Todas", "Panvel", "Farmácias Nissei"], f"filtros: só as lojas com oferta, sem a Farmácia Vida ({filtros})")
+            med = await pg.locator("#filters .pick").evaluate_all("(x) => x.map((b) => { const r = b.getBoundingClientRect(), g = b.parentElement.getBoundingClientRect(), u = [...b.parentElement.children].filter((c) => Math.abs(c.getBoundingClientRect().top - r.top) < 2).pop().getBoundingClientRect(); return [Math.round(r.height), Math.round(g.right - u.right), b.scrollWidth <= b.clientWidth, !!b.querySelector('svg')]; })")
+            check(all(m[0] == med[0][0] >= 48 and m[2] and m[3] for m in med), f"os botões da mesma altura, com o ícone e o nome inteiro ({med})")
+            await pg.screenshot(path=f"{SHOTS}/ec-ofertas-filtros.png")
+            await pg.click('#filters [data-loja="farm-nissei"]')
+            check(await pg.locator('#filters .pick[aria-pressed="true"]').all_inner_texts() == ["Farmácias Nissei"], "só a Nissei marcada")
             check(await deals(pg) == ["Dipirona 1 g · 10 comprimidos", "Rivotril 2 mg"], f"só a Nissei ({await deals(pg)})")
-            await pg.select_option("#filters", "todas")
+            await pg.click('#filters [data-loja="todas"]')
             await pg.fill("#ofBusca", "dipirona")
             check(await deals(pg) == ["Dipirona 1 g · 10 comprimidos"], f"a busca nas ofertas ({await deals(pg)})")
             await pg.fill("#ofBusca", "xyz")
@@ -157,10 +165,10 @@ async def main():
             check(len(cups) == 3 and all("nissei" in c.lower() and "panvel" not in c.lower() for c in cups), f"só os cupons da Nissei, com o que está no app dela ({cups})")
             await pg.fill("#ofBusca", "")
             check(await pg.locator("#tickets .ticket").count() >= 3, "sem nada escrito, os cupons de volta")
-            await pg.select_option("#filters", "farm-nissei")
+            await pg.click('#filters [data-loja="farm-nissei"]')
             # o Destaque leva à oferta: volta para Todas e a linha pisca no meio da tela
             await pg.click("#factTop")
-            check(await pg.input_value("#filters") == "todas", "o Destaque volta para Todas")
+            check(await pg.locator('#filters .pick[aria-pressed="true"]').all_inner_texts() == ["Todas"], "o Destaque volta para Todas")
             linha = pg.locator('#deals .deal', has_text="Protetor solar")
             check("achada" in (await linha.get_attribute("class")), "a oferta do Destaque fica marcada")
             await pg.wait_for_timeout(900)
@@ -309,8 +317,8 @@ async def main():
             await pg.click('#cats [data-cat="online"]')
             await pg.wait_for_timeout(300)
             check(await pg.text_content("#ofertasMeta") == "Preço com frete para o seu CEP.", "online: preço com frete")
-            grupo = pg.locator('#filters optgroup[label="Mercados da região que entregam"]')
-            soltas = [t.strip() for t in await pg.locator("#filters > option").all_inner_texts()]
+            grupo = pg.locator('#filters [aria-label="Mercados da região que entregam"]')
+            soltas = [t.strip() for t in await pg.locator('#filters [aria-label="Loja"] .pick').all_inner_texts()]
             check(await grupo.count() == 1 and "Bistek" in await grupo.text_content() and "Amazon" in soltas, f"os mercados da região separados ({soltas})")
             cafe = (await pg.locator("#deals .deal", has_text="Café").inner_text()).replace("\xa0", " ")
             check("Frete grátis" in cafe and "Chega em 2 dias" in cafe and "Loja oficial" in cafe and "Você se interessa por café" in cafe, f"café na Amazon ({cafe[:120]})")
@@ -333,7 +341,7 @@ async def main():
             await pg.wait_for_timeout(1200)
             await pg.click('.tabbar [data-view="ofertas"]')
             await pg.click('#cats [data-cat="online"]')
-            check("Nenhuma oferta nas lojas que você acompanha." in await pg.text_content("#deals") and await pg.locator("#filters").is_hidden(),
+            check("Nenhuma oferta nas lojas que você acompanha." in await pg.text_content("#deals") and await pg.locator("#ofFiltros").is_hidden(),
                   "Amazon fora da busca e Bistek com os mercados da região desligados: sem ofertas nem filtros")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()

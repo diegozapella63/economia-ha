@@ -431,8 +431,11 @@ li.deal > .off{grid-column:2;justify-self:start}
 .hide-menu > button:last-child:nth-child(even){grid-column:1 / -1}
 .hide-menu.termo-form > button:last-child{grid-column:auto}
 .hide-btn:disabled{text-decoration:none;opacity:.7}
-.of-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 10px}
-.of-filtros:has(> select[hidden]){display:none}
+/* 1.150.1 (o dono, com o print da caixa fechada: "nao deveria ser assim a lsita, deveria aparecer todas na tela, conforme padrão"): a Loja
+   das Ofertas no Filtros, que fecha pelo título: um botão por loja, com os mercados da região no grupo deles (era uma caixa) */
+.of-filtros{margin:0 0 10px}
+#filters{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:4px}
+#filters[hidden]{display:none}
 /* 1.103.0: o Resumo é um cartão; os números dele num quadro recuado, um tom acima do cartão */
 .of-grade{display:flex;flex-direction:column;gap:18px}
 .of-resumo .fact{background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
@@ -2382,7 +2385,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <section class="panel of-ofertas" aria-labelledby="h-ofertas">
         <div class="sec-head"><h2 id="h-ofertas"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></span>Ofertas</h2></div>
         <p class="sec-meta" id="ofertasMeta"></p>
-        <div class="of-filtros"><select class="field" id="filters" aria-label="Loja"></select></div>
+        <div class="agrupar of-filtros" id="ofFiltros"><button type="button" class="agrupar-l" id="ofFiltrosL" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span>Filtros</span><span class="agrupar-val" id="ofFiltrosVal" hidden></span></button><div id="filters"></div></div>
         <ul class="deals" id="deals"></ul>
         <div id="dealsInat"></div>
       </section>
@@ -6455,7 +6458,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.150.0';
+  var VERSAO = '1.150.1';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -6672,16 +6675,33 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaFiltros(){
     var tem = comOferta(), redes = arr(CAT.redes).filter(function(r){ return acompanha(r.id) && tem[r.id]; });
-    // 1.36.0: a loja numa caixa de seleção (antes, um botão por loja) e, ao lado, a busca nas ofertas
-    $('filters').hidden = redes.length < 2;
+    // 1.150.1: a loja em botões, todas à vista, no Filtros (era uma caixa de seleção desde a 1.36.0)
+    $('ofFiltros').hidden = redes.length < 2;
     if (filtro !== 'todas' && !redes.some(function(r){ return r.id === filtro; })) filtro = 'todas';
-    var op = function(r){ return '<option value="' + r.id + '"' + (r.id === filtro ? ' selected' : '') + '>' + esc(r.nome) + '</option>'; };
+    var bt = function(r){ return '<button type="button" class="pick" data-loja="' + esc(r.id) + '" aria-pressed="' + (r.id === filtro) + '">'
+      + (r.id === 'todas' ? svgT('store').replace('t-ic', 'pick-ic') : icPick(IC_PICK[CAT.id])) + '<span>' + esc(r.nome) + '</span></button>'; };
+    var grupo = function(titulo, l){ return '<div class="group"><h3>' + titulo + '</h3><div class="picks" role="group" aria-label="' + titulo + '">' + l.map(bt).join('') + '</div></div>'; };
     var reg = CAT.id === 'online' ? redes.filter(function(r){ return regional(r.id); }) : [];
     var mkt = redes.filter(function(r){ return reg.indexOf(r) < 0; });
-    $('filters').innerHTML = [{id:'todas', nome:'Todas as lojas'}].concat(mkt).map(op).join('')
-      + (reg.length ? '<optgroup label="Mercados da região que entregam">' + reg.map(op).join('') + '</optgroup>' : '');
+    $('filters').innerHTML = grupo('Loja', [{id:'todas', nome:'Todas'}].concat(mkt)) + (reg.length ? grupo('Mercados da região que entregam', reg) : '');
+    iconesGrupos($('filters'));
+    marcaFiltro();
   }
-  $('filters').addEventListener('change', function(){ filtro = this.value || 'todas'; menuAberto = null; pintaDeals(); });
+  function marcaFiltro(){  // a escolhida nos botões e, com o Filtros fechado, ao lado do nome
+    var shut = altoFechado('ofFiltrosFechado');
+    $('ofFiltros').classList.toggle('fechado', shut);
+    $('ofFiltrosL').setAttribute('aria-expanded', String(!shut));
+    $('filters').hidden = shut;
+    $('ofFiltrosVal').hidden = !shut;
+    $('ofFiltrosVal').textContent = '· ' + (filtro === 'todas' ? 'Todas as lojas' : (LOJA[filtro] || {}).nome || '');
+    Array.prototype.forEach.call($('filters').querySelectorAll('.pick'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.loja === filtro)); });
+  }
+  $('ofFiltrosL').addEventListener('click', function(){ ui.ofFiltrosFechado = !altoFechado('ofFiltrosFechado'); salvarUI(); marcaFiltro(); });
+  $('filters').addEventListener('click', function(ev){
+    var b = ev.target.closest('.pick');
+    if (!b) return;
+    filtro = b.dataset.loja; menuAberto = null; marcaFiltro(); pintaDeals();
+  });
   // 1.144.0 (a revisão final, nos 8 apps): a busca que não acha nada: a mesma frase em toda tela e o Limpar, que é o X do campo (o
   // nosso ou o do navegador). Onde o campo está logo em cima (a barra lateral), só a frase
   var NADA_ACHADO = 'Nada com esse nome. Tente outra palavra.';
@@ -14180,7 +14200,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp|celular/i, 'phone'], [/Quem|pessoa/i, 'user']];
   // 1.67.5: o ícone pequeno antes do título de cada campo (.group > h3), também nos que a tela desenha depois
   T_IC.pata = IC_PICK.petshops;
-  var G_PAL = [[/^Paradas/, 'pin'], [/^O que comprar|^Compare/, 'list'], [/^O que acompanhar/, 'store'], [/^Pets/, 'pata'], [/^Distância/, 'pin'], [/^Dias/, 'calendar'], [/estoque/i, 'box'],
+  var G_PAL = [[/^Loja$/, 'store'], [/^Paradas/, 'pin'], [/^O que comprar|^Compare/, 'list'], [/^O que acompanhar/, 'store'], [/^Pets/, 'pata'], [/^Distância/, 'pin'], [/^Dias/, 'calendar'], [/estoque/i, 'box'],
     [/entrega|online|Online/i, 'truck']];
   function iconesGrupos(raiz){
     if (!T_IC || !T_PAL || !G_PAL) return;  // antes do iniciar(), as listas dos ícones ainda não existem: ele chama de novo

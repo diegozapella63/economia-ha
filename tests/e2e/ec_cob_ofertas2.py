@@ -72,11 +72,11 @@ async def main():
               T.G['merc-cinza'].nota = 'O Mercado Cinza não tem ofertas de exemplo.'; T.filtro = 'merc-cinza'; T.pintaDeals(); r.push(vazio());
               T.filtro = 'todas'; const oc = T.estado.ocultas; T.estado.ocultas = T.CAT.ofertas.map(T.idOf); T.pintaDeals(); r.push(vazio());
               T.estado.ocultas = oc; const of = T.CAT.ofertas; T.CAT.ofertas = []; T.pintaDeals(); r.push(vazio()); T.CAT.ofertas = of;
-              const f = document.getElementById('filters'); T.pintaOfertasTela(); f.value = ''; f.dispatchEvent(new Event('change')); r.push(T.filtro);
+              T.pintaOfertasTela(); const f = document.getElementById('filters'); f.querySelectorAll('.pick')[1].click(); const um = T.filtro; f.click(); f.querySelector('.pick').click(); r.push([um !== 'todas', T.filtro]);
               return r; }""")
             check(r[0] == "Nada com esse nome. Tente outra palavra." and r[1] == "O Mercado Cinza não tem ofertas de exemplo.", f"a busca sem nada; a loja sem ofertas ({r[:2]})")
             check(r[2] == "Todas as ofertas daqui foram escondidas pelo seu perfil." and r[3] == "Nenhuma oferta nas lojas que você acompanha. Toque em Buscar ofertas.", f"escondidas; nenhuma ({r[2:4]})")
-            check(r[4] == "todas", "o filtro vazio é Todas as lojas")
+            check(r[4] == [True, "todas"], f"um toque filtra a loja, e o Todas volta ({r[4]})")
 
             # -- o menu de uma oferta
             r = await pg.evaluate("""async () => { const T = ECO_T, id = 'merc-azul|Café de Exemplo · 500 g', r = [];

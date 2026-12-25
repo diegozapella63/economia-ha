@@ -15,10 +15,16 @@ FECHADA = "() => !document.querySelector('.ss-wrap')"
 OPCOES = "() => [...document.querySelectorAll('.ss-list > *')].map((o) => (o.classList.contains('ss-group') ? '#' : '') + o.textContent.trim() + (o.disabled ? '!' : ''))"
 
 
+async def poe_caixa(pg):
+    """1.150.1: a Loja das Ofertas virou botões; aqui, uma caixa de teste no lugar dela."""
+    await pg.evaluate("""() => document.getElementById('ofFiltros').insertAdjacentHTML('afterend', '<select id="tLoja" class="field" aria-label="Loja">'
+        + '<option value="todas">Todas as lojas</option><option value="sol">Mercado do Sol</option><option value="lua">Mercado da Lua</option></select>')""")
+
+
 async def tocar_caixa(pg):
-    """O dedo no meio da caixa da Loja (à vista, no meio da tela)."""
-    await pg.locator("#filters").evaluate("(s) => s.scrollIntoView({block: 'center'})")
-    bx = await pg.locator("#filters").bounding_box()
+    """O dedo no meio da caixa (à vista, no meio da tela)."""
+    await pg.locator("#tLoja").evaluate("(s) => s.scrollIntoView({block: 'center'})")
+    bx = await pg.locator("#tLoja").bounding_box()
     await pg.touchscreen.tap(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
 
 
@@ -27,6 +33,7 @@ async def main():
         # ----- no celular: o toque de verdade, o Voltar, o fundo e o X -----
         b, pg = await abrir(p)
         await pg.click('.tabbar [data-view="ofertas"]')
+        await poe_caixa(pg)
         await tocar_caixa(pg)
         await espera(pg, ABERTA)
         check((await pg.text_content(".ss-head b")).strip() == "Loja", "o toque abre a caixa da Loja, com o título")
@@ -47,12 +54,13 @@ async def main():
         # ----- no computador: o teclado -----
         b, pg = await abrir(p, largura=1280, altura=900, toque=False)
         await pg.click('#lado [data-lado="ofertas"]')
+        await poe_caixa(pg)
         # 1.126.1 (o dono: "deixar o campo todas as lojas na largura do card"): a caixa na largura do cartão
-        larg = await pg.evaluate("""() => { const s = document.getElementById('filters').getBoundingClientRect(), c = document.querySelector('.of-filtros').getBoundingClientRect();
+        larg = await pg.evaluate("""() => { const s = document.getElementById('tLoja').getBoundingClientRect(), c = document.querySelector('.of-filtros').getBoundingClientRect();
           return [Math.round(s.width), Math.round(c.width)]; }""")
         check(larg[0] == larg[1] and larg[0] > 600, f"no computador, o Todas as lojas na largura do cartão ({larg})")
-        antes = await pg.input_value("#filters")
-        await pg.focus("#filters")
+        antes = await pg.input_value("#tLoja")
+        await pg.focus("#tLoja")
         await pg.keyboard.press("Alt+ArrowDown")
         await espera(pg, ABERTA)
         check(await pg.evaluate("() => document.activeElement.classList.contains('on')"), "Alt+seta para baixo abre a caixa, com o foco na escolhida")
@@ -62,15 +70,15 @@ async def main():
         nome = (await pg.evaluate("() => document.activeElement.textContent")).strip()
         await pg.keyboard.press("Enter")
         await espera(pg, FECHADA)
-        depois = await pg.input_value("#filters")
-        check(depois != antes and nome in (await pg.locator("#filters option:checked").text_content()),
+        depois = await pg.input_value("#tLoja")
+        check(depois != antes and nome in (await pg.locator("#tLoja option:checked").text_content()),
               f"as setas andam e o Enter escolhe ({antes} → {depois}, {nome})")
-        check(await pg.evaluate("() => document.activeElement.id") == "filters", "o foco volta para a caixa")
+        check(await pg.evaluate("() => document.activeElement.id") == "tLoja", "o foco volta para a caixa")
         await pg.keyboard.press("F4")
         await espera(pg, ABERTA)
         await pg.keyboard.press("Escape")
         await espera(pg, FECHADA)
-        check(await pg.input_value("#filters") == depois, "o F4 abre a caixa e o Esc fecha sem mudar")
+        check(await pg.input_value("#tLoja") == depois, "o F4 abre a caixa e o Esc fecha sem mudar")
 
         # ----- numa janela modal, com grupos, opções desligadas e o título pelo aria-labelledby -----
         await pg.evaluate("""() => document.body.insertAdjacentHTML('beforeend', '<dialog id="tDlg"><p id="tTit">Fruta da Ana</p>'
@@ -103,7 +111,7 @@ async def main():
         # ----- as cores e o ícone que um app pode dar (window.__selectSheet.theme e .icon) -----
         await pg.evaluate("""() => { window.__selectSheet.theme = () => ({ dark: true, accent: '#d9480f', bg: 'rgb(1, 2, 3)', fg: 'rgb(250, 250, 250)', muted: '#888888' });
             window.__selectSheet.icon = () => '<svg id="tIcone" viewBox="0 0 24 24"></svg>'; }""")
-        await pg.focus("#filters")
+        await pg.focus("#tLoja")
         await pg.keyboard.press("Enter")
         await espera(pg, ABERTA)
         fundo = await pg.evaluate("() => getComputedStyle(document.querySelector('.ss-sheet')).backgroundColor")
@@ -111,7 +119,7 @@ async def main():
         await pg.keyboard.press("Escape")
         await espera(pg, FECHADA)
         await pg.evaluate("() => { window.__selectSheet.theme = null; window.__selectSheet.icon = () => { throw new Error('x'); }; }")
-        await pg.focus("#filters")
+        await pg.focus("#tLoja")
         await pg.keyboard.press("Enter")
         await espera(pg, ABERTA)
         check(await pg.locator(".ss-ic svg").count() == 1, "o ícone do app que falha: fica o de uma lista")
