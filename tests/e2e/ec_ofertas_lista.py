@@ -57,6 +57,7 @@ async def celular(app, p, w):
 
     # o Ordenar por
     await pg.click("#ofOrdemL")
+    await pg.evaluate("() => semCorte.conferir(document)")  # os botões acabaram de aparecer: a conferida viria no quadro seguinte
     bs = await pg.evaluate(BOTOES, "#ofOrdem [data-ord]")
     check([x["txt"] for x in bs] == ["Para você", "Maior desconto", "Menor preço"] and [x["on"] for x in bs] == [True, False, False], f"{t} as três ordens à vista, com a Para você marcada ({bs})")
     # em 320 px, o nome em duas linhas fica no lugar do ícone (o semcorte.js, igual nos 8 apps)
