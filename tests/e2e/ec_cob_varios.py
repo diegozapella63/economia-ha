@@ -20,7 +20,7 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": 
 CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "online"], "lista": [{"produto": "Arroz de Exemplo"}]}
 
 # o fetch do api/config troca pelo que se pede: {ok: false}, um JSON ou cair
-SALVA = """async (modo) => { const T = ECO_T, f0 = window.fetch, t = document.getElementById('toast');
+SALVA = """async (modo) => { const T = ECO_T, f0 = window.fetch, t = document.getElementById('toast'); await quieto();
   window.fetch = (u, o) => { if (String(u).indexOf('api/config') < 0) return f0(u, o);
     if (modo === 'cai') return Promise.reject(new TypeError('Failed to fetch'));
     if (modo === 'recusa') return Promise.resolve({ok: false, json: () => Promise.resolve({})});
@@ -71,7 +71,7 @@ async def main():
             r = await pg.evaluate(SALVA, "recusa")
             check(r[0] == "Não consegui salvar. Tente de novo.", f"o servidor recusou ({r})")
             r = await pg.evaluate(SALVA, "cai")
-            check(r[0] == "Sem conexão. A mudança vai quando ela voltar.", f"sem conexão ({r})")  # 1.144.0: a mudança espera a rede
+            check(r[0] == "Sem conexão. A mudança vai quando a conexão voltar.", f"sem conexão ({r})")  # 1.144.0: a mudança espera a rede
             r = await pg.evaluate(SALVA, "sem-rev")
             check(r[0] == "", f"sem aviso ({r})")
             r = await pg.evaluate(SALVA, "junta")

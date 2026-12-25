@@ -23,13 +23,13 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "opcoes": {"listas"
 
 # toca no botão (pelo seletor, dentro do #listasWrap) e devolve o aviso que apareceu (ou "")
 TOCA = """() => { window.toca = async (sel, raiz = '#listasWrap', avisa = false) => {
-  const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
+  const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
   const b = document.querySelector(raiz + ' ' + sel) || document.querySelector('#jnCorpo ' + sel); if (!b) return 'sem ' + sel;  // 1.107.0: ou na janela
-  b.click(); await dorme(120);
+  b.click(); await dorme(120); await quieto();
   for (let i = 0; avisa && i < 19 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);  // 1.144.0: como no envia()
   return t.hidden ? '' : t.textContent.trim(); };
-  window.envia = async (nome) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-    document.getElementById('listaNome').value = nome; document.getElementById('listaForm').requestSubmit(); await dorme(120);
+  window.envia = async (nome) => { const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
+    document.getElementById('listaNome').value = nome; document.getElementById('listaForm').requestSubmit(); await dorme(120); await quieto();
     // 1.138.0: com a máquina ocupada, o aviso pode chegar depois dos 120 ms: espera até 2 s por ele
     for (let i = 0; i < 19 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);
     return t.hidden ? '' : t.textContent.trim(); };
@@ -94,7 +94,7 @@ async def main():
             r = await pg.evaluate("""async () => { const T = ECO_T; await toca('[data-lnova]'); const t = document.querySelector('#jnCorpo [data-ldobra="icone"]');
               t.click(); const a = [t.parentNode.classList.contains('fechado'), t.getAttribute('aria-expanded'), T.ui.listaFech.indexOf('icone') >= 0];
               t.click(); a.push(T.ui.listaFech.indexOf('icone') >= 0);
-              document.getElementById('listaNome').value = 'Feira'; document.querySelector('#listaForm [data-loutro]').click(); await dorme(150);
+              document.getElementById('listaNome').value = 'Feira'; document.querySelector('#listaForm [data-loutro]').click(); await dorme(150); await quieto();
               a.push(document.getElementById('toast').textContent.trim(), !document.getElementById('janela').hidden, document.getElementById('listaNome').value, !!(T.LISTA_ED && T.LISTA_ED.novo),
                      T.estado.listas.some((l) => l.nome === 'Feira'));
               document.getElementById('jnX').click(); await dorme(120); return a; }""")

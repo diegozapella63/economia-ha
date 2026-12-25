@@ -81,6 +81,11 @@ def texto_beneficios(linhas):
     return {"title": "🎁 Benefício novo de clube" if len(linhas) == 1 else f"🎁 Benefícios novos de clube: {len(linhas)} lojas", "message": _linhas(linhas)}
 
 
+def texto_baixou(linhas):
+    """1.152.0: o aviso dos itens da lista que baixaram de preço, até 3 («Item: R$ 0,00 em Loja, 12% abaixo da média»)."""
+    return {"title": "📉 Item da lista baixou de preço" if len(linhas) == 1 else f"📉 Itens da lista baixaram de preço: {len(linhas)}", "message": _linhas(linhas, 3)}
+
+
 APP_AVISO, ICONE_AVISO = "EconomIA", "mdi:receipt-text-outline"
 
 
@@ -127,7 +132,7 @@ class Avisos:
     def enviar(self, alvos, texto, tag, grupo="economia-lojas", canal="Lojas", caminho=""):
         """Manda o aviso para estes celulares (notify.mobile_app_*); devolve quantos o Home Assistant aceitou. grupo e
         canal separam os avisos no Android (as lojas novas de um lado, os benefícios do outro); caminho: a tela que o
-        toque abre (/mais/lojas, que a tela recebe do Home Assistant). Como em todos os apps da família, o título começa
+        toque abre (/mais/lojas ou /agora, que a tela recebe do Home Assistant). Como em todos os apps da família, o título começa
         pelo nome do app ("EconomIA · 🏪 Loja nova perto de casa") e o ícone pequeno é o do app: no celular, todos chegam
         como Home Assistant."""
         url = endereco_app()

@@ -1,6 +1,6 @@
 # EconomIA 0.19.0: o Roteiro: total, paradas da mais perto para a mais longe, pedido online do que sai mais barato com
 # frete, o número de paradas (1 a 4) e a recomendação, Compare, "Sem limite de paradas", o que acaba (Acabando),
-# preço de clube de quem é sócio, "Ainda sem preço" e o link da rota no Google Maps (com a casa no começo e no fim).
+# preço de clube de quem é sócio, "Sem preço em nenhuma loja" e o link da rota no Google Maps (com a casa no começo e no fim).
 import asyncio
 import urllib.parse
 from datetime import datetime, timedelta, timezone
@@ -73,7 +73,7 @@ async def main():
             amz = (await pg.locator("#rotRes .parada", has_text="Amazon").inner_text()).replace("\xa0", " ")
             check("Café Pilão 500 g" in amz and "chega em 2 dias" in amz, "o café pedido online, com o prazo")
             txt_rot = await pg.text_content("#rotRes")
-            check("Ainda sem preço" in txt_rot and "Abacaxi" in txt_rot, "o que ainda não tem preço")
+            check("Sem preço em nenhuma loja" in txt_rot and "Abacaxi" in txt_rot, "o que não tem preço")
             href = await pg.get_attribute('#rotRes a:has-text("Abrir rota no Maps")', "href")
             # 1.22.0: o Abrir rota no Maps na largura do cartão, como os botões de todos os apps; 1.126.1: com o recuo da
             # parada (13 px de cada lado), da largura do Simular carrinho

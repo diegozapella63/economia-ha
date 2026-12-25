@@ -274,7 +274,106 @@ class BeneficiosSozinho(Base):
         self.assertIn("Mercado Verde Exemplo", S.lojas_dos_beneficios(S.ler_config(), S.ler_json(S.OFERTAS, {}), 90, AGORA), "a data sem o fuso conta como velha")
 
 
+class ItemBaixou(Base):
+    """1.152.0 (a ideia aprovada EC-R41): o Item da lista baixou de preço: depois da busca, uma mensagem só com até 3 itens abaixo da
+    média do histórico; o mesmo preço não avisa de novo, nem quando a loja falha uma busca e volta."""
+
+    def setUp(self):
+        super().setUp()
+        self.hoje = "2026-12-12"
+        self.S.hoje_br = lambda: self.hoje
+
+    def monta(self, **kw):
+        self.cfg(**dict(dict(baixou_aviso=True, baixou_para=["person.ana"], lista=[{"produto": p} for p in ("Café 500 g", "Leite integral", "Arroz 5 kg", "Azeite 500 ml", "Banana")]), **kw))
+
+    def busca(self, dia=None, **precos):
+        """O que a busca deixa gravado: o preço de agora de cada item (no Mercado Azul Exemplo); depois dela, o aviso."""
+        S = self.S
+        self.hoje = dia or self.hoje
+        nomes = {"cafe": "Café 500 g", "leite": "Leite integral", "arroz": "Arroz 5 kg", "azeite": "Azeite 500 ml", "banana": "Banana"}
+        S.gravar_json(S.OFERTAS, dict(ofertas(("m-a", "Mercado Azul Exemplo", 0.5)), lista=[{"produto": nomes[k], "precos": {"m-a": v}} for k, v in precos.items()]))
+        self.enviados.clear()
+        return [x["produto"] for x in S.avisar_o_que_baixou()]
+
+    def historico(self, **precos):
+        nomes = {"cafe": "cafe 500 g", "leite": "leite integral", "arroz": "arroz 5 kg", "azeite": "azeite 500 ml", "banana": "banana"}
+        self.S.gravar_json(self.S.PRECOS_DIA, {nomes[k]: {"nome": nomes[k], "dias": {f"2026-12-{d:02d}": [v, "Mercado Azul Exemplo"] for d in (2, 5, 8)}} for k, v in precos.items()})
+
+    def test_uma_mensagem_so_com_os_de_maior_diferenca(self):
+        S = self.S
+        self.monta()
+        self.historico(cafe=20, leite=5, arroz=30, azeite=40, banana=7)
+        self.assertEqual(self.busca(cafe=16, leite=4.9, arroz=20, azeite=36, banana=6), ["Arroz 5 kg", "Café 500 g", "Banana", "Azeite 500 ml"], "o leite, 2% abaixo, não")
+        self.assertEqual(len(self.enviados), 1)
+        alvo, m = self.enviados[0]
+        self.assertEqual((alvo, m["title"]), ("mobile_app_pixel_8", "EconomIA · 📉 Itens da lista baixaram de preço: 4"))
+        self.assertEqual(m["message"], "• Arroz 5 kg: R$ 20,00 em Mercado Azul Exemplo, 27% abaixo da média\n• Café 500 g: R$ 16,00 em Mercado Azul Exemplo, 16% abaixo da média\n"
+                                       "• Banana: R$ 6,00 em Mercado Azul Exemplo, 11% abaixo da média\ne mais 1")
+        self.assertEqual((m["data"]["url"], m["data"]["tag"], m["data"]["channel"]), ("/app/a1b2c3d4_ofertas_do_bairro/agora", "economia-precos", "Preços que baixaram"))
+        self.assertEqual((self.busca(cafe=16, leite=4.9, arroz=20, azeite=36, banana=6), self.enviados), ([], []), "a busca seguinte, com os mesmos preços")
+        self.assertEqual(self.busca(cafe=14, leite=4.9, arroz=21, azeite=36, banana=6), ["Café 500 g"], "mais baixo avisa; mais alto que o do aviso, não")
+        self.assertEqual(self.enviados[0][1]["title"], "EconomIA · 📉 Item da lista baixou de preço")
+        self.assertEqual(S.ler_json(S.BAIXOU)["cafe 500 g"], {"preco": 14, "visto": "2026-12-12"})
+
+    def test_o_que_subiu_e_voltou(self):
+        self.monta()
+        self.historico(cafe=20)
+        self.assertEqual(self.busca(cafe=15), ["Café 500 g"])
+        self.assertEqual(self.busca("2026-12-13", cafe=20), [])
+        self.assertEqual(self.busca("2026-12-14", cafe=15), [], "a loja falhou uma busca: não é novidade")
+        self.assertEqual(self.busca("2026-12-15", cafe=20), [])
+        self.assertEqual(self.busca("2026-12-22", cafe=15), ["Café 500 g"], "uma semana sem o preço baixo: avisa outra vez")
+        self.assertEqual(self.busca("2027-01-20", cafe=15), [], "o mesmo preço, buscado um mês depois")
+
+    def test_quem_nao_entra(self):
+        S = self.S
+        self.historico(cafe=20, leite=5, arroz=30, azeite=40)
+        h = S.ler_json(S.PRECOS_DIA)
+        h["arroz 5 kg"]["dias"] = {"2026-12-02": [30, "Mercado Azul Exemplo"]}
+        S.gravar_json(S.PRECOS_DIA, h)
+        precos = dict(cafe=10, leite=3, arroz=15, azeite=20, banana=1)
+        listas = {"opcoes": {"listas": True}, "listas": [{"id": "s", "nome": "Semanal", "comprados": ["leite integral"]}]}
+        self.monta(lista=[{"produto": "Café 500 g", "compras": ["2026-12-12"]}, {"produto": "Leite integral", "listas": ["s"]}, {"produto": "Arroz 5 kg"}, {"produto": "Banana"}], **listas)
+        self.assertEqual(self.busca(**precos), [], "o comprado hoje, o comprado na lista pronta, o de 2 dias de preço, o sem histórico e o fora da lista")
+        self.assertEqual(self.S.abaixo_da_media(S.ler_config())[1], {"arroz 5 kg", "banana"})
+        self.monta(baixou_aviso=False)
+        self.assertEqual((self.busca(**precos), S.ler_json(S.BAIXOU)), ([], None), "desligada")
+        self.monta(baixou_para=[])
+        self.assertEqual((self.busca(**precos), S.ler_json(S.BAIXOU)), ([], None), "sem ninguém escolhido, nada fica como avisado")
+        self.monta()
+        self.assertEqual(self.busca(**precos), ["Azeite 500 ml", "Café 500 g", "Leite integral"], "a mesma diferença: pelo nome")
+
+    def test_o_aviso_que_nao_foi_e_o_que_saiu_da_lista(self):
+        S = self.S
+        self.monta()
+        self.historico(cafe=20)
+        S.AVISOS = self.A.Avisos(ha_falso(self.enviados, falha=("mobile_app_pixel_8",)), ws_falso, self.log.append)
+        self.assertEqual((self.busca(cafe=15), S.ler_json(S.BAIXOU)), ([], None), "o Home Assistant recusou")
+        S.AVISOS = self.A.Avisos(ha_falso(self.enviados), ws_falso, self.log.append)
+        self.assertEqual(self.busca(cafe=15), ["Café 500 g"], "vai na próxima")
+        S.gravar_json(S.BAIXOU, dict(S.ler_json(S.BAIXOU), estranho=7, leite={"preco": "x"}))
+        self.monta(lista=[{"produto": "Leite integral"}])
+        self.assertEqual((self.busca(leite=5), S.ler_json(S.BAIXOU)), ([], {}), "o que saiu da lista é esquecido")
+        S.gravar_json(S.BAIXOU, ["ruim"])
+        self.assertEqual((self.busca(leite=5), S.ler_json(S.BAIXOU)), ([], {}))
+        self.assertIn("baixou.json", S.ARQ_BACKUP)
+        S.zerar()
+        self.assertFalse(os.path.exists(S.BAIXOU), "o Começar do zero apaga")
+
+
 class Ferramentas(Base):
+    def test_o_aviso_do_que_baixou(self):
+        """1.152.0: a chave Item da lista baixou de preço, pelo CorrerIA."""
+        S = self.S
+        self.cfg(baixou_para=["person.ana"])
+        usa = lambda nome, **a: S.usar_ferramenta(nome, a, "Claude")  # noqa: E731
+        self.assertIs(json.loads(usa("opcoes"))["avisar_item_que_baixou"], False, "desligada de início")
+        self.assertEqual(usa("mudar_opcoes", avisar_item_que_baixou=True), "Opções mudadas: avisa os itens da lista que baixaram de preço no celular.")
+        self.assertEqual((S.ler_config()["baixou_aviso"], json.loads(usa("opcoes"))["avisar_item_que_baixou"]), (True, True))
+        self.assertIn("não avisa os itens da lista", usa("mudar_opcoes", avisar_item_que_baixou=False))
+        with self.assertRaisesRegex(S.ErroFerramenta, "avisar_item_que_baixou: true ou false"):
+            usa("mudar_opcoes", avisar_item_que_baixou="sim")
+
     def test_opcoes_e_mudar_opcoes(self):
         S = self.S
         self.cfg()
@@ -303,6 +402,15 @@ class Celular(Base):
         S.gravar_json(S.CLUBES_FILE, {"a": {"clube": "Clube Azul", "loja": "Mercado Azul Exemplo", "em": "2026-12-01"}, "b": {"clube": None}})
         S.testar_aviso("u-ana", "beneficios")
         self.assertEqual((self.enviados[-1][1]["message"], self.enviados[-1][1]["data"]["tag"]), ("Exemplo:\n• Mercado Azul Exemplo: Clube Azul", "economia-beneficios-teste"))
+        S.testar_aviso("u-ana", "baixou")  # 1.152.0
+        self.assertEqual(self.enviados[-1][1]["message"], "Exemplo:\n• Café 500 g: R$ 18,90 em Mercado Exemplo, 12% abaixo da média", "nada abaixo da média: o exemplo")
+        self.cfg(lista=[{"produto": "Arroz 5 kg"}])
+        S.gravar_json(S.PRECOS_DIA, {"arroz 5 kg": {"nome": "Arroz 5 kg", "dias": {f"2026-12-{d:02d}": [30, "Mercado Azul Exemplo"] for d in (2, 5, 8)}}})
+        S.gravar_json(S.OFERTAS, dict(ofertas(("m-a", "Mercado Azul Exemplo", 0.5)), lista=[{"produto": "Arroz 5 kg", "precos": {"m-a": 20}}]))
+        S.testar_aviso("u-ana", "baixou")
+        m = self.enviados[-1][1]
+        self.assertEqual((m["message"], m["data"]["tag"], m["data"]["url"]), ("Exemplo:\n• Arroz 5 kg: R$ 20,00 em Mercado Azul Exemplo, 27% abaixo da média", "economia-precos-teste", "/app/a1b2c3d4_ofertas_do_bairro/agora"))
+        self.assertIsNone(S.ler_json(S.BAIXOU), "o Testar não conta como avisado")
         for uid, erro in (("u-beto", "Nenhum celular ligado a você"), ("u-outro", "não está ligada a uma pessoa"), (None, "não está ligada a uma pessoa")):
             with self.assertRaisesRegex(S.ErroBusca, erro):
                 S.testar_aviso(uid)
@@ -341,6 +449,9 @@ class RotasDoAviso(Rotas):
         self.assertEqual((st, [(p["nome"], p["eu"]) for p in d["pessoas"]]), (200, [("Ana", False), ("Beto", True)]))
         self.assertEqual(self.pede("POST", "/api/avisos/testar", {"tipo": "beneficios"}, cab={"X-Remote-User-Id": "u-ana"}), (200, {"enviados": 1}))
         self.assertEqual(enviados[-1][1]["data"]["group"], "economia-beneficios")
+        for tipo, grupo in (("baixou", "economia-precos"), ("lojas", "economia-lojas"), (["x"], "economia-lojas")):
+            self.assertEqual(self.pede("POST", "/api/avisos/testar", {"tipo": tipo}, cab={"X-Remote-User-Id": "u-ana"})[0], 200)
+            self.assertEqual(enviados[-1][1]["data"]["group"], grupo)
         self.assertEqual(self.pede("POST", "/api/avisos/testar", {}, cab={"X-Remote-User-Id": "u-beto"}), (400, {"erro": "Nenhum celular ligado a você no Home Assistant (Configurações › Pessoas)."}))
         S.token_ha = lambda: ""
         self.assertEqual(self.pede("GET", "/api/avisos/pessoas")[1], {"pessoas": None, "erro": "Fora do Home Assistant não dá para avisar no celular."})

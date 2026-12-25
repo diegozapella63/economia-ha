@@ -146,6 +146,8 @@ async def main():
                 await pg.click("#adicionarTop" if pc else "#tabAdd")
                 await pg.wait_for_timeout(300)
                 await conferir(pg, f"{largura} px › a janela do Adicionar nas Ofertas")
+                ic = await pg.evaluate("() => { const f = (s) => { const e = document.querySelector(s + ' svg'); return e ? e.innerHTML : s; }; return [f('#jnIc'), f('#v-ofertas .h-ic')]; }")
+                check("M21 15l-5-5L5 21" in ic[0] and ic[0] != ic[1], f"{largura} px › a janela do Encarte com o ícone dela, não o do Resumo ({ic[0][:60]})")
                 w = await pg.evaluate("() => { const b = document.getElementById('encBtn'); return b && b.checkVisibility() ? [Math.round(b.getBoundingClientRect().width), Math.round(b.closest('.row-form').getBoundingClientRect().width), b.offsetHeight] : null; }")
                 check(w and w[2] == H and (w[0] == 280 if pc else abs(w[0] - w[1]) <= 1), f"{largura} px › Encarte ou print de preços na janela, altura padrão ({w})")
                 await pg.click("#jnX")

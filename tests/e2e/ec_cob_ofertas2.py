@@ -28,14 +28,14 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "usar_ia": True, "i
 
 # toca no botão de ação de uma oferta (no #deals ou no #dealsInat) e devolve o aviso
 ACAO = """() => { window.acao = async (attrs, raiz = 'deals', ms = 120) => {
-  const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
+  const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
   const b = document.createElement('button'); b.type = 'button'; Object.entries(attrs).forEach(([k, v]) => b.setAttribute(k, v));
-  document.getElementById(raiz).appendChild(b); b.click(); await dorme(ms); return t.hidden ? '' : t.textContent.trim(); };
+  document.getElementById(raiz).appendChild(b); b.click(); await dorme(ms); await quieto(); return t.hidden ? '' : t.textContent.trim(); };
   window.vazio = () => (document.querySelector('#deals .empty, #deals .busca-nada p') || {}).textContent || '';
   return true; }"""
 
 # o fetch do api/comparar troca pelo pedido: {ok, j} ou 'cai'
-COMPARA = """async (resp) => { const f0 = window.fetch, t = document.getElementById('toast');
+COMPARA = """async (resp) => { const f0 = window.fetch, t = document.getElementById('toast'); await quieto();
   window.fetch = (u, o) => { if (String(u).indexOf('api/comparar') < 0) return f0(u, o);
     if (resp === 'cai') return Promise.reject(new TypeError('Failed to fetch'));
     return Promise.resolve({ok: resp.ok, json: () => Promise.resolve(resp.j)}); };
@@ -85,8 +85,8 @@ async def main():
               await acao({'data-act': 'menu', 'data-id': id}); await acao({'data-act': 'fechar'}); r.push(T.menuAberto);
               await acao({'data-act': 'menu', 'data-id': id}); await acao({'data-act': 'termo', 'data-id': id}); r.push(!!document.getElementById('termoIn'));
               const f = document.querySelector('#deals .termo-form');
-              document.getElementById('termoIn').value = ' '; f.requestSubmit(); await dorme(80); r.push(document.getElementById('toast').textContent);
-              document.getElementById('termoIn').value = 'Café'; f.requestSubmit(); await dorme(80); r.push(document.getElementById('toast').textContent, T.estado.perfil.nunca_produtos.slice());
+              document.getElementById('termoIn').value = ' '; f.requestSubmit(); await dorme(80); await quieto(); r.push(document.getElementById('toast').textContent);
+              document.getElementById('termoIn').value = 'Café'; f.requestSubmit(); await dorme(80); await quieto(); r.push(document.getElementById('toast').textContent, T.estado.perfil.nunca_produtos.slice());
               r.push(await acao({'data-act': 'mostrar', 'data-termo': 'café'}, 'dealsInat'), T.estado.perfil.nunca_produtos.length);
               const o = document.createElement('form'); o.className = 'outro'; document.getElementById('deals').appendChild(o); o.addEventListener('submit', (e) => e.preventDefault()); o.requestSubmit();
               r.push(await acao({'data-act': 'avaliar', 'data-id': 'nao-existe'}));

@@ -567,8 +567,8 @@ SINAL_TXT = {"ruim": "Atenção", "bom": "Bom"}
 
 
 def blocos(d, larg=W, letra=0):
-    """Os gráficos, na ordem da tela: [{id, titulo, ic, pergunta, sinal, texto, vazio, desenho, legenda, nota}]. vazio: o
-    «Ainda juntando dados» no lugar do desenho; larg: a largura do desenho (a do cartão; no PDF, a da folha); letra: a da tela
+    """Os gráficos, na ordem da tela: [{id, titulo, ic, pergunta, sinal, texto, vazio, desenho, legenda, nota}]. vazio: o que
+    falta, no lugar do desenho; larg: a largura do desenho (a do cartão; no PDF, a da folha); letra: a da tela
     (0: as medidas do papel)."""
     out = []
     tela = {"larg": larg, "letra": letra}
@@ -577,7 +577,7 @@ def blocos(d, larg=W, letra=0):
     out.append({
         "id": "pago_acima", "titulo": "Pago acima do menor preço", "ic": "cesta", "pergunta": "Você está pagando o menor preço que o app acha?",
         "sinal": p["sinal"], "texto": texto_pago(p) if p["total"] >= 2 else "",
-        "vazio": "" if p["total"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 compras com o preço pago (diga quanto pagou ao CorrerIA ou mande a nota).",
+        "vazio": "" if p["total"] >= 2 else "O gráfico aparece com 2 compras com o preço pago.",
         "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["acima"], "ruim")] for x in ms],
                           topo=[(curto(x["acima"]) if x["acima"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1, **tela),
         "legenda": [("ruim", "Pago a mais")],
@@ -587,7 +587,7 @@ def blocos(d, larg=W, letra=0):
     out.append({
         "id": "economia", "titulo": "Economia de verdade", "ic": "porco", "pergunta": "Quanto você economizou comprando onde é mais barato?",
         "sinal": e["sinal"], "texto": texto_economia(e) if e["n"] >= 2 else "",
-        "vazio": "" if e["n"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 compras com o preço pago e o preço de mais de uma loja no dia.",
+        "vazio": "" if e["n"] >= 2 else "O gráfico aparece com 2 compras com o preço pago e o preço de mais de uma loja no dia.",
         "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["valor"], "bom" if x["valor"] >= 0 else "ruim")] for x in ms],
                           topo=[(curto(x["valor"]) if abs(x["valor"]) >= 0.01 else "") for x in ms],
                           destaque=len(ms) - 1, **tela),
@@ -599,7 +599,7 @@ def blocos(d, larg=W, letra=0):
     out.append({
         "id": "gasto", "titulo": "Gasto por mês e por loja", "ic": "seta", "pergunta": "Você está gastando mais ou menos que antes?",
         "sinal": g["sinal"], "texto": texto_gasto(g) if g["dias"] >= 2 else "",
-        "vazio": "" if g["dias"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 dias de compras com o valor (a nota lida pelo CorrerIA ou o preço pago).",
+        "vazio": "" if g["dias"] >= 2 else "O gráfico aparece com 2 dias de compras com o preço pago.",
         "desenho": barras([rot_mes(x["mes"]) for x in ms], [[(x["lojas"][lj], c) for lj, c in zip(g["lojas"], cores)] + [(x["outras"], "outras")] for x in ms],
                           topo=[(curto(x["total"]) if x["total"] >= 0.01 else "") for x in ms], destaque=len(ms) - 1, **tela),
         "legenda": [(c, _cortar(lj, 18)) for lj, c in zip(g["lojas"], cores)] + ([("outras", "Outras")] if any(x["outras"] for x in ms) else []),
@@ -608,7 +608,7 @@ def blocos(d, larg=W, letra=0):
     out.append({
         "id": "reposicao", "titulo": "Reposição: real × planejada", "ic": "repor", "pergunta": "Os itens duram o que a Reposição diz?",
         "sinal": r["sinal"], "texto": texto_reposicao(r),
-        "vazio": "" if r["itens"] else "Ainda juntando dados: o gráfico aparece quando um item da Reposição tiver 2 compras.",
+        "vazio": "" if r["itens"] else "O gráfico aparece com 2 compras de um item da Reposição.",
         "desenho": pares(r["itens"], **tela) if r["itens"] else None,
         "legenda": [("a", "Intervalo real"), ("ruim", "Acaba antes"), ("txt", "Planejado")],
         "nota": "O intervalo médio entre as últimas compras (até 6) contra o da Reposição. Em vermelho, o que acaba bem antes do que você marcou."})
@@ -618,7 +618,7 @@ def blocos(d, larg=W, letra=0):
         out.append({
             "id": "combustivel", "titulo": "Combustível", "ic": "bomba", "pergunta": "O combustível está subindo? Etanol ou gasolina?",
             "sinal": c["sinal"], "texto": texto_combustivel(c) if c["n"] >= 2 else "",
-            "vazio": "" if c["n"] >= 2 else "Ainda juntando dados: o gráfico aparece com 2 meses de preços da ANP.",
+            "vazio": "" if c["n"] >= 2 else "O gráfico aparece com 2 meses de preços da ANP.",
             "desenho": linhas([rot_mes(x["mes"]) for x in ms], [([x[p] for x in ms], cor) for p, _, cor in COMB_PRODUTOS], **tela),
             "legenda": [(cor, nome) for _, nome, cor in COMB_PRODUTOS],
             "nota": "A média dos postos pesquisados pela ANP" + (f" em {c['cidade']}" if c["cidade"] else "") + ", por mês."})

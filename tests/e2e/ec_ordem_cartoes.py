@@ -8,6 +8,8 @@
 # ao gravar volta e avisa; sem os Postos, o Combustível fica fora da tela e da janela; no computador, a janela no meio.
 # 1.151.0 (o dono: «RELATORIOS DEIXAR TER ORDEM DOS CARTÕES EM TODOS OS APPS»): o Relatório com a ordem dele (o Resumo, cada
 # gráfico e, com o Mostrar itens, os Itens), sem mexer na dos Gráficos; o cabeçalho e a marca não mudam de lugar.
+# 1.152.0: perto da borda, a janela rola sozinha; os vizinhos abrem o espaço da altura da linha levada; o cartão que não aparece
+# agora guarda o lugar.
 # O servidor de verdade, com gastos inventados.
 import asyncio
 import os
@@ -124,10 +126,84 @@ async def relatorio(app, pg):
     for i in ["numeros", "pago_acima", "gasto", "reposicao", "combustivel", "itens"]:
         await pg.click(f'#jnCorpo [data-mostrar="{i}"]')
     check(await config_tem(app, pg, "relatorio_ocultos", ["economia", "numeros", "pago_acima", "gasto", "reposicao", "combustivel", "itens"]), f"todos desligados ({app.config_salva().get('relatorio_ocultos')})")
-    v = await pg.evaluate("[document.querySelector('#relCorpo .ordem-vazio').textContent, document.getElementById('relPdf').getClientRects().length]")
-    check(v == ["Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.", 1] and await no_relatorio(pg) == CAB + ["hint"] + FIM, f"todos escondidos: a mesma frase, com o Baixar PDF no lugar ({v}, {await no_relatorio(pg)})")
+    pdf = "() => { const x = document.getElementById('relPdf'); return [x.tagName, x.disabled === true, x.hasAttribute('href'), x.getClientRects().length, x.textContent.trim()]; }"
+    v = [await pg.evaluate("document.querySelector('#relCorpo .ordem-vazio').textContent"), await pg.evaluate(pdf)]
+    # 1.152.0: nada para baixar com tudo escondido: o Baixar PDF fica no lugar, desligado (como no ResolvIA e no OdisseIA)
+    check(v == ["Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.", ["BUTTON", True, False, 1, "Baixar PDF"]] and await no_relatorio(pg) == CAB + ["hint"] + FIM, f"todos escondidos: a mesma frase, com o Baixar PDF desligado ({v}, {await no_relatorio(pg)})")
+    await pg.click('#jnCorpo [data-mostrar="gasto"]')
+    await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length === 1")
+    v = await pg.evaluate(pdf)
+    check(v == ["A", False, True, 1, "Baixar PDF"] and "api/" in await pg.get_attribute("#relPdf", "href"), f"um cartão de volta, o Baixar PDF também ({v})")
+    await pg.click('#jnCorpo [data-mostrar="gasto"]')
     await fecha_janela(pg)
     app.S.gravar_config(dict(app.config_salva(), relatorio_ordem=[], relatorio_ocultos=[]))
+    await pg.reload()
+    await abrir_mais(pg, "graficos")
+    await espera(pg, "() => document.querySelectorAll('#grCorpo .g-bloco').length === 5")
+
+
+async def rola_sozinha(app, pg):
+    """Numa tela baixa, com a lista maior que a janela, a última linha vai ao alto num gesto só."""
+    app.S.gravar_config(dict(app.config_salva(), relatorio_ordem=[], relatorio_ocultos=[]))
+    await pg.set_viewport_size({"width": 390, "height": 520})
+    await pg.reload()
+    await abrir_mais(pg, "relatorio")
+    await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length === 5 && !!document.querySelector('#relCorpo .rel-lista')")
+    await abrir_ordem(pg, "#relOrdem")
+    await espera(pg, "() => document.querySelector('#janela .janela').getAnimations().length === 0")
+    topo = lambda: pg.evaluate("Math.round(document.getElementById('jnCorpo').scrollTop)")  # noqa: E731
+    fundo = await pg.evaluate("() => { const c = document.getElementById('jnCorpo'); c.scrollTop = 9999; return Math.round(c.scrollTop); }")
+    check(fundo > 60, f"a lista é maior que a janela ({fundo})")
+    antes, titulo = [x["id"] for x in await na_janela(pg)], await pg.locator("#janela .jn-cab").bounding_box()
+    g = await pg.locator("#jnCorpo .ord-linha .grip").last.bounding_box()
+    x, y, alto = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2, titulo["y"] + titulo["height"] + 4
+    await pg.mouse.move(x, y)
+    await pg.mouse.down()
+    await pg.wait_for_timeout(200)
+    check(await topo() == fundo, "pegar a de baixo não rola nada")
+    await pg.mouse.move(x, alto, steps=6)
+    await espera(pg, "() => document.getElementById('jnCorpo').scrollTop === 0")
+    # e até o fim de novo, sem a janela crescer com a linha levada
+    await pg.mouse.move(x, 516, steps=6)
+    await espera(pg, f"() => Math.round(document.getElementById('jnCorpo').scrollTop) >= {fundo}")
+    await pg.wait_for_timeout(200)
+    check(await topo() == fundo, f"a janela para no fim dela ({await topo()} de {fundo})")
+    await pg.mouse.move(x, alto, steps=6)
+    await espera(pg, "() => document.getElementById('jnCorpo').scrollTop === 0")
+    await pg.screenshot(path=os.path.join(SHOTS, "ecord-rola-390.png"))
+    await pg.mouse.up()
+    check(await config_tem(app, pg, "relatorio_ordem", ["itens"] + antes[:-1]), f"a última linha no alto, num gesto só ({app.config_salva().get('relatorio_ordem')})")
+    await pg.set_viewport_size({"width": 390, "height": 844})
+
+    # os vizinhos abrem o espaço da altura da linha levada (com o nome em duas linhas, encostava)
+    await pg.evaluate("document.querySelector('#jnCorpo [data-cartao=\"gasto\"] .ord-nome').textContent = 'Gasto por mês e por loja, com um nome de duas linhas'")
+    a = await pg.locator('#jnCorpo [data-cartao="gasto"] .grip').bounding_box()
+    alt = await pg.evaluate("[...document.querySelectorAll('#jnCorpo .ord-linha')].map(l => [l.dataset.cartao, l.getBoundingClientRect().height])")
+    alt = dict(alt)
+    await pg.mouse.move(a["x"] + 20, a["y"] + 20)
+    await pg.mouse.down()
+    await pg.mouse.move(a["x"] + 20, a["y"] + 20 - alt["gasto"] - 20, steps=8)
+    await espera(pg, "() => document.querySelector('#jnCorpo [data-cartao=\"economia\"]').getAnimations().length === 0")
+    dy = await pg.evaluate("new DOMMatrix(getComputedStyle(document.querySelector('#jnCorpo [data-cartao=\"economia\"]')).transform).m42")
+    check(alt["gasto"] > alt["economia"] + 10 and abs(dy - alt["gasto"]) < 0.6, f"o vizinho abre o espaço da altura da linha levada ({dy} de {alt['gasto']}; a do vizinho tem {alt['economia']})")
+    await pg.mouse.move(a["x"] + 20, a["y"] + 20, steps=4)
+    await pg.mouse.up()
+    await fecha_janela(pg)
+
+    # com o Mostrar itens desligado, os Itens guardam o lugar quando outro é arrastado
+    app.S.gravar_config(dict(app.config_salva(), relatorio_ordem=["pago_acima", "itens", "numeros", "economia", "gasto", "reposicao", "combustivel"]))
+    await pg.reload()
+    await espera(pg, "() => document.querySelectorAll('#relCorpo .g-bloco').length === 5")
+    if await pg.get_attribute("#relFiltrosL", "aria-expanded") == "false":
+        await pg.click("#relFiltrosL")
+    await pg.click("#relFiltros .rel-itens")
+    await espera(pg, "() => !document.querySelector('#relCorpo .rel-lista')")
+    await abrir_ordem(pg, "#relOrdem")
+    await arrastar(pg, "combustivel", "numeros")
+    nova = ["pago_acima", "itens", "combustivel", "numeros", "economia", "gasto", "reposicao"]
+    check(await config_tem(app, pg, "relatorio_ordem", nova), f"o que não aparece agora guarda o lugar ({app.config_salva().get('relatorio_ordem')})")
+    await fecha_janela(pg)
+    app.S.gravar_config(dict(app.config_salva(), relatorio_ordem=[]))
     await pg.reload()
     await abrir_mais(pg, "graficos")
     await espera(pg, "() => document.querySelectorAll('#grCorpo .g-bloco').length === 5")
@@ -244,6 +320,7 @@ async def main():
             await fecha_janela(pg)
 
             await relatorio(app, pg)
+            await rola_sozinha(app, pg)
 
             # sem os Postos, o Combustível fica fora da tela e da janela (a regra dele)
             app.S.gravar_config(dict(app.config_salva(), postos=False))

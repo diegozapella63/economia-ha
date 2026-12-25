@@ -129,10 +129,23 @@ async def main():
                 await ve("Verificar de novo o Falar", clica("#vozTestar"), "#vozSt", SEM)
             await abrir_mais(pg, "dados")
             await ve("Criar backup", clica("#bkCriar"), "#bkMsg", aviso)
-            await ve("Ver versões", clica("#verBtn"), "#jnCorpo", SEM if modo != "erro" else "Nenhuma versão anterior.")
-            await pg.click("#jnX")
-            await ve("Ver backups", clica("#bkVer"), "#jnCorpo", SEM if modo != "erro" else "Nenhum backup. Toque em Criar backup.")
-            await pg.click("#jnX")
+            # 1.152.0: o erro do app também é um erro (a janela dizia que não havia nenhum), com o Tentar de novo embaixo
+            FORA = CURTA if modo != "erro" else "Não consegui abrir agora."
+            for nome, botao, qual, chave, nada in (("Ver versões", "#verBtn", "versoes", "api/versoes", "Nenhuma versão anterior."),
+                                                   ("Ver backups", "#bkVer", "backups", "api/backups", "Nenhum backup. Toque em Criar backup.")):
+                await ve(nome, clica(botao), "#jnCorpo", FORA + "Tentar de novo", contem=False)
+                de_novo = f'#jnCorpo [data-tenta="{qual}"]'
+                await pg.click(de_novo)
+                await pg.wait_for_timeout(150)
+                await ve(f"{nome}, o Tentar de novo sem resposta", lambda: pg.wait_for_selector(de_novo), "#jnCorpo", FORA + "Tentar de novo", contem=False)
+                vao = await pg.evaluate("(s) => { const b = document.querySelector(s).getBoundingClientRect(), t = document.querySelector('#jnCorpo .hint').getBoundingClientRect(); return Math.round(b.top - t.bottom); }", de_novo)
+                check(vao == 18, f"{modo}: {nome}, 18 px entre o aviso e o botão ({vao})")
+                api.respostas[chave] = (200, {"disponivel": True, "backups": [], "versoes": []})
+                await ve(f"{nome}, o Tentar de novo com resposta", clica(de_novo), "#jnCorpo", nada)
+                del api.respostas[chave]
+                await pg.click("#jnX")
+                await ve(f"{nome}, de novo sem resposta", clica(botao), "#jnCorpo", FORA + "Tentar de novo", contem=False)
+                await pg.click("#jnX")
 
             async def zerar():
                 await pg.click("#zeroBtn")

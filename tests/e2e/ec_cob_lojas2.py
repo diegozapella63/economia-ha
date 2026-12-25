@@ -90,7 +90,7 @@ async def main():
             check(r == ["Digite os 8 números do CEP.", "", "Marque pelo menos um tipo de loja.", 1, 1], f"o Onde ({r})")
 
             # -- o Buscar de um item e a busca em andamento
-            r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], m = () => document.getElementById('buscaMsg').textContent;
+            r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [], m = () => document.getElementById('buscaMsg').textContent; await quieto();
               const c0 = T.estado.cep; T.estado.cep = ''; T.buscaPreco('Arroz de Exemplo'); r.push(T.ui.maisTela); T.estado.cep = c0; T.irPara('lista');
               R['GET api/busca'] = {ok: true, j: {rodando: false}};
               const e = () => (T.BUSCA_IT[T.norm('Arroz de Exemplo')] || {});

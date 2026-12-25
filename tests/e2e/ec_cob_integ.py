@@ -22,8 +22,8 @@ MOCK = """() => { const f0 = window.fetch; window.RESP = {};
     if (r === 'cai') return Promise.reject(new TypeError('Failed to fetch'));
     return Promise.resolve({ok: r.ok, json: () => Promise.resolve(r.j)}); };
   window.toque = async (id, resp, campos) => { window.RESP = resp || {}; Object.entries(campos || {}).forEach(([k, v]) => { document.getElementById(k).value = v; });
-    const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-    document.getElementById(id).click(); await dorme(120); return t.hidden ? '' : t.textContent.trim(); };
+    const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
+    document.getElementById(id).click(); await dorme(120); await quieto(); return t.hidden ? '' : t.textContent.trim(); };
   window.st = (id) => document.getElementById(id).textContent;
   return true; }"""
 

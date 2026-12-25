@@ -19,8 +19,8 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "usar_ia": True, "i
        "historico": [{"produto": "Feijão de Exemplo", "compras": ["2026-10-01"], "saiu": "2026-10-02"}]}
 
 # o aviso (toast) depois de uma função assíncrona
-AVISO = """() => { window.aviso = async (f, ms = 200) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-  const r = await f(); await dorme(ms); return [t.hidden ? '' : t.textContent.trim(), r]; };
+AVISO = """() => { window.aviso = async (f, ms = 200) => { const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
+  const r = await f(); await dorme(ms); await quieto(); return [t.hidden ? '' : t.textContent.trim(), r]; };
   window.png = () => new Promise((ok) => { const c = document.createElement('canvas'); c.width = 4; c.height = 4; c.toBlob(ok, 'image/png'); });
   return true; }"""
 
@@ -87,6 +87,11 @@ async def main():
               r.push(await aviso(async () => T.fazAcaoChat({tipo: 'outra', produto: 'Café de Exemplo'})));
               T.estado.opcoes.listas = true; T.estado.listas = [{id: 'a', nome: 'A'}]; T.ui.listaAtual = '';
               r.push(await aviso(async () => T.fazAcaoChat({tipo: 'por_na_lista', produto: 'Leite de Exemplo'})));
+              // 1.152.0: o Comprei da Conversa marca o item nas listas prontas dele e recomeça a Reposição, como o da lista
+              T.estado.lista.find((x) => x.produto === 'Café de Exemplo').listas = ['a']; const rep = T.estado.reposicao;
+              T.estado.reposicao = [{id: 'r1', nome: 'Café de Exemplo', cada: 20, unidade: 'dia', desde: '2026-10-01'}];
+              await aviso(async () => T.fazAcaoChat({tipo: 'comprei', produto: 'Café de Exemplo'}));
+              r.push([T.estado.listas[0].comprados, T.estado.reposicao[0].desde === T.hojeSP()]); T.estado.reposicao = rep; T.REP_COMP = null; T.pintaRepComprou();
               T.estado.opcoes.listas = false; T.estado.listas = [];
               return r; }""")
             check(ac[0] == ['"Arroz de Exemplo" já está na lista', True], f"já na lista ({ac[0]})")
@@ -94,6 +99,7 @@ async def main():
             check(ac[2] == ['"Nada de Exemplo" não está mais na lista', False], f"o item que saiu ({ac[2]})")
             check(ac[3][0] == "Compra registrada: Café de Exemplo" and ac[5] == 1, f"o Comprei duas vezes, uma compra ({ac[3:6]})")
             check(ac[6] == ["", False] and ac[7] == ["Abra uma lista para pôr itens.", False], f"a ação que não existe; sem lista aberta ({ac[6:]})")
+            check(ac[8] == [["cafe de exemplo"], True], f"o Comprei marca na lista pronta e recomeça a Reposição ({ac[8]})")
             # o toque numa ação já feita ou que não existe
             r = await pg.evaluate("""async () => { const T = ECO_T, C = T.CHAT, m0 = C.msgs;
               C.msgs = [{de: 'ia', texto: 'Pronto', acoes: [{tipo: 'comprei', produto: 'Café de Exemplo', feito: true}]}]; T.pintaChat();

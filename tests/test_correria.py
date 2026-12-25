@@ -6,6 +6,7 @@ Online (o marketplace fora da busca e os mercados da região), que não entram n
 import json
 import os
 import stat
+import time
 import unittest.mock
 
 from apoio import Cenario, categoria
@@ -345,6 +346,27 @@ class Ferramentas(Cenario):
         with self.assertRaisesRegex(S.ErroFerramenta, "backup_sozinho: true ou false"):
             self.usa("mudar_opcoes", backup_sozinho="sim")
         self.usa("mudar_opcoes", tipos=["mercados", "online"])
+        # 1.152.0: os mercados que entregam (a chave e a distância do Onde), que são lidos de novo, como na tela
+        self.assertEqual((o["mercados_que_entregam"], o["distancia_entrega_km"]), (False, 15), "a casa do teste tem a chave desligada; a distância é a de sempre")
+        with unittest.mock.patch.object(S, "atualizar_regiao", side_effect=RuntimeError("fora do ar")) as reg:
+            self.assertEqual(self.usa("mudar_opcoes", mercados_que_entregam=True, distancia_entrega_km=22.5),
+                             "Opções mudadas: mercados da região que entregam ligados; mercados que entregam até 22,5 km.")
+            for _ in range(100):
+                if reg.called:
+                    break
+                time.sleep(0.02)
+            reg.assert_called_once_with({})
+            self.assertEqual({k: S.ler_config()["online"][k] for k in ("mercados_entrega", "entrega_km")}, {"mercados_entrega": True, "entrega_km": 22.5})
+            self.assertIn("que entregam desligados", self.usa("mudar_opcoes", mercados_que_entregam=False))
+            n = json.loads(self.usa("opcoes"))
+            self.assertEqual((n["mercados_que_entregam"], n["distancia_entrega_km"]), (False, 22.5), "desligados, a distância fica")
+            velho = {"online": {"marketplaces": ["amazon"]}}
+            S.aplicar_diario(velho, S.DIARIO[-1])
+            self.assertEqual(velho["online"], {"marketplaces": ["amazon"], "mercados_entrega": False}, "a página com a revisão velha refaz")
+            for args, erro in ((dict(mercados_que_entregam="sim"), "true ou false"), (dict(distancia_entrega_km=5), "mais que os 5 km das lojas de perto, até 50"),
+                               (dict(distancia_entrega_km=51), "até 50"), (dict(distancia_entrega_km=True), "até 50")):
+                with self.assertRaisesRegex(S.ErroFerramenta, erro):
+                    self.usa("mudar_opcoes", **args)
         # esconder e mostrar uma oferta
         self.assertEqual(self.usa("esconder_oferta", produto="picanha"), "Oferta escondida: Picanha kg, no Giassi (fica em Escondidas).")
         self.assertIn("g1", S.ler_config()["ocultas"])
@@ -647,6 +669,42 @@ class Ferramentas(Cenario):
         self.config(lista=["Pão francês"], correria=True)
         self.usa("comprei", produto="pão francês")
         self.assertEqual(S.ler_config()["lista"], [{"produto": "Pão francês", "compras": [HOJE]}], "item antigo em texto vira item")
+
+    def test_1_152_0_comprei_marca_nas_listas_prontas(self):
+        """A compra de hoje pelo CorrerIA marca o item nas listas prontas em que ele está, como o Comprei hoje da tela: ele continuava
+        para comprar na lista e no Roteiro."""
+        S = self.S
+        lc, cafe, hoje = lista_cfg(), S.norm("Café Pilão 500 g"), S.hoje_br()
+        lc[0]["listas"], lc[1]["listas"] = ["sem", "men"], ["sem"]
+        casa = lambda **kw: self.prepara(**dict({"opcoes": {"listas": True}, "lista": json.loads(json.dumps(lc)),  # noqa: E731
+                                                 "listas": [{"id": "sem", "nome": "Compra semanal"}, {"id": "men", "nome": "Compra mensal", "comprados": ["sabao"]}]}, **kw))
+        marcados = lambda c: {x["id"]: x.get("comprados") or [] for x in c["listas"]}  # noqa: E731
+        casa()
+        pagina = json.loads(json.dumps(S.ler_config()))
+        self.usa("comprei", produto="café pilão 500 g")
+        self.assertEqual(marcados(S.ler_config()), {"sem": [cafe], "men": ["sabao", cafe]}, "em todas as dele")
+        self.assertNotIn(cafe, S.nomes_para_comprar(S.ler_config()))
+        S.aplicar_diario(pagina, S.DIARIO[-1])
+        self.assertEqual(marcados(pagina), {"sem": [cafe], "men": ["sabao", cafe]}, "a página com a revisão velha junta")
+        # desmarcado na tela e comprado outra vez no mesmo dia: a data já está, a marca volta
+        c = S.ler_config()
+        c["listas"][0]["comprados"] = []
+        S.gravar_config(c)
+        self.assertIn("já estava anotada", self.usa("comprei", produto="Café Pilão 500 g"))
+        self.assertEqual((marcados(S.ler_config())["sem"], S.ler_config()["lista"][0]["compras"].count(hoje)), ([cafe], 1))
+        rev = S.ler_config()["rev"]
+        self.usa("comprei", produto="Café Pilão 500 g")
+        self.assertEqual(S.ler_config()["rev"], rev, "nada mudou, nada gravado")
+        # vários itens da mesma compra
+        casa()
+        self.usa("comprei", produto="Café Pilão 500 g", outros=[lc[1]["produto"]])
+        self.assertEqual(marcados(S.ler_config()), {"sem": [cafe, S.norm(lc[1]["produto"])], "men": ["sabao", cafe]})
+        # a compra de outro dia só anota a data; com as listas desligadas, também
+        for kw, data in (({}, "2026-10-30"), ({"opcoes": {"listas": False}}, hoje)):
+            casa(**kw)
+            self.usa("comprei", produto="Café Pilão 500 g", data=data)
+            self.assertEqual(marcados(S.ler_config()), {"sem": [], "men": ["sabao"]}, (kw, data))
+            self.assertIn(data, S.ler_config()["lista"][0]["compras"])
 
     def test_diario_junta_a_gravacao_da_pagina(self):
         """A página abriu antes: a gravação dela (revisão velha) não perde o que a CorrerIA fez."""

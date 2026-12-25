@@ -24,8 +24,8 @@ FONTES = {"cronologia": {"tem": True, "itens": [{"nome": "Remédio de Exemplo"}]
           "inventario": {"tem": True, "itens": [{"nome": "Filtro de Exemplo", "dias": 60}, {"nome": "Lâmpada de Exemplo"}, {"nome": "Pilha de Exemplo", "dias": 14},
                                                   {"nome": "Vela de Exemplo", "dias": 365}, {"nome": "Bucha de Exemplo", "dias": 10}, {"nome": "Tinta de Exemplo", "dias": 500}]}}
 
-AVISO = """() => { window.aviso = async (f, ms = 80) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-  const r = await f(); await dorme(ms);
+AVISO = """() => { window.aviso = async (f, ms = 80) => { const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
+  const r = await f(); await dorme(ms); await quieto();
   // 1.138.0: com a máquina ocupada, o aviso pode chegar depois: espera até 2 s por ele
   for (let i = 0; i < 20 && (t.hidden || !t.textContent.trim()); i++) await dorme(100);
   return t.hidden ? '' : t.textContent.trim(); };

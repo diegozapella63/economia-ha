@@ -46,7 +46,10 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Avaliar**: a estrela no item, nos Similares e no Comparar tamanhos procura as avaliações de verdade do produto (a nota em cada loja, no Mercado Livre, na Amazon e no Reclame Aqui, prós, contras e o que se repete), tudo com o link, e diz se é melhor ou pior que o da lista.
 - **Histórico de preços**: o app guarda o menor preço de cada item a cada busca. O gráfico mostra o preço de hoje contra a média, o menor e o maior.
 - **Comparar com IA**: marque de 2 a 6 opções dos cartões e a IA diz qual levar, se a marca é confiável e quanto rende de verdade.
-- **Roteiro de compras**: diga em até quantas lojas topa parar e o app testa as combinações, mostra onde comprar cada item (no tamanho que compensa mais), a ordem e a rota no Maps.
+- **Roteiro de compras**: diga em até quantas lojas topa parar e o app testa as combinações, mostra onde comprar cada item (no tamanho que compensa mais), a ordem e a rota no Maps. Na loja, **Comprar agora** abre os itens daquela parada numa tela só, para marcar, com o total no pé e a tela sem apagar.
+- **Quanto pagou?**, no aviso do Comprei hoje: o preço pago vai para o histórico do item e para os Gráficos.
+- **Mandar a lista**: um texto por loja, com os preços e o total, pelo compartilhar do celular.
+- **Avisos no celular** (opcionais): loja nova perto de casa, benefício novo e item da lista que baixou de preço.
 - **Combustíveis**: em **Mais › Combustíveis**, a média e os postos mais baratos de cada combustível na sua cidade, pela pesquisa da ANP.
 - **Gráficos e Relatório**: em **Mais › Gráficos**, o pago acima do menor preço, a economia de verdade, o gasto por mês e por loja, a Reposição real × planejada e o combustível, cada um com a frase do que está bom ou ruim; em **Mais › Relatório**, o mesmo para guardar, com o **Baixar PDF** e o **Mostrar itens**. Nos dois, a **Ordem dos cartões** muda a ordem e esconde os que você não usa.
 - **Lojas perto de casa pelo mapa**: a zona Casa do Home Assistant e o OpenStreetMap (e o Google Maps, com chave) dizem quais lojas existem perto, com a distância certa. **Encontrar lojas** e **Testar agora** mostram de onde sai o preço de cada loja, com o passo a passo em "Como foi testado".

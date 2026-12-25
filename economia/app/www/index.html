@@ -41,6 +41,7 @@
   --deal-soft:#F8E2DD;
   --warn:#7E5300;
   --warn-soft:#FAEDCC;
+  --ok:#0A6A48;  /* 1.152.0: o que está bem (o limite de uma integração), a do GerencIA: se lê também em cima da faixa da própria cor */
   --ticket:#FFF6D6;
   --ticket-line:#CDB062;
   --tag-bg:var(--accent);
@@ -55,14 +56,14 @@
   :root:not([data-theme="light"]){
     --bg:var(--ha-bg-dark,#111111); --surface:var(--ha-card-dark,#1c1c1c); --ink:#E4ECE8; --muted:#98A8A0; --line:color-mix(in srgb,var(--surface) 91%,var(--ink));
     --accent-text:var(--accent); --accent-soft:var(--suave-escuro);
-    --deal:#FF8673; --deal-soft:#3C1F1A; --warn:#EFC063; --warn-soft:#342912;
+    --deal:#FF8673; --deal-soft:#3C1F1A; --warn:#EFC063; --warn-soft:#342912; --ok:#4CD3A5;
     --ticket:#25220F; --ticket-line:#6E612F; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:var(--ha-bg-dark,#111111); --surface:var(--ha-card-dark,#1c1c1c); --ink:#E4ECE8; --muted:#98A8A0; --line:color-mix(in srgb,var(--surface) 91%,var(--ink));
   --accent-text:var(--accent); --accent-soft:var(--suave-escuro);
-  --deal:#FF8673; --deal-soft:#3C1F1A; --warn:#EFC063; --warn-soft:#342912;
+  --deal:#FF8673; --deal-soft:#3C1F1A; --warn:#EFC063; --warn-soft:#342912; --ok:#4CD3A5;
   --ticket:#25220F; --ticket-line:#6E612F; color-scheme:dark;
 }
 
@@ -349,6 +350,8 @@ button.btn.nova{background:var(--nova,#c83c0a)}
 .op-campo > .sub-lbl{margin:0 0 7px}
 .op-campo > .prazo + .sub-op{margin-top:14px}
 .op-campo > .sub-op{padding-bottom:0}
+.op-campo > .set-row{padding:0}
+.op-campo > .aviso-quem{margin-top:18px}
 .aviso-op{padding-bottom:0}
 .aviso-op .sub-box{display:grid;gap:18px}
 .aviso-op .sub-box > .set-row{padding:0}
@@ -926,7 +929,7 @@ html.selecionando #listaBarra{display:none}
 .listas-bar .lista-nova svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lm-itens .set-line{min-height:36px}
 .lm-fim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled],#relPdf[aria-disabled]{opacity:.45;cursor:default}
+.lm-fim .btn:disabled,#mp-dados .btn:disabled,#mp-dados a[aria-disabled],#relPdf:disabled{opacity:.45;cursor:default}
 .lista-form .field{flex:none;width:100%}
 /* 1.26.0: os ícones das listas, seis por linha no celular e todos numa linha no computador */
 .lista-icones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -1074,6 +1077,31 @@ body:has(#v-lista:not([hidden]) #comecar:not([hidden])) #bannerAcao{display:none
 .parada-h .sub{margin-left:auto;font-size:13px;color:var(--muted)}
 .parada-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:13px;flex:none}
 .parada ul{display:flex;flex-direction:column;gap:3px;font-size:13px}
+/* 1.152.0 (a ideia aprovada EC-R01): o Comprar agora, a lista de uma parada para marcar na loja: no celular, a tela toda; as linhas altas
+   (o toque vale na linha inteira), com o círculo na ponta esquerda e o preço na direita; no pé, preso, o total e o Terminar */
+@media (max-width:999px){.janela.compra{height:100vh;height:100dvh;max-height:none;border-radius:0;padding-top:env(safe-area-inset-top,0px)}.janela.compra .jn-corpo{flex:1;display:flex;flex-direction:column}.janela.compra #cpLista{flex:1 0 auto}}
+.cp-lista{display:flex;flex-direction:column}
+.jn-corpo > #cpLista{margin:-10px 0 18px}
+.cp-l{display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cp-l:first-child,.cp-sub:not([hidden]) + .cp-l{border-top-color:transparent}
+.cp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cp-t b{font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+.cp-t small{font-size:14px;color:var(--muted)}
+.cp-t .r-dica{font-size:13px;color:var(--accent-text)}
+.cp-v{flex:none;max-width:40%;font-size:17px;font-weight:600;text-align:right}
+.cp-v.sem{font-size:14px;font-weight:400;color:var(--muted)}
+.cp-l[aria-checked="false"] .cp-v.sem{display:none} /* o título de cima já diz */
+.cp-l[aria-checked="true"] .sel-marca{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cp-l[aria-checked="true"] .cp-t b,.cp-l[aria-checked="true"] .cp-v,.cp-l[aria-checked="true"] .r-dica{color:var(--muted);font-weight:500}
+.cp-sub{margin:8px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:14px;font-weight:500;color:var(--muted)}
+.cp-sub:first-child{border-top:0;padding-top:10px}
+.jn-corpo > .jn-acoes.cp-pe{grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-top:auto}
+.cp-tot{margin:0;display:flex;flex-direction:column;gap:1px;font-size:14px;line-height:1.3;color:var(--muted)}
+.cp-tot b{font-size:23px;font-weight:700;line-height:1.15;color:var(--ink)}
+.cp-pe .btn{min-width:132px}
+.cp-pe .btn:disabled{opacity:.45;cursor:default}
+.copia-fora{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0}
+.tela-acesa{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none}
 /* 1.104.0: o Simular carrinho da parada e a janela com o carrinho do site */
 .carrinho-row{margin-top:10px}
 /* 1.126.1 (o dono: "padronizar o tamanho dos botoes para que fiquem com mesmo tamanho"): o Abrir rota no Maps com o recuo do
@@ -1184,6 +1212,11 @@ body:has(#v-lista:not([hidden]) #comecar:not([hidden])) #bannerAcao{display:none
 .jn-tit > .fl-val{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:400}
 .jn-campo.fechado > .jn-tit > .fl-val{display:block}
 .jn-campo.fechado > :not(.jn-tit){display:none}
+/* 1.152.0 (o Quanto pagou?): o campo de dinheiro, com o R$ junto do número (o .money do InventarIA) */
+.reais{position:relative}
+.reais::before{content:"R$";position:absolute;left:15px;top:0;bottom:0;display:flex;align-items:center;font-size:16px;font-weight:500;color:var(--muted);pointer-events:none}
+.reais > .field{width:100%;padding-left:42px;font-size:19px;font-weight:600;line-height:1.2}
+#pagoVezes{margin:1px 0 0}  /* 8 px até o campo: os 7 px do vão e 1 */
 .jn-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .jn-acoes > *{width:auto;min-width:0}
 .jn-acoes > :only-child{grid-column:1 / -1} /* 1.87.2: o Salvar sozinho na largura da janela (sem o Cancelar: o X, o fundo e o Voltar fecham) */
@@ -1340,6 +1373,12 @@ footer{font-size:13px;color:var(--muted)}
 .toast:has(.toast-a){padding-right:10px}
 .toast .toast-a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:0;margin:-6px 0;padding:6px 8px;border:0;border-radius:var(--r-ctl);background:none;color:color-mix(in srgb,var(--accent) 55%,var(--surface));font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .toast .toast-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* 1.152.0: com o Quanto pagou? ao lado do Desfazer, os botões juntos no fim; sem caber na linha da frase, embaixo dela */
+.toast .toast-m{flex:1 1 auto;min-width:0}
+.toast .toast-as{flex:none;display:flex;align-items:center;gap:4px;margin-left:auto}
+.toast .toast-as .toast-a{position:relative}
+.toast .toast-as .toast-a::after{content:"";position:absolute;inset:-8px 0} /* o toque com 48 px, sem mudar o desenho */
+.toast:has(#toastMais){flex-wrap:wrap;row-gap:12px}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 
 
@@ -1603,7 +1642,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .jn-corpo{scroll-padding-bottom:96px}
 .jn-corpo .jn-acoes{position:sticky;bottom:-18px;z-index:3;margin:0 -18px -18px;padding:0 18px 18px;background:var(--surface);
   --pe-alto:-12px;box-shadow:0 var(--pe-alto) 0 var(--surface),0 calc(var(--pe-alto) - 1px) 0 transparent}
-.jn-corpo > .jn-acoes{margin-top:18px}
+.jn-corpo > .jn-acoes,.jn-corpo > .hint + .row-form{margin-top:18px}
 /* a linha em cima do pé, como a do título, só enquanto há mais para baixo (onde o navegador sabe contar a rolagem) */
 @supports (animation-timeline:scroll()){
   .jn-corpo .jn-acoes{animation:pe-linha linear both;animation-timeline:scroll(nearest block)}
@@ -1973,12 +2012,12 @@ input.field,select.field{min-height:var(--altura)}
 .rep-grp > .rep-lista{margin:-10px 0}
 .panel > .ml-como[open]:last-child{margin-bottom:0}
 /* 1.129.2: faixa colorida de cota e cartão Cotas das integrações nos Gráficos (no padrão do CorrerIA) */
-.api-cota{--c:var(--ok,#1a7f37);display:grid;gap:8px;margin:0;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,var(--c) 11%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 32%,var(--line))}
-.api-cota.aviso{--c:var(--warn,#c27803)}
+.api-cota{--c:var(--ok);display:grid;gap:8px;margin:0;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,var(--c) 11%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 32%,var(--line))}
+.api-cota.aviso{--c:var(--warn)}
 .api-cota.erro{--c:var(--deal)}
 .api-cota-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:14px}
 .api-cota-k{font-size:13px;font-weight:600;color:var(--c)}
-.api-cota-v{font:700 17px/1.15 var(--font-d,inherit);color:var(--ink);font-variant-numeric:tabular-nums}
+.api-cota-v{font:700 17px/1.15 var(--font-display);color:var(--ink);font-variant-numeric:tabular-nums}
 .api-cota-r{margin-left:auto;font-size:13px;font-weight:600;color:var(--c);font-variant-numeric:tabular-nums}
 .api-cota-bar{height:7px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--c) 18%,transparent)}
 .api-cota-bar i{display:block;height:100%;border-radius:999px;background:var(--c);min-width:0;transition:width .2s}
@@ -1988,7 +2027,7 @@ input.field,select.field{min-height:var(--altura)}
 .vis-bar li{display:grid;gap:4px;min-width:0}
 .vis-b-l{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
 .vis-b-l > span{overflow-wrap:anywhere;font-weight:500}
-.vis-b-l b{flex:none;font:700 16px/1.1 var(--font-d,inherit);font-variant-numeric:tabular-nums}
+.vis-b-l b{flex:none;font:700 16px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
 .vis-bar small{color:var(--muted);font-size:13.5px}
 .vis-b-t{position:relative;display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
 .vis-b-t i{display:block;height:100%;border-radius:5px;background:var(--accent)}
@@ -2500,7 +2539,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <ul class="wish-grid" id="wish"></ul>
       <div id="wishComprados"></div>
       <!-- 1.144.0 (a revisão final: era uma palavra sublinhada ao lado do título): no fim da lista, com o contorno vermelho e a lixeira -->
-      <div class="row-form larga limpar-linha" id="limparLinha" hidden><button type="button" class="ghost big perigo" id="limpar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>Limpar lista</button></div>
+      <div class="row-form larga limpar-linha" id="limparLinha" hidden><button type="button" class="ghost big perigo" id="limpar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>Limpar lista</button><button type="button" class="ghost big" id="mandarLista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>Mandar a lista</button></div>
       <div class="confirma" id="limparConf" hidden>
         <p id="limparTxt"></p>
         <div class="row-form larga"><button type="button" class="ghost big" id="limparNao">Cancelar</button><button type="button" class="btn perigo" id="limparSim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>Tirar tudo</button></div>
@@ -3109,6 +3148,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           </div>
           <div class="aviso-quem" id="opBenQuem" hidden></div>
         </div></div>
+      </div>
+      <div class="op-campo" id="opBaixouAvisoOp"><!-- 1.152.0 (a ideia aprovada EC-R41): depois da busca de preços -->
+        <div class="set-row">
+          <div><h3 class="set-t"><label for="opBaixouAviso">Item da lista baixou de preço</label></h3><p class="sec-meta">Avisa no celular depois da busca, com até 3 itens abaixo da média.</p></div>
+          <input type="checkbox" class="switch" role="switch" id="opBaixouAviso">
+        </div>
+        <div class="aviso-quem" id="opBaixouQuem" hidden></div>
       </div>
     </section>
       <section class="panel settings" aria-labelledby="h-oprep">
@@ -6060,6 +6106,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       // 1.101.0: o Encontrar lojas a cada e o Procurar os benefícios a cada (dias; 0: Nunca), com o Avisar no celular e o Quem recebe
       lojas_cada: diasCada(c.lojas_cada), lojas_aviso: c.lojas_aviso === true, lojas_para: pessoasDe(c.lojas_para),
       ben_cada: diasCada(c.ben_cada), ben_aviso: c.ben_aviso === true, ben_para: pessoasDe(c.ben_para),
+      baixou_aviso: c.baixou_aviso === true, baixou_para: pessoasDe(c.baixou_para),  // 1.152.0: o Item da lista baixou de preço
       // 1.70.0 (a ideia combinada: os descontos fixos por loja): {rede: {pct de 0,5 a 50, como?}}, o cartão da loja ou o cashback
       descontos: (function(d){ var o = {}; Object.keys(d && typeof d === 'object' ? d : {}).forEach(function(id){ var x = d[id] || {}, n = Math.round(Number(x.pct) * 10) / 10; if (n >= 0.5 && n <= 50) o[id] = {pct:n, como:corta(String(x.como || '').trim(), 40)}; }); return o; })(c.descontos),
       cupons_meus: arr(c.cupons_meus).filter(function(k){ return k && k.beneficio && k.rede; }),
@@ -6143,9 +6190,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     });
   }
   function toast(msg){
-    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    var t = $('toast'); t.textContent = msg; t.hidden = false; t.classList.remove('com-acao');
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, Math.min(9000, Math.max(2200, String(msg).length * 55)));
   }
+  // 1.152.0: o que chega sem a pessoa pedir não passa por cima de um aviso com botões (o Desfazer, o Quanto pagou?)
+  function toastSozinho(msg){ if (!$('toast').classList.contains('com-acao')) toast(msg); }
   /* 1.144.0 (a revisão final): o que a pessoa muda não se perde. A BASE é o config como o servidor o tem; o que ela mudou desde
      então entra por cima do que outro aparelho gravou (juntaTres), sem recusar o toque. Um Salvar por vez: o que muda durante
      um vai no seguinte. Sem rede, a mudança fica na tela e neste aparelho (KEY_PEND), com a linha «Sem conexão: 1 mudança por
@@ -6284,7 +6333,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     mandaConfig(0).then(function(x){
       GRAVANDO = false;
       if (x.como === 'cai' && !NOVO){
-        if (meus) toast(x.erro || (FORA === 'sessao' ? semHA() : FORA === 'app' ? 'O EconomIA não respondeu. A mudança vai sozinha daqui a pouco.' : 'Sem conexão. A mudança vai quando ela voltar.'));
+        // 1.152.0: por cima do aviso com o Desfazer, não: a linha do alto já diz que a mudança espera
+        if (meus && !$('toast').classList.contains('com-acao')) toast(x.erro || (FORA === 'sessao' ? semHA() : FORA === 'app' ? 'O EconomIA não respondeu. A mudança vai sozinha daqui a pouco.' : 'Sem conexão. A mudança vai quando a conexão voltar.'));
         POR_SALVAR += meus; SALVA_ERRO = !!x.erro;
         salvaT = setTimeout(tentaSalvar, x.erro ? 20000 : 5000);
       } else if (x.como === 'ok' || x.como === 'junto'){
@@ -6534,7 +6584,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.151.0';
+  var VERSAO = '1.152.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -7792,6 +7842,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var objA = a ? listaObj(a) : null;
       var acoes = [];
       if (a && arr((objA || {}).comprados).length) acoes.push('<button type="button" class="ghost big" data-lrecomecar="' + esc(a) + '">' + bIc('refresh') + 'Começar de novo</button>');
+      if (temParaMandar(a)) acoes.push('<button type="button" class="ghost big" data-lmandar="1">' + bIc('manda') + 'Mandar a lista</button>');
       if (n(a) && alvosMover(a).length) acoes.push('<button type="button" class="ghost big" data-lmover="1">' + IC_L.para + 'Mover itens</button>');
       if (objA && !objA.padrao) acoes.push('<button type="button" class="ghost big" data-lpadrao="' + esc(a) + '">' + IC_L.ok + 'Definir como padrão</button>');
       if (a) acoes.push('<button type="button" class="ghost big" data-lren="' + esc(a) + '">' + bIc('edit') + 'Editar</button>');
@@ -7883,6 +7934,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       ui.listaFech = l; salvarUI(); return;
     }
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.lmandar) return mandaLista();
     if (b.dataset.lic && LISTA_ED){  // o ícone: o tocado, ou nenhum se já era ele
       LISTA_ED.nome = $('listaNome').value; LISTA_ED.icone = LISTA_ED.icone === b.dataset.lic ? '' : b.dataset.lic; pintaListas(); return;
     }
@@ -7911,7 +7963,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       lr.comprados = []; COMPRADOS_ABERTO = false;
       salvar(lr.nome + ': pronta para a próxima compra'); tudo(); return;
     }
-    if (b.dataset.la != null){ ui.listaAtual = b.dataset.la; salvarUI(); LISTA_ED = null; RES_ABERTO = {}; pintaLista(); return; }
+    if (b.dataset.la != null){ ui.listaAtual = b.dataset.la; salvarUI(); LISTA_ED = null; RES_ABERTO = {}; pintaLista(); pintaLado(); return; }  // 1.152.0: o Para comprar da barra lateral ficava o da outra lista
     if (b.dataset.lnova){ LISTA_ED = {novo:true}; pintaListas(); return; }
     if (b.dataset.lren){ LISTA_ED = {renomear:b.dataset.lren}; pintaListas(); return; }
     if (b.dataset.ldel){ LISTA_ED = {apagar:b.dataset.ldel}; pintaListas(); return; }
@@ -7973,6 +8025,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('listaN').textContent = itens.length ? itens.length + (itens.length > 1 ? ' itens' : ' item') : ''; $('listaN').hidden = !itens.length;  // 1.67.5: a linha da contagem (o PADROES.md)
     if (SELL && !SELL.rep && (!itens.length || SELL.lista !== aberta)) saiSel();  // outra lista aberta: acaba a seleção
     if (!itens.length || aberta) $('limparConf').hidden = true;
+    $('mandarLista').hidden = listasOn() || !temParaMandar('');  // 1.152.0: com as Listas ligadas, no cartão delas
     $('limparLinha').hidden = !itens.length || !!aberta || !$('limparConf').hidden;  // numa lista pronta, nada de limpar: ela é para usar de novo (em Nenhuma, limpa só os dela)
     pintaRoteiro();
     var resumida = ui.lista === 'resumida' && itens.length >= 2;
@@ -8212,7 +8265,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // InventarIA, no ResolvIA e no GerencIA: Selecionar (ou segurar o dedo num item), marcar vários (ou Todos) e, de uma vez,
   // Comprei hoje ou Alterar (onde comprar e, com as listas prontas, para qual lista), ou Tirar da lista; depois, o Desfazer.
   // A seleção vale só para o que está na lista aberta; o Voltar do celular sai.
-  var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null, SELL_DEPOIS = {};
+  var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null, SELL_DEPOIS = {}, SELL_JUNTO = null, TOAST_MAIS = null, PAGO_FEITO = null;
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var IC_SEL = {
     comprei: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9.3 14.2l2 2 3.6-3.7"/></svg>',
@@ -8306,34 +8359,190 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // 1.144.0 (a revisão final: o Comprei hoje e o Tirar de um item, e o Limpar lista, não tinham o Desfazer que o Selecionar tem, e a
   // barra do lado ficava com a conta de antes): tudo o que muda a lista num toque passa por aqui. O fazer muda e devolve o aviso;
   // o que muda vira uma cópia antes (o Desfazer volta a lista, o histórico, as listas prontas e a Reposição como eram)
-  function mudaLista(fazer){
+  // mais: o outro botão do aviso (1.152.0: o Quanto pagou?), antes do Desfazer
+  function mudaLista(fazer, mais){
     var antes = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
     var msg = fazer();
     SELL_DESFAZ = antes;
-    salvar(false); toastDesfazer(msg);
+    salvar(false); toastDesfazer(msg, mais);
     pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
   }
-  function selFaz(msg, fazer){
+  function selFaz(msg, fazer, mais){
     var its = selMarcados();
-    mudaLista(function(){ fazer(its); saiSel(); return msg; });
+    mudaLista(function(){ fazer(its); saiSel(); return msg; }, mais);
   }
-  function toastDesfazer(msg){
-    var t = $('toast');
+  // o Comprei hoje de um item, dos marcados no Selecionar e do Comprar agora: a compra de hoje, o comprado da lista pronta
+  // (lo; sem ela, como na Conversa, as listas prontas do item) e a Reposição, que recomeça de hoje (1.49.0: o InventarIA fica
+  // sabendo e a tela pergunta quanto dura)
+  function compraHoje(its, lo){
+    var hoje = hojeSP();
+    its.forEach(function(it){
+      if (arr(it.compras).indexOf(hoje) < 0) it.compras = arr(it.compras).concat([hoje]);
+      (lo !== undefined ? [lo] : listasOn() ? arr(it.listas).map(listaObj) : []).forEach(function(l){
+        if (l && arr(l.comprados).indexOf(norm(it.produto)) < 0) l.comprados = arr(l.comprados).concat([norm(it.produto)]);
+      });
+      repComprou(it.produto);
+    });
+  }
+  function toastDesfazer(msg, mais){
     // como ficou: o Desfazer desfaz só esta mudança (1.144.0: o que entrou depois dela, daqui ou de outro aparelho, fica)
-    SELL_DEPOIS = {};
+    SELL_DEPOIS = {}; PAGO_FEITO = null; SELL_JUNTO = null;
     Object.keys(JSON.parse(SELL_DESFAZ || '{}')).forEach(function(k){ if (estado[k] !== undefined) SELL_DEPOIS[k] = copia(estado[k]); });
-    t.innerHTML = esc(msg) + ' <button type="button" class="link toast-a" id="selDesfazer"><svg class="toast-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer</button>';
+    mostraDesfazer(msg, mais);
+  }
+  function mostraDesfazer(msg, mais){
+    var t = $('toast');
+    TOAST_MAIS = mais || null;
+    t.innerHTML = '<span class="toast-m">' + esc(msg) + '</span> <span class="toast-as">'
+      + (mais ? '<button type="button" class="link toast-a" id="toastMais">' + mais.ic + esc(mais.rot) + '</button> ' : '')
+      + '<button type="button" class="link toast-a" id="selDesfazer"><svg class="toast-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer</button></span>';
     t.hidden = false; t.classList.add('com-acao');
     clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; t.classList.remove('com-acao'); }, 7000);
   }
   $('toast').addEventListener('click', function(e){
+    if (e.target.closest('#toastMais') && TOAST_MAIS){
+      var mais = TOAST_MAIS; TOAST_MAIS = null;
+      this.hidden = true; this.classList.remove('com-acao'); clearTimeout(toastT);
+      mais.faz(); return;
+    }
     if (!e.target.closest('#selDesfazer') || !SELL_DESFAZ) return;
     var v = JSON.parse(SELL_DESFAZ); SELL_DESFAZ = null;
     Object.keys(v).forEach(function(k){ estado[k] = estado[k] === undefined ? v[k] : juntaTres(SELL_DEPOIS[k], v[k], copia(estado[k]), k); });
     if (v.reposicao){ REP_COMP = null; pintaRepComprou(); }  // a pergunta de quanto dura era da compra desfeita
+    if (SELL_JUNTO){ SELL_JUNTO(); SELL_JUNTO = null; }  // 1.152.0: o que ficou marcado no Comprar agora volta
+    if (PAGO_FEITO){ desfazPago(PAGO_FEITO); PAGO_FEITO = null; }  // e o preço pago sai junto
     this.hidden = true; this.classList.remove('com-acao');
     salvar('Desfeito'); tudo();
   });
+  /* ===== 1.152.0 (a ideia aprovada EC-R42): o Quanto pagou?, do aviso do Comprei hoje e do fim do Comprar agora. O preço vai à parte
+     da lista (POST api/pago): entra no Histórico de preços do item e no Gasto por mês e por loja dos Gráficos. Sem conexão,
+     fica neste aparelho (KEY_PAGO) e vai quando ela volta, como as mudanças da lista. */
+  var KEY_PAGO = 'ofertas-bairro:pago-por-salvar', PAGO = null, PAGO_VAI = false, pagoT = null;
+  var IC_PAGO = '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>';
+  function compradosTxt(n){ return (n === 1 ? '1 item comprado' : n + ' itens comprados') + ' hoje'; }
+  // «1.299,90», «12,5» e «12.50» → o número (0 sem um)
+  function lerReais(t){
+    t = String(t || '').replace(/[^\d.,]/g, '');
+    if (t.indexOf(',') >= 0 || /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+    var n = Math.round(Number(t) * 100) / 100;
+    return n > 0 && n < 1000000 ? n : 0;
+  }
+  function reaisTxt(v){ return v ? Number(v).toFixed(2).replace('.', ',') : ''; }
+  // as lojas da janela: as do começo (as que têm o preço) e as mais perto, sem repetir o nome; até 7, mais o Outra
+  function lojasPago(comeco, ok){
+    var vistos = {}, perto = Object.keys(LOJA).filter(function(id){ return G[id] && G[id].cat !== 'online' && catAtiva(id) && acompanha(id) && ok(id); })
+      .sort(function(a, b){ return distLoja(a) - distLoja(b); });
+    return comeco.concat(perto).filter(function(id){
+      var k = G[id] ? norm(G[id].nome) : '';
+      if (!k || vistos[k]) return false;
+      vistos[k] = true; return true;
+    }).slice(0, 7);
+  }
+  // de um item: o preço de cada um na loja escolhida (ou na mais barata), e o de cada outra loja, para quando ela troca
+  function pagoDoItem(it){
+    var ps = precosDe(it.produto), es = escolhaDe(it, ps), precos = {}, n = vezesDe(it, es), loja = es ? es.y.id : ps.length ? ps[0].id : '';
+    ps.forEach(function(y){ precos[y.id] = y.v; });
+    if (es) precos[loja] = es.y.v;
+    return {nome:it.produto, itens:[{produto:it.produto, qtd:n}], n:n, precos:precos, loja:loja, data:hojeSP(), msg:'Comprado: ' + it.produto,
+      lojas:lojasPago((loja ? [loja] : []).concat(ps.map(function(y){ return y.id; })), noSetor(setorDe(it.produto)))};
+  }
+  function maisPago(c){
+    return MODO === 'addon' ? {rot:'Quanto pagou?', ic:'<svg class="toast-ic" viewBox="0 0 24 24" aria-hidden="true">' + IC_PAGO + '</svg>', faz:function(){ abrePago(c); }} : null;
+  }
+  // c: {nome, itens:[{produto, qtd, preco?}], data, lojas, loja, msg} e, de um item, n e precos; de uma compra de vários, total
+  function abrePago(c){
+    PAGO = c; c.mexeu = false;
+    var compra = c.total != null, v = compra ? c.total : c.precos[c.loja], semLoja = !c.lojas.length, ic = function(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+    abreJanela('Quanto pagou?', '', '<form class="jn-form" id="pagoForm" novalidate><p class="hint">' + esc(c.nome) + '</p>'
+      + '<div class="jn-campo"><label class="jn-tit" for="pagoPreco">' + ic(T_IC.tag) + (compra ? 'Total' : c.n > 1 ? 'Preço de cada um' : 'Preço') + '</label>'
+      + '<div class="reais"><input class="field num" id="pagoPreco" type="text" inputmode="decimal" maxlength="12" autocomplete="off" enterkeyhint="done" aria-required="true" placeholder="0,00" value="' + reaisTxt(v) + '"></div>'
+      + '<p class="hint num" id="pagoVezes" aria-live="polite" hidden></p></div>'
+      + '<div class="jn-campo"><' + (semLoja ? 'label for="pagoOutra"' : 'span') + ' class="jn-tit">' + ic(T_IC.store) + 'Loja</' + (semLoja ? 'label' : 'span') + '>'
+      + '<input type="hidden" id="pagoLoja" value="' + esc(c.loja || '') + '">'
+      + (semLoja ? '' : '<div class="seg escolhas" id="pagoLojas" role="group" aria-label="Loja">' + c.lojas.map(function(id){
+          return '<button type="button" data-ploja="' + esc(id) + '" aria-pressed="' + (id === c.loja) + '">' + icPick(T_IC.store) + '<span>' + esc(G[id].nome) + '</span></button>';
+        }).join('') + '<button type="button" data-ploja="" aria-pressed="false">' + icPick(T_IC.edit) + '<span>Outra</span></button></div>')
+      + '<input class="field" id="pagoOutra" data-sug="pagoLojas" maxlength="60" autocomplete="off" aria-label="Nome da loja" placeholder="Ex.: Komprão, Koch, Atacadão"' + (semLoja ? '' : ' hidden') + '></div>'
+      + '<p class="hint err" id="pagoErro" role="alert" hidden></p>'
+      + '<div class="row-form jn-acoes"><button type="submit" class="btn" id="pagoSalvar">' + bIc('check') + 'Salvar</button></div></form>', cliquePago);
+    $('jnIc').innerHTML = ic(IC_PAGO);
+    pintaPagoVezes();
+    JN.foto = fotoJn(); JN.salvar = salvaPago;
+    // fechada sem salvar, o aviso da compra volta, com o Desfazer
+    JN.aoFechar = function(){ sugFechar(); if (PAGO === c){ PAGO = null; mostraDesfazer(c.msg, maisPago(c)); } };
+  }
+  function pintaPagoVezes(){
+    var c = PAGO, el = $('pagoVezes'), v = c && c.n > 1 ? lerReais($('pagoPreco').value) : 0;
+    el.hidden = !v; el.textContent = v ? c.n + ' unidades: ' + brl.format(v * c.n) : '';
+  }
+  function cliquePago(e){
+    var b = e.target.closest('[data-ploja]'); if (!b || !PAGO) return;
+    [].forEach.call($('pagoLojas').children, function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+    var id = b.dataset.ploja;
+    $('pagoLoja').value = id || 'outra'; $('pagoOutra').hidden = !!id;
+    if (PAGO.precos && !PAGO.mexeu) $('pagoPreco').value = reaisTxt(PAGO.precos[id]);  // o preço acompanha a loja até a pessoa escrever o dela
+    pintaPagoVezes();
+  }
+  $('jnCorpo').addEventListener('input', function(e){
+    if (!PAGO || e.target.id !== 'pagoPreco') return;
+    PAGO.mexeu = true; $('pagoErro').hidden = true; pintaPagoVezes();
+  });
+  $('jnCorpo').addEventListener('submit', function(e){ if (e.target.id === 'pagoForm'){ e.preventDefault(); salvaPago(); } });
+  function salvaPago(){
+    var c = PAGO, v = lerReais($('pagoPreco').value), id = $('pagoLoja').value, outra = !$('pagoOutra').hidden, bt = $('pagoSalvar');
+    var erro = function(t){ $('pagoErro').textContent = t; $('pagoErro').hidden = !t; };
+    if (!c || bt.disabled) return;
+    erro('');
+    if (!v){ erro('Escreva quanto pagou, em reais.'); recusar($('pagoPreco')); return; }
+    var loja = outra ? corta($('pagoOutra').value.replace(/\s+/g, ' ').trim(), 60) : G[id] ? G[id].nome : '';
+    if (outra && $('pagoLojas') && !loja){ erro('Escreva o nome da loja.'); recusar($('pagoOutra')); return; }
+    var compra = c.total != null, igual = compra && Math.abs(v - c.total) < 0.005;  // o total da lista: cada item custou o que ela diz
+    var corpo = {data:c.data, loja:loja, itens:c.itens.map(function(x){ var o = {produto:x.produto, qtd:x.qtd}, y = compra ? (igual ? x.preco : 0) : v; if (y) o.preco = y; return o; })};
+    if (compra) corpo.total = v;
+    bt.disabled = true;
+    guardaPago(corpo).then(function(f){
+      if (PAGO !== c){ desfazPago(f); return; }  // fechou enquanto gravava
+      PAGO = null; JN.foto = null; fechaJanela();
+      PAGO_FEITO = f;
+      mostraDesfazer(f.k ? 'Sem conexão. O preço vai quando a conexão voltar.' : c.nome + ': ' + brl.format(v * (c.n || 1)) + (loja ? ' em ' + loja : ''));
+    }, function(e){ if (PAGO === c){ bt.disabled = false; erro(erroMsg(e)); } });
+  }
+  function pedePago(corpo){
+    return fetch('api/pago', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)})
+      .then(function(r){ return lida(r, 'Não consegui guardar o preço. Tente de novo.'); });
+  }
+  function pagosNaFila(){ return arr(lerLocal(KEY_PAGO)); }
+  function tiraDaFila(k){ gravarLocal(KEY_PAGO, pagosNaFila().filter(function(x){ return x.k !== k; })); }
+  // devolve o que o Desfazer usa: {id} (o servidor guardou) ou {k} (sem conexão, na fila deste aparelho)
+  function guardaPago(corpo){
+    return pedePago(corpo).then(function(j){ return {id:j.id}; }, function(e){
+      if (!(e instanceof TypeError)) throw e;
+      var f = {k:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), corpo:corpo};
+      gravarLocal(KEY_PAGO, pagosNaFila().concat([f]).slice(-20));
+      clearTimeout(pagoT); pagoT = setTimeout(mandaPagos, 20000);
+      return {k:f.k};
+    });
+  }
+  function mandaPagos(){
+    var f = pagosNaFila()[0];
+    if (!f || PAGO_VAI || MODO !== 'addon') return;
+    PAGO_VAI = true; clearTimeout(pagoT);
+    pedePago(f.corpo || {}).then(function(j){
+      if (PAGO_FEITO && PAGO_FEITO.k === f.k) PAGO_FEITO.id = j.id;
+      if (!pagosNaFila().some(function(x){ return x.k === f.k; }) && j.id) desfazPago({id:j.id});  // desfeito enquanto ia
+      return true;
+    }, function(e){ return !(e instanceof TypeError); }).then(function(foi){  // o que o servidor recusa também sai da fila
+      PAGO_VAI = false;
+      if (!foi){ pagoT = setTimeout(mandaPagos, 20000); return; }
+      tiraDaFila(f.k); mandaPagos();
+    });
+  }
+  function desfazPago(f){
+    if (f.k && !f.id){ tiraDaFila(f.k); return; }
+    guardaPago({desfazer:f.id}).catch(function(e){ toast(erroMsg(e)); });
+  }
+  window.addEventListener('online', mandaPagos);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) mandaPagos(); });
   $('selBtn').addEventListener('click', function(){ entraSel(); });
   $('selFim').addEventListener('click', function(){ saiSel(); });
   $('selTodos').addEventListener('click', function(){
@@ -8362,14 +8571,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return;
     }
     if (b.id === 'selComprei'){
-      var hoje = hojeSP(), lo = listaObj(listaAtual()), n = selMarcados().length;
-      selFaz((n === 1 ? '1 item comprado' : n + ' itens comprados') + ' hoje', function(its){
-        its.forEach(function(it){
-          if (arr(it.compras).indexOf(hoje) < 0) it.compras = arr(it.compras).concat([hoje]);
-          if (lo && arr(lo.comprados).indexOf(norm(it.produto)) < 0) lo.comprados = arr(lo.comprados).concat([norm(it.produto)]);
-          repComprou(it.produto);
-        });
-      });
+      var lo = listaObj(listaAtual()), ms = selMarcados(), n = ms.length;
+      selFaz(compradosTxt(n), function(its){ compraHoje(its, lo); }, n === 1 ? maisPago(pagoDoItem(ms[0])) : null);
       return;
     }
     if (b.id === 'selRemover'){
@@ -8645,13 +8848,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (b.dataset.buscapreco != null){ buscaPreco(estado.lista[Number(b.dataset.buscapreco)].produto); return; }
     if (b.dataset.buscaitem != null){ buscarItem(estado.lista[Number(b.dataset.buscaitem)].produto); return; }
     if (b.dataset.comprei != null){
-      var it = estado.lista[Number(b.dataset.comprei)], hoje = hojeSP(), lo = listaObj(listaAtual());
-      mudaLista(function(){
-        if (it.compras.indexOf(hoje) < 0) it.compras.push(hoje);
-        if (lo && arr(lo.comprados).indexOf(norm(it.produto)) < 0) lo.comprados = arr(lo.comprados).concat([norm(it.produto)]);
-        repComprou(it.produto);  // 1.49.0: a Reposição dele recomeça de hoje, o InventarIA fica sabendo e a tela pergunta quanto dura
-        return 'Comprado: ' + it.produto;
-      });
+      var it = estado.lista[Number(b.dataset.comprei)], lo = listaObj(listaAtual());
+      mudaLista(function(){ compraHoje([it], lo); return 'Comprado: ' + it.produto; }, maisPago(pagoDoItem(it)));
       return;
     }
     // numa lista pronta, sai só dela; se não está em outra, sai da lista e fica no histórico (1.27.0: nada vai para Nenhuma)
@@ -8669,6 +8867,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('limparTxt').textContent = 'Tirar ' + (n === 1 ? 'o item' : 'os ' + n + ' itens') + (listasOn() ? ' de Nenhuma? ' : ' da lista? ') + (n === 1 ? 'Ele fica' : 'Eles ficam') + ' no Histórico, com as compras.' + (estado.sync.ativo ? ' A lista do Home Assistant não muda.' : '');
     $('limparConf').hidden = false; $('limparLinha').hidden = true; $('limparSim').focus();
   });
+  $('mandarLista').addEventListener('click', mandaLista);
   $('limparNao').addEventListener('click', function(){ $('limparConf').hidden = true; $('limparLinha').hidden = false; });
   $('limparSim').addEventListener('click', function(){
     guardarVersao('limpar');
@@ -8920,6 +9119,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var cat = CAT && CAT.id !== 'online' ? CAT : D.categorias.filter(function(c){ return c.id === 'mercados'; })[0];
     return cat ? arr(cat.redes).map(function(r){ return r.nome; }) : [];
   };
+  // 1.152.0: a Outra do Quanto pagou?: todas as lojas dos tipos ligados, as mais perto primeiro
+  SUG_FONTES.pagoLojas = function(){
+    return Object.keys(G).filter(catAtiva).sort(function(a, b){ return distLoja(a) - distLoja(b); }).map(function(id){ return G[id].nome; });
+  };
   $('encArq').addEventListener('change', function(){
     var inp = this, arqs = [].slice.call(inp.files || []).slice(0, MAX_FOTOS - encSel.length);
     if (!arqs.length){ inp.value = ''; return; }
@@ -8934,7 +9137,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function abreEnc(){
     var html = '<div class="jn-form"><p class="hint">Escolha as fotos ou os prints do encarte para a IA ler os preços.</p>'
       + '<div class="row-form"><label class="ghost big" for="encArq" id="encBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Escolher fotos</label></div></div>';
-    abreJanela('Encarte ou print de preços', 'v-ofertas', html, null, true);
+    abreJanela('Encarte ou print de preços', '', html, null, true);
+    $('jnIc').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + T_IC.image + '</svg>';  // o do Mandar encarte
     $('jnCorpo').firstChild.appendChild(ENC_BOX);
     JN.aoFechar = function(){ clearTimeout(encT); sugFechar(); $('encSec').appendChild(ENC_BOX); };
   }
@@ -9222,7 +9426,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var b = e.target.closest && e.target.closest('[data-tenta]'); if (!b) return;
     var q = b.dataset.tenta;
     if (q === 'graficos'){ GR = null; carregaGraficos(); } else if (q === 'diretas') carregaDiretas(); else if (q === 'integ') carregaShopee(true);
-    else if (q === 'backups') carregaBackups(); else { COMB_ERRO = ''; carregaComb(false); }
+    else if (q === 'backups') carregaBackups(); else if (q === 'versoes') carregaVersoes(); else { COMB_ERRO = ''; carregaComb(false); }
   });
   function pintaLendo(){
     ['grCorpo', 'relCorpo'].forEach(function(id){
@@ -9357,7 +9561,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ordem]'); if (b) abreOrdem(b.dataset.ordem); });
   /* O PADROES.md, «Mudar a ordem é arrastar e soltar»: a alça (o .grip com o data-arrasta) leva a linha, as outras abrem
-     espaço e o soltar grava a ordem nova. Pelo ponteiro (o dedo e o mouse), como o _cardDragStart do ResolvIA. */
+     espaço e o soltar grava a ordem nova. Pelo ponteiro (o dedo e o mouse), como o _cardDragStart do ResolvIA. 1.152.0: perto
+     da borda, a janela rola sozinha (com os cartões do Relatório numa tela baixa, a última linha não chegava ao alto num gesto
+     só), e o espaço que se abre é o da altura da linha levada (um nome de duas linhas encostava no de baixo). */
   function arrastaLinha(ev, grip){
     var linha = grip.closest('[data-cartao]');
     if (!linha || ev.button > 0) return;
@@ -9365,26 +9571,38 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var de = linhas.indexOf(linha);
     if (linhas.length < 2) return;
     ev.preventDefault();
+    var jn = $('jnCorpo'), pe = jn.querySelector('.jn-acoes'), sc0 = jn.scrollTop, fundo = jn.scrollHeight - jn.clientHeight;  // medido antes: a linha que passa do pé faria a janela crescer
     var rects = linhas.map(function(r){ return r.getBoundingClientRect(); }), meios = rects.map(function(r){ return r.top + r.height / 2; });
-    var st = {y:ev.clientY, alvo:de, fim:false};
+    var espaco = rects[de].height + Math.max(0, rects[1].top - rects[0].bottom);
+    var st = {y:ev.clientY, ly:ev.clientY, alvo:de, fim:false, raf:0};
     try { grip.setPointerCapture(ev.pointerId); } catch (e) { /* sem captura */ }
     ARRASTANDO = true;
     linha.classList.add('arrastando');
     linhas.forEach(function(r, i){ if (i !== de) r.classList.add('abrindo'); });
-    var mover = function(e){
-      var dy = e.clientY - st.y, t = 0;
+    var pos = function(){
+      var dy = st.ly - st.y + jn.scrollTop - sc0, t = 0;
       linha.style.transform = 'translateY(' + dy + 'px)';
       for (var i = 0; i < linhas.length; i++) if (i !== de && meios[i] < meios[de] + dy) t++;
       st.alvo = t;
       linhas.forEach(function(r, i){
         if (i === de) return;
         var vai = de < t && i > de && i <= t ? -1 : t < de && i >= t && i < de ? 1 : 0;
-        r.style.transform = vai ? 'translateY(' + (rects[i + vai].top - rects[i].top) + 'px)' : '';
+        r.style.transform = vai ? 'translateY(' + vai * espaco + 'px)' : '';
       });
     };
+    // a borda é a do título, em cima, e a dos botões presos, embaixo; e só rola para o lado em que a linha foi
+    var rola = function(){
+      var c = jn.getBoundingClientRect(), cima = c.top + 48, baixo = Math.min(c.bottom, pe.getBoundingClientRect().top) - 48;
+      var falta = st.ly < Math.min(st.y, cima) ? st.ly - cima : st.ly > Math.max(st.y, baixo) ? st.ly - baixo : 0;
+      var para = Math.max(0, Math.min(fundo, jn.scrollTop + (falta < 0 ? -1 : 1) * Math.min(10, Math.ceil(Math.abs(falta) / 6))));
+      if (falta && para !== jn.scrollTop){ jn.scrollTop = para; pos(); }
+      st.raf = requestAnimationFrame(rola);
+    };
+    st.raf = requestAnimationFrame(rola);
+    var mover = function(e){ st.ly = e.clientY; pos(); };
     var fim = function(){
       if (st.fim) return;
-      st.fim = true; ARRASTANDO = false;
+      st.fim = true; ARRASTANDO = false; cancelAnimationFrame(st.raf);
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(t){ grip.removeEventListener(t, fim); });
       grip.removeEventListener('pointermove', mover);
       linhas.forEach(function(r){ r.style.transform = ''; r.classList.remove('arrastando', 'abrindo'); });
@@ -9407,9 +9625,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     $('relFiltrosCorpo').hidden = shut;
     $('relFiltrosVal').hidden = !shut;
     $('relFiltrosVal').textContent = '· ' + (it ? 'Com os itens' : 'Sem os itens');
-    var pdf = $('relPdf');
-    if (DADOS.nao_abriu){ pdf.removeAttribute('href'); pdf.setAttribute('aria-disabled', 'true'); }  // 1.144.0: sem os dados, não há o que baixar (como o Exportar)
-    else { pdf.removeAttribute('aria-disabled'); pdf.href = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink')); }  // 1.144.0: a cheia e a da letra (a que se lê no papel)
+    var pdf = 'api/relatorio.pdf?itens=' + (it ? 1 : 0) + '&cor=' + encodeURIComponent(corCss('--accent')) + '&tinta=' + encodeURIComponent(corCss('--accent-ink'));  // 1.144.0: a cheia e a da letra (a que se lê no papel)
+    poePdf(DADOS.nao_abriu ? '' : pdf);  // 1.144.0: sem os dados, não há o que baixar (como o Exportar)
     if (!GR) return;
     if (GR.erro){ poe($('relCorpo'), semResposta(GR.erro, 'graficos')); return; }
     var n = arr(GR.itens).length, d = GR.em || hojeSP();
@@ -9428,7 +9645,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return blocoGr(b, 'rel-', lado % 2 === 1 && (i === vao.length - 1 || typeof vao[i + 1] === 'string'));
     }).join('');
     var algum = Object.keys(tem).length;
+    if (algum && !vao.length) poePdf('');  // 1.152.0: nem com todos os cartões escondidos (como no ResolvIA e no OdisseIA)
     poe($('relCorpo'), cab + corpo + (algum && !vao.length ? TUDO_ESCONDIDO : '') + marca + (algum ? botaoOrdem('relOrdem', 'relatorio') : ''));
+  }
+  // sem endereço, o botão desligado no lugar do link
+  function poePdf(href){
+    var el = $('relPdf');
+    if (!href === (el.tagName === 'A')){
+      var n = document.createElement(href ? 'a' : 'button');
+      n.className = el.className; n.id = el.id; n.innerHTML = el.innerHTML;
+      if (href) n.setAttribute('download', ''); else { n.type = 'button'; n.disabled = true; }
+      el.replaceWith(n); el = n;
+    }
+    if (href) el.href = href;
   }
   $('relFiltrosL').addEventListener('click', function(){ ui.relFiltrosFechado = !altoFechado('relFiltrosFechado'); salvarUI(); pintaRelatorio(); });
   $('relItens').addEventListener('change', function(){ ui.relItens = this.checked; salvarUI(); pintaRelatorio(); });
@@ -9516,8 +9745,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function pintaOpLojas(){
     if (!$('opLojasCada') || !estado) return;
     pintaPrazo('opLojasCada'); pintaPrazo('opBenCada');
-    [['lojas', 'opLojas', 'lojas'], ['ben', 'opBen', 'beneficios']].forEach(function(x){
-      var cada = estado[x[0] + '_cada'] > 0, av = estado[x[0] + '_aviso'] === true, q = $(x[1] + 'Quem');
+    [['lojas', 'opLojas', 'lojas'], ['ben', 'opBen', 'beneficios'], ['baixou', 'opBaixou', 'baixou']].forEach(function(x){
+      var cada = x[0] === 'baixou' || estado[x[0] + '_cada'] > 0, av = estado[x[0] + '_aviso'] === true, q = $(x[1] + 'Quem');
       $(x[1] + 'AvisoOp').hidden = !cada;
       $(x[1] + 'Aviso').checked = av;
       q.hidden = !(cada && av);
@@ -9530,7 +9759,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     ligaPrazo(x[0], {prontos:prontosDias(x[3]), un:['dia'], rot:'A cada quantos dias', valor:function(){ return {n:estado[x[1]] || 0, un:'dia'}; },
       guarda:function(p){ estado[x[1]] = p.n; salvar(p.n ? x[2] + ' a cada ' + prazoTxt(p.n, 'dia') : x[2] + ' só quando você pedir'); pintaOpLojas(); }});
   });
-  [['opLojasAviso', 'lojas'], ['opBenAviso', 'ben']].forEach(function(x){
+  [['opLojasAviso', 'lojas'], ['opBenAviso', 'ben'], ['opBaixouAviso', 'baixou']].forEach(function(x){
     $(x[0]).addEventListener('change', function(){
       estado[x[1] + '_aviso'] = this.checked;
       salvar(this.checked ? 'Aviso no celular ligado' : 'Aviso no celular desligado'); pintaOpLojas();
@@ -10084,9 +10313,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       return true;
     }
     if (a.tipo === 'comprei'){
-      var it = estado.lista[i], hoje = hojeSP();
-      if (it.compras.indexOf(hoje) < 0) it.compras.push(hoje);
-      salvar('Compra registrada: ' + it.produto); pintaLista();
+      var it = estado.lista[i];
+      compraHoje([it]);  // 1.152.0: como o Comprei hoje da lista; só a data ficava anotada
+      salvar('Compra registrada: ' + it.produto); pintaLista(); pintaLado(); pintaReposicao();
       return true;
     }
     if (a.tipo === 'buscar'){
@@ -10522,10 +10751,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (!dc || dc.online || !G[dc.id]) return null;
     return {y:{id:dc.id, v:dc.total, preco:dc.total, frete:0, online:false, obs:dc.como, link:dc.link || ''}, emb:dc.como, total:dc.total, q:1, auto:true};
   }
-  function itensDoRoteiro(principal){
+  // o que falta comprar da lista: numa lista pronta, o que não está marcado como comprado; sem ela, o que não foi comprado hoje
+  // (1.152.0: depois do Comprar agora, o que já veio continuava no roteiro)
+  function faltaComprar(it, id){ return listaObj(id) ? !comprado(it, id) : arr(it.compras).indexOf(hojeSP()) < 0; }
+  function itensDoRoteiro(principal, tudo){
     var ls = listasOn() && estado.listas.length ? [listaRoteiro()] : [];
-    var res = estado.lista.filter(function(it){ return principal ? paraComprar(it) : !ls.length || ls.some(function(id){ return emLista(it, id) && !comprado(it, id); }); }).map(function(it){ var p = precosDe(it.produto), r = ritmo(it.compras), es = escolhaDe(it, p) || compensaDe(it, p, r); return {it:it, r:r, p:es ? [es.y] : p, n:vezesDe(it, es), auto:!!(es && es.auto)}; })
-      .filter(function(x){ return estado.roteiro.escopo !== 'acabando' || (x.r.dias != null && x.r.dias <= 7); });
+    var res = estado.lista.filter(function(it){ return principal ? paraComprar(it) && faltaComprar(it, listaAtual()) : (!ls.length || emLista(it, ls[0])) && faltaComprar(it, ls[0]); }).map(function(it){ var p = precosDe(it.produto), r = ritmo(it.compras), es = escolhaDe(it, p) || compensaDe(it, p, r); return {it:it, r:r, p:es ? [es.y] : p, n:vezesDe(it, es), auto:!!(es && es.auto)}; })
+      .filter(function(x){ return tudo || estado.roteiro.escopo !== 'acabando' || (x.r.dias != null && x.r.dias <= 7); });
     return res;
   }
   function avaliaPlano(itens, combo, online){
@@ -10578,8 +10810,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     });
     return Math.max(0, Math.round(e * 100) / 100);
   }
-  function calculaRoteiro(principal){
-    var ro = estado.roteiro, itens = itensDoRoteiro(principal), comPreco = itens.filter(function(x){ return x.p.length; });
+  function calculaRoteiro(principal, tudo){
+    var ro = estado.roteiro, itens = itensDoRoteiro(principal, tudo), comPreco = itens.filter(function(x){ return x.p.length; });
     var out = {itens:itens, comPreco:comPreco, semPreco:itens.filter(function(x){ return !x.p.length; })};
     if (!comPreco.length) return out;
     var online = estado.categorias.indexOf('online') >= 0;
@@ -10631,7 +10863,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function botaoCarrinho(id, its){
     if (!carrinhoLoja(id)) return '';
     CARRINHO[id] = its.map(function(z){ return {produto: z.x.it.produto, quantidade: z.x.n || 1}; });
-    return '<div class="row-form carrinho-row"><button type="button" class="ghost big" data-carrinho="' + esc(id) + '">' + IC_CARRINHO + '<span>Simular carrinho</span></button></div>';
+    return '<button type="button" class="ghost big" data-carrinho="' + esc(id) + '">' + IC_CARRINHO + '<span>Simular carrinho</span></button>';
+  }
+  function botaoCompra(id){
+    return '<button type="button" class="ghost big" data-comprar="' + esc(id) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC_CESTA + '</svg><span>'
+      + (comprasComecadas()[id + '|' + listaDaCompra()] ? 'Continuar a compra' : 'Comprar agora') + '</span></button>';
+  }
+  // a dica do tamanho ou do similar, na parada e no Comprar agora
+  function dicaParada(z, id){
+    var e = z.x.it.escolha, mt = e && e.sim || z.x.auto ? null : melhorTamanho(z.x.it, z.x.r, z.x.p);
+    return z.x.auto ? z.y.obs + ', o que compensa mais' : e && e.sim && e.rede === id ? 'Similar: ' + e.obs : mt && mt.dica && mt.dica.id === id ? 'Compensa levar ' + mt.dica.txt : '';
   }
   function htmlCarrinho(j){
     var tot = j.subtotal || 0, h = '<ul class="carrinho-itens">';
@@ -10661,16 +10902,19 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaRoteiro(){
     pintaRotCtrl();
-    var el = $('rotRes');
-    if (!estado.lista.length){ el.innerHTML = '<p class="empty">Adicione itens à lista para montar o roteiro.</p>'; return; }
-    if (!itensDoRoteiro().length && estado.roteiro.escopo !== 'acabando'){ el.innerHTML = '<p class="empty">Nenhum item nas listas escolhidas.</p>'; return; }
+    var el = $('rotRes'), daLista = listaDaCompra();
+    ROT = null;
+    var vazio = function(t){ el.innerHTML = comprasSoltas([]) + '<p class="empty">' + t + '</p>'; };  // 1.152.0: a compra começada continua à mão
+    if (!estado.lista.length) return vazio('Adicione itens à lista para montar o roteiro.');
+    if (!itensDoRoteiro().length && estado.roteiro.escopo !== 'acabando') return vazio(estado.lista.some(function(it){ return !daLista || emLista(it, daLista); }) ? 'Tudo comprado.' : 'Nenhum item nas listas escolhidas.');
     var c = calculaRoteiro();
-    if (!c.itens.length){ el.innerHTML = '<p class="empty">Nada acaba nos próximos 7 dias. Escolha "Lista toda" para montar o roteiro com tudo.</p>'; return; }
-    if (!c.porK){ el.innerHTML = '<p class="empty">Os preços aparecem depois da próxima busca. Aí o roteiro fica pronto.</p>'; return; }
+    if (!c.itens.length) return vazio('Nada acaba nos próximos 7 dias. Escolha "Lista toda" para montar o roteiro com tudo.');
+    if (!c.porK) return vazio('Os preços aparecem depois da próxima busca. Aí o roteiro fica pronto.');
     var ver = c.rec;
     if (rotVer != null) c.porK.forEach(function(r){ if (r.k === rotVer) ver = r; });
     var pl = ver.pl, n = pl.ids.length, eco = economiaPlano(pl);
-    var h = '<div class="rot-total"><span class="lbl">Total</span><span class="por num">' + brl.format(pl.custo) + '</span><span class="rot-sub">'
+    ROT = {pl:pl, sem:c.semPreco};
+    var h = comprasSoltas(pl.ids) + '<div class="rot-total"><span class="lbl">Total</span><span class="por num">' + brl.format(pl.custo) + '</span><span class="rot-sub">'
       + (n ? 'em ' + paradasTxt(n) : 'sem sair de casa') + (pl.online.length && n ? ' + pedido online' : '') + (eco > 0 ? ' · economia de ' + brl.format(eco) + ' sobre o preço médio' : '') + '</span></div>';
     if (ver === c.rec && c.max.ids.length > n && c.max.cobre === pl.cobre){
       var dif = pl.custo - c.max.custo;
@@ -10682,11 +10926,9 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       var its = pl.lojas[id], sub = its.reduce(function(s, z){ return s + z.y.v * (z.x.n || 1); }, 0), l = LOJA[id];
       return '<li class="parada"><div class="parada-h"><span class="parada-n">' + (i + 1) + '</span><b>' + esc(G[id].nome) + '</b><span class="chip">' + esc(G[id].singular) + '</span><span class="sub num">' + (ROTAS[id] ? carroTxt(id) + ' · ' : l && l.distancia_km != null ? km(l.distancia_km) + ' · ' : '') + brl.format(sub) + '</span></div>'
         + '<ul>' + its.map(function(z){
-          var e = z.x.it.escolha, mt = e && e.sim || z.x.auto ? null : melhorTamanho(z.x.it, z.x.r, z.x.p);
-          var dica = z.x.auto ? '<small class="r-dica">' + esc(z.y.obs) + ', o que compensa mais</small>'
-            : e && e.sim && e.rede === id ? '<small class="r-dica">Similar: ' + esc(e.obs) + '</small>' : mt && mt.dica && mt.dica.id === id ? '<small class="r-dica">Compensa levar ' + esc(mt.dica.txt) + '</small>' : '';
-          return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + dica + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.clube ? ' <small>clube</small>' : '') + (z.y.desc ? ' <small>−' + pctTxt(z.y.desc) + '%</small>' : '') + '</span></li>';
-        }).join('') + '</ul>' + botaoCarrinho(id, its) + '</li>';
+          var dica = dicaParada(z, id);
+          return '<li><span>' + (z.x.n > 1 ? z.x.n + ' × ' : '') + esc(z.x.it.produto) + (dica ? '<small class="r-dica">' + esc(dica) + '</small>' : '') + '</span><span class="num">' + brl.format(z.y.v * (z.x.n || 1)) + (z.y.clube ? ' <small>clube</small>' : '') + (z.y.desc ? ' <small>−' + pctTxt(z.y.desc) + '%</small>' : '') + '</span></li>';
+        }).join('') + '</ul><div class="row-form carrinho-row">' + botaoCompra(id) + botaoCarrinho(id, its) + '</div></li>';
     });
     var porNet = {};  // um laço, não o Object.groupBy: num WebView antigo ele não existe
     pl.online.forEach(function(z){ (porNet[z.y.id] = porNet[z.y.id] || []).push(z); });
@@ -10712,7 +10954,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         + '</ul></details>';
     }
     h += blocoSemPreco('Sem preço nas lojas deste roteiro', pl.fora);
-    h += blocoSemPreco('Ainda sem preço', c.semPreco);
+    h += blocoSemPreco('Sem preço em nenhuma loja', c.semPreco);
     var vistos = {}, ops = [];
     c.porK.forEach(function(r){
       var chaveP = r.pl.ids.toSorted().join('|') + '#' + r.pl.online.length;
@@ -10738,7 +10980,179 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     estado.roteiro.listas = [b.dataset.rl];
     rotVer = null; salvar(); pintaRoteiro();
   });
-  $('rotRes').addEventListener('click', function(e){ var c = e.target.closest('[data-carrinho]'); if (c) return simulaCarrinho(c.dataset.carrinho, c); var b = e.target.closest('[data-rotk]'); if (!b) return; rotVer = Number(b.dataset.rotk); pintaRoteiro(); });
+  $('rotRes').addEventListener('click', function(e){ var c = e.target.closest('[data-carrinho]'); if (c) return simulaCarrinho(c.dataset.carrinho, c); var cp = e.target.closest('[data-comprar]'); if (cp) return abreCompra(cp.dataset.comprar); var b = e.target.closest('[data-rotk]'); if (!b) return; rotVer = Number(b.dataset.rotk); pintaRoteiro(); });
+
+  /* ===== 1.152.0 (a ideia aprovada EC-R01): o Comprar agora de cada parada: a lista daquela loja numa tela só, para marcar com uma mão. O
+     que está marcado fica neste aparelho, por loja e lista, até 12 horas depois do último toque: a tela pode fechar e a conexão
+     cair. O Terminar é o Comprei hoje dos marcados, com o Desfazer (que devolve a compra como estava) e o Quanto pagou?. */
+  var IC_CESTA = '<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/>';
+  var ROT = null, COMPRA = null, COMPRA_MS = 12 * 3600000, compraT = null;  // ROT: o que o Roteiro mostra, {pl, sem: os itens sem preço}
+  function listaDaCompra(){ return listasOn() && estado.listas.length ? listaRoteiro() : ''; }
+  // {'<loja>|<lista>': {loja, nome, lista, em, itens:[{k, n (o nome), q, v (o preço de cada um; 0: sem), d (a dica)}], ok:[k, na ordem dos toques]}}
+  function comprasComecadas(){
+    var g = ui.compras && typeof ui.compras === 'object' ? ui.compras : {}, out = {};
+    Object.keys(g).forEach(function(k){ var c = g[k]; if (c && arr(c.ok).length && arr(c.itens).length && Date.now() - Number(c.em) < COMPRA_MS) out[k] = c; });
+    return out;
+  }
+  function guardaCompra(c){
+    ui.compras = comprasComecadas();
+    if (c.ok.length) ui.compras[c.chave] = {loja:c.loja, nome:c.nome, lista:c.lista, em:Date.now(), itens:c.itens, ok:c.ok.slice()};
+    else delete ui.compras[c.chave];
+    salvarUI();
+  }
+  // a compra começada numa loja que saiu das paradas (os preços mudaram, outra busca)
+  function comprasSoltas(ids){
+    var g = comprasComecadas(), l = listaDaCompra();
+    return Object.keys(g).filter(function(k){ return g[k].lista === l && ids.indexOf(g[k].loja) < 0; }).map(function(k){
+      var c = g[k], n = c.ok.length;
+      return '<div class="parada"><div class="parada-h"><b>' + esc(c.nome) + '</b><span class="sub num">' + n + (n === 1 ? ' item marcado' : ' itens marcados') + '</span></div><div class="row-form carrinho-row">' + botaoCompra(c.loja) + '</div></div>';
+    }).join('');
+  }
+  function abreCompra(id){
+    var l = listaDaCompra(), chave = id + '|' + l, g = comprasComecadas()[chave] || {itens:[], ok:[], nome:''}, faltam = {}, ja = {}, agora = {}, itens = [];
+    estado.lista.forEach(function(it){ if ((!l || emLista(it, l)) && faltaComprar(it, l)) faltam[norm(it.produto)] = it; });
+    var daqui = arr(ROT && ROT.pl.lojas[id]).map(function(z){ return {k:norm(z.x.it.produto), n:z.x.it.produto, q:z.x.n || 1, v:z.y.v, d:dicaParada(z, id)}; });
+    // e os sem preço aqui, que a loja pode ter: os do tipo dela (um remédio não aparece no mercado)
+    if (daqui.length) daqui = daqui.concat(ROT.pl.fora.concat(ROT.sem).filter(function(x){ return noSetor(setorDe(x.it.produto))(id); }).map(function(x){ return {k:norm(x.it.produto), n:x.it.produto, q:qtdDe(x.it), v:0, d:''}; }));
+    daqui.forEach(function(x){ agora[x.k] = x; });
+    g.itens.concat(daqui).forEach(function(x){ if (faltam[x.k] && !ja[x.k]){ ja[x.k] = 1; itens.push(agora[x.k] || x); } });
+    var c = COMPRA = {chave:chave, loja:id, lista:l, nome:G[id] ? G[id].nome : g.nome, itens:itens, ok:g.ok.filter(function(k){ return ja[k]; })};
+    if (!itens.length){ COMPRA = null; if (ui.compras) delete ui.compras[chave]; salvarUI(); pintaRoteiro(); toast('Os itens desta compra não estão mais na lista.'); return; }
+    abreJanela('Compra em ' + c.nome, '', '<div class="cp-lista" id="cpLista" role="group" aria-label="Itens da compra">' + itens.map(linhaCompra).join('') + '<p class="cp-sub" id="cpSub" hidden>Sem preço nesta loja</p></div>'
+      + '<div class="row-form jn-acoes cp-pe"><p class="cp-tot num" id="cpTot" aria-live="polite"></p><button type="button" class="btn" id="cpFim">' + bIc('check') + 'Terminar</button></div>', cliqueCompra);
+    document.querySelector('#janela .janela').classList.add('compra');
+    $('jnIc').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_CESTA + '</svg>';
+    JN.aoFechar = function(){ clearTimeout(compraT); COMPRA = null; telaAcesa(false); pintaRoteiro(); };
+    arrumaCompra(true); pintaPeCompra(); telaAcesa(true);
+  }
+  function linhaCompra(x){
+    return '<button type="button" class="cp-l" role="checkbox" aria-checked="' + (COMPRA.ok.indexOf(x.k) >= 0) + '" data-cp="' + esc(x.k) + '"><span class="sel-marca" aria-hidden="true">' + CHECK + '</span>'
+      + '<span class="cp-t"><b>' + esc(x.n) + '</b>' + (x.q > 1 ? '<small class="num">' + x.q + (x.v ? ' × ' + brl.format(x.v) : ' unidades') + '</small>' : '') + (x.d ? '<small class="r-dica">' + esc(x.d) + '</small>' : '') + '</span>'
+      + '<span class="cp-v num' + (x.v ? '' : ' sem') + '">' + (x.v ? brl.format(x.v * x.q) : 'sem preço') + '</span></button>';
+  }
+  function cliqueCompra(e){
+    if (!COMPRA) return;
+    if (e.target.closest('#cpFim')){ terminaCompra(); return; }
+    var b = e.target.closest('[data-cp]'); if (!b) return;
+    var k = b.dataset.cp, i = COMPRA.ok.indexOf(k);
+    if (i < 0) COMPRA.ok.push(k); else COMPRA.ok.splice(i, 1);
+    b.setAttribute('aria-checked', String(i < 0));
+    guardaCompra(COMPRA); pintaPeCompra();
+    // a linha desce um instante depois: um segundo toque no mesmo lugar não marca a de baixo
+    clearTimeout(compraT); compraT = setTimeout(arrumaCompra, 450);
+  }
+  function somaCompra(){
+    return Math.round(COMPRA.itens.reduce(function(s, x){ return COMPRA.ok.indexOf(x.k) >= 0 ? s + x.v * x.q : s; }, 0) * 100) / 100;
+  }
+  function pintaPeCompra(){
+    var n = COMPRA.itens.length - COMPRA.ok.length;
+    $('cpTot').innerHTML = '<b>' + brl.format(somaCompra()) + '</b><span>no carrinho · ' + (n > 1 ? 'faltam ' + n : n ? 'falta 1' : 'não falta nada') + '</span>';
+    $('cpFim').disabled = !COMPRA.ok.length;
+  }
+  // a ordem: os que faltam, os que faltam sem preço nesta loja e, no fim, os marcados. As linhas mudam de lugar à vista
+  function arrumaCompra(semAnimar){
+    var ul = $('cpLista'); if (!COMPRA || !ul) return;
+    var falta = COMPRA.itens.filter(function(x){ return COMPRA.ok.indexOf(x.k) < 0; }), sem = falta.filter(function(x){ return !x.v; }), linhas = {}, antes = {}, foco = document.activeElement;
+    [].forEach.call(ul.querySelectorAll('[data-cp]'), function(b){ linhas[b.dataset.cp] = b; antes[b.dataset.cp] = b.getBoundingClientRect().top; });
+    var ordem = falta.filter(function(x){ return x.v; }).concat(sem).map(function(x){ return x.k; }).concat(COMPRA.ok);
+    $('cpSub').hidden = !sem.length;
+    ordem.forEach(function(k){
+      if (sem.length && k === sem[0].k) ul.appendChild($('cpSub'));
+      ul.appendChild(linhas[k]);
+    });
+    if (!sem.length) ul.appendChild($('cpSub'));
+    if (foco && foco.dataset && foco.dataset.cp && foco !== document.activeElement) foco.focus({preventScroll:true});
+    if (semAnimar === true || !ul.animate || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    ordem.forEach(function(k){
+      var d = antes[k] - linhas[k].getBoundingClientRect().top;
+      if (Math.abs(d) > 1) linhas[k].animate([{transform:'translateY(' + d + 'px)'}, {transform:'none'}], {duration:220, easing:'ease'});
+    });
+  }
+  function terminaCompra(){
+    var c = COMPRA, deles = {};
+    estado.lista.forEach(function(it){ deles[norm(it.produto)] = it; });
+    var feitos = c.ok.map(function(k){ return c.itens.filter(function(x){ return x.k === k; })[0]; }).filter(function(x){ return x && deles[x.k]; }), its = feitos.map(function(x){ return deles[x.k]; });
+    if (!its.length) return;
+    var guardada = copia(comprasComecadas()[c.chave] || null), msg = compradosTxt(its.length), pago, ok = function(id){ return !G[c.loja] || G[id].cat === G[c.loja].cat; };
+    if (its.length === 1){
+      pago = pagoDoItem(its[0]);
+      if (G[c.loja]){ pago.loja = c.loja; pago.precos[c.loja] = feitos[0].v; pago.lojas = lojasPago([c.loja].concat(pago.lojas), ok); }
+      pago.n = pago.itens[0].qtd = feitos[0].q; pago.msg = msg;
+    } else pago = {nome:msg, msg:msg, total:somaCompra(), data:hojeSP(), loja:G[c.loja] ? c.loja : '', lojas:lojasPago([c.loja], ok),
+      itens:feitos.map(function(x){ return {produto:x.n, qtd:x.q, preco:x.v}; })};
+    c.ok = []; guardaCompra(c); fechaJanela();
+    mudaLista(function(){ compraHoje(its, listaObj(c.lista)); return msg; }, maisPago(pago));
+    SELL_JUNTO = function(){ if (!guardada) return; ui.compras = comprasComecadas(); guardada.em = Date.now(); ui.compras[c.chave] = guardada; salvarUI(); };
+  }
+  // a tela acesa enquanto se compra: o Wake Lock do navegador. Sem ele (o app aberto em http, um iPhone antigo) ou recusado, um
+  // vídeo mudo de um quadro parado, que o navegador trata como vídeo na tela; sem os dois, a tela apaga como sempre
+  var ACESA = null;
+  function telaAcesa(liga){
+    var a = ACESA;
+    if (!liga){
+      ACESA = null;
+      if (a && a.trava) a.trava.release().catch(function(){});
+      if (a && a.video){ a.video.srcObject.getTracks().forEach(function(t){ t.stop(); }); a.video.remove(); }
+      return;
+    }
+    if (a && (a.video || a.pedindo || a.trava && !a.trava.released)) return;
+    a = ACESA = {pedindo:true};
+    var comVideo = function(){
+      a.pedindo = false;
+      if (ACESA !== a) return;
+      try {
+        var cv = document.createElement('canvas'), v = document.createElement('video');
+        cv.width = cv.height = 2; cv.getContext('2d').fillRect(0, 0, 2, 2);
+        v.muted = true; v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.className = 'tela-acesa';
+        v.srcObject = cv.captureStream(1);
+        document.body.appendChild(v); a.video = v;
+        v.play().catch(function(){});
+      } catch(e){ /* sem vídeo de canvas: a tela apaga como sempre */ }
+    };
+    if (!navigator.wakeLock) return comVideo();
+    navigator.wakeLock.request('screen').then(function(t){ a.pedindo = false; if (ACESA === a) a.trava = t; else t.release().catch(function(){}); }, comVideo);
+  }
+  // o navegador solta a trava quando o app sai da tela: na volta, pede de novo
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && COMPRA) telaAcesa(true); });
+
+  /* ===== 1.152.0 (a ideia aprovada EC-R05): o Mandar a lista: o que falta comprar na lista aberta, num texto simples, por loja (as
+     paradas recomendadas do Roteiro, também com ele no Acabando), com o preço e o total; sem preço nenhum, a lista corrida. No
+     celular, o compartilhar do aparelho; sem ele (ou no computador), copia */
+  function temParaMandar(id){ return estado.lista.some(function(it){ return (!listasOn() || emLista(it, id)) && faltaComprar(it, id); }); }
+  function textoDaLista(){
+    var c = calculaRoteiro(true, true), pl = c.rec && c.rec.pl, aberta = listaAtual(), porNet = {};
+    var nome = 'Lista de compras' + (listaObj(aberta) ? ': ' + nomeLista(aberta) : ''), item = function(x){ return '- ' + (x.n > 1 ? x.n + ' × ' : '') + x.it.produto; };
+    if (!pl || !pl.cobre) return nome + '\n\n' + c.itens.map(item).join('\n');
+    pl.online.forEach(function(z){ (porNet[z.y.id] = porNet[z.y.id] || []).push(z); });
+    var grupos = pl.ids.map(function(id){ return {nome:G[id].nome, its:pl.lojas[id]}; })
+      .concat(Object.keys(porNet).map(function(id){ return {nome:G[id].nome + ' (online)', its:porNet[id]}; }));
+    var sem = pl.fora.concat(c.semPreco);
+    return [nome].concat(grupos.map(function(g){
+      var soma = g.its.reduce(function(s, z){ return s + z.y.v * (z.x.n || 1); }, 0);
+      return g.nome + (grupos.length > 1 ? ': ' + brl.format(soma) : '') + '\n' + g.its.map(function(z){
+        var e = z.x.it.escolha, obs = [z.y.clube ? 'clube' : '', z.x.auto ? z.y.obs : e && e.sim && e.rede === z.y.id ? 'similar: ' + e.obs : ''].filter(Boolean).join(', ');
+        return item(z.x) + ': ' + brl.format(z.y.v * (z.x.n || 1)) + (obs ? ' (' + obs + ')' : '');
+      }).join('\n');
+    }), sem.length ? [(pl.fora.length ? 'Sem preço nestas lojas' : 'Sem preço') + '\n' + sem.map(item).join('\n')] : [], ['Total: ' + brl.format(pl.total)]).join('\n\n').replace(/\u00a0/g, ' ');
+  }
+  function mandaLista(){
+    var t = textoDaLista(), copiar = function(){ copiaTexto(t, 'Lista copiada'); };
+    if (!noCelular() || !navigator.share) return copiar();
+    navigator.share({title:'Lista de compras', text:t}).catch(function(e){ if (!e || e.name !== 'AbortError') copiar(); });  // fechou sem escolher: nada
+  }
+  // copia também com o app aberto em http, onde o navegador não tem o clipboard
+  function copiaTexto(t, dito){
+    var aMao = function(){
+      var a = document.createElement('textarea'), foco = document.activeElement, foi = false;
+      a.value = t; a.readOnly = true; a.className = 'copia-fora'; document.body.appendChild(a);
+      a.select(); a.setSelectionRange(0, t.length);
+      try { foi = document.execCommand('copy'); } catch(e){ /* o navegador não deixa */ }
+      a.remove(); if (foco && foco.focus) foco.focus({preventScroll:true});
+      toast(foi ? dito : 'Não consegui copiar. Tente de novo.');
+    };
+    if (!navigator.clipboard) return aMao();
+    navigator.clipboard.writeText(t).then(function(){ toast(dito); }, aMao);
+  }
 
   // ===== Abertura: oportunidades de economia =====
   function oportunidades(){
@@ -12894,7 +13308,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (JN && JN.aoFechar) JN.aoFechar();
     JN = {clique:aoClicar};
     document.querySelector('#janela .janela').classList.toggle('larga', !!larga);
-    document.querySelector('#janela .janela').classList.remove('falar');  // 1.121.0: o abreFala põe de novo
+    document.querySelector('#janela .janela').classList.remove('falar', 'compra');  // 1.121.0: o abreFala põe de novo; 1.152.0: e o abreCompra
     $('jnTitTxt').textContent = tit;
     var ic = $(icDe) && $(icDe).querySelector('.h-ic'); $('jnIc').innerHTML = ic ? ic.innerHTML : '';
     $('jnCorpo').innerHTML = html; $('jnCorpo').scrollTop = 0;
@@ -13186,11 +13600,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
 
   // ----- Versões anteriores: as 3 cópias mais recentes do config.json, na janela -----
   var VERSOES = null, verConf = null;
+  // 1.152.0: o que não veio (o erro do app, sem conexão) nunca é «nenhuma»: a janela diz o que houve, com o Tentar de novo; e o
+  // Restaurar que falhou deixa a lista embaixo do aviso, para tocar outra vez
+  var CARREGANDO = '<p class="hint">Carregando…</p>';
+  function erroJanela(e, qual){ return '<p class="hint err" role="status">' + esc(semRespostaTxt(e)) + '</p><div class="row-form"><button type="button" class="ghost big" data-tenta="' + qual + '">' + bIc('refresh') + 'Tentar de novo</button></div>'; }
+  function avisoJanela(msg){ return msg ? '<p class="hint' + (msg.err ? ' err' : '') + '"' + (msg.err ? ' role="status"' : '') + '>' + esc(msg.t) + '</p>' : ''; }
   function htmlVersoes(msg){
     var l = arr(VERSOES);
-    if (msg) return '<p class="hint' + (msg.err ? ' err' : '') + '">' + esc(msg.t) + '</p>';
+    if (msg && !(msg.err && l.length)) return avisoJanela(msg);
     if (!l.length) return '<p class="hint">Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa.</p>';
-    return '<ul class="ver-lista" id="verLista">' + l.map(function(v, i){
+    return avisoJanela(msg) + '<ul class="ver-lista" id="verLista">' + l.map(function(v, i){
       return linhaRest(esc(dataAs(v.quando)), esc(v.motivo) + ' · ' + v.itens + (v.itens === 1 ? ' item' : ' itens') + (v.cep ? ' · CEP ' + esc(v.cep) : ''),
         verConf === i, 'ver', 'Restaurar esta versão?').replace(/data-ver(-sim|-nao)?="1"/g, function(x, k){ return 'data-ver' + (k || '') + '="' + i + '"'; });
     }).join('') + '</ul>';
@@ -13207,12 +13626,17 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       .then(function(j){ restaurou(j.config); fechaJanela(); tudo(); toast('Versão restaurada'); recarrega(true); })  // a revisão completa: as ofertas e o histórico de preços voltam junto
       .catch(function(err){ verConf = null; corpoJanela(htmlVersoes({t:erroMsg(err), err:true})); });
   }
+  function carregaVersoes(){
+    corpoJanela(CARREGANDO);
+    fetch('api/versoes', {cache:'no-store'}).then(respostaJson).then(function(j){ VERSOES = arr(j.versoes); if (JN && JN.ver) corpoJanela(htmlVersoes()); })
+      .catch(function(e){ if (JN && JN.ver) corpoJanela(erroJanela(e, 'versoes')); });
+  }
   $('verBtn').addEventListener('click', function(){
     verConf = null;
     if (MODO !== 'addon'){ abreJanela('Versões anteriores', 'h-ver', htmlVersoes({t:'No Home Assistant, aqui aparecem as cópias.'})); return; }
-    abreJanela('Versões anteriores', 'h-ver', '<p class="hint">Carregando…</p>', cliqueVersoes);
-    fetch('api/versoes', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){ VERSOES = arr(j.versoes); corpoJanela(htmlVersoes()); })
-      .catch(function(e){ corpoJanela(htmlVersoes({t:erroMsg(e), err:true})); });
+    abreJanela('Versões anteriores', 'h-ver', '', cliqueVersoes);
+    JN.ver = true;
+    carregaVersoes();
   });
 
   // ----- Backup na pasta share (1.9.0, como nos outros apps): o Criar backup no cartão e, no Ver backups, a janela -----
@@ -13226,24 +13650,27 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function htmlBackups(msg){
     var l = arr(BACKUPS && BACKUPS.backups);
-    if (msg) return '<p class="hint' + (msg.err ? ' err' : '') + '">' + esc(msg.t) + '</p>';
+    if (msg && !(msg.err && l.length)) return avisoJanela(msg);
     if (!l.length) return '<p class="hint">Nenhum backup. Toque em Criar backup.</p>';
-    return '<ul class="ver-lista" id="bkLista">' + l.map(function(v, i){
+    return avisoJanela(msg) + '<ul class="ver-lista" id="bkLista">' + l.map(function(v, i){
       return linhaRest(esc(dataAs(v.quando)), tamanhoTxt(v.tamanho) + ' · ' + esc(v.nome), bkConf === i, 'bk', 'Restaurar este backup?')
         .replace(/data-bk(-sim|-nao)?="1"/g, function(x, k){ return 'data-bk' + (k || '') + '="' + i + '"'; });
     }).join('') + '</ul>';
   }
   function carregaBackups(){
     if (MODO !== 'addon'){ $('bkMsg').className = 'hint'; $('bkMsg').textContent = 'No Home Assistant, o backup vai para a pasta share/economia.'; return; }
-    fetch('api/backups', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
-      var muda = JSON.stringify(j) !== JSON.stringify(BACKUPS);
+    var na = JN && JN.bk ? JN : null;
+    if (na && na.semLista) corpoJanela(CARREGANDO);  // o Tentar de novo da janela
+    fetch('api/backups', {cache:'no-store'}).then(respostaJson).then(function(j){
+      var muda = JSON.stringify(j) !== JSON.stringify(BACKUPS) || !!(JN && JN.semLista);
       BACKUPS = j; pintaBackups();
       if (!muda) return;  // 1.151.0: a mesma lista (a resposta que chega depois do toque tirava o «Restaurar este backup?» da tela)
-      bkConf = null; if (JN && JN.bk) corpoJanela(htmlBackups());
+      bkConf = null; if (JN && JN.bk){ JN.semLista = false; corpoJanela(htmlBackups()); }
     })
       .catch(function(e){
         $('bkMsg').className = 'hint err'; $('bkMsg').textContent = semRespostaTxt(e); tentaAqui($('bkMsg'), 'backups');
-        if (!BACKUPS && JN && JN.bk) corpoJanela(htmlBackups({t:erroMsg(e), err:true}));  // sem a lista de antes, a janela ficava em «Carregando…»
+        // 1.152.0: a lista de antes fica; sem nenhum backup nela, vale o erro (o que não respondeu não é «Nenhum backup.»)
+        if (JN && JN.bk && !arr(BACKUPS && BACKUPS.backups).length){ JN.semLista = true; corpoJanela(erroJanela(e, 'backups')); }
       });
   }
   function cliqueBackups(e){
@@ -13264,8 +13691,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('bkVer').addEventListener('click', function(){
     bkConf = null;
     if (MODO !== 'addon'){ abreJanela('Backups', 'h-bk', htmlBackups({t:'No Home Assistant, aqui aparecem os backups da pasta share/economia.'})); return; }
-    abreJanela('Backups', 'h-bk', BACKUPS ? htmlBackups() : '<p class="hint">Carregando…</p>', cliqueBackups);
-    JN.bk = true;
+    abreJanela('Backups', 'h-bk', BACKUPS ? htmlBackups() : '', cliqueBackups);
+    JN.bk = true; JN.semLista = !BACKUPS;
     carregaBackups();
   });
   $('bkCriar').addEventListener('click', function(){
@@ -13547,7 +13974,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       // 1.144.0: com um Salvar a caminho, a resposta dele já traz (ou junta) o que chegou
       if (GRAVANDO || !api.config || !(Number(api.config.rev) > estado.rev)) return;
       juntaCom(api.config); tudo();
-      toast('Sua lista foi atualizada ' + ({CorrerIA:'pelo CorrerIA', InventarIA:'pelo InventarIA', CronologIA:'pelo CronologIA', 'Home Assistant':'pelo Home Assistant'}[api.config.mudou_por] || 'em outro aparelho'));
+      toastSozinho('Sua lista foi atualizada ' + ({CorrerIA:'pelo CorrerIA', InventarIA:'pelo InventarIA', CronologIA:'pelo CronologIA', 'Home Assistant':'pelo Home Assistant'}[api.config.mudou_por] || 'em outro aparelho'));
     }).catch(function(){});
   }
   function sincronizaAgora(){
@@ -14344,7 +14771,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
       COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {};
-      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp && !calado && !arr((api.busca || {}).avisos).length) toast('Ofertas atualizadas'); }
+      if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp && !calado && !arr((api.busca || {}).avisos).length) toastSozinho('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (calado) pintaLista();
       if (comp && ui.view === 'ofertas' && api.busca && arr(api.busca.avisos).length) toast(api.busca.avisos[0]);
@@ -14366,7 +14793,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     zap: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>', spark: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>', image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', manda: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', store: '<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18"/>',
     tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>', key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14 9l2 2"/>',
     pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', truck: '<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -14591,7 +15018,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         estado = normaliza(juntaTres(pend.base, pend.estado, BASE)); estado.rev = BASE.rev;
         POR_SALVAR = igual(copia(estado), BASE) ? 0 : Number(pend.n) || 1;
       }
-      iniciar(); carregaRotas();
+      iniciar(); carregaRotas(); mandaPagos();
       if (pend){ guardaPend(); pintaPorSalvar(); tentaSalvar(); }
       if (api.gostos_depois) setTimeout(function(){ recarrega(null, true); }, 8000);
   }

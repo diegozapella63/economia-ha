@@ -51,7 +51,7 @@ async def sem_rede(p):
         await espera(pg, "() => !document.getElementById('porSalvar').hidden")
         check(await pg.evaluate(LINHA) == "Sem conexão: 1 mudança por salvar.", f"sem rede: a linha no alto ({await pg.evaluate(LINHA)})")
         t = await pg.evaluate(AVISO)
-        check(t == "Sem conexão. A mudança vai quando ela voltar.", f"e o aviso ({t})")
+        check(t == "Sem conexão. A mudança vai quando a conexão voltar.", f"e o aviso ({t})")
         check("Teste sem rede" not in nomes(app), "nada no servidor ainda")
         await adicionar(pg, "Outro sem rede")
         await espera(pg, "() => /2 mudanças/.test(document.getElementById('porSalvar').textContent)")

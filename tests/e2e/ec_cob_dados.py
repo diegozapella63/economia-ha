@@ -20,8 +20,8 @@ MOCK = """() => { const f0 = window.fetch; window.R = {};
     if (r === 'cai') return Promise.reject(new TypeError('Failed to fetch'));
     const j = typeof r.j === 'function' ? r.j() : r.j; return Promise.resolve({ok: r.ok, json: () => Promise.resolve(j)}); };
   window.corpo = () => document.getElementById('jnCorpo').textContent.replace(/\\u00a0/g, ' ').replace(/^(Abrir|Fechar) tudo/, '');
-  window.toca = async (sel, ms = 120) => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-    const b = document.querySelector(sel); if (!b) return 'sem ' + sel; b.click(); await dorme(ms); return t.hidden ? '' : t.textContent.trim(); };
+  window.toca = async (sel, ms = 120) => { const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
+    const b = document.querySelector(sel); if (!b) return 'sem ' + sel; b.click(); await dorme(ms); await quieto(); return t.hidden ? '' : t.textContent.trim(); };
   window.cfg = () => JSON.parse(JSON.stringify(ECO_T.estado));
   return true; }"""
 
@@ -55,10 +55,12 @@ async def main():
               const c = cfg(); R['api/versoes/restaurar'] = {ok: true, j: {config: c}}; T.corpoJanela(T.htmlVersoes()); await toca('#jnCorpo [data-ver="0"]');
               r.push(await toca('#jnCorpo [data-ver-sim]'), T.JN); R['api/versoes'] = null; R['api/versoes/restaurar'] = null;
               return r; }""", V)
-            check(r[0] == "Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa." and r[1] == "Sem conexão com o Home Assistant. Tente de novo.", f"sem nenhuma; sem conexão ({r[:2]})")
+            check(r[0] == "Nenhuma versão anterior. A primeira aparece depois que você mudar alguma coisa." and r[1] == "Sem conexão com o Home Assistant.Tentar de novo", f"sem nenhuma; sem conexão ({r[:2]})")
             check("automática · 1 item · CEP 01000-000" in r[2] and "antes de importar · 3 itens" in r[2], f"as versões ({r[2]})")
             check("Restaurar esta versão?" in r[3] and r[4] is True, f"o Restaurar esta versão e o Cancelar ({r[3:5]})")
-            check(r[5] == "Versão estragada de exemplo." and r[6] == "Não consegui restaurar. Tente de novo." and r[7] == "", f"recusada; a que sumiu ({r[5:8]})")
+            # 1.152.0: com o Restaurar recusado, o aviso em cima e a lista embaixo, para tocar outra vez
+            check(r[5].startswith("Versão estragada de exemplo.") and r[6].startswith("Não consegui restaurar. Tente de novo.") and all("CEP 01000-000" in x and "Restaurar esta versão?" not in x for x in r[5:7]) and r[7] == "",
+                  f"recusada; a que sumiu ({r[5:8]})")
             check(r[8] == "Versão restaurada" and r[9] is None, f"restaurada ({r[8:]})")
 
             # -- os Backups
@@ -79,7 +81,7 @@ async def main():
             check(r[0] == "Nenhum backup. Toque em Criar backup." and r[1].startswith("O app não consegue gravar na pasta do Home Assistant onde ficam os backups.") and r[2] is True, f"a pasta share fora ({r[:3]})")
             check(r[3] == "Sem conexão com o Home Assistant.1", f"sem conexão, com o Tentar de novo ({r[3]})")
             check("2,0 MB · economia_1.zip" in r[4] and "1 KB · economia_2.zip" in r[4] and r[5] is True, f"os backups ({r[4:6]})")
-            check(r[6] == "Não consegui restaurar. Tente de novo." and r[7] == "" and r[8].startswith("Backup restaurado."), f"restaurar ({r[6:9]})")
+            check(r[6].startswith("Não consegui restaurar. Tente de novo.") and "economia_1.zip" in r[6] and r[7] == "" and r[8].startswith("Backup restaurado."), f"restaurar ({r[6:9]})")
             check(r[9] == "Sem espaço de exemplo." and r[10] == "Não consegui criar o backup. Tente de novo." and r[11].startswith("Sem conexão") and r[12] is False, f"o Criar backup ({r[9:13]})")
             check(r[13] == "Backup criado", f"criado ({r[13]})")
 

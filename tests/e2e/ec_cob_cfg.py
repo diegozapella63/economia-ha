@@ -62,7 +62,7 @@ async def main():
             check("<ul>" not in r[2] and "Benefícios do Clube Azul</summary>" in r[2], f"só o clube ({r[2][:200]})")
             check("Benefícios do clube</summary>" in r[3], f"sem o nome do clube ({r[3][:200]})")
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = [];
-              const vai = async (rid, resp, lote) => { R['POST api/clube/beneficios'] = resp; t.hidden = true; t.textContent = ''; const e = await T.buscaBeneficios(rid, lote); return [e, t.hidden ? '' : t.textContent]; };
+              const vai = async (rid, resp, lote) => { R['POST api/clube/beneficios'] = resp; await quieto(); t.hidden = true; t.textContent = ''; const e = await T.buscaBeneficios(rid, lote); return [e, t.hidden ? '' : t.textContent]; };
               r.push(await vai('merc-azul', {ok: false, j: {}}), await vai('merc-azul', {ok: false, j: {erro: 'A IA não respondeu.'}}, true));
               r.push(await vai('merc-azul', {ok: true, j: {beneficios: []}}), await vai('merc-azul', {ok: true, j: {beneficios: [{titulo: 'Desconto'}]}}));
               r.push(await vai('nao-existe', {ok: true, j: {clube: 'Clube X'}}), await vai('merc-azul', 'cai', true));

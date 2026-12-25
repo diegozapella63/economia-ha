@@ -312,7 +312,7 @@ async def main():
               return {altos: [...new Set(bs.map((b) => Math.round(R(b).height)))], icones: em.querySelectorAll('svg').length, etiqueta: bs.some((b) => /Padrão/.test(b.innerText)),
                 acoes: ac.map((b) => b.textContent.trim()), botoes: ac.every((b) => b.tagName === 'BUTTON' && Math.round(R(b).height) === 50 && !!b.querySelector('svg')), verm: ac.map(verm)}; }""")
             check(m["altos"] == [50] and m["icones"] == 0 and not m["etiqueta"], f"as listas do mesmo tamanho, um ícone por botão, sem a etiqueta ({m})")
-            check(m["botoes"] and m["acoes"] == ["Mover itens", "Editar", "Apagar lista"] and m["verm"] == [False, False, True], f"as ações em botões, o Apagar lista por último, em vermelho ({m})")
+            check(m["botoes"] and m["acoes"] == ["Mandar a lista", "Mover itens", "Editar", "Apagar lista"] and m["verm"] == [False, False, False, True], f"as ações em botões, o Apagar lista por último, em vermelho ({m})")
             await pg.click('#listasExtra [data-ldel]')
             check("Os itens não são apagados" in await pg.inner_text("#jnCorpo") and await pg.inner_text("#jnTitTxt") == "Apagar lista", "Apagar pergunta antes, numa janela")
             await pg.click('#jnCorpo [data-lapagar]')

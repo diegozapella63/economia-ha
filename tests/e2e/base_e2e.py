@@ -206,6 +206,28 @@ async def abre_acoes(raiz):
         await b.click()
 
 
+# todos os avisos desde o ouve_avisos: um que chega sozinho («Ofertas atualizadas») pode passar por cima do que o teste espera
+OUVE_AVISOS = """() => { const t = document.getElementById('toast'), diz = () => (t.querySelector('.toast-m') || t).textContent.replace(/\\s+/g, ' ').trim();
+  if (window._olhoAvisos) window._olhoAvisos.disconnect(); window._avisos = [];
+  window._olhoAvisos = new MutationObserver(() => window._avisos.push(diz())); window._olhoAvisos.observe(t, {childList: true, characterData: true, subtree: true}); }"""
+
+
+async def ouve_avisos(pg):
+    """Antes do toque: guarda daqui em diante a frase de cada aviso."""
+    await pg.evaluate(OUVE_AVISOS)
+
+
+async def avisou(pg, frase, s=8):
+    """Espera a frase entre os avisos desde o ouve_avisos. Devolve ela, ou a lista do que apareceu (para o FAIL dizer)."""
+    vistos = []
+    for _ in range(int(s * 10)):
+        vistos = await pg.evaluate("() => window._avisos || []")
+        if frase in vistos:
+            return frase
+        await asyncio.sleep(0.1)
+    return vistos
+
+
 async def fecha_janela(pg):
     """O X da janela aberta; o «Salvar as mudanças?», se vier, descarta. Espera a entrada dela sair do histórico."""
     if await pg.locator("#janela").is_hidden():

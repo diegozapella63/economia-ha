@@ -186,9 +186,14 @@ class Desenhos(Cenario):
         self.assertNotIn("combustivel", [b["id"] for b in sem["blocos"]], "Postos desligados: o gráfico some")
         self.assertNotIn("Gasolina", [x[0] for x in sem["resumo"]])
 
-    def test_ainda_juntando_dados(self):
+    def test_sem_historico(self):
         d = G.dados({}, {}, {}, [], {}, HOJE, comb={})
-        self.assertEqual([b["vazio"][:21] for b in d["blocos"]], ["Ainda juntando dados:"] * 5)
+        self.assertEqual([b["vazio"] for b in d["blocos"]], [
+            "O gráfico aparece com 2 compras com o preço pago.",
+            "O gráfico aparece com 2 compras com o preço pago e o preço de mais de uma loja no dia.",
+            "O gráfico aparece com 2 dias de compras com o preço pago.",
+            "O gráfico aparece com 2 compras de um item da Reposição.",
+            "O gráfico aparece com 2 meses de preços da ANP."], "1.152.0: só o que falta, sem o «Ainda juntando dados»")
         self.assertTrue(all(not b["texto"] for b in d["blocos"]))
         t = G.para_tela(d)
         self.assertEqual({b["svg"] for b in t["blocos"]}, {""}, "nada de gráfico vazio ou falso")
@@ -302,7 +307,8 @@ class Desenhos(Cenario):
         self.assertNotIn("Itens", sem, "sem o Mostrar itens: o cabeçalho, os números e os gráficos")
         vazio = [t for p in ler_pdf(G.gerar_pdf(G.dados({}, {}, {}, [], {}, HOJE), itens=True)) for t in p]
         self.assertIn("0 itens na lista", vazio)
-        self.assertTrue(any(t.startswith("Ainda juntando dados") for t in vazio))
+        self.assertIn("O gráfico aparece com 2 compras com o preço pago.", vazio)
+        self.assertFalse([t for t in vazio if "juntando" in t])
         self.assertEqual(G.nome_arquivo(d), "economia-relatorio-2026-12-14.pdf")
         muitos = tudo(lista=[{"produto": f"Item {k}", "loja": "Mercado Sol", "preco": k + 1} for k in range(90)])
         self.assertGreater(len(ler_pdf(G.gerar_pdf(muitos, itens=True))), len(pgs), "a lista longa continua na página seguinte")

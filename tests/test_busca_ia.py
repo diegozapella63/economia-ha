@@ -255,6 +255,28 @@ class LojasForaDoAr(Cenario):
         S.buscar()
         self.assertEqual((S.BUSCA["erro"], S.BUSCA["avisos"], self.precos()), (None, [], self.antes), "e na próxima, com tudo de volta")
 
+    def test_o_aviso_do_que_baixou_so_depois_da_busca_que_deu_certo(self):
+        """1.152.0 (a ideia aprovada EC-R41)."""
+        S, vezes = self.S, []
+        S.avisar_o_que_baixou = lambda: vezes.append((S.BUSCA["rodando"], len(S.ler_json(S.OFERTAS)["lista"])))
+        self.config(usar_ia=False, categorias=["mercados"], lista=self.ITENS)
+        S.buscar()
+        self.assertEqual(vezes, [(False, 2)], "com os preços gravados e a busca solta")
+        self.fora("giassi", "angeloni")
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], len(vezes)), ("As lojas não responderam. Os preços de antes continuam.", 1))
+        self.fora()
+        self.config(categorias=["mercados"], lista=self.ITENS)
+        self.ha.responde_ia(("Pesquisar preços", "de supermercados, hipermercados"), {"redes": [], "lista": []})
+
+        def quebra():
+            vezes.append("quebrou")
+            raise RuntimeError("caiu")
+        S.avisar_o_que_baixou = quebra
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], S.BUSCA["rodando"], vezes[1:]), (None, False, ["quebrou"]), "com a IA também, e o aviso que falha não estraga a busca")
+        self.assertIn("Aviso do que baixou de preço: caiu", self.log)
+
     def test_nem_a_regiao_do_cep_responde(self):
         """A internet caiu: o CEP não chega nem a ser conferido na loja."""
         S = self.S

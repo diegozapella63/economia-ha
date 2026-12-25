@@ -8,7 +8,8 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | --- | --- | --- |
 | `config.json` | o painel | CEP, distância, categorias, lojas, lista, perfil, rotina, ofertas escondidas |
 | `ofertas.json` | a busca de ofertas | lojas, cupons, ofertas e preços da lista |
-| `pagos.json` | a ferramenta `comprei` do CorrerIA (1.61.0) | o preço pago de cada compra: `{produto: [[AAAA-MM-DD, preço, loja]]}`, as últimas 40 de cada (`anotar_pago`, `pagos_de`); fora do `config.json`, que a página regrava; vai no backup; o `historico_precos` diz «Você pagou» |
+| `pagos.json` | o Quanto pagou? da tela (1.152.0) e a ferramenta `comprei` do CorrerIA (1.61.0) | o preço pago de cada compra: `{produto: [[AAAA-MM-DD, preço, loja]]}`, as últimas 40 de cada (`anotar_pago`, `pagos_de`); fora do `config.json`, que a página regrava; vai no backup; o `historico_precos` diz «Você pagou» |
+| `baixou.json` | o aviso Item da lista baixou de preço (1.152.0) | o que já foi avisado: `{produto: {preco, visto, voltou?}}`; vai no backup, para a mesma coisa não avisar duas vezes |
 | `precos_dia.json` | a busca de ofertas (1.58.0) | o menor preço de cada item da lista em cada dia: `{produto: {nome, dias: {AAAA-MM-DD: [preço, loja]}}}`, até 400 dias e 600 itens (`anotar_precos`, chamado pelo `gravar_json` do `ofertas.json`); vai no backup; a ferramenta `historico_precos` do CorrerIA lê; 1.60.0: vai para a página no `precos_dia` do `api/estado` (`precos_da_tela`: só os itens da lista com dois dias ou mais, os últimos 120), que desenha o `blocoHistorico` no cartão do item |
 
 Sem `ofertas.json`, o painel mostra as lojas e os preços de um exemplo embutido, com o aviso no alto. A lista é sempre a da
@@ -158,7 +159,7 @@ o PUT `/api/config` liga ou desliga; desligado, o arquivo some. A rota (`Painel.
 a chave (`Authorization: Bearer`, `hmac.compare_digest`) com a opção ligada; senão 401. `GET` → `{instrucoes, ferramentas}`
 (`FERRAMENTAS_CORRERIA`); `POST {nome, argumentos, pessoa, cliente}` → `{texto}`, 400 `{erro}` (`ErroFerramenta`: o que
 vale) ou 404. Ferramentas: `lista`, `preco`, `ofertas` (`categoria`, `loja`, `busca`, `limite` até 50; 1.151.0: `ordem`, `so_da_lista`), `cupons` (leitura,
-com `redes_acompanhadas` e sem as escondidas) e `por_na_lista`, `tirar_da_lista`, `comprei` (`data` até hoje), que gravam
+com `redes_acompanhadas` e sem as escondidas) e `por_na_lista`, `tirar_da_lista`, `comprei` (`data` até hoje; 1.152.0: `outros` e `total_pago`), que gravam
 como a tela (`entraNaLista`, `vaiProHistorico` → `vai_pro_historico`): o item é achado pelo nome igual ou pelo único que
 contém o nome (`_indice_na_lista`). Cada gravação guarda a versão anterior, sobe a `rev` com `mudou_por: "CorrerIA"` (a
 página avisa "pelo CorrerIA"; a próxima gravação tira) e entra no `DIARIO` (`novo` com o `item`, `saiu`, `compra`): a página
@@ -914,7 +915,7 @@ quanto tempo vai rodar e quem vai avisar que tem lojas novas".
   do contêiner (`ECONOMIA_HOST` nos testes). No server.py, `AVISOS` com o `ha_api` e o `voz._ws_comando`.
 - **Config**: `lojas_cada` (`lojas_cada(cfg)`; os prontos são 7, 15 e 30) e `ben_cada` (`ben_cada(cfg)`; 30, 60 e 90), de 0 a
   365 (1.144.0, `_cada` e `CADA_MAX`), `lojas_aviso`/`ben_aviso` e `lojas_para`/`ben_para` (os `person.*`). O `avisar(cfg, k, texto, grupo,
-  canal)` manda só com a chave ligada e alguém escolhido.
+  canal, caminho)` manda só com a chave ligada e alguém escolhido.
 - **Encontrar lojas a cada**: o `lojas_na_hora()` no `laco_sincronizacao`, fora de uma busca, do teste das lojas e de outra
   rodada (`ROTINA`), quando o `lojas_mapa.json` passou do prazo; numa thread, o `lojas_rodar`: o `atualizar_lojas_mapa({})`
   e as lojas com endereço acompanhadas depois menos as de antes (`lojas_acompanhadas_nomes`) vão para o aviso
@@ -925,7 +926,7 @@ quanto tempo vai rodar e quem vai avisar que tem lojas novas".
   thread, o `ben_rodar`: o `beneficios_clube` de cada uma; três erros seguidos ou a cota acabada param. O `ben_novos(antes,
   r)` diz o clube que apareceu ou o primeiro benefício que não havia; as linhas vão para o aviso (`economia-beneficios`).
 - **Rotas**: `GET /api/avisos/pessoas` → `{pessoas: [{id, nome, celular, eu}]}` ou `{pessoas: null, erro}`;
-  `POST /api/avisos/testar {tipo: lojas | beneficios}` → `{enviados}` ou 400 `{erro}` (o `testar_aviso`: o aviso com
+  `POST /api/avisos/testar {tipo: lojas | beneficios | baixou}` → `{enviados}` ou 400 `{erro}` (o `testar_aviso`: o aviso com
   «Exemplo:» nos celulares de quem está usando, pelo `X-Remote-User-Id`).
 - **Página**: o cartão `#opLojasSec` (`h-oplojas`) em Opções, antes da Reposição: o `#opLojasCada` e o `#opBenCada` (`so-ia`)
   com o `.sub-op.aviso-op` (a chave `#opLojasAviso`/`#opBenAviso` e o `#opLojasQuem`/`#opBenQuem`: o `quemRecebe(k, tipo)`,
@@ -1206,7 +1207,7 @@ letras ou mais e `_variedade_outra` (a variedade do produto quase nunca vem com 
 
 `graficos.py` é puro (sem o servidor): `dados(pagos, precos_dia, gastos, rep_itens, compras, hoje, comb, lista,
 hora_de_repor, para_repor=…)` faz as contas (`comparacoes`, `pago_acima`, `economia`, `gasto`, `reposicao`, `combustivel`), os blocos
-(`blocos`: id, título, pergunta, sinal, frase, «Ainda juntando dados», desenho, legenda) e o `resumo`. `para_tela(d, larg,
+(`blocos`: id, título, pergunta, sinal, frase, o `vazio` (o que falta), desenho, legenda) e o `resumo`. `para_tela(d, larg,
 cheia)` desenha o SVG (`svg`, com `var(--accent)` e `var(--deal)`, as cores do tema) na largura do cartão da página (1.144.0:
 a letra fica com 12 px em qualquer tela), `gerar_pdf` faz o PDF pelo `pdf.py` (A4, o cartão do
 app, os números, os blocos, os itens com `itens=True`, a marca da CorrerIA Code no pé) e `indicadores(d, com_graficos)` o
@@ -1216,7 +1217,7 @@ No servidor, `dados_graficos(cfg, of, hoje)` lê `pagos.json`, `precos_dia.json`
 das lojas como terceiro valor do dia, só com mais de uma loja e sem as à parte), `gastos.json` (`gastos_ler`; sem o
 arquivo, começa dos preços pagos), as compras da lista e do histórico, a Reposição (`itens_reposicao`, a hora de repor
 sem os que já estão na lista) e, com `postos_on`, `combustivel_mes.json`. `gasto_registrar(data, loja, total, fonte,
-produto)` é chamado pelo `comprei` (`item`) e pela nota lida pelo CorrerIA (`nota`; a mesma nota não soma duas vezes, o
+produto)` é chamado pelo `comprei` e pelo Quanto pagou? (`item`, ou `compra` para o total de vários) e pela nota lida pelo CorrerIA (`nota`; a mesma nota não soma duas vezes, o
 mesmo item no mesmo dia e loja fica com o último preço); `comb_mes_registrar` pela busca da ANP (a leitura com mais
 postos fica; outra cidade começa de novo). As rotas: `GET /api/graficos?larg=&cheia=` (o `para_tela`) e `GET /api/relatorio.pdf?itens=1&cor=%23RRGGBB&tinta=%23RRGGBB`
 (`Content-Disposition: attachment`). A ferramenta `indicadores` não marca o uso sem `graficos: true`.
@@ -1652,3 +1653,42 @@ Testes novos: `tests/test_textos.py`, `ec_abertura`, `ec_por_salvar`, `ec_dados_
   grava o arquivo de novo quando isso muda (até a 1.150.1, ligar a opção na tela só valia depois de reiniciar o app).
 
 Testes novos: `test_ofertas_da_lista`, `test_backup_sozinho`, `test_novidades`, `ec_pe` e `ec_ofertas_lista`.
+
+## 1.152.0, o Comprar agora, o Quanto pagou?, o Mandar a lista e o item que baixou de preço
+
+- **Comprar agora** (`abreCompra`, `cliqueCompra`, `arrumaCompra`, `terminaCompra`; a janela `.janela.compra`, no celular a tela toda):
+  os itens da parada vêm do `ROT` (o plano que o Roteiro mostra), com os sem preço do mesmo tipo de loja no fim. O que está marcado
+  fica em `ui.compras['<loja>|<lista>']` por `COMPRA_MS` (12 horas desde o último toque): o botão vira Continuar a compra
+  (`botaoCompra`), e a compra de uma loja que saiu das paradas aparece no alto (`comprasSoltas`). A linha marcada só desce 450 ms
+  depois do último toque, para um segundo toque no mesmo lugar não marcar a de baixo. O Terminar chama o `compraHoje` (o mesmo do
+  Comprei hoje e do Selecionar), e o `SELL_JUNTO` devolve a compra marcada no Desfazer.
+- **A tela acesa** (`telaAcesa`): o Wake Lock; sem ele (o app aberto em http) ou recusado, um vídeo mudo de um `canvas`
+  (`.tela-acesa`), que o navegador trata como vídeo na tela. O navegador solta a trava quando o app sai da tela: o
+  `visibilitychange` pede de novo.
+- **O Roteiro sem o que já foi comprado** (`faltaComprar`): numa lista pronta, o que não está marcado nela; sem as listas, o que não
+  foi comprado hoje.
+- **Quanto pagou?** (`abrePago`, `salvaPago`, o `#toastMais` do `mostraDesfazer`): `POST /api/pago {data, loja, itens: [{produto, preco,
+  qtd}], total}` → `{ok, id}` (o `pago_guardar`). De um item, o preço de cada um vai para o `pagos.json`, e o preço vezes a quantidade,
+  para o gasto do dia; de uma compra, o `total` entra uma vez no gasto (a fonte `compra`), e o preço de cada item, só quando o total
+  é o da lista. `{desfazer: id}` tira o que entrou e põe de volta o que foi trocado (`pago_desfazer`; as 30 últimas, em `PAGO_FEITOS`).
+  Sem conexão, o pedido fica em `KEY_PAGO` e vai pelo `mandaPagos`.
+- **`comprei` do CorrerIA**: `outros` (os outros itens da mesma compra) e `total_pago`. Os nomes são achados antes de anotar o primeiro:
+  um que não está na lista recusa o pedido inteiro.
+- **O comprado das listas prontas** (`marca_comprado`): a compra de hoje anotada pelo `comprei`, marcada na lista do Home Assistant
+  (`_sincronizar_lista`) ou juntada pelo diário marca o item em todas as listas prontas dele; na tela, o `compraHoje(its, lo)` marca
+  na lista aberta e, sem o `lo` (o Comprei da Conversa), em todas. O contrário é o `reabre_item`: o item reaberto na lista do Home
+  Assistant volta a faltar, e a compra de hoje que veio de lá (`de_la`, no arquivo da sincronização) sai; a anotada aqui fica.
+- **Mandar a lista** (`textoDaLista`, `mandaLista`, `copiaTexto`): as paradas do Roteiro recomendado para a lista toda, também com ele no
+  Acabando. O `navigator.share` só no celular; fechado sem escolher (`AbortError`), nada. Sem o `navigator.clipboard` (em http), copia
+  por um campo fora da vista.
+- **Item da lista baixou de preço** (`avisar_o_que_baixou`, no fim do `buscar` que deu certo; `baixou_aviso`, `baixou_para`): o
+  `abaixo_da_media(cfg, of)` compara o melhor preço da busca com a média do `precos_dia.json` (`BAIXOU_PCT` 5%, `BAIXOU_DIAS` 3 dias).
+  O `baixou.json` lembra o preço avisado: o mesmo ou um maior não avisa de novo; o que voltou ao normal e baixou outra vez, só 7 dias
+  depois (`BAIXOU_DE_NOVO`), porque uma loja que falha uma busca faz isso. O aviso que o Home Assistant recusa vai na busca seguinte.
+- **As cores do limite** (`.api-cota`): o verde é o `--ok`, com a cor de cada tema, e o número, na `--font-display`; o `test_cores_do_tema.py`
+  faz a conta do contraste e confere que toda variável usada no CSS existe.
+- **O aviso que chega sozinho** (`toastSozinho`: «Ofertas atualizadas», a mudança de outro aparelho) não passa por cima de um aviso com
+  botões. Nos testes de tela, a espera de um aviso é o `ouve_avisos` antes do toque e o `avisou` depois (`base_e2e.py`).
+
+Testes novos: `test_quanto_pagou`, `test_cores_do_tema`, `ec_quanto_pagou`, `ec_compra` e `ec_manda_lista`; o `ec_pe` mede as duas
+janelas novas.

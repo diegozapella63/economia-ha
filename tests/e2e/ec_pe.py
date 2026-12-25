@@ -45,11 +45,11 @@ def toca(pg, sel):
 
 
 def tela(pg, nome):
-    """O Agora, as Ofertas ou uma tela de Mais, sem nada aberto por cima nem a seleção ligada."""
+    """O Agora, o Roteiro, as Ofertas ou uma tela de Mais, sem nada aberto por cima nem a seleção ligada."""
     fecha(pg)
     if pg.locator("#selTopo").is_visible():
         toca(pg, "#selFim")
-    if nome in ("lista", "ofertas"):
+    if nome in ("lista", "ofertas", "roteiro"):
         toca(pg, f'.tabbar [data-view="{nome}"]')
         pg.wait_for_function("(v) => !document.getElementById('v-' + v).hidden", arg=nome)
     else:
@@ -82,6 +82,22 @@ def encarte(pg):
     pg.wait_for_selector("#encLer", state="visible")
 
 
+def quanto_pagou(pg):
+    """1.152.0: do aviso do Comprei hoje; o Desfazer devolve o item às outras janelas."""
+    tela(pg, "lista")
+    toca(pg, "#wish [data-comprei]")
+    toca(pg, "#toastMais")
+    pg.wait_for_selector("#jnCorpo #pagoForm", state="attached")
+
+
+def compra(pg):
+    """1.152.0: o Comprar agora do Roteiro; antes, o Comprei hoje da janela de cima volta."""
+    fecha(pg)
+    if pg.locator("#selDesfazer").is_visible():
+        toca(pg, "#selDesfazer")
+    abre("roteiro", "[data-comprar]")(pg)
+
+
 def depois(pg):
     """O que as janelas da marca, da avaliação e do Falar pedem lá fora, com resposta de mentira."""
     pg.route("**/api/marcas**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(MARCAS)))
@@ -108,6 +124,8 @@ JANELAS = [
     ("Desconto fixo", abre("lojas", "#lojasCats .abre-acoes", "#lojasCats [data-desc]")),
     ("Ordem dos Gráficos", abre("graficos", "#grOrdem")),
     ("Ordem do Relatório", abre("relatorio", "#relOrdem")),
+    ("Quanto pagou", quanto_pagou),
+    ("Comprar agora", compra),
 ]
 
 # o aviso de um botão da janela não cobre os botões de baixo nem o título dela

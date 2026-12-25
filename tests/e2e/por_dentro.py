@@ -14,9 +14,12 @@ ECO_T = """window.ECO_T = new Proxy({}, {
   set: (_, k, v) => { if (/^[A-Za-z_$][\\w$]*$/.test(k)) eval(k + ' = v'); return true; },
 }), true"""
 
-# pequenas ajudas na página: dorme(ms), clica(sel, ms), txt(sel), abertas()
+# pequenas ajudas na página: dorme(ms), quieto(), clica(sel, ms) e txt(sel). O quieto espera a página acabar de gravar: o aviso de um
+# salvar() vem com a resposta do servidor, que numa máquina lenta chegava na medida da ação seguinte. Quem limpa e lê o #toast chama
+# antes de limpar e outra vez antes de ler
 AJUDAS = """() => {
   window.dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+  window.quieto = async () => { for (let i = 0; i < 500 && window.ECO_T && (ECO_T.GRAVANDO || (ECO_T.FILA || []).length); i++) await dorme(20); };
   window.clica = async (sel, ms = 150) => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!e) return false; e.click(); await dorme(ms); return true; };
   window.txt = (sel) => { const e = document.querySelector(sel); return e ? e.textContent.replace(/\\s+/g, ' ').trim() : null; };
   return true;

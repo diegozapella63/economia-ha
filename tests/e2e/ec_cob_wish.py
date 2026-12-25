@@ -18,10 +18,10 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"],
 
 # um botão no #wish com os data-* que a tela usa; devolve o aviso que apareceu (ou "")
 BT = """() => { window.bt = async (attrs, ms = 150) => {
-  const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
+  const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
   const b = document.createElement('button'); b.type = 'button';
   Object.entries(attrs).forEach(([k, v]) => b.setAttribute(k, String(v)));
-  document.getElementById('wish').appendChild(b); b.click(); await dorme(ms);
+  document.getElementById('wish').appendChild(b); b.click(); await dorme(ms); await quieto();
   return t.hidden ? '' : t.textContent.trim(); }; return true; }"""
 
 

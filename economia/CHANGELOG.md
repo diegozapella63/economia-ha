@@ -1,5 +1,31 @@
 # Mudanças
 
+## 1.152.0
+
+- **Comprar agora**: no **Roteiro**, cada parada abre a lista daquela loja numa tela só. Toque na linha para marcar: ela desce para
+  o fim, e o pé mostra o total no carrinho e quantos faltam. A tela do celular não apaga. O **Terminar** marca tudo como comprado
+  hoje.
+- **Continuar a compra**: o que você marcou fica guardado se o app fechar ou a internet cair, por até 12 horas.
+- **Quanto pagou?**: o aviso do **Comprei hoje** e o do fim da compra abrem uma janela com o preço da loja já preenchido. O que
+  você salva vai para o histórico de preços do item e para os **Gráficos**. O **Desfazer** tira a compra e o preço.
+- **Mandar a lista**: um texto com os itens de cada loja, os preços e o total. No celular, abre o compartilhar; no computador,
+  copia. O botão fica embaixo da lista ou, com as listas prontas, no cartão **Listas**.
+- **Item da lista baixou de preço**: depois da busca, um aviso no celular com até 3 itens abaixo da média. Ligue em **Mais ›
+  Configurações › Opções**, no cartão **Lojas**.
+- **Roteiro**: o que você comprou hoje sai das paradas.
+- **Pelo CorrerIA**: anote a compra de vários itens num pedido só, com o total. Também dá para mudar a distância dos mercados que
+  entregam.
+- **Comprei, com as listas prontas**: o que você anota pelo CorrerIA ou pela Conversa, ou marca na lista do Home Assistant, também
+  vai para **Comprados**. Antes, continuava para comprar.
+- **Lista do Home Assistant**: reabrir lá um item marcado por engano desfaz a compra de hoje. Antes, o EconomIA marcava de novo.
+- **Ordem dos cartões**: ao arrastar um cartão até a borda, a janela rola sozinha.
+- **Ver backups** e **Versões anteriores**: se der erro, a janela diz e tem o **Tentar de novo**. Antes, dizia que não havia nenhum.
+- **Relatório**: com todos os cartões escondidos, o **Baixar PDF** fica desligado.
+- **Gráficos sem dados**: a frase diz só o que falta para o gráfico aparecer.
+- **Para comprar**: no computador, a lista do menu do lado muda junto quando você troca de lista.
+- **Limite das integrações**: os números ficaram maiores, e o verde, mais fácil de ler.
+- **Desfazer**: um aviso que chega sozinho não tira mais o botão da tela.
+
 ## 1.151.0
 
 - **Ordenar por, nas Ofertas**: escolha entre **Para você**, **Maior desconto** e **Menor preço**.

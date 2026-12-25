@@ -13,6 +13,7 @@ import unittest
 import urllib.error
 import urllib.request
 import zlib
+from unittest import mock
 
 from apoio import APP, Cenario
 
@@ -92,8 +93,13 @@ class Contas(unittest.TestCase):
         nada = saiu(cartoes=[])
         self.assertEqual((nada[0], "Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões." in nada[1]), ([], True), "a frase da tela")
         self.assertFalse([x for x in saiu(cartoes=["numeros"])[1] if x.startswith("Todos os cartões")])
-        self.assertIn("mande a nota).", " ".join(nada_corta := saiu()[1]), "a frase do gráfico sem dados inteira, em duas linhas")
+        frase, blocos = "O gráfico aparece com 2 compras com o preço pago e o preço de mais de uma loja no dia.", G.blocos
+        self.assertIn(frase, " ".join(nada_corta := saiu()[1]), "a frase do gráfico sem dados inteira")
         self.assertFalse([x for x in nada_corta if x.endswith("…")])
+        dobro = frase + " " + frase
+        with mock.patch.object(G, "blocos", lambda *a, **k: [dict(b, vazio=dobro) for b in blocos(*a, **k)]):
+            linhas = saiu(cartoes=["economia"])[1]
+        self.assertEqual((dobro in " ".join(linhas), dobro in linhas), (True, False), "a comprida, em mais de uma linha")
 
         # o primeiro cartão começa 14 embaixo do cartão do alto (que vai de 32 a 120): os números, no quadro deles; um com título, no
         # quadro do ícone, 13 acima da letra

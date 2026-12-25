@@ -26,8 +26,8 @@ MOCK = """() => { const f0 = window.fetch; window.L = {};
   window.png = () => new Promise((ok) => { const c = document.createElement('canvas'); c.width = 4; c.height = 4; c.toBlob((b) => ok(new File([b], 'f.png', {type: 'image/png'})), 'image/png'); });
   window.poe = async (id, n, ruim) => { const dt = new DataTransfer(), f = await png();
     for (let i = 0; i < n; i++) dt.items.add(ruim ? new File(['x'], 'r.png', {type: 'image/png'}) : f);
-    const t = document.getElementById('toast'); t.hidden = true; t.textContent = '';
-    const inp = document.getElementById(id); inp.files = dt.files; inp.dispatchEvent(new Event('change')); await dorme(300); return t.hidden ? '' : t.textContent; };
+    const t = document.getElementById('toast'); await quieto(); t.hidden = true; t.textContent = '';
+    const inp = document.getElementById(id); inp.files = dt.files; inp.dispatchEvent(new Event('change')); await dorme(300); await quieto(); return t.hidden ? '' : t.textContent; };
   window.tx = (id) => document.getElementById(id).textContent;
   return true; }"""
 
@@ -117,7 +117,7 @@ async def main():
               lis[0].querySelector('input').checked = true; lis[1].querySelector('input').checked = true; lis[2].querySelector('input').checked = true;
               lis[2].querySelector('textarea').value = 'x';
               // o aviso vem depois de gravar: espera por ele, e não um tempo certo
-              const t = document.getElementById('toast'), guarda = async () => { t.hidden = true; document.getElementById('cupAdd').click(); for (let q = 0; q < 100 && t.hidden; q++) await dorme(20); };
+              const t = document.getElementById('toast'), guarda = async () => { await quieto(); t.hidden = true; document.getElementById('cupAdd').click(); for (let q = 0; q < 100 && t.hidden; q++) await dorme(20); };
               await guarda(); r.push(t.textContent, T.estado.cupons_meus.length - n0);
               T.mostraCupLidos([{rede: 'merc-azul', beneficio: 'R$ 5 de desconto', codigo: 'AZUL5'}, {rede: 'merc-azul', beneficio: 'Outro de exemplo'}]);
               await guarda(); r.push(t.textContent, T.estado.cupons_meus.length - n0);
@@ -133,7 +133,7 @@ async def main():
             r = await pg.evaluate("""async () => { const T = ECO_T, t = document.getElementById('toast'), r = []; T.irPara('lista'); T.estado.usar_ia = true; T.entraComparar();
               const m = T.MAX_CMP; T.CMP.sel = {}; for (let i = 0; i < m; i++) T.CMP.sel['k' + i] = {item: 'A', produto: 'A', preco: 1, loja: 'L'};
               const el = document.createElement('span'); el.dataset.cmp = 'outro'; document.getElementById('wish').appendChild(el);
-              t.hidden = true; el.click(); await dorme(30); r.push(t.textContent);
+              await quieto(); t.hidden = true; el.click(); await dorme(30); r.push(t.textContent);
               T.CMP.sel = {k0: T.CMP.sel.k0}; const n = T.CHAT.msgs.length; document.getElementById('cmpGo').click(); r.push(T.CHAT.msgs.length === n, !!T.CMP);
               document.getElementById('cmpCancel').click(); await dorme(100); r.push(T.CMP);
               // 1.144.0: o Onde comprar do item são botões (era uma caixa que abre)
@@ -141,7 +141,7 @@ async def main():
               poeSetor('99').click();
               T.estado.lista[0].setor = 'farmacias'; T.estado.lista[0].escolha = {rede: 'merc-azul'}; T.pintaLista();
               const b2 = poeSetor('0');
-              t.hidden = true; b2.click(); for (let q = 0; q < 100 && !/autom/.test(t.textContent); q++) await dorme(20);  // o aviso vem depois de gravar
+              await quieto(); t.hidden = true; b2.click(); for (let q = 0; q < 100 && !/autom/.test(t.textContent); q++) await dorme(20);  // o aviso vem depois de gravar
               r.push(t.textContent, T.estado.lista[0].setor, !!T.estado.lista[0].escolha);
               return r; }""")
             check(r[0].startswith("No máximo ") and r[1] is True and r[2] is True and r[3] is None, f"o Comparar ({r[:4]})")

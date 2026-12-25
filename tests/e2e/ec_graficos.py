@@ -1,6 +1,6 @@
 # EconomIA 1.112.0, os Gráficos e o Relatório. O dono: «Gostei de todas as sugestões, faça todas». Mais › Gráficos: cada
 # gráfico com a frase boa ou ruim (o pago acima do menor preço, a economia de verdade, o gasto por mês e por loja, a
-# Reposição real × planejada, o combustível); «Ainda juntando dados» sem histórico. Mais › Relatório (#/relatorio): o
+# Reposição real × planejada, o combustível); sem histórico, o que falta para o gráfico. Mais › Relatório (#/relatorio): o
 # Baixar PDF e o Mostrar itens em cima (desligado de início; o aparelho guarda), o cartão do app, os números, os mesmos
 # gráficos e a marca da CorrerIA Code. A página do add-on com a API de mentira; o que ela responde sai do graficos.py, com
 # lojas e itens inventados.
@@ -144,13 +144,13 @@ async def main():
         await espera(pg, "() => document.getElementById('mp-relatorio').hidden")
         check(True, "o Voltar sai do Relatório")
 
-        # sem histórico: «Ainda juntando dados», sem gráfico falso
+        # sem histórico: o que falta, sem gráfico falso (1.152.0: sem o «Ainda juntando dados»)
         resp["dado"] = VAZIO
         await abrir_mais(pg, "graficos")
         await espera(pg, "() => document.querySelectorAll('#grCorpo .g-bloco').length === 4")
         bs = await blocos(pg, "#grCorpo")
-        check(all(x["vazio"].startswith("Ainda juntando dados:") and not x["svg"] and not x["frase"] and not x["sinal"] for x in bs),
-              "Ainda juntando dados, sem desenho")
+        check(all(x["vazio"].startswith("O gráfico aparece com 2 ") and not x["svg"] and not x["frase"] and not x["sinal"] for x in bs),
+              f"sem histórico, o que falta, sem desenho ({[x['vazio'] for x in bs]})")
         check("combustivel" not in [x["id"] for x in bs], "Postos desligados: sem o combustível")
         await shot(pg, "graficos-vazio")
 

@@ -1,6 +1,7 @@
 """A Minha lista com a lista de tarefas do Home Assistant (todo.*): o que chega do HA (item novo, item concluído =
 compra de hoje), o que vai para o HA (item novo do painel, item que está acabando), a primeira vez, opções desligadas,
 o diário que junta as mudanças do HA com o painel (aplicar_diario) e o laço de cada minuto."""
+import json
 import types
 
 from apoio import Cenario
@@ -84,6 +85,70 @@ class Sincronizar(BaseSincronizar):
         estado = S.ler_json(S.SYNC_FILE)
         self.assertEqual(estado["entidade"], self.ENT)
         self.assertIn("cafe", estado["acabando"])
+
+    def test_1_152_0_o_concluido_no_ha_marca_na_lista_pronta(self):
+        """O item marcado na lista do Home Assistant continuava para comprar na lista pronta dele."""
+        S = self.S
+        self.config(sync=self.sync(), opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Semanal"}, {"id": "men", "nome": "Mensal"}],
+                    lista=[{"produto": "Pão francês", "compras": [], "listas": ["sem"]}])
+        S.sincronizar_lista()
+        self.pao["status"] = "completed"
+        S.sincronizar_lista()
+        c = S.ler_config()
+        self.assertEqual((self.lista()["Pão francês"]["compras"], [x.get("comprados") or [] for x in c["listas"]]), ([S.hoje_br()], [[S.norm("Pão francês")], []]))
+
+    def test_1_152_0_reaberto_no_ha(self):
+        """Concluir por engano na lista do Home Assistant e reabrir: o app concluía de novo lá no minuto seguinte, e a compra ficava."""
+        S = self.S
+        hoje, listas = S.hoje_br(), lambda: [x.get("comprados") or [] for x in S.ler_config()["listas"]]
+        pao = lambda: self.lista()["Pão francês"]["compras"]  # noqa: E731
+        la = lambda: dict(self.no_ha())["Pão francês"]  # noqa: E731
+        def passa(situacao=None):
+            if situacao:
+                self.pao["status"] = situacao
+            S.sincronizar_lista()
+            return pao(), listas(), la()
+        k = S.norm("Pão francês")
+        self.config(sync=self.sync(), opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Semanal"}, {"id": "men", "nome": "Mensal", "comprados": ["cafe"]}],
+                    lista=[{"produto": "Pão francês", "compras": ["2026-12-01"], "listas": ["sem", "men"]}])
+        passa()
+        self.assertEqual(passa("completed"), (["2026-12-01", hoje], [[k], ["cafe", k]], "completed"))
+        pagina = json.loads(json.dumps(S.ler_config()))
+        faltando = (["2026-12-01"], [[], ["cafe"]], "needs_action")
+        self.assertEqual(passa("needs_action"), faltando, "a compra de hoje que veio de lá sai, e o item volta a faltar")
+        self.assertEqual(passa(), faltando, "e fica assim na volta seguinte")
+        S.aplicar_diario(pagina, S.DIARIO[-1])
+        self.assertEqual((pagina["lista"][0]["compras"], [x.get("comprados") or [] for x in pagina["listas"]]), faltando[:2], "a página com a revisão velha junta")
+        # concluído outra vez no mesmo dia: conta
+        self.assertEqual(passa("completed"), (["2026-12-01", hoje], [[k], ["cafe", k]], "completed"))
+        # o Comprei daqui, concluído lá pelo app e reaberto lá: a compra anotada aqui fica, e o item volta a faltar
+        self.pao["status"] = "needs_action"
+        passa()
+        cfg = S.ler_config()
+        cfg["lista"][0]["compras"].append(hoje)
+        S.marca_comprado(cfg, "Pão francês")
+        S.gravar_config(cfg)
+        self.assertEqual(passa(), (["2026-12-01", hoje], [[k], ["cafe", k]], "completed"), "concluído lá pelo Comprei hoje")
+        passa()
+        self.assertEqual(passa("needs_action"), (["2026-12-01", hoje], [[], ["cafe"]], "needs_action"))
+        self.assertEqual(passa()[2], "needs_action", "o app não conclui de novo")
+
+    def test_1_152_0_o_que_o_app_poe_de_volta_nao_desfaz(self):
+        """Um item de todo dia: concluído lá, o app o põe lá para amanhã. Numa lista com um item por nome (o mesmo uid), isso não é
+        alguém reabrindo: a compra de hoje fica."""
+        S = self.S
+        hoje = S.hoje_br()
+        d = lambda n: (S.datetime.strptime(hoje, "%Y-%m-%d") - S.timedelta(days=n)).strftime("%Y-%m-%d")  # noqa: E731
+        self.config(sync=self.sync(), lista=[{"produto": "Pão francês", "compras": [d(3), d(2), d(1)]}])
+        S.sincronizar_lista()
+        n = len(self.ha.todos[self.ENT])
+        self.pao["status"] = "completed"
+        S.sincronizar_lista()
+        self.assertEqual(len(self.ha.todos[self.ENT]), n + 1, "posto de volta, para amanhã")
+        self.ha.todos[self.ENT].pop()
+        self.pao["status"] = "needs_action"
+        S.sincronizar_lista()
+        self.assertEqual(self.lista()["Pão francês"]["compras"], [d(3), d(2), d(1), hoje])
 
     def test_as_duas_listas_ficam_iguais(self):
         """1.43.0: o Comprei do EconomIA conclui o item no HA; o Tirar da lista tira de lá; o que é apagado no HA sai da
