@@ -647,9 +647,9 @@ class DadosEstragados(Rotas):
         S = self.S
         self.config(lista=[{"produto": "Leite integral"}], correria=True, repor={"inventario": True})
         chaves = {}
+        S.publicar_correria()  # uma vez só, antes de ler: o arquivo leva a hora em que foi gravado
+        S.publicar_integracao()
         for arq, ferr in ((S.CORRERIA_ARQ, "/api/integracao/ferramentas"), (S.INTEGRACAO_ARQ, "/api/integracao/compras?nome=leite")):
-            S.publicar_correria()
-            S.publicar_integracao()
             chaves[arq] = self.le(arq)
             cab = {"Authorization": "Bearer " + json.loads(chaves[arq])["chave"]}
             self.assertEqual(self.pede("GET", ferr, cab=cab)[0], 200)

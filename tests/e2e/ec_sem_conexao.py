@@ -131,6 +131,8 @@ async def main():
             await ve("Criar backup", clica("#bkCriar"), "#bkMsg", aviso)
             await ve("Ver versões", clica("#verBtn"), "#jnCorpo", SEM if modo != "erro" else "Nenhuma versão anterior.")
             await pg.click("#jnX")
+            await ve("Ver backups", clica("#bkVer"), "#jnCorpo", SEM if modo != "erro" else "Nenhum backup. Toque em Criar backup.")
+            await pg.click("#jnX")
 
             async def zerar():
                 await pg.click("#zeroBtn")

@@ -110,6 +110,8 @@ async def main():
         check(ics == [[30, 30, True]] * 5, f"o ícone de 30 px em cada número ({ics})")
         check([x["id"] for x in await blocos(pg, "#relCorpo")] == IDS, "os mesmos gráficos")
         check(await pg.locator("#relCorpo .rel-marca").count() == 1 and "CorrerIA Code" in await pg.text_content("#relCorpo .rel-marca"), "a marca da CorrerIA Code no fim")
+        fim = await pg.evaluate("() => [...document.querySelectorAll('#relCorpo > *')].slice(-2).map((e) => e.id || e.className)")
+        check(fim == ["rel-marca", "relOrdem"], f"e, embaixo dela, o Ordem dos cartões ({fim})")
         href = await pg.get_attribute("#relPdf", "href")
         # 1.144.0: as duas cores do app, a cheia (as faixas e as barras) e a da letra (o que se lê no papel), também no tema escuro
         cor, tinta = await pg.evaluate("['--accent', '--accent-ink'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim().replace('#', '%23'))")
@@ -118,7 +120,7 @@ async def main():
         check(not await pg.is_checked("#relItens") and await pg.locator("#relCorpo .rel-lista").count() == 0, "o Mostrar itens começa desligado")
         # 1.145.5 (o dono: "cade opção de retrair? só dos filtros no caso dos relatórios"; "e o baixar pdf deve estar fora do
         # retrair"): o Mostrar itens no Filtros, que fecha pelo título; embaixo do cartão, na largura toda, o Baixar PDF
-        fecha = "() => { const l = document.getElementById('relFiltrosL'); return [l.getAttribute('aria-expanded'), l.textContent.trim(), document.querySelector('.rel-itens').getClientRects().length > 0, document.getElementById('relPdf').getClientRects().length > 0]; }"
+        fecha = "() => { const l = document.getElementById('relFiltrosL'); return [l.getAttribute('aria-expanded'), l.textContent.trim(), document.querySelector('#relFiltros .rel-itens').getClientRects().length > 0, document.getElementById('relPdf').getClientRects().length > 0]; }"
         await pg.click("#relFiltrosL")
         f = await pg.evaluate(fecha)
         check(f == ["false", "Filtros· Sem os itens", False, True], f"fechado, o Filtros diz o que está escolhido, e o Baixar PDF fica à vista ({f})")
@@ -128,7 +130,7 @@ async def main():
         caixas = await pg.eval_on_selector_all(".rel-topo > *", "els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(r.left)]; })")
         check(len(caixas) == 2 and [caixas[0][0], caixas[0][2]] == [caixas[1][0], caixas[1][2]] and caixas[1][1] == 50, f"o cartão do Filtros e o Baixar PDF, um embaixo do outro, da mesma largura ({caixas})")
         await shot(pg, "relatorio", full_page=True)
-        await pg.click(".rel-itens")
+        await pg.click("#relFiltros .rel-itens")
         await espera(pg, "() => document.querySelectorAll('#relCorpo .rel-lista li').length === 2")
         check(await pg.get_attribute("#relPdf", "href") == f"api/relatorio.pdf?itens=1&cor={cor}&tinta={tinta}", "o PDF sai igual à tela")
         linhas = await pg.eval_on_selector_all("#relCorpo .rel-lista li", "els => els.map(e => e.textContent)")

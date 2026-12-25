@@ -19,7 +19,7 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias", "petsho
                      {"id": "r3", "nome": "Filtro de Exemplo", "cada": 6, "unidade": "mes", "desde": "2026-12-01"}]}
 ONDE = """() => { const R = (e) => e.getBoundingClientRect(), bs = [...document.querySelectorAll('#ondeForm > *')].filter((e) => e.offsetHeight).map(R);
   const p = R(document.querySelector('#ondeForm').closest('.panel')), l = (id) => { const c = getComputedStyle(document.getElementById(id)); return [c.fontFamily, c.fontSize]; };
-  return {vaos: bs.slice(1).map((b, i) => Math.round(b.top - bs[i].bottom)), cep: l('cep'), raio: l('raio'), chave: Math.round(p.right - R(document.getElementById('onEntrega')).right),
+  return {vaos: bs.slice(1).map((b, i) => Math.round(b.top - bs[i].bottom)), cep: l('cep'), raio: l('raioN'), chave: Math.round(p.right - R(document.getElementById('onEntrega')).right),
     gente: [...document.querySelectorAll('.people label')].map((x) => [!!x.querySelector('.t-ic').getClientRects().length, x.scrollWidth <= x.clientWidth]),
     fora: document.documentElement.scrollWidth - innerWidth}; }"""
 DESENHOS = "(s) => [...document.querySelectorAll(s + ' .pick')].map((b) => b.querySelector('svg').innerHTML)"
@@ -53,7 +53,7 @@ async def main():
                 await abre_tudo(pg)
                 m = await pg.evaluate(ONDE)
                 check(m["vaos"] and set(m["vaos"]) == {18}, f"{t} Onde: 18 px entre um campo e outro ({m['vaos']})")
-                check(m["cep"] == m["raio"], f"{t} o CEP na mesma letra da distância ({m['cep']} {m['raio']})")
+                check(m["cep"] == m["raio"], f"{t} o CEP na mesma letra do Outro da distância ({m['cep']} {m['raio']})")
                 check(abs(m["chave"] - 19) <= 1 and m["fora"] <= 0, f"{t} a chave dos mercados que entregam no fim da linha ({m['chave']})")
                 check(all(cabe for _, cabe in m["gente"]) and len(m["gente"]) == 6 and (largura != 390 or all(ic for ic, _ in m["gente"])),
                       f"{t} os números de Quem mora com o ícone, sem passar da coluna ({m['gente']})")

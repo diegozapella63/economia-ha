@@ -48,10 +48,10 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **Comparar com IA**: marque de 2 a 6 opções dos cartões e a IA diz qual levar, se a marca é confiável e quanto rende de verdade.
 - **Roteiro de compras**: diga em até quantas lojas topa parar e o app testa as combinações, mostra onde comprar cada item (no tamanho que compensa mais), a ordem e a rota no Maps.
 - **Combustíveis**: em **Mais › Combustíveis**, a média e os postos mais baratos de cada combustível na sua cidade, pela pesquisa da ANP.
-- **Gráficos e Relatório**: em **Mais › Gráficos**, o pago acima do menor preço, a economia de verdade, o gasto por mês e por loja, a Reposição real × planejada e o combustível, cada um com a frase do que está bom ou ruim; em **Mais › Relatório**, o mesmo para guardar, com o **Baixar PDF** e o **Mostrar itens**.
+- **Gráficos e Relatório**: em **Mais › Gráficos**, o pago acima do menor preço, a economia de verdade, o gasto por mês e por loja, a Reposição real × planejada e o combustível, cada um com a frase do que está bom ou ruim; em **Mais › Relatório**, o mesmo para guardar, com o **Baixar PDF** e o **Mostrar itens**. Nos dois, a **Ordem dos cartões** muda a ordem e esconde os que você não usa.
 - **Lojas perto de casa pelo mapa**: a zona Casa do Home Assistant e o OpenStreetMap (e o Google Maps, com chave) dizem quais lojas existem perto, com a distância certa. **Encontrar lojas** e **Testar agora** mostram de onde sai o preço de cada loja, com o passo a passo em "Como foi testado".
 - **Primeiro o que não gasta IA**: preço direto no site dos mercados que permitem (Giassi, Angeloni e outros testados sozinhos), a busca e as páginas de produto do site (Cobasi, Bistek), a página de ofertas das lojas pequenas, a Shopee pela API de afiliados e o folheto da semana (Kimbino, Portafolhetos, Seus Folhetos e Catálogos Ofertas) ou o encarte do Instagram, lidos uma vez pela IA. A busca na web com IA entra por último, só para o que faltou.
-- **Ofertas e cupons** das lojas perto do seu CEP, com o motivo de cada destaque e o botão "Não mostrar".
+- **Ofertas e cupons** das lojas perto do seu CEP, com o motivo de cada destaque e o botão "Não mostrar". Dá para ordenar pelo maior desconto ou pelo menor preço e ver só as do que está na sua lista.
 - **Encartes dos sites**: abre a página de ofertas do mercado do bairro, lê o encarte (imagem ou PDF) com IA e traz os preços. Loja sem preço aparece marcada, com atalho para adicionar o site ou mandar o encarte por foto.
 - **Online**: iFood, Rappi, Mercado Livre, Amazon e outros, com frete ou taxa de entrega somados e as assinaturas (Prime, Meli+, Clube iFood), e os mercados da região que entregam no seu CEP (até a distância que você escolher, com a entrega conferida pelo site ou por você), separados.
 - **Clubes**: toque em "Sou do clube" na loja e o preço de clube entra nas contas; **Benefícios do clube** pede à IA o que o clube dá, com a fonte. Cupons da carteira do app entram por print. O **desconto fixo** de uma loja (cartão da loja, cashback) entra no preço dela.
@@ -67,7 +67,7 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 - **CorrerIA**: com o [CorrerIA](https://github.com/diegozapella63/CorrerIA-ha), a lista, os preços, as ofertas e os cupons no WhatsApp e em qualquer IA com MCP, e nas **Rondas** de compras, da chegada das compras e da casa. A foto de uma lista vira itens, e a foto da nota anota o preço que você pagou. A reposição e a lista aparecem nos **Gráficos** do CorrerIA, e o combustível num quadro de lá.
 - **Perfil da casa**: quem mora, pets, restrições e interesses decidem o que aparece.
 - **Mais, um menu** como nos outros apps: Lojas, Reposição, Combustíveis, Gráficos, Relatório, Configurações (Integrações, Casa, Dados, Aparência e Opções, com **Usar IA**, a Memória da IA, sensores opcionais, tema claro ou escuro, as 12 cores da família e a Cor do dia) e Sobre.
-- **Dados**: exportar para Excel e JSON, backup na pasta share, importar, versões anteriores e começar do zero.
+- **Dados**: exportar para Excel e JSON, backup na pasta share (um por semana, sozinho), importar, versões anteriores e começar do zero.
 
 Mais detalhes em [economia/DOCS.md](economia/DOCS.md).
 

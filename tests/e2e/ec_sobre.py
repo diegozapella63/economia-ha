@@ -1,14 +1,19 @@
 # EconomIA 1.1.0 (1.3.0: Mais é um menu): Mais › Sobre, a última linha do menu de Mais. CorrerIA Code (desenvolvimento
 # de softwares) e por que o nome, os oito apps da família, cada um com a sua linha e o GitHub (este marcado com a versão),
 # e Meu GitHub. A mesma página do CronologIA, nas cores e fontes daqui. O Voltar do celular, o ‹ Mais e arrastar para a
-# direita voltam para o menu; de 320 px ao computador, claro e escuro, nada passando da borda.
+# direita voltam para o menu; de 320 px ao computador, claro e escuro, nada passando da borda. 1.151.0: as Novidades da versão, com
+# o que o CHANGELOG.md diz da que está rodando e, em Versões anteriores, as cinco de antes.
 import asyncio
 import os
 import re
+import sys
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, check, espera, pagina, resumo
+from base_e2e import APP, CEP, SHOTS, App, check, espera, pagina, resumo
+
+sys.path.insert(0, APP)
+import novidades  # noqa: E402
 
 GH = "https://github.com/diegozapella63"
 APPS = [("CronologIA", "cronologia-ha", "Agenda da família, remédios, rotinas e placar."),
@@ -25,6 +30,12 @@ INFO = '<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ler = lambda *c: open(os.path.join(RAIZ, *c), encoding="utf-8").read()  # noqa: E731
 VERSAO = re.search(r'^version:\s*"?([\d.]+)', ler("economia", "config.yaml"), re.M).group(1)
+
+# as Novidades: as versões à vista (com quantos itens e o que está em negrito) e onde o cartão está
+NOVAS = """() => { const n = document.getElementById('novidades'), vis = (e) => e.getClientRects().length > 0; if (!n) return null;
+  return {antes: n.previousElementSibling.className, tit: n.querySelector('h2').textContent.trim(), ic: !!n.querySelector('.h-ic svg'), abre: document.getElementById('novAntes').getAttribute('aria-expanded'),
+    versoes: [...n.querySelectorAll('.nov-v')].filter(vis).map((h) => [h.textContent, h.nextElementSibling.children.length]), asteriscos: n.textContent.includes('**'), negritos: n.querySelectorAll('.nov-l li b').length > 0,
+    letra: [...new Set([...n.querySelectorAll('.nov-l li')].filter(vis).map((e) => getComputedStyle(e).fontSize))], cabe: n.scrollWidth <= n.clientWidth + 1}; }"""
 
 # o que está à vista: título, ‹ Mais, abas, painéis, linha do alto, aviso de exemplo, rodapé, Sobre e o menu de Mais
 TELA = """() => { const vis = (el) => !!el && el.getClientRects().length > 0;
@@ -116,12 +127,29 @@ async def main():
                 check((await pg.locator("#por-que h2").inner_text()).strip() == "Por que CorrerIA?" and await pg.text_content("#por-que .sb-txt") == POR_QUE,
                       f"{tag}: Por que CorrerIA?")
                 check((await pg.locator("#os-apps h2").inner_text()).strip() == "Os apps", f"{tag}: Os apps")
+                # ----- as Novidades da versão, embaixo do cartão da CorrerIA Code -----
+                await espera(pg, "() => !!document.getElementById('novidades')")
+                nv, n = novidades.ler(), await pg.evaluate(NOVAS)
+                check(n["antes"] == "sobre-topo" and n["tit"] == "Novidades da versão" and n["ic"], f"{tag}: as Novidades embaixo do cartão da CorrerIA Code ({n})")
+                check(nv[0]["versao"] == VERSAO and n["versoes"] == [[f"Versão {VERSAO}", len(nv[0]["itens"])]], f"{tag}: a versão que está rodando, um item por linha ({n['versoes']})")
+                check(n["negritos"] and not n["asteriscos"] and len(n["letra"]) == 1 and n["cabe"], f"{tag}: os nomes em negrito, sem os asteriscos ({n})")
+                check(n["abre"] == "false" and " ".join((await pg.locator("#novAntes").inner_text()).split()) == "Versões anteriores", f"{tag}: as Versões anteriores, fechadas")
+                await pg.click("#novAntes")
+                n = await pg.evaluate(NOVAS)
+                check(n["abre"] == "true" and n["versoes"] == [[f"Versão {v['versao']}", len(v["itens"])] for v in nv] and len(nv) == 6, f"{tag}: abertas, as cinco de antes ({n['versoes']})")
+                await pg.screenshot(path=f"{SHOTS}/ecsobre-novidades-{w}.png", full_page=True)
+                await pg.click("#novAntes")
                 # 1.145.5: os cartões do Sobre dobram pelo título, com a seta e o Fechar tudo no alto
                 check((await pg.locator("#mp-sobre .dobrar-tudo").inner_text()).strip() == "Fechar tudo", f"{tag}: o Fechar tudo")
                 await pg.locator("#os-apps .sec-head").click()
-                check(await pg.locator("#mp-sobre .panel.dobra").count() == 2 and not await pg.locator("#os-apps .sb-app").first.is_visible(), f"{tag}: um toque no título fecha o cartão")
+                check(await pg.locator("#mp-sobre .panel.dobra").count() == 3 and not await pg.locator("#os-apps .sb-app").first.is_visible(), f"{tag}: um toque no título fecha o cartão")
                 await pg.locator("#os-apps .sec-head").click()
                 check(await pg.locator("#os-apps .sb-app").first.is_visible(), f"{tag}: e outro abre")
+                await pg.locator("#mp-sobre .dobrar-tudo").click()
+                n = await pg.evaluate("[...document.querySelectorAll('#mp-sobre .panel > .sec-head ~ *')].filter((e) => e.getClientRects().length).length")
+                check(n == 0 and (await pg.locator("#mp-sobre .dobrar-tudo").inner_text()).strip() == "Abrir tudo", f"{tag}: o Fechar tudo fecha os três ({n})")
+                await pg.locator("#mp-sobre .dobrar-tudo").click()
+                check(await pg.locator("#novidades .nov-v").first.is_visible() and await pg.locator("#os-apps .sb-app").first.is_visible(), f"{tag}: o Abrir tudo abre")
                 linhas = await pg.evaluate("[...document.querySelectorAll('#os-apps .sb-app')].map(a => [a.querySelector('.sb-wm').textContent, a.getAttribute('href'), a.querySelector('.mb > span').textContent])")
                 check([tuple(x) for x in linhas] == [(n, f"{GH}/{r}", t) for n, r, t in APPS], f"{tag}: os oito apps, na ordem, cada um com a sua linha e o GitHub ({linhas})")
                 wms = await pg.evaluate("[...document.querySelectorAll('#os-apps .sb-wm')].map(w => w.innerHTML)")
@@ -190,6 +218,20 @@ async def main():
                     await outra.go_back()
                     await em_mais(outra, f"{tag}: aberto de novo em Sobre, o Voltar")
                     await outra.close()
+                    # sem resposta, a tela fica sem o cartão, e a próxima abertura pede de novo
+                    await pg.route("**/api/novidades", lambda r: r.abort())
+                    await pg.reload()
+                    await espera(pg, "() => document.getElementById('screenTitle').textContent === 'Mais'")  # onde a outra página parou
+                    await abrir_sobre(pg)
+                    await pg.wait_for_timeout(500)
+                    check(await pg.locator("#novidades").count() == 0 and await pg.locator("#os-apps .sb-app").count() == 8, f"{tag}: sem resposta, o Sobre sem as Novidades")
+                    await pg.unroute("**/api/novidades")
+                    await pg.click('.tabbar [data-view="ofertas"]')
+                    await pg.wait_for_timeout(300)
+                    await ir_mais(pg, pc)
+                    await abrir_sobre(pg)
+                    await espera(pg, "() => !!document.getElementById('novidades')")
+                    check(True, f"{tag}: aberto de novo, elas chegam")
                 if pc:
                     side = (await pg.locator("#lado .side-foot").inner_text()).strip()
                     check(side.startswith(f"EconomIA {VERSAO}"), f"{tag}: a mesma versão na barra lateral ({side})")

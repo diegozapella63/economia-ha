@@ -117,7 +117,7 @@ async def main():
             check(await pg.evaluate(CARTOES) == ["Gasolina", "Pesquisa da ANP"], "na tela, só a gasolina")
             # 1.100.0 (o dono: "o range deve respeitar este daqui"): a distância nova no Onde, sem o mapa dela: a cidade toda, com o aviso
             await abrir_mais(pg, "casa")
-            await pg.evaluate("(() => { const s = document.getElementById('raio'); s.value = '2'; s.dispatchEvent(new Event('change', {bubbles: true})); })()")
+            await pg.click('#raio .pick[data-v="2"]')
             await pg.wait_for_timeout(500)
             check(app.config_salva().get("raio_km") == 2, f"a distância nova guardada ({app.config_salva().get('raio_km')})")
             await abrir_mais(pg, "combustivel")

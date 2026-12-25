@@ -1,10 +1,12 @@
-"""Compras no EconomIA (1.47.0): o InventarIA mostra, na ficha de um consumível, as compras dele daqui. O arquivo
-share/economia/integracao.json (só com Opções › Reposição › InventarIA ligado, permissão do dono, chave própria e nenhum
-dado da casa), o que o app sabe de um nome (lista, histórico, Reposição), o Pôr na lista e o Repor com as regras das
-ferramentas, e a rota /api/integracao/compras (chave, desligado, 400). Dados inventados."""
+"""Compras no EconomIA (1.47.0): o InventarIA mostra, na ficha de um consumível, as compras dele daqui; 1.151.0: também o
+CronologIA, com um remédio. O arquivo share/economia/integracao.json (só com Opções › Reposição ligada para quem pede,
+permissão do dono, chave própria e nenhum dado da casa), o que o app sabe de um nome (lista, histórico, Reposição), o Pôr na
+lista e o Repor com as regras das ferramentas, e a rota /api/integracao/compras (chave, desligado, 400, o X-App). Dados
+inventados."""
 import json
 import os
 import stat
+import unittest.mock
 import urllib.error
 import urllib.request
 
@@ -36,8 +38,9 @@ class Compras(Cenario):
         self.S.publicar_integracao()
         arq = self.S.INTEGRACAO_ARQ
         a = json.loads(_ler(arq))
-        self.assertEqual(sorted(a), ["app", "chave", "compras", "gravado_em", "ip_url", "nome", "url", "versao"])
-        self.assertEqual((a["app"], a["nome"], a["compras"], a["versao"]), ("economia", "EconomIA", "/api/integracao/compras", self.S.VERSAO))
+        self.assertEqual(sorted(a), ["app", "chave", "compras", "compras_de", "gravado_em", "ip_url", "nome", "url", "versao"])
+        self.assertEqual((a["app"], a["nome"], a["compras"], a["versao"], a["compras_de"]),
+                         ("economia", "EconomIA", "/api/integracao/compras", self.S.VERSAO, ["InventarIA"]))
         self.assertGreaterEqual(len(a["chave"]), 32)
         self.assertNotEqual(a["chave"], self.S.correria_chave(), "uma chave só dela")
         if os.name != "nt":  # o Windows não guarda o 600
@@ -51,6 +54,58 @@ class Compras(Cenario):
         self.S.publicar_integracao()
         self.assertFalse(os.path.exists(arq), "desligado, o arquivo some")
         self.S.publicar_integracao()  # sem arquivo, nada quebra
+
+    def test_quem_pode_pedir_vai_no_arquivo_e_muda_na_hora(self):
+        """1.151.0: o `compras_de` diz quem está ligado. Ligar ou desligar uma das duas grava o arquivo na hora (antes, a chave
+        ligada pela tela só valia quando o app reiniciava); outra mudança não mexe nele."""
+        S = self.S
+        de = lambda: json.loads(_ler(S.INTEGRACAO_ARQ))["compras_de"] if os.path.exists(S.INTEGRACAO_ARQ) else None  # noqa: E731
+        self.config()
+        self.assertIsNone(de(), "nenhuma ligada: sem arquivo")
+        self.config(repor={"cronologia": True})
+        self.assertEqual(de(), ["CronologIA"])
+        chave = json.loads(_ler(S.INTEGRACAO_ARQ))["chave"]
+        self.config(repor={"cronologia": True, "inventario": True})
+        self.assertEqual(de(), ["InventarIA", "CronologIA"])
+        os.remove(S.INTEGRACAO_ARQ)
+        self.config(repor={"cronologia": True, "inventario": True}, lista=[{"produto": "Leite"}])
+        self.assertIsNone(de(), "a lista mudou, quem pede não: o arquivo não é gravado de novo")
+        S.usar_ferramenta("mudar_opcoes", {"remedios_do_cronologia": False}, "CorrerIA")
+        self.assertEqual((de(), json.loads(_ler(S.INTEGRACAO_ARQ))["chave"]), (["InventarIA"], chave), "pelo CorrerIA também, com a mesma chave")
+        self.config(repor={})
+        self.assertIsNone(de(), "as duas desligadas: o arquivo some")
+        with unittest.mock.patch.object(S.os, "replace", side_effect=OSError("sem espaço")):
+            S.integracao_conferir({"repor": {"cronologia": True}})
+        self.assertTrue(any("não consegui gravar" in m for m in self.log))
+        S.integracao_conferir({"repor": {"cronologia": True}})
+        self.assertEqual(de(), ["CronologIA"], "o que não gravou é gravado na próxima mudança")
+        S.NAO_ABRIU["visto"] = None
+        S.integracao_conferir({})
+        self.assertEqual(de(), ["CronologIA"], "com o arquivo dos dados estragado, o de antes fica")
+
+    def test_quem_pede_pelo_x_app(self):
+        q = lambda v: self.S.compras_quem({"X-App": v} if v is not None else {})  # noqa: E731
+        self.assertEqual([q(v) for v in (None, "", "InventarIA", "inventaria", "inventario", "CronologIA", "cronologia", "MemorIA", "x")],
+                         ["InventarIA"] * 5 + ["CronologIA"] * 2 + [None] * 2)
+
+    def test_o_pedido_do_cronologia_leva_o_nome_dele(self):
+        """1.151.0: no aviso da página, no registro e na origem da Reposição, que vai também no diário (a página aberta que
+        gravava depois perdia a origem)."""
+        S = self.S
+        self.config(repor={"cronologia": True}, reposicao=[{"id": "r9", "nome": "Vitamina D", "cada": 1, "unidade": "mes", "desde": "2026-10-28"}])
+        r = S.compras_fazer({"nome": "Dipirona 500 mg", "acao": "lista"}, "CronologIA")
+        self.assertTrue(r["na_lista"])
+        self.assertEqual(S.ler_config()["mudou_por"], "CronologIA")
+        self.assertTrue(any(m.startswith("CronologIA: lista Dipirona") for m in self.log), self.log[-3:])
+        S.compras_fazer({"nome": "Dipirona 500 mg", "acao": "repor", "dias": 30}, "CronologIA")
+        S.compras_fazer({"nome": "Vitamina D", "acao": "repor", "dias": 60}, "CronologIA")
+        self.assertEqual({x["nome"]: (x["cada"], x["origem"]) for x in S.ler_config()["reposicao"]}, {"Dipirona 500 mg": (1, "cronologia"), "Vitamina D": (2, "cronologia")})
+        self.assertEqual([d["item"]["origem"] for d in S.DIARIO[-2:]], ["cronologia"] * 2, "a origem vai no diário")
+        velho = {"reposicao": []}
+        S.aplicar_diario(velho, S.DIARIO[-1])
+        self.assertEqual((velho["reposicao"][0]["nome"], velho["reposicao"][0]["origem"]), ("Vitamina D", "cronologia"), "a página aberta junta com a origem")
+        self.assertIn("Tirei Dipirona", S.compras_fazer({"nome": "Dipirona", "acao": "tirar_lista"}, "CronologIA")["texto"])
+        self.assertIn("Tirado da Reposição", S.compras_fazer({"nome": "Vitamina D", "acao": "tirar_repor"}, "CronologIA")["texto"])
 
     def test_o_que_o_app_sabe_de_um_nome(self):
         self.config(**casa())
@@ -264,11 +319,11 @@ class ComprasPelaAPI(Servidor):
     def prepara(cls):
         cls.S.gravar_config(dict({"cep": "88000-000", "raio_km": 2, "categorias": ["mercados"]}, **casa()))
 
-    def pedir(self, metodo="GET", caminho="/api/integracao/compras?nome=Creme%20de%20m%C3%A3os", corpo=None, chave=None):
+    def pedir(self, metodo="GET", caminho="/api/integracao/compras?nome=Creme%20de%20m%C3%A3os", corpo=None, chave=None, app=None):
         chave = self.S.integracao_chave() if chave is None else chave
         req = urllib.request.Request(f"http://127.0.0.1:{self.porta}{caminho}", method=metodo,
                                      data=json.dumps(corpo).encode() if corpo is not None else None,
-                                     headers={"Authorization": f"Bearer {chave}", "Content-Type": "application/json"})
+                                     headers=dict({"Authorization": f"Bearer {chave}", "Content-Type": "application/json"}, **({"X-App": app} if app else {})))
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status, json.loads(r.read())
@@ -290,5 +345,29 @@ class ComprasPelaAPI(Servidor):
         self.assertEqual((st, r["ok"]), (200, False))
         self.assertEqual(self.pedir("POST", "/api/reposicao/comprado", {"nome": "Creme de mãos", "dias": 0}, chave="")[0], 400)
         self.assertEqual(self.pedir("POST", "/api/reposicao/comprado", {"nome": ""}, chave="")[0], 400)
-        arq = os.path.join(self.pasta, "share", "integracao.json")
-        self.assertTrue(os.path.exists(arq) or os.path.exists(self.S.INTEGRACAO_ARQ), "o servidor grava o arquivo ao subir")
+        self.assertTrue(os.path.exists(self.S.INTEGRACAO_ARQ), "o servidor grava o arquivo ao subir")
+
+    def test_cada_app_com_a_chave_dele(self):
+        """1.151.0: o CronologIA só com os Remédios do CronologIA ligados, e o InventarIA só com os Consumíveis do InventarIA. A
+        recusa diz qual opção ligar, e a tela ligando vale na hora."""
+        def liga(**repor):
+            cfg = self.pede("GET", "/api/estado")[1]["config"]
+            self.assertEqual(self.pede("PUT", "/api/config", dict(cfg, repor=repor))[0], 200)
+        nao = lambda opcao: (401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › Reposição › {opcao}."})  # noqa: E731
+        rota, corpo = "/api/integracao/compras", {"nome": "Dipirona", "acao": "lista"}
+        self.addCleanup(liga, inventario=True)
+        liga(inventario=True)
+        self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Remédios do CronologIA"))
+        self.assertEqual(self.pedir(app="InventarIA")[0], 200)
+        liga(cronologia=True)
+        self.assertEqual(json.loads(_ler(self.S.INTEGRACAO_ARQ))["compras_de"], ["CronologIA"], "o arquivo muda na hora")
+        st, r = self.pedir("POST", rota, corpo, app="CronologIA")
+        self.assertEqual((st, r["na_lista"], r["item"]), (200, True, "Dipirona"))
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["config"]["mudou_por"], "CronologIA")
+        self.assertEqual(self.pedir(app="InventarIA"), nao("Consumíveis do InventarIA"))
+        self.assertEqual(self.pedir(), nao("Consumíveis do InventarIA"), "sem o X-App, quem pede é o InventarIA")
+        self.assertEqual(self.pedir(app="MemorIA"), nao("Consumíveis do InventarIA ou Remédios do CronologIA"))
+        self.assertEqual(self.pedir(app="CronologIA", chave="errada"), nao("Remédios do CronologIA"))
+        liga()
+        self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Remédios do CronologIA"))
+        self.assertFalse(os.path.exists(self.S.INTEGRACAO_ARQ))

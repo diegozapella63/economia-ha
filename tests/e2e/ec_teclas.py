@@ -15,7 +15,9 @@ TOAST = "() => { const t = document.getElementById('toast'); return t.hidden ? '
 MEDE = """() => { const j = document.querySelector('#janela .janela'), r = j.getBoundingClientRect(), W = document.documentElement.clientWidth;
   return { w: Math.round(r.width), meio: Math.round((r.left + r.right) / 2 - W / 2), falar: j.classList.contains('falar'),
            dentro: r.left >= -0.5 && r.right <= W + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; }"""
-PARADA = "() => { const j = document.querySelector('#janela .janela'); return !document.getElementById('janela').hidden && !j.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity); }"
+# a janela parada: só contam as animações do tempo (1.151.0: a linha do pé anda com a rolagem, e essa nunca acaba)
+PARADA = """() => { const j = document.querySelector('#janela .janela'); return !document.getElementById('janela').hidden
+  && !j.getAnimations({subtree: true}).some((a) => a.playState === 'running' && a.timeline === document.timeline && a.effect.getTiming().iterations !== Infinity); }"""
 
 
 async def main():

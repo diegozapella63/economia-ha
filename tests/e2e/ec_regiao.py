@@ -21,6 +21,9 @@ OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [], "
                 "entrega": {"atende": False, "passos": ["✗ Não entrega no CEP 01001-000."]}}], "cupons": [], "ofertas": []}]}
 
 
+KM = "() => [...document.querySelectorAll('#entregaKm .pick')].map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed') === 'true'])"
+
+
 def antes(S):
     S.gravar_json(S.OFERTAS, OFERTAS)
 
@@ -43,11 +46,13 @@ async def main():
             await abrir_mais(pg, "casa")
             await pg.wait_for_timeout(400)
             check(await pg.locator("#mp-casa #onlineOpcoes").is_visible(), "em Configurações › Casa › Onde: as opções de mercados que entregam")
-            opts = [t.strip() for t in await pg.locator("#entregaKm option").all_inner_texts()]
-            check(opts == ["até 10 km", "até 15 km", "até 20 km", "até 30 km", "até 50 km"], f"a distância: só maiores que os 5 km da casa ({opts})")
-            check(await pg.locator("#entregaKm").input_value() == "10", "a escolhida")
-            w = await pg.evaluate("() => { const e = document.getElementById('entregaKm'); return [Math.round(e.getBoundingClientRect().width), Math.round(e.parentElement.getBoundingClientRect().width), e.offsetHeight]; }")
-            check(abs(w[0] - w[1]) <= 1 and w[2] == 50, f"na largura do cartão, com 50 px ({w})")
+            # 1.151.0: em botões, com o Outro (era uma caixa fechada)
+            km = lambda: (app.config_salva().get("online") or {}).get("entrega_km")  # noqa: E731
+            opts = await pg.evaluate(KM)
+            check([o[0] for o in opts] == ["10 km", "15 km", "20 km", "30 km", "50 km", "Outro"], f"a distância: só maiores que os 5 km da casa, com o Outro no fim ({opts})")
+            check([o[0] for o in opts if o[1]] == ["10 km"], f"a escolhida ({opts})")
+            w = await pg.evaluate("() => { const e = document.getElementById('entregaKm'), bs = [...e.children].map((b) => b.getBoundingClientRect()); return [Math.round(e.getBoundingClientRect().right - Math.max(...bs.map((b) => b.right))), Math.round(e.parentElement.getBoundingClientRect().width - e.getBoundingClientRect().width), ...new Set(bs.map((b) => Math.round(b.height)))]; }")
+            check(w == [0, 0, 50], f"na largura do cartão, com 50 px ({w})")
             await pg.locator("#ondeForm").screenshot(path=SHOTS + "/ecr-online.png")
             await pg.click('#onEntrega')
             await pg.wait_for_timeout(600)
@@ -55,9 +60,28 @@ async def main():
             check((app.config_salva().get("online") or {}).get("mercados_entrega") is False, "desligado fica gravado")
             await pg.click('#onEntrega')
             await pg.wait_for_timeout(600)
-            await pg.select_option("#entregaKm", "15")
+            await pg.click('#entregaKm [data-v="15"]')
+            check(" ".join((await pg.locator("#toast").inner_text()).split()) == "Mercados que entregam: até 15 km", f"o aviso ({await pg.locator('#toast').inner_text()})")
             await pg.wait_for_timeout(800)
-            check((app.config_salva().get("online") or {}).get("entrega_km") == 15, "a distância fica gravada")
+            check(km() == 15, f"a distância fica gravada ({km()})")
+            await pg.click('#entregaKm [data-v="outro"]')
+            await pg.fill("#entregaKmN", "5")
+            await pg.press("#entregaKmN", "Enter")
+            check(await pg.text_content("#entregaKmFaixa") == "De 6 a 50 km." and km() == 15, f"o Outro só vale maior que a da casa ({await pg.text_content('#entregaKmFaixa')}, {km()})")
+            await pg.fill("#entregaKmN", "12,5")
+            await pg.press("#entregaKmN", "Enter")
+            await pg.wait_for_timeout(800)
+            check(km() == 12.5 and [o[0] for o in await pg.evaluate(KM) if o[1]] == ["Outro"], f"o Outro fica gravado ({km()})")
+            # a da casa muda: só as maiores que ela continuam à vista
+            await pg.click('#raio [data-v="outro"]')
+            await pg.fill("#raioN", "10")
+            await pg.press("#raioN", "Enter")
+            await pg.wait_for_timeout(500)
+            check([o[0] for o in await pg.evaluate(KM)] == ["15 km", "20 km", "30 km", "50 km", "Outro"], f"com 10 km de casa, a partir dos 15 ({await pg.evaluate(KM)})")
+            await pg.click('#raio [data-v="5"]')
+            await pg.click('#entregaKm [data-v="15"]')
+            await pg.wait_for_timeout(500)
+            check((km(), app.config_salva()["raio_km"]) == (15, 5), f"de volta aos 5 km e aos 15 ({km()}, {app.config_salva()['raio_km']})")
             # as lojas em Online
             await abrir_mais(pg, "lojas")
             await pg.wait_for_timeout(400)

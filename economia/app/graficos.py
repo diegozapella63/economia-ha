@@ -675,10 +675,13 @@ def para_tela(d, larg=None, cheia=None):
 
 # 1.122.0 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo num botão ordem
 # dos cards»; «No resolvia também opção de inativar um card»): os cartões da tela Gráficos, na ordem de sempre (a do blocos;
-# o grafIds do painel.html). A Ordem dos cartões guarda no config.json a ordem (graficos_ordem; vazia, a de sempre) e os
-# escondidos (graficos_ocultos), os mesmos no celular e no computador. O Relatório e o PDF continuam na ordem de sempre, com
-# todos. Um cartão novo entra aqui e no painel.html.
+# o CARTOES do painel.html). A Ordem dos cartões guarda no config.json a ordem (graficos_ordem; vazia, a de sempre) e os
+# escondidos (graficos_ocultos), os mesmos no celular e no computador. 1.151.0 (o dono: «RELATORIOS DEIXAR TER ORDEM DOS
+# CARTÕES EM TODOS OS APPS»): o Relatório tem a dele (relatorio_ordem e relatorio_ocultos), com os números e os itens, e o PDF
+# sai nela. Um cartão novo entra aqui e no painel.html.
 GRAF_CARTOES = ("pago_acima", "economia", "gasto", "reposicao", "combustivel")
+REL_CARTOES = ("numeros",) + GRAF_CARTOES + ("itens",)
+CARTOES = {"graficos": GRAF_CARTOES, "relatorio": REL_CARTOES}
 
 
 def cartoes_graficos(lista, todos=GRAF_CARTOES):
@@ -687,21 +690,22 @@ def cartoes_graficos(lista, todos=GRAF_CARTOES):
 
 
 def ordem_graficos(salva, todos=GRAF_CARTOES):
-    """A ordem guardada primeiro; um cartão que ela não tem (um novo) vai para o fim (o ordemGraficos do painel.html)."""
+    """A ordem guardada primeiro; um cartão que ela não tem (um novo) vai para o fim (o ordemCartoes do painel.html)."""
     fica = cartoes_graficos(salva, todos)
     return fica + [x for x in todos if x not in fica]
 
 
-def graficos_a_mostrar(cfg, todos=GRAF_CARTOES):
-    """Os cartões da tela Gráficos na ordem da casa, sem os escondidos (um novo entra ligado; o graficosAMostrar do painel)."""
-    c = cfg if isinstance(cfg, dict) else {}
-    ocultos = set(cartoes_graficos(c.get("graficos_ocultos"), todos))
-    return [x for x in ordem_graficos(c.get("graficos_ordem"), todos) if x not in ocultos]
+def cartoes_a_mostrar(cfg, tela="graficos", todos=None):
+    """Os cartões dos Gráficos (ou do Relatório) na ordem da casa, sem os escondidos (um novo entra ligado; o cartoesAMostrar do
+    painel)."""
+    c, todos = cfg if isinstance(cfg, dict) else {}, todos or CARTOES[tela]
+    ocultos = set(cartoes_graficos(c.get(f"{tela}_ocultos"), todos))
+    return [x for x in ordem_graficos(c.get(f"{tela}_ordem"), todos) if x not in ocultos]
 
 
 def ordem_para_guardar(lista, todos=GRAF_CARTOES):
-    """O que vai para o graficos_ordem: só os que existem; a ordem de sempre fica vazia (assim um cartão novo vai para o lugar
-    dele na ordem de sempre, não para o fim)."""
+    """O que vai para o graficos_ordem e o relatorio_ordem: só os que existem; a ordem de sempre fica vazia (assim um cartão novo
+    vai para o lugar dele na ordem de sempre, não para o fim)."""
     ordem = cartoes_graficos(lista, todos)
     return [] if ordem_graficos(ordem, todos) == list(todos) else ordem
 
@@ -831,11 +835,11 @@ def _pe(doc, M, DIR, COR, TINTA):
             doc.texto(DIR, fy + 4, f"página {k + 1} de {n}", 8, False, PDF_MUT, "direita")
 
 
-def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None):
-    """O Relatório em PDF (A4 em pé, sempre claro): o cartão, os números, os gráficos na ordem da tela e, com o Mostrar
-    itens, a lista com o mais barato. 1.144.0 (a revisão final, nos 8 apps): cor é a cheia, das faixas e das barras, e tinta, a da
-    letra (a que se lê no branco; sem ela, a cheia escurecida); os gráficos na largura da folha (paravam em dois terços) e,
-    da segunda folha em diante, o Relatório · EconomIA no alto."""
+def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None, cartoes=REL_CARTOES):
+    """O Relatório em PDF (A4 em pé, sempre claro): o cartão do alto e, na ordem de cartoes (o cartoes_a_mostrar), os números,
+    os gráficos e, com o Mostrar itens, a lista com o mais barato. 1.144.0 (a revisão final, nos 8 apps): cor é a cheia, das
+    faixas e das barras, e tinta, a da letra (a que se lê no branco; sem ela, a cheia escurecida); os gráficos na largura da
+    folha (paravam em dois terços) e, da segunda folha em diante, o Relatório · EconomIA no alto."""
     doc = pdf.Documento("Relatório · EconomIA", autor="EconomIA")
     COR = pdf.cor_rgb(cor)
     TINTA = pdf.cor_rgb(tinta) if tinta else tuple(c * 0.55 for c in COR)
@@ -856,27 +860,33 @@ def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None):
         doc.nova_pagina()
         doc.texto(M, 42, "Relatório · EconomIA", 9, False, PDF_MUT)
         return 72
-    y = _cartao(doc, M, W_, COR, TINTA, "Relatório", linha)
-    rs = d["resumo"]
-    por = min(len(rs), 5)
-    larg = (W_ - 8 * (por - 1)) / por
-    for k, (n, v, s, ic, sub) in enumerate(rs[:5]):
-        x = M + k * (larg + 8)
-        doc.retangulo(x, y, larg, 64, borda=PDF_LIN, raio=8)
-        ruim = pdf.cor_rgb(PDF_COR["ruim"])
-        doc.icone_quadro(x + 9, y + 8, 17, ICONES[ic], ruim if s == "ruim" else TINTA, tom(0.14, ruim if s == "ruim" else COR))
-        doc.texto(x + 31, y + 20, pdf.cortar(n, larg - 36, 8), 8, False, PDF_TXT)
-        doc.texto(x + 10, y + 43, pdf.cortar(reto(v), larg - 20, 14, True), 14, True,
-                  ruim if s == "ruim" else pdf.cor_rgb(PDF_COR["bom"]) if s == "bom" else PDF_TXT)
-        if sub:
-            doc.texto(x + 10, y + 55, sub, 7.5, False, PDF_MUT)
-    y += 64 + 22
+
+    def numeros(y):
+        if y + 64 > FIM:
+            y = folha()
+        rs = d["resumo"]
+        por = min(len(rs), 5)
+        larg = (W_ - 8 * (por - 1)) / por
+        for k, (n, v, s, ic, sub) in enumerate(rs[:5]):
+            x = M + k * (larg + 8)
+            doc.retangulo(x, y, larg, 64, borda=PDF_LIN, raio=8)
+            ruim = pdf.cor_rgb(PDF_COR["ruim"])
+            doc.icone_quadro(x + 9, y + 8, 17, ICONES[ic], ruim if s == "ruim" else TINTA, tom(0.14, ruim if s == "ruim" else COR))
+            doc.texto(x + 31, y + 20, pdf.cortar(n, larg - 36, 8), 8, False, PDF_TXT)
+            doc.texto(x + 10, y + 43, pdf.cortar(reto(v), larg - 20, 14, True), 14, True,
+                      ruim if s == "ruim" else pdf.cor_rgb(PDF_COR["bom"]) if s == "bom" else PDF_TXT)
+            if sub:
+                doc.texto(x + 10, y + 55, sub, 7.5, False, PDF_MUT)
+        return y + 64 + 22
+
+    def vazio(b):  # 1.151.0: a frase inteira, em até três linhas (acabava em «…»)
+        return pdf.quebrar(b["vazio"], W_, 9.5)[:3]
 
     def alto(b):
-        corpo = 16 if b["vazio"] or not b["desenho"] else b["desenho"]["h"] + (16 if b["legenda"] else 0)
+        corpo = 3 + 13 * len(vazio(b)) if b["vazio"] or not b["desenho"] else b["desenho"]["h"] + (16 if b["legenda"] else 0)
         return 30 + (13 * len(pdf.quebrar(b["texto"], W_, 9.5)[:3]) if b["texto"] else 0) + corpo + 28
 
-    for b in blocos(d, W_):
+    def grafico(b, y):
         if y + alto(b) > FIM:
             y = folha()
         doc.icone_quadro(M, y - 13, 18, ICONES.get(b["ic"], ICONES["lista"]), TINTA, tom(0.14))
@@ -891,8 +901,10 @@ def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None):
                 y += 13
             y += 2
         if b["vazio"] or not b["desenho"]:
-            doc.texto(M, y + 6, pdf.cortar(b["vazio"], W_, 9.5), 9.5, False, PDF_MUT)
-            y += 16
+            for t in vazio(b):
+                doc.texto(M, y + 6, t, 9.5, False, PDF_MUT)
+                y += 13
+            y += 3
         else:
             no_pdf(doc, b["desenho"], M, y, COR, TINTA)
             y += b["desenho"]["h"]
@@ -905,8 +917,9 @@ def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None):
         for t in pdf.quebrar(b["nota"], W_, 7.5)[:2]:
             doc.texto(M, y + 8, t, 7.5, False, PDF_MUT)
             y += 10
-        y += 22
-    if itens and d["lista"]:
+        return y + 22
+
+    def lista(y):
         if y + 60 > FIM:
             y = folha()
         doc.icone_quadro(M, y - 13, 18, ICONES["lista"], TINTA, tom(0.14))
@@ -923,5 +936,21 @@ def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None):
             doc.texto(M + 4, y, pdf.cortar(i.get("produto", ""), W_ * 0.5, 9), 9, False, PDF_TXT)
             doc.texto(M + W_ * 0.55, y, pdf.cortar(i.get("loja") or "—", W_ * 0.3, 9), 9, False, PDF_MUT)
             doc.texto(DIR - 4, y, reto(brl(i["preco"])) if num(i.get("preco")) else "sem preço", 9, False, PDF_TXT, "direita")
+        return y + 35  # o próximo cartão, a 22 do fim da última linha (a letra dele fica 13 embaixo do alto)
+
+    y, inicio = [_cartao(doc, M, W_, COR, TINTA, "Relatório", linha)] * 2
+
+    def titulo(y):  # logo embaixo do cartão do alto: o quadro do ícone sobe 13 acima da letra (os números começam no y)
+        return y + 13 if y == inicio else y
+    bs = {b["id"]: b for b in blocos(d, W_)}
+    for c in cartoes:
+        if c == "numeros":
+            y = numeros(y)
+        elif c in bs:
+            y = grafico(bs[c], titulo(y))
+        elif c == "itens" and itens and d["lista"]:
+            y = lista(titulo(y))
+    if y == inicio:
+        doc.texto(M, y + 12, "Todos os cartões estão escondidos. Mostre algum em Ordem dos cartões.", 9.5, False, PDF_MUT)
     _pe(doc, M, DIR, COR, TINTA)
     return doc.bytes()

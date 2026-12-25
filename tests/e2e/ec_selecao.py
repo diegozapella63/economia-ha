@@ -7,7 +7,9 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, check, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, resumo
+
+CX = "#iaFotos"  # 1.151.0: a Distância das lojas virou botões; a de Configurações › Integrações continua uma caixa
 
 HEX = "(h) => { h = h.trim().replace('#', ''); return `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`; }"
 
@@ -20,14 +22,18 @@ async def tocar(pg, sel):
     await pg.wait_for_timeout(450)
 
 
-async def abrir_casa(pg, computador=False):
-    await abrir_mais(pg, "casa", computador)
+async def abrir_caixa(pg, computador=False):
+    await abrir_mais(pg, "integracoes", computador)
+    await espera(pg, f"() => document.querySelectorAll('{CX} option').length === 3")
     await pg.wait_for_timeout(200)
 
 
 async def main():
-    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Leite integral"}]}
-    with App(cfg, buscar=False) as app:
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Leite integral"}], "ia": {"fotos": "ai_task.casa"}}
+    ha = HAFalso()
+    ha.tarefa_ia("ai_task.casa", "Casa")
+    ha.tarefa_ia("ai_task.quintal", "Quintal")
+    with App(cfg, buscar=False, ha=ha) as app:
         async with async_playwright() as p:
             for escuro in (True, False):
                 tag = "escuro" if escuro else "claro"
@@ -37,16 +43,18 @@ async def main():
                 if not escuro:
                     await abrir_mais(pg, "aparencia")
                     await pg.click('#tema [data-v="claro"]')
-                await abrir_casa(pg)
-                # 1.8.0: fechada, a caixa é igual aos outros campos (altura, cantos, borda, letra) e tem a seta do app
                 forma = "(e) => { const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.borderTopLeftRadius, c.borderTopWidth, c.fontSize, c.appearance, c.backgroundImage.includes('gradient')]; }"
-                raio, cep = await pg.locator("#raio").evaluate(forma), await pg.locator("#cep").evaluate(forma)
-                check(raio[:4] == cep[:4] and raio[4] == "none" and raio[5], f"{tag}: fechada, igual ao campo do CEP, com a seta do app ({raio} / {cep})")
+                await abrir_mais(pg, "casa")
+                cep = await pg.locator("#cep").evaluate(forma)
+                await abrir_caixa(pg)
+                # 1.8.0: fechada, a caixa é igual aos outros campos (altura, cantos, borda, letra) e tem a seta do app
+                caixa = await pg.locator(CX).evaluate(forma)
+                check(caixa[:4] == cep[:4] and caixa[4] == "none" and caixa[5], f"{tag}: fechada, igual ao campo do CEP, com a seta do app ({caixa} / {cep})")
                 caixas = await pg.evaluate("() => [...document.querySelectorAll('select')].filter((s) => getComputedStyle(s).appearance !== 'none').map((s) => s.id)")
                 check(caixas == [], f"{tag}: nenhuma caixa com a seta do celular ({caixas})")
-                await pg.locator("#raio").scroll_into_view_if_needed()
+                await pg.locator(CX).scroll_into_view_if_needed()
                 await pg.screenshot(path=f"{SHOTS}/ecselecao-fechada-{tag}.png")
-                cx = "#raio"  # 1.144.0: o Espaço para estoque virou botões
+                cx = CX
                 check(await pg.locator(cx).evaluate("(s) => getComputedStyle(s).pointerEvents") == "none", f"{tag}: a caixa nunca recebe o toque (a janela do celular não abre)")
                 opts = [o.strip() for o in await pg.locator(f"{cx} option").all_inner_texts()]
                 atual = await pg.locator(cx).evaluate("(s) => s.selectedIndex")
@@ -54,7 +62,7 @@ async def main():
                 await tocar(pg, cx)
                 folha = pg.locator(".ss-wrap.in .ss-sheet")
                 check(await folha.count() == 1, f"{tag}: tocar abre a janela")
-                check((await folha.locator(".ss-head b").inner_text()).strip() == "Distância", f"{tag}: o título é o rótulo da caixa")
+                check((await folha.locator(".ss-head b").inner_text()).strip() == "IA para ler fotos e PDFs", f"{tag}: o título é o rótulo da caixa ({(await folha.locator('.ss-head b').inner_text()).strip()})")
                 check([t.strip() for t in await folha.locator(".ss-opt").all_inner_texts()] == opts, f"{tag}: as opções em linhas ({opts})")
                 check([t.strip() for t in await folha.locator(".ss-opt.on").all_inner_texts()] == [opts[atual]], f"{tag}: a atual marcada")
                 cores = await pg.evaluate(f"""(() => {{ const hex = {HEX}, c = getComputedStyle(document.documentElement), s = document.querySelector('.ss-sheet');
@@ -83,14 +91,14 @@ async def main():
                     else:
                         await pg.touchscreen.tap(195, 40)
                         await pg.wait_for_timeout(450)
-                    check(await pg.locator(".ss-wrap").count() == 0 and await pg.input_value(cx) == v and not await pg.locator("#mp-casa").is_hidden(),
+                    check(await pg.locator(".ss-wrap").count() == 0 and await pg.input_value(cx) == v and await pg.locator(CX).is_visible(),
                           f"{tag} {como}: fecha só ela, nada muda")
                 check(await pg.evaluate("history.length") >= hist, f"{tag}: o histórico do app intacto")
                 # gravou: depois de recarregar, a escolha está lá
                 await pg.wait_for_timeout(800)
                 await pg.reload()
                 await pg.wait_for_timeout(1200)
-                await abrir_casa(pg)
+                await abrir_caixa(pg)
                 check(await pg.input_value(cx) == v, f"{tag}: a escolha ficou gravada")
                 check(not pg.erros, f"{tag}: sem erros na página {pg.erros}")
                 await b.close()
@@ -98,8 +106,8 @@ async def main():
             b, pg = await pagina(p, largura=1280, altura=900, escuro=True, toque=False)
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
-            await abrir_casa(pg, computador=True)
-            cx = pg.locator("#raio")
+            await abrir_caixa(pg, computador=True)
+            cx = pg.locator(CX)
             await cx.scroll_into_view_if_needed()
             bx = await cx.bounding_box()
             await pg.mouse.click(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)

@@ -186,8 +186,8 @@ async def main():
                     break
                 await asyncio.sleep(0.05)
             check(ha.estados.get("sensor.economia_ia_hoje", {}).get("attributes", {}).get("friendly_name") == "EconomIA: chamadas de IA hoje", "o sensor aparece no Home Assistant")
-            for _ in range(100):
-                if "binary_sensor.economia_oferta" in ha.estados:
+            for _ in range(100):  # saem um depois do outro: espera todos
+                if all(e in ha.estados for e in ("sensor.economia_melhor_loja", "binary_sensor.economia_oferta", "sensor.economia_hora_de_repor", "sensor.economia_gasolina")):
                     break
                 await asyncio.sleep(0.05)
             check("sensor.economia_melhor_loja" in ha.estados and "binary_sensor.economia_oferta" in ha.estados, "1.21.0: a melhor loja e a oferta da lista também")

@@ -332,8 +332,18 @@ class Ferramentas(Cenario):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
                 self.usa("mudar_opcoes", **args)
         with unittest.mock.patch.object(S, "publicar_integracao") as pub:
-            self.usa("mudar_opcoes", consumiveis_do_inventario=False, tipos=["mercados"], itens_sem_preco=False, lojas_diretas=True)
+            self.usa("mudar_opcoes", consumiveis_do_inventario=True, tipos=["mercados"], itens_sem_preco=False, lojas_diretas=True)
             pub.assert_called_once()
+        self.usa("mudar_opcoes", consumiveis_do_inventario=False)
+        # 1.151.0: o Criar backup sozinho, ligado de início; só o desligado fica guardado
+        self.assertTrue(o["backup_sozinho"])
+        self.assertIn("backup sozinho desligado", self.usa("mudar_opcoes", backup_sozinho=False))
+        self.assertIs(S.ler_config()["opcoes"]["backup_auto"], False)
+        self.assertFalse(json.loads(self.usa("opcoes"))["backup_sozinho"])
+        self.assertIn("backup sozinho ligado", self.usa("mudar_opcoes", backup_sozinho=True))
+        self.assertNotIn("backup_auto", S.ler_config()["opcoes"])
+        with self.assertRaisesRegex(S.ErroFerramenta, "backup_sozinho: true ou false"):
+            self.usa("mudar_opcoes", backup_sozinho="sim")
         self.usa("mudar_opcoes", tipos=["mercados", "online"])
         # esconder e mostrar uma oferta
         self.assertEqual(self.usa("esconder_oferta", produto="picanha"), "Oferta escondida: Picanha kg, no Giassi (fica em Escondidas).")

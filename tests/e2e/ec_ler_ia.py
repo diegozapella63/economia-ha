@@ -183,7 +183,9 @@ async def main():
             await espera(pg, "() => /Li 2 ofertas/.test(document.getElementById('encMsg').textContent)")
             check(await pg.text_content("#encMsg") == "Li 2 ofertas do Mercado Solaris. 1 item da sua lista ganhou preço: Café Pilão 500 g.", f"resultado do encarte ({await pg.text_content('#encMsg')})")
             await espera(pg, "() => /Picanha/.test(document.getElementById('deals').textContent)")
-            check("Mercado Solaris" in await pg.text_content("#filters"), "a loja do encarte entra nos filtros")
+            check("Mercado Solaris" in await pg.text_content("#deals"), "a loja do encarte entra nas Ofertas")
+            # 1.151.0: com uma loja só, o Filtros não pergunta qual (fica o Só o que está na lista)
+            check(await pg.locator("#filters [data-loja]").count() == 0 and await pg.locator("#ofSoLista").count() == 1, "com uma loja só, nenhum botão de loja no Filtros")
             await pg.locator("#v-ofertas").screenshot(path=SHOTS + "/ecia-encarte.png")
             # ----- prints da carteira de cupons -----
             await abrir_mais(pg, "lojas")

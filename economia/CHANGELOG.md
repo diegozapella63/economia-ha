@@ -1,5 +1,24 @@
 # Mudanças
 
+## 1.151.0
+
+- **Ordenar por, nas Ofertas**: escolha entre **Para você**, **Maior desconto** e **Menor preço**.
+- **Só o que está na lista**: no **Filtros** das Ofertas, a chave deixa só as ofertas dos itens da sua lista.
+- **Está na sua lista**: o app reconhece muito mais ofertas do que está na lista. Antes, os dois nomes precisavam começar com
+  as mesmas palavras.
+- **Distância das lojas**: em botões, com o **Outro** para escrever os km. A distância dos mercados que entregam também.
+- **Ordem dos cartões no Relatório**: no fim do Relatório, mude a ordem dos cartões e esconda os que você não usa. O PDF sai
+  igual à tela.
+- **Novidades da versão**: em **Mais › Sobre**, o que mudou nesta versão e nas cinco de antes.
+- **Criar backup sozinho**: vem ligado. Toda semana, um backup na pasta share. Com menos de 2 GB livres, ele espera. Para
+  desligar, vá em **Mais › Configurações › Dados**.
+- **Salvar sempre à vista**: numa janela comprida, o **Salvar** e o **Adicionar** ficam presos no fim da janela e não somem ao
+  rolar. No celular, o aviso aparece no alto e não cobre os botões.
+- **Compras no InventarIA**: ligar os **Consumíveis do InventarIA** vale na hora. Antes, só depois de reiniciar o EconomIA.
+- **Filtros das Ofertas**: fechado, mostra o nome da loja escolhida, que não aparecia.
+- **Relatório em PDF**: num gráfico sem dados, a explicação sai inteira. Antes, era cortada no fim da linha.
+- **Ver backups**: a pergunta antes de restaurar fica na tela. Antes, podia sumir sozinha.
+
 ## 1.150.1
 
 - **Ofertas**: a escolha da loja virou o **Filtros**, com um botão para cada loja. Todas aparecem na tela, e ele fecha pelo

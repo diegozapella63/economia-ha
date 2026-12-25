@@ -42,7 +42,9 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | PUT | `/api/config` | Grava `config.json`. Com a `rev` velha, 409 com o `config` de agora, e a página junta as duas mudanças (1.144.0, `juntaTres`); com o arquivo que não abriu, 503. |
 | GET | `/api/reposicao/fontes` | Reposição: de cada app (`cronologia`, `inventario`), `{tem, ligado, itens: [{nome, detalhe}], aviso}`. Os itens só com a chave do app ligada (`config.repor`). |
 | POST | `/api/reposicao/comprado` | `{nome, dias?}`: o Comprei hoje avisa o InventarIA (o consumível com esse nome volta a contar de hoje; com `dias`, 1 a 3650, a duração muda). `{ok, dura_ate?, aviso?}`; só com `repor.inventario` ligado. |
-| GET, POST | `/api/integracao/compras` | Para o InventarIA (fora do ingress, com a chave de `share/economia/integracao.json`, só com `repor.inventario` ligado): `?nome=` → `{na_lista, vezes, ultima, compras, reposicao}`; `POST {nome, acao: lista ou repor, dias?}` faz e devolve o mesmo com `texto`. |
+| GET, POST | `/api/integracao/compras` | Para o InventarIA e, 1.151.0, o CronologIA (fora do ingress, com a chave de `share/economia/integracao.json`; quem pede vem no `X-App`, sem ele é o InventarIA, e cada um só vale com a chave dele ligada: `repor.inventario`, `repor.cronologia`): `?nome=` → `{na_lista, vezes, ultima, compras, reposicao}`; `POST {nome, acao: lista, tirar_lista, repor ou tirar_repor, dias?}` faz e devolve o mesmo com `texto`; 401 `{erro}` com a opção a ligar. |
+| POST | `/api/ofertas/da-lista` | `{itens: [nomes]}` (até 500) → `{da_lista: {id da oferta: [itens]}}`: quais ofertas vivas são um item da lista (1.151.0, `ofertas_na_lista`). |
+| GET | `/api/novidades` | `{versoes: [{versao, itens}]}`: o que o `CHANGELOG.md` diz da versão que está rodando e das cinco de antes (1.151.0, `novidades.py`). |
 | PUT | `/api/ofertas` | Grava `ofertas.json` (precisa ter `categorias`). |
 | POST | `/api/chat` | Conversa: `{mensagens: [{de: "eu" ou "ia", texto}], tela}` → `{resposta, acoes}`. Ver "Conversa com a IA". |
 | POST | `/api/buscar` | Começa a busca agora, uma categoria por vez, pela ação `ai_task.generate_data` do HA. No fim, faz uma pergunta só sobre os itens que ficaram sem preço. Com outra rodando, entra na fila (1.109.0): `{ok, fila}`. |
@@ -139,7 +141,7 @@ Com `config.usar_ia` em `false`, nenhuma chamada de IA sai: `/api/buscar`, `/api
 
 ### Mercados da região que entregam (1.22.0)
 
-`config.online.entrega_km` (10, 15, 20, 30 ou 50; `entrega_km(cfg)` aceita só os maiores que `raio_km`, e sem escolha usa 15 ou o primeiro maior) e `online.entrega_sim` (nomes confirmados à mão). `mercados_da_regiao(cfg)` lê os mercados do mapa (`osm_lojas` com `tipos`: primeiro as redes de `REDES_REGIAO` pelo nome e pela marca, depois supermercados e atacados; com chave, `google_redes`, uma Text Search por rede com `locationBias` na distância de entrega, porque o Nearby traz só os 20 mais perto) entre `raio_km` e `entrega_km`, um por rede, sem as redes com loja no raio (`categoria_da_loja`), até 12, e confere a entrega com `testa_entrega(site, cep)`: `testa_site` (robots.txt e a VTEX) e a consulta `/api/checkout/pub/regions` (com vendedor: entrega; vazia: não entrega; sem consulta, bloqueado ou sem site: `atende: None`, com os passos). Guarda em `mercados_regiao.json` por 7 dias (a chave muda com a casa, o raio, a distância e o CEP). Lido no começo da busca, no **Encontrar lojas** e em `POST /api/regiao/atualizar` (a página chama ao ligar o interruptor ou mudar a distância). `aplica_regiao` (no `mesclar_resultado`) põe cada um em Online (`regional`, `distancia_km`, `lat`/`lon`, `entrega`, e `entrega.confirmada`); `candidatos_site` manda para a busca direta os que o site diz que entregam; `entrega_txt` diz à IA a distância e os que entregam (pelo site ou confirmados). Os que não entregam e não foram confirmados ficam fora das acompanhadas (`nao_entrega` no `redes_acompanhadas`; `acompanha` na página), e o raio deles é o de entrega (`raioDe(id)` na página). Na página: `pintaEntregaKm`, `atualizaRegiao`, `entregaHtml` e `entregaSim`; só a loja do raio da casa esconde o mesmo mercado em Online.
+`config.online.entrega_km` (na tela, 10, 15, 20, 30, 50 ou o Outro; `entrega_km(cfg)` aceita qualquer número maior que `raio_km`, até 50, e sem escolha usa 15 ou o primeiro pronto maior) e `online.entrega_sim` (nomes confirmados à mão). `mercados_da_regiao(cfg)` lê os mercados do mapa (`osm_lojas` com `tipos`: primeiro as redes de `REDES_REGIAO` pelo nome e pela marca, depois supermercados e atacados; com chave, `google_redes`, uma Text Search por rede com `locationBias` na distância de entrega, porque o Nearby traz só os 20 mais perto) entre `raio_km` e `entrega_km`, um por rede, sem as redes com loja no raio (`categoria_da_loja`), até 12, e confere a entrega com `testa_entrega(site, cep)`: `testa_site` (robots.txt e a VTEX) e a consulta `/api/checkout/pub/regions` (com vendedor: entrega; vazia: não entrega; sem consulta, bloqueado ou sem site: `atende: None`, com os passos). Guarda em `mercados_regiao.json` por 7 dias (a chave muda com a casa, o raio, a distância e o CEP). Lido no começo da busca, no **Encontrar lojas** e em `POST /api/regiao/atualizar` (a página chama ao ligar o interruptor ou mudar a distância). `aplica_regiao` (no `mesclar_resultado`) põe cada um em Online (`regional`, `distancia_km`, `lat`/`lon`, `entrega`, e `entrega.confirmada`); `candidatos_site` manda para a busca direta os que o site diz que entregam; `entrega_txt` diz à IA a distância e os que entregam (pelo site ou confirmados). Os que não entregam e não foram confirmados ficam fora das acompanhadas (`nao_entrega` no `redes_acompanhadas`; `acompanha` na página), e o raio deles é o de entrega (`raioDe(id)` na página). Na página: `pintaEntregaKm`, `atualizaRegiao`, `entregaHtml` e `entregaSim`; só a loja do raio da casa esconde o mesmo mercado em Online.
 
 ### Ofertas: lojas que aparecem e o Destaque
 
@@ -155,7 +157,7 @@ Integrações › CorrerIA**, desligado por padrão e sem depender da IA), `publ
 o PUT `/api/config` liga ou desliga; desligado, o arquivo some. A rota (`Painel._ferramentas`) não passa pelo ingress: vale
 a chave (`Authorization: Bearer`, `hmac.compare_digest`) com a opção ligada; senão 401. `GET` → `{instrucoes, ferramentas}`
 (`FERRAMENTAS_CORRERIA`); `POST {nome, argumentos, pessoa, cliente}` → `{texto}`, 400 `{erro}` (`ErroFerramenta`: o que
-vale) ou 404. Ferramentas: `lista`, `preco`, `ofertas` (`categoria`, `loja`, `busca`, `limite` até 50), `cupons` (leitura,
+vale) ou 404. Ferramentas: `lista`, `preco`, `ofertas` (`categoria`, `loja`, `busca`, `limite` até 50; 1.151.0: `ordem`, `so_da_lista`), `cupons` (leitura,
 com `redes_acompanhadas` e sem as escondidas) e `por_na_lista`, `tirar_da_lista`, `comprei` (`data` até hoje), que gravam
 como a tela (`entraNaLista`, `vaiProHistorico` → `vai_pro_historico`): o item é achado pelo nome igual ou pelo único que
 contém o nome (`_indice_na_lista`). Cada gravação guarda a versão anterior, sobe a `rev` com `mudou_por: "CorrerIA"` (a
@@ -170,7 +172,7 @@ que gravar com a revisão velha junta pelo `aplicar_diario`. O último uso fica 
 
 **1.50.0, `ler_arquivo`**: ferramenta de leitura com `anexo: [image/jpeg, image/png, image/webp]` (o CorrerIA 1.24.0 manda a foto da conversa em `anexo`, fora dos argumentos; `usar_ferramenta(..., anexo=)`, `ler_arquivo_correria`): roda o `ler_lista` da página numa leitura só dela (`LEITURAS["correria-…"]`, apagada no fim), com os mesmos limites (até 6 MB), e devolve os itens em texto, marcando os que já estão na lista; nada é gravado. O pedido da rota aceita 12 MB.
 
-**1.64.0, o que só a tela fazia** (a auditoria da tela contra as ferramentas): `opcoes` (leitura: `_ferr_opcoes`) e `mudar_opcoes` (`_ferr_mudar_opcoes`: `cep`, `raio_km`, `tipos`, a casa em `perfil`, `opcoes.listas`, `itens_sem_preco`, `encartes_auto`, `lojas_diretas`, `repor`, `sensores`; depois de gravar, o `publicar_integracao` e o `publica_sensor_uso`, como o PUT `/api/config`), `esconder_oferta` (`ocultas`, pelo `idOf` da página), `nunca_mostrar` (`perfil.nunca_produtos`), `clube` (`clubes`), `escolher_loja` (`item.escolha = {rede, q: null, obs: ""}`, o Escolher da tela; `automatico` tira), `apagar_cupom` (`cupons_meus`), `tirar_da_reposicao`, `editar_lista` (`novo_nome`, `recomecar`: `comprados` vazio, `apagar`: tira dos itens e do roteiro) e `fazer_backup` (o `criar_backup`, fora do `FERR_IMPL`). A mudança de cada uma vai para o `DIARIO` como `{"tipo": "refaz", nome, args}` (`_refaz`), com os argumentos já resolvidos (`_id` da oferta, `_rede` da loja): o `aplicar_diario` roda a mesma ferramenta na configuração da página que gravou com a revisão velha (um erro ali é ignorado). Teste: `test_1_64_o_que_so_a_tela_fazia` no `tests/test_correria.py`.
+**1.64.0, o que só a tela fazia** (a auditoria da tela contra as ferramentas): `opcoes` (leitura: `_ferr_opcoes`) e `mudar_opcoes` (`_ferr_mudar_opcoes`: `cep`, `raio_km`, `tipos`, a casa em `perfil`, `opcoes.listas`, `itens_sem_preco`, `encartes_auto`, `lojas_diretas`, `repor`, `sensores`; 1.151.0: `backup_sozinho`; depois de gravar, o `publica_sensor_uso`, como o PUT `/api/config`; o `integracao.json` é do `gravar_config`, pelo `integracao_conferir`), `esconder_oferta` (`ocultas`, pelo `idOf` da página), `nunca_mostrar` (`perfil.nunca_produtos`), `clube` (`clubes`), `escolher_loja` (`item.escolha = {rede, q: null, obs: ""}`, o Escolher da tela; `automatico` tira), `apagar_cupom` (`cupons_meus`), `tirar_da_reposicao`, `editar_lista` (`novo_nome`, `recomecar`: `comprados` vazio, `apagar`: tira dos itens e do roteiro) e `fazer_backup` (o `criar_backup`, fora do `FERR_IMPL`). A mudança de cada uma vai para o `DIARIO` como `{"tipo": "refaz", nome, args}` (`_refaz`), com os argumentos já resolvidos (`_id` da oferta, `_rede` da loja): o `aplicar_diario` roda a mesma ferramenta na configuração da página que gravou com a revisão velha (um erro ali é ignorado). Teste: `test_1_64_o_que_so_a_tela_fazia` no `tests/test_correria.py`.
 
 ### Conversa com a IA
 
@@ -606,6 +608,11 @@ Como no GerencIA e no InventarIA, Mais é um menu (`#maisMenu`, `.menu-list` com
   `criar_backup` grava `SHARE/economia-AAAAMMDD-HHMMSS.zip` com `ARQ_BACKUP` (`config.json`, `ofertas.json`,
   `comparacoes.json`; sem `segredos.json` nem `correria.key`) e fica com os `MAX_BACKUPS` = 10 mais recentes
   (`GET /api/backups`, `POST /api/backup`); `restaurar_backup` guarda uma versão antes (`POST /api/backup/restaurar`).
+  1.151.0, o **Criar backup sozinho** (`opcoes.backup_auto`; só o desligado fica guardado): o `laco_backup` olha um minuto depois
+  de abrir (`OFERTAS_BACKUP_SEG`, para os testes) e de hora em hora, e o `backup_sozinho` cria o mesmo arquivo quando o
+  `falta_backup` não acha nenhum dos últimos 7 dias; nada com a casa vazia (`casa_vazia`) nem com os dados que não abriram.
+  Com menos de 2 GB livres na pasta share (`sem_espaco`; `OFERTAS_BACKUP_LIVRE`, para os testes), ele espera, e o cartão diz
+  (`backups_da_tela` leva o `sem_espaco: true`).
   `zerar` (`POST /api/zerar`) guarda a versão `zerar` e deixa só `FICA_NO_ZERO` (IA, sensores, CorrerIA, opções, a
   sincronização e a cor), apagando também o `ofertas.json` e o `comparacoes.json`; a página volta às ofertas do exemplo, com a lista vazia. O
   Importar aceita a planilha do Exportar: `ler_planilha` (`POST /api/importar/planilha {"xlsx": base64}`) lê a coluna
@@ -1426,18 +1433,25 @@ correria». O contrato é a «Central do CorrerIA (v1)» do `CONTRATO.md` do Cor
 
 - `graficos.py`: `GRAF_CARTOES` (`pago_acima`, `economia`, `gasto`, `reposicao`, `combustivel`, a ordem do `blocos`),
   `cartoes_graficos(lista)` (só os ids que existem, sem repetir), `ordem_graficos(salva)` (a guardada primeiro e os que
-  faltam no fim: um gráfico novo entra no fim, ligado), `graficos_a_mostrar(cfg)` (sem os `graficos_ocultos`) e
-  `ordem_para_guardar(lista)` (a ordem de sempre vira `[]`). Um gráfico novo entra no `GRAF_CARTOES` e no `grafIds` da página.
-- `server.py`: `POST /api/graficos/ordem` `{graficos_ordem?, graficos_ocultos?}` → `{ok, rev, <o que ficou>}`
-  (`gravar_ordem_graficos`): listas de até 50 (senão 400 «Pedido inválido.»), limpas pelo `graficos.py`, só essas duas
-  chaves no `config.json`, no diário (`tipo: cfg`) e com o `_da_pagina`. O `FICA_NO_ZERO` guarda as duas.
-- Página (`painel.html`): `normaliza` com `graficos_ordem` e `graficos_ocultos` (`cartoesGraf`); `pintaGraficos` na
-  ordem e sem os escondidos (`graficosAMostrar`), com o `#grOrdem` (`.ordem-fim`) no fim e o `.ordem-vazio` com todos
-  escondidos; `abreOrdemGraficos` (a janela da família, `JN.ordem`), `ordemCorpo` (as `.ord-linha` com o `.h-ic`, o
-  `.ord-nome`, a `.grip[data-arrasta]` e o `.switch[data-mostrar]`; o `#ordVoltar`), `arrastaLinha` (pelo ponteiro; o
-  `ARRASTANDO` segura o redesenho da janela até o soltar), `soltaGrafico`, `mostraGrafico`, `mudaOrdem` (muda na hora,
-  grava em fila no `ORD_FILA`, com erro volta e avisa) e `pintaOrdemJn` (o foco fica na mesma chave). O Relatório e o
-  PDF continuam com o `GR.blocos` na ordem de sempre.
+  faltam no fim: um gráfico novo entra no fim, ligado), `cartoes_a_mostrar(cfg)` (sem os `graficos_ocultos`) e
+  `ordem_para_guardar(lista)` (a ordem de sempre vira `[]`). Um gráfico novo entra no `GRAF_CARTOES` e no `CARTOES` da página.
+- 1.151.0, o Relatório com a ordem dele (o dono: «RELATORIOS DEIXAR TER ORDEM DOS CARTÕES EM TODOS OS APPS»): `REL_CARTOES`
+  (`numeros`, os gráficos e `itens`) e `CARTOES` (`{tela: cartões}`); as funções acima recebem a tela ou os cartões dela
+  (`cartoes_a_mostrar(cfg, "relatorio")`), e o `gerar_pdf(…, cartoes=)` desenha só esses, nessa ordem. O cabeçalho e a marca
+  não são cartões. Um cartão com título logo embaixo do cabeçalho desce o que o quadro do ícone sobe, e a frase de um gráfico
+  sem dados sai em até três linhas.
+- `server.py`: `POST /api/graficos/ordem` `{graficos_ordem?, graficos_ocultos?, relatorio_ordem?, relatorio_ocultos?}` →
+  `{ok, rev, <o que ficou>}` (`gravar_ordem_cartoes`): listas de até 50 (senão 400 «Pedido inválido.»), limpas pelo
+  `graficos.py`, só essas chaves no `config.json`, no diário (`tipo: cfg`) e com o `_da_pagina`. O `FICA_NO_ZERO` guarda as
+  quatro.
+- Página (`painel.html`): `normaliza` com as quatro (`soCartoes(tela, lista)`); `pintaGraficos` e `pintaRelatorio` na
+  ordem e sem os escondidos (`cartoesAMostrar(tela, config)`), com o `botaoOrdem` (`#grOrdem`, `#relOrdem`: `.ordem-fim`,
+  `data-ordem`) no fim e o `.ordem-vazio` com todos escondidos; `abreOrdem(tela)` (a janela da família, `JN.ordem`),
+  `cartoesDaTela(tela)` (os que ela tem agora: no Relatório, também o Resumo e, com o Mostrar itens, os Itens), `ordemCorpo`
+  (as `.ord-linha` com o `.h-ic`, o `.ord-nome`, a `.grip[data-arrasta]` e o `.switch[data-mostrar]`; no pé, o `#ordVoltar`),
+  `arrastaLinha` (pelo ponteiro; o `ARRASTANDO` segura o redesenho da janela até o soltar), `soltaCartao`, `mostraCartao`,
+  `mudaOrdem` (muda na hora, grava em fila no `ORD_FILA`, com erro volta e avisa) e `pintaOrdemJn` (o foco fica na mesma
+  chave).
 - CSS: `#grCorpo` em coluna com o vão de 18 px; `.ordem-fim`, `.ordem-vazio`, `.ord-nota`, `.ord-lista`, `.ord-linha`
   (`.ord-off`, não o `.off`, que é o selo do desconto; `.arrastando`, `.abrindo`), `.ord-nome`, `.grip`
   (`touch-action: none`) e `.ghost.big.ord-voltar`.
@@ -1614,3 +1628,27 @@ que estava fora do padrão da família.
 
 Testes novos: `tests/test_textos.py`, `ec_abertura`, `ec_por_salvar`, `ec_dados_estragados`, `ec_notebook` (de 1000 a 1199 px),
 `ec_outro`, `ec_casa_escolhas`, `ec_nomes`, `ec_busca_nada` e `ec_janelas` (as 18 janelas em quatro larguras).
+
+## 1.151.0, o Salvar sempre à vista, as distâncias, as Ofertas e as compras do CronologIA
+
+- **O pé das janelas** (`.jn-corpo .jn-acoes`): `position: sticky`, com o fundo da janela, o respiro de cima numa sombra
+  (`--pe-alto`) e a linha que só aparece com mais para baixo (`animation-timeline`); numa tela com menos de 420 px de altura, volta
+  ao lugar dele. O pé é sempre o último da janela. Com uma janela aberta, o aviso (`.toast`) vai para o alto no celular. Confere
+  o `tests/pe.py` (igual nos 8 apps), que o `ec_pe` usa em todas as janelas com botão embaixo.
+- **Novidades da versão** (`carregaNovidades`, `versaoNova`, `negrito`): o `GET /api/novidades` ao abrir o Sobre, uma vez. O
+  `novidades.py` é igual nos apps em Python, e o `Dockerfile` copia o `CHANGELOG.md` para a imagem.
+- **As distâncias** (`#raio`, `#entregaKm`): a `ligaPrazo` com o `km` (uma casa decimal, com vírgula ou ponto; `faixa(un)` diz o
+  menor e o maior). A da casa vai de 1 a 30 km (`PRAZO_MAX.km`; o `mudar_opcoes` tem a mesma faixa), e a dos mercados que entregam,
+  da distância da casa até 50. No servidor, o `_km_txt` escreve o número com vírgula.
+- **Ordenar por** (`ui.ofOrdem`, `ordenaOf`, `pintaOfOrdem`): `voce` (a `nota` de sempre), `desconto` (o empate vai para o mais
+  barato) e `preco`; com menos de duas ofertas na tela, a linha sai (o `pintaDeals`). **Só o que está na lista** (`ui.ofSoLista`,
+  `soLista`).
+- **Está na sua lista** (`naLista`, `pedeDaLista`): quem diz é o servidor, pelo `POST /api/ofertas/da-lista`, com a regra do Buscar
+  item (`ofertas_do_item`), a mesma do `binary_sensor.economia_oferta` e do `economia_promocoes`. Antes, a página só via a oferta com
+  as mesmas três primeiras palavras do item; essa conta vale até a resposta chegar. O `ofertas_na_lista` guarda a conta de cada
+  item (`_NA_LISTA`) enquanto as ofertas forem as mesmas: 60 itens contra 900 ofertas levam uns 2 s, e um item novo, só o dele.
+- **Compras pelos outros apps**: `COMPRAS_APPS` diz o nome, a chave do `repor` e a opção de cada um; `compras_quem(headers)` lê o
+  `X-App`, e o `compras_de` do `integracao.json` leva os que estão ligados. O `gravar_config` chama o `integracao_conferir`, que
+  grava o arquivo de novo quando isso muda (até a 1.150.1, ligar a opção na tela só valia depois de reiniciar o app).
+
+Testes novos: `test_ofertas_da_lista`, `test_backup_sozinho`, `test_novidades`, `ec_pe` e `ec_ofertas_lista`.

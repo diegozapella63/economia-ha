@@ -39,6 +39,8 @@ class Regiao(Cenario):
         self.assertEqual(S.entrega_km({"raio_km": 5, "online": {"entrega_km": 3}}), 15, "menor que o da casa não vale")
         self.assertEqual(S.entrega_km({"raio_km": 15, "online": {"entrega_km": 10}}), 20, "o primeiro maior que o da casa")
         self.assertIsNone(S.entrega_km({"raio_km": 60}))
+        # 1.151.0: pelo Outro, qualquer distância maior que a da casa, até 50 km
+        self.assertEqual([S.entrega_km({"raio_km": 5, "online": {"entrega_km": k}}) for k in (12, 7.5, 50, 51, 5, True, "20", None)], [12, 7.5, 50, 15, 15, 15, 15, 15])
         self.assertFalse(S.regiao_ligada({"raio_km": 5, "categorias": ["mercados"]}), "sem Online")
         self.assertFalse(S.regiao_ligada({"raio_km": 5, "online": {"mercados_entrega": False}}))
 

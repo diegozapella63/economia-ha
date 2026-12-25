@@ -44,7 +44,9 @@ Rotas:
 - GET  /api/lojas-mapa/teste   andamento do teste de preço das lojas
 - POST /api/ler-encarte   {"imagens": [...], "loja", "categoria"}: a IA lê o encarte ou o print de preços e junta ao resultado
 - POST /api/versoes/guardar {"motivo"} | /api/versoes/restaurar {"nome"}
-- GET  /api/backups   backups em share/economia (os 10 mais recentes) e se a pasta está disponível
+- GET  /api/novidades   1.151.0: o que o CHANGELOG.md diz da versão que está rodando e das cinco de antes (o Sobre)
+- POST /api/ofertas/da-lista {"itens"}   1.151.0: quais ofertas são um item da lista: {"da_lista": {id da oferta: [itens]}}
+- GET  /api/backups   backups em share/economia (os 10 mais recentes), se a pasta está disponível e, 1.151.0, se falta espaço
 - POST /api/backup | /api/backup/restaurar {"nome"}   cria um backup (config.json e a busca) | volta a um deles
 - POST /api/dados/entendi   o aviso «Os dados não abriram» sai (o estado traz `dados`: {"voltou": quando} ou {"nao_abriu": true})
 - POST /api/zerar   Começar do zero: guarda uma versão e deixa só os ajustes (o que o app pôs na lista do HA sai de lá)
@@ -99,6 +101,7 @@ import central_ia
 import pessoas_cor
 import graficos
 import memoria_ia
+import novidades
 import seguranca
 import sentido
 import voz
@@ -123,6 +126,7 @@ def ler_versao():
 
 
 VERSAO = ler_versao()
+NOVIDADES = novidades.ler()  # 1.151.0: as notas das últimas versões, lidas uma vez, ao abrir
 PORT = int(os.environ.get("OFERTAS_PORT", "8099"))
 CONFIG = os.path.join(DATA, "config.json")
 OFERTAS = os.path.join(DATA, "ofertas.json")
@@ -772,6 +776,7 @@ def gravar_config(cfg, por=None, troca=False):
     if troca:
         esquecer_volta()
     correria_conferir(cfg)
+    integracao_conferir(cfg)
     return cfg
 
 
@@ -789,7 +794,7 @@ def qtd_item(i):
 
 
 IA_DESLIGADA = "A IA está desligada. Para usar, ligue em Mais › Configurações › Integrações › Usar IA."
-OPCOES_PADRAO = {"itens_sem_preco": True, "encartes_auto": True, "lojas_diretas": True, "folhetos": True}
+OPCOES_PADRAO = {"itens_sem_preco": True, "encartes_auto": True, "lojas_diretas": True, "folhetos": True, "backup_auto": True}
 
 
 def ia_ligada(cfg=None):
@@ -935,13 +940,17 @@ def _gravar_config_ou_desfazer(cfg, antes):
 
 # ---------- Mais › Configurações › Dados: backup na pasta share, começar do zero e a planilha no Importar (1.9.0) ----------
 MAX_BACKUPS = 10
+BACKUP_A_CADA = 7  # 1.151.0, o Criar backup sozinho: os dias sem nenhum backup para ele criar um
+BACKUP_ESPERA = int(os.environ.get("OFERTAS_BACKUP_SEG", "60"))  # o primeiro olhar, depois de abrir o app
+BACKUP_LIVRE = int(os.environ.get("OFERTAS_BACKUP_LIVRE", "2000000000"))  # com menos bytes livres que isto, o sozinho espera
+_backup_trava = threading.RLock()  # um backup por vez, o da pessoa ou o sozinho
 # o que vai no backup: a configuração (lista, perfil, lojas, ajustes) e o resultado da busca; as chaves das integrações
 # (segredos.json) e a do CorrerIA ficam de fora, como nas versões
 ARQ_BACKUP = ("config.json", "ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json")
 BACKUP_RE = re.compile(r"^economia-(\d{8})-(\d{6})\.zip$")
 # no Começar do zero ficam só os ajustes (IA, integrações, opções, sensores, a cor); a lista, o perfil, as lojas e o resto saem
 FICA_NO_ZERO = ("usar_ia", "ia", "sensores", "correria", "opcoes", "repor", "sync", "cor", "cor_dia",  # repor: as chaves de Opções › Reposição
-                "graficos_ordem", "graficos_ocultos")  # 1.122.0: a Ordem dos cartões dos Gráficos
+                "graficos_ordem", "graficos_ocultos", "relatorio_ordem", "relatorio_ocultos")  # a Ordem dos cartões
 
 
 def share_ok():
@@ -968,6 +977,11 @@ def listar_backups():
 
 def criar_backup():
     """share/economia/economia-AAAAMMDD-HHMMSS.zip com a configuração e o resultado da busca; ficam os 10 mais recentes."""
+    with _backup_trava:
+        return _criar_backup()
+
+
+def _criar_backup():
     if dados_nao_abriram():  # senão, os backups bons sairiam um a um para dar lugar a cópias vazias
         raise DadosNaoAbriram()
     if not share_ok():
@@ -994,6 +1008,63 @@ def criar_backup():
             pass
     log(f"backup criado: {nome}")
     return nome
+
+
+# 1.151.0, o Criar backup sozinho (Configurações › Dados; ligado de início: só o desligado fica guardado, em opcoes.backup_auto)
+def casa_vazia(cfg):
+    """Uma casa nova, ou depois do Começar do zero: sem o CEP, a lista, as compras, a Reposição e os cupons."""
+    return not any(cfg.get(k) for k in ("cep", "lista", "historico", "reposicao", "cupons_meus"))
+
+
+def falta_backup(quando=None):
+    """Nenhum backup dos últimos 7 dias, o da pessoa ou o sozinho. Um com a data no futuro (o relógio estava errado) não conta."""
+    quando = quando or datetime.now()
+    return not any(quando - timedelta(days=BACKUP_A_CADA) < datetime.fromisoformat(b["quando"]) <= quando for b in listar_backups())
+
+
+def sem_espaco():
+    """Menos de 2 GB livres na pasta share: o sozinho nunca enche o disco (o Criar backup continua valendo). Sem como perguntar,
+    vale como tem espaço."""
+    try:
+        return shutil.disk_usage(SHARE).free < BACKUP_LIVRE
+    except OSError:
+        return False
+
+
+def backup_sozinho(quando=None):
+    """O mesmo backup do Criar backup, se faz falta. Nada é criado com o arquivo dos dados estragado, com a casa vazia, sem a
+    pasta share, com pouco espaço livre nem enquanto outro está sendo criado. Devolve o nome do arquivo, ou None."""
+    if dados_nao_abriram():
+        return None
+    cfg = ler_config()
+    if not opcao("backup_auto", cfg) or casa_vazia(cfg) or not share_ok() or not _backup_trava.acquire(blocking=False):
+        return None
+    try:
+        if not falta_backup(quando):
+            return None
+        if sem_espaco():
+            log("backup sozinho: parado, há menos de 2 GB livres na pasta share")
+            return None
+        return _criar_backup()
+    finally:
+        _backup_trava.release()
+
+
+def backups_da_tela():
+    """O que o cartão Backup na pasta share mostra. O `sem_espaco` só vai quando falta espaço: o cartão diz que o sozinho parou."""
+    return {"disponivel": share_ok(), "backups": listar_backups(), **({"sem_espaco": True} if sem_espaco() else {})}
+
+
+def laco_backup():
+    """Um minuto depois de abrir e, dali em diante, de hora em hora."""
+    espera = BACKUP_ESPERA
+    while True:
+        time.sleep(espera)
+        espera = 3600
+        try:
+            backup_sozinho()
+        except Exception as e:  # noqa: BLE001 (sem espaço, por exemplo: tenta de novo dali a uma hora)
+            log(f"backup sozinho: {e}")
 
 
 def restaurar_backup(nome):
@@ -1038,17 +1109,20 @@ def gravar_cor(cor, cor_dia):
         return gravar_config(cfg)["rev"]
 
 
-def gravar_ordem_graficos(dado):
+def gravar_ordem_cartoes(dado):
     """1.122.0 (o dono: «falei para você fazer a ordem dos cards igual do resolvia que fica direto na aba lá embaixo num botão
-    ordem dos cards»): Mais › Gráficos › Ordem dos cartões. Só o graficos_ordem e o graficos_ocultos no config.json (listas de
-    até 50; senão, ValueError), limpos pelo graficos.py: só os cartões que existem, e a ordem de sempre fica vazia. Vão também
-    para o diário, para a página que gravar com a revisão de antes não perder. Devolve (a revisão nova, o que ficou)."""
+    ordem dos cards»): Mais › Gráficos › Ordem dos cartões e, 1.151.0, a do Relatório (o dono: «RELATORIOS DEIXAR TER ORDEM DOS
+    CARTÕES EM TODOS OS APPS»). Só o graficos_ordem, o graficos_ocultos, o relatorio_ordem e o relatorio_ocultos no config.json
+    (listas de até 50; senão, ValueError), limpos pelo graficos.py: só os cartões que existem, e a ordem de sempre fica vazia. Vão
+    também para o diário, para a página que gravar com a revisão de antes não perder. Devolve (a revisão nova, o que ficou)."""
     novo = {}
-    for k in ("graficos_ordem", "graficos_ocultos"):
-        if k in dado:
+    for tela, todos in graficos.CARTOES.items():
+        for k, limpa in ((f"{tela}_ordem", graficos.ordem_para_guardar), (f"{tela}_ocultos", graficos.cartoes_graficos)):
+            if k not in dado:
+                continue
             if not isinstance(dado[k], list) or len(dado[k]) > 50:
                 raise ValueError(k)
-            novo[k] = graficos.ordem_para_guardar(dado[k]) if k == "graficos_ordem" else graficos.cartoes_graficos(dado[k])
+            novo[k] = limpa(dado[k], todos)
     if not novo:
         raise ValueError("nada")
     with _cfg_trava:
@@ -1864,17 +1938,49 @@ def ofertas_da_lista(cfg, of):
     um item da lista (1.114.0, ofertas_do_item: a regra do Buscar item e, com tamanho no nome do item, o mesmo tamanho), como
     no economia_preco. ([{item, produto, loja, preco, preco_normal, desconto, valido_ate}], {itens com oferta}), o maior
     desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes."""
-    vivas, _ = _ofertas_vivas(cfg, of)
     achadas, com = [], set()
-    nomes = [nome_item(it) for it in cfg.get("lista") or [] if nome_item(it)]
-    for prod in nomes:
-        for o in ofertas_do_item(prod, vivas, _sentido_de(cfg), nomes)[0]:
-            com.add(prod)
-            achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
-                            "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
-                            "valido_ate": o["valido_ate"] if data_ok(o.get("valido_ate")) else None})
+    for prod, o in _pares_da_lista(cfg, _ofertas_vivas(cfg, of)[0], nomes_da_lista(cfg)):
+        com.add(prod)
+        achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
+                        "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
+                        "valido_ate": o["valido_ate"] if data_ok(o.get("valido_ate")) else None})
     achadas.sort(key=lambda x: (-(x["desconto"] or 0), x["preco"]))
     return achadas, com
+
+
+def _pares_da_lista(cfg, ofertas, nomes):
+    """[(item da lista, oferta)]: cada oferta que é um item da lista, pela regra do Buscar item (ofertas_do_item)."""
+    return [(prod, o) for prod in nomes for o in ofertas_do_item(prod, ofertas, _sentido_de(cfg), nomes)[0]]
+
+
+def id_oferta(o):
+    """O id de uma oferta, o mesmo da página (idOf)."""
+    return str(o.get("id") or f'{o.get("rede")}|{o.get("produto")}')
+
+
+_NA_LISTA = {"de": None, "itens": {}}  # {item: os ids das ofertas}: 60 itens e 900 ofertas levam uns 2 s; um item novo, só o dele
+_na_lista_trava = threading.Lock()
+
+
+def ofertas_na_lista(cfg, of, nomes):
+    """1.151.0: {o id da oferta: [os itens da lista que ela é]}, das ofertas vivas, para a página. A regra é a do
+    ofertas_da_lista (o binary_sensor.economia_oferta e o economia_promocoes): antes, o «Está na sua lista» da tela só via o nome
+    que começava pelas mesmas três palavras. nomes: os itens da página, que podem não ter chegado aqui."""
+    nomes = list(dict.fromkeys(x for x in (" ".join(str(n).split())[:120] for n in nomes) if x))
+    vivas = _ofertas_vivas(cfg, of)[0]
+    modo = sentido_modo(cfg)  # pelo sentido, os itens disputam a mesma oferta: a conta é da lista toda
+    de = ([(id_oferta(o), o["produto"], o.get("tamanho"), o.get("unidade")) for o in vivas], modo, nomes if modo else None)
+    r = {}
+    with _na_lista_trava:  # duas páginas ao mesmo tempo: a segunda espera a conta da primeira
+        if _NA_LISTA["de"] != de or len(_NA_LISTA["itens"]) > 1000:
+            _NA_LISTA.update(de=de, itens={})
+        itens = _NA_LISTA["itens"]
+        for prod in nomes:
+            if prod not in itens:
+                itens[prod] = [id_oferta(o) for o in ofertas_do_item(prod, vivas, _sentido_de(cfg), nomes)[0]]
+            for i in itens[prod]:
+                r.setdefault(i, []).append(prod)
+    return r
 
 
 def estados_lista(cfg=None, of=None):
@@ -8321,7 +8427,7 @@ def lojas_do_mapa(cfg, cats, forcar=False):
 # (no alto da aba Online de Mais › Lojas, maior que o da casa). O site de cada um diz se entrega no CEP (a consulta de entrega
 # da VTEX); sem resposta, a loja aparece em Online sem preço, com o porquê em Como foi testado, e a pessoa confirma
 # (online.entrega_sim, pelo nome). Os que entregam, pelo site ou confirmados, entram na busca como mercados que entregam.
-ENTREGA_KM = (10, 15, 20, 30, 50)
+ENTREGA_KM = (10, 15, 20, 30, 50)  # as prontas da tela; 1.151.0: pelo Outro, qualquer uma até a última
 REGIAO_FILE = os.path.join(DATA, "mercados_regiao.json")
 MAX_REGIAO = 12
 
@@ -8334,7 +8440,9 @@ def entrega_km(cfg):
         raio = 2.0
     ok = [k for k in ENTREGA_KM if k > raio]
     v = (cfg.get("online") or {}).get("entrega_km")
-    return v if v in ok else (15 if 15 in ok else (ok[0] if ok else None))
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and raio < v <= ENTREGA_KM[-1]:
+        return v
+    return 15 if 15 in ok else (ok[0] if ok else None)
 
 
 def regiao_ligada(cfg):
@@ -8599,12 +8707,11 @@ def atualizar_lojas_mapa(dado):
     partes = [f"{len(v)} {CATEGORIAS[c]['nome'].lower()}" for c, v in mapa.items() if v]
     txt = partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " e " + partes[-1]
     fontes = (ler_json(LOJAS_MAPA, {}) or {}).get("fontes") or []
-    raio = str(cfg.get("raio_km") or 2).replace(".0", "")
-    msg = f"Achei {txt} até {raio} km ({' e '.join(fontes)})."
+    msg = f"Achei {txt} até {_km_txt(cfg.get('raio_km') or 2)} km ({' e '.join(fontes)})."
     if regiao_ligada(cfg):  # 1.24.1: e os mercados da região que entregam, até a distância de entrega
         sim = sum(1 for l in regiao if (l.get("entrega") or {}).get("atende"))
-        msg += (f" Mercados que entregam, até {entrega_km(cfg)} km: {len(regiao)}" + (f", {sim} confirmado{'s' if sim != 1 else ''} pelo site" if sim else "")
-                + " (veja em Online)." if regiao else f" Nenhum mercado com site até {entrega_km(cfg)} km.")
+        msg += (f" Mercados que entregam, até {_km_txt(entrega_km(cfg))} km: {len(regiao)}" + (f", {sim} confirmado{'s' if sim != 1 else ''} pelo site" if sim else "")
+                + " (veja em Online)." if regiao else f" Nenhum mercado com site até {_km_txt(entrega_km(cfg))} km.")
     return {"ok": True, "msg": msg, "lojas": {c: len(v) for c, v in mapa.items()}, "teste": True}
 
 
@@ -8612,7 +8719,7 @@ def atualizar_regiao(dado):
     """Mais › Lojas, aba Online: ligar os mercados que entregam ou mudar a distância lê os mercados da região agora."""
     cfg = ler_config()
     on = dict(cfg.get("online") or {})
-    if dado.get("entrega_km") in ENTREGA_KM:
+    if dado.get("entrega_km") is not None:  # o entrega_km() confere o número
         on["entrega_km"] = dado["entrega_km"]
     if isinstance(dado.get("mercados_entrega"), bool):
         on["mercados_entrega"] = dado["mercados_entrega"]
@@ -8625,9 +8732,9 @@ def atualizar_regiao(dado):
         return {"ok": False, "msg": "Não achei a localização da Casa no Home Assistant. Confira em Configurações › Sistema › Geral."}
     lojas = mercados_da_regiao(cfg, forcar=True)
     mesclar_resultado([], cfg)
-    km = entrega_km(cfg)
+    km = _km_txt(entrega_km(cfg))
     if not lojas:
-        return {"ok": True, "msg": f"Nenhum mercado com site entre {str(cfg.get('raio_km') or 2).replace('.0', '')} e {km} km."}
+        return {"ok": True, "msg": f"Nenhum mercado com site entre {_km_txt(cfg.get('raio_km') or 2)} e {km} km."}
     sim = sum(1 for l in lojas if (l.get("entrega") or {}).get("atende"))
     nao = sum(1 for l in lojas if (l.get("entrega") or {}).get("atende") is False)
     partes = [f"{sim} entrega{'m' if sim != 1 else ''} no seu CEP"] if sim else []
@@ -11890,6 +11997,9 @@ CORRERIA_INSTRUCOES = (
     "compra de tempos em tempos e o que está na hora de repor. Antes de gravar, diga à pessoa o que vai ser feito.")
 CATS_CORRERIA = {"farmacias": "Farmácias", "mercados": "Mercados", "petshops": "Pet shops", "online": "Online"}
 MAX_OFERTAS_CORRERIA = 50
+# 1.151.0: as ordens do Ordenar por do cartão Ofertas, no economia_ofertas, com o que o alto da resposta diz
+ORDEM_OFERTAS = {"desconto": "as de maior desconto primeiro", "preco": "as de menor preço primeiro",
+                 "para_voce": "primeiro as da lista e as do gosto da casa"}
 
 
 class ErroFerramenta(ValueError):
@@ -11975,12 +12085,16 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({"loja": {"type": "string", "description": "A loja, como \"Giassi\" ou \"Angeloni\"."},
                       "produtos": {"type": "array", "items": {"type": "string"}, "description": "Os itens, com os nomes da lista. Vazio: a lista toda."}}, ("loja",))},
     {"nome": "ofertas", "titulo": "Ofertas", "grava": False, "apaga": False,
-     "descricao": "As ofertas válidas hoje das lojas acompanhadas, as de maior desconto primeiro, cada uma com o tamanho e o preço "
-                  "por quilo, litro ou unidade. Dá para filtrar pelo tipo de loja, pela loja e pelo produto (busca: o produto mesmo, "
+     "descricao": "As ofertas válidas hoje das lojas acompanhadas, as de maior desconto primeiro (ou na ordem pedida), cada uma com o "
+                  "tamanho e o preço por quilo, litro ou unidade. Dá para filtrar pelo tipo de loja, pela loja, pelo que está na lista "
+                  "de compras e pelo produto (busca: o produto mesmo, "
                   "não outro com a palavra no nome; com o tamanho, como \"arroz 5 kg\", as de outro tamanho vêm à parte).",
      "entrada": _obj({"categoria": {"type": "string", "enum": list(CATS_CORRERIA), "description": "O tipo de loja."},
                       "loja": {"type": "string", "description": "Parte do nome da loja, como \"Giassi\"."},
                       "busca": {"type": "string", "description": "Palavras do produto, como \"café\"."},
+                      "ordem": {"type": "string", "enum": list(ORDEM_OFERTAS),
+                                "description": "desconto: o maior primeiro (padrão); preco: o menor primeiro; para_voce: as da lista e as do gosto da casa primeiro."},
+                      "so_da_lista": {"type": "boolean", "description": "true: só as que são um item da lista de compras."},
                       "limite": {"type": "integer", "minimum": 1, "maximum": MAX_OFERTAS_CORRERIA, "description": "Quantas (até 50; padrão 15)."}})},
     # 1.76.0 (o dono, aos quadros novos do CorrerIA: "Todos"): os itens da lista em oferta, em JSON, para o quadro Promoções
     {"nome": "promocoes", "titulo": "Itens da lista em oferta", "grava": False, "apaga": False,
@@ -12093,13 +12207,14 @@ FERRAMENTAS_CORRERIA = [
     {"nome": "opcoes", "titulo": "Opções do app", "grava": False, "apaga": False,
      "descricao": "As opções de agora do EconomIA: se a casa tem CEP (o número não sai do app), o raio, os tipos de loja (mercados, farmácias, pet shops, online), a casa "
                   "(adultos, crianças, bebês, pets), as palavras que nunca aparecem, os clubes, as listas prontas, a Reposição pelos "
-                  "outros apps e os sensores. Mude com economia_mudar_opcoes.",
+                  "outros apps, o backup sozinho e os sensores. Mude com economia_mudar_opcoes.",
      "entrada": _obj({})},
     {"nome": "mudar_opcoes", "titulo": "Mudar opções", "grava": True, "apaga": False,
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, folhetos (os encartes postados no "
                   "Instagram das lojas), remedios_do_cronologia e "
-                  "consumiveis_do_inventario (a Reposição) e sensores; combustiveis: os que aparecem na tela "
+                  "consumiveis_do_inventario (a Reposição, e as compras que esses apps pedem), backup_sozinho (um backup por semana na pasta "
+                  "share) e sensores; combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
                   "buscar_preco_a_cada_dias (o preço dos postos), encontrar_lojas_a_cada_dias e beneficios_a_cada_dias: de quantos em quantos "
                   "dias o app faz sozinho, de 1 a 365, ou 0 (nunca); avisar_lojas_novas e avisar_beneficios_novos, o aviso no celular de "
@@ -12108,7 +12223,7 @@ FERRAMENTAS_CORRERIA = [
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "folhetos", "remedios_do_cronologia",
-                                                          "consumiveis_do_inventario", "sensores")},
+                                                          "consumiveis_do_inventario", "backup_sozinho", "sensores")},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
                       "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
                       "encontrar_lojas_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
@@ -12972,9 +13087,25 @@ def publicar_correria(cfg=None):
 
 
 # ---------- Compras no EconomIA (1.47.0): o InventarIA mostra, na ficha de um consumível, as compras dele daqui ----------
-# Só com Mais › Configurações › Opções › Reposição › InventarIA ligado (`repor.inventario`): o arquivo
-# share/economia/integracao.json leva o endereço e uma chave própria (nenhum dado da casa), e a rota
-# /api/integracao/compras responde pelo nome do consumível: se está na lista, as datas de compra e a Reposição dele.
+# Só com Mais › Configurações › Opções › Reposição ligada para quem pede: o arquivo share/economia/integracao.json leva o
+# endereço e uma chave própria (nenhum dado da casa), e a rota /api/integracao/compras responde pelo nome do consumível: se
+# está na lista, as datas de compra e a Reposição dele. 1.151.0: também o CronologIA, para o remédio que está acabando ir para a
+# lista. Quem pede vem no X-App, e cada um só vale com a chave dele ligada; o `compras_de` do arquivo diz quem pode.
+COMPRAS_APPS = {"InventarIA": ("inventario", "Consumíveis do InventarIA"), "CronologIA": ("cronologia", "Remédios do CronologIA")}
+INTEGRACAO_VISTO = {"de": None}  # quem o último integracao.json gravado deixa pedir
+
+
+def compras_ligadas(cfg):
+    """Os apps que podem pedir as compras daqui, pelas chaves de Mais › Configurações › Opções › Reposição."""
+    return [app for app, (chave, _) in COMPRAS_APPS.items() if repor_ligado(cfg, chave)]
+
+
+def compras_quem(headers):
+    """Quem pede, pelo X-App; sem ele, o InventarIA (como antes da 1.151.0). None: um app que não pede compras."""
+    quem = norm(headers.get("X-App") or "InventarIA").replace(" ", "")
+    return next((app for app, (chave, _) in COMPRAS_APPS.items() if quem in (norm(app), chave)), None)
+
+
 def integracao_chave():
     try:
         with open(INTEGRACAO_CHAVE, encoding="utf-8") as f:
@@ -12990,25 +13121,35 @@ def integracao_chave():
     return chave
 
 
+def integracao_conferir(cfg):
+    """Depois de gravar a configuração: o integracao.json de novo só se mudou quem pode pedir. 1.151.0: ligada pela tela, a
+    Reposição só gravava o arquivo quando o app reiniciava."""
+    if compras_ligadas(cfg) != INTEGRACAO_VISTO["de"]:
+        publicar_integracao(cfg)
+
+
 def publicar_integracao(cfg=None):
-    """Grava (com a chave do InventarIA ligada em Opções › Reposição) ou apaga share/economia/integracao.json."""
+    """Grava (com algum app ligado em Opções › Reposição) ou apaga share/economia/integracao.json."""
     try:
         cfg = ler_config() if cfg is None else cfg
         if NAO_ABRIU:
             return
-        if not repor_ligado(cfg, "inventario"):
+        de = compras_ligadas(cfg)
+        if not de:
             if os.path.exists(INTEGRACAO_ARQ):
                 os.remove(INTEGRACAO_ARQ)
+            INTEGRACAO_VISTO["de"] = de
             return
         url, ip_url = correria_endereco()
         corpo = {"app": "economia", "nome": "EconomIA", "versao": VERSAO, "gravado_em": agora(),
-                 "url": url, "ip_url": ip_url, "chave": integracao_chave(), "compras": "/api/integracao/compras"}
+                 "url": url, "ip_url": ip_url, "chave": integracao_chave(), "compras": "/api/integracao/compras", "compras_de": de}
         os.makedirs(SHARE, exist_ok=True)
         tmp = INTEGRACAO_ARQ + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(corpo, f, ensure_ascii=False, indent=1)
         os.chmod(tmp, 0o600)
         os.replace(tmp, INTEGRACAO_ARQ)
+        INTEGRACAO_VISTO["de"] = de
     except OSError as e:
         log(f"integração: não consegui gravar {INTEGRACAO_ARQ} ({e})")
 
@@ -13025,7 +13166,7 @@ def _chave_parecida(nome):
 
 
 def nome_parecido(nome, nomes):
-    """1.48.0: qual dos `nomes` é o item de `nome` (um consumível do InventarIA): o igual (o mesmo `norm`) ou, sem ele, o
+    """1.48.0: qual dos `nomes` é o item de `nome` (o do app que pede): o igual (o mesmo `norm`) ou, sem ele, o
     parecido: o mesmo tipo (a primeira palavra) e as palavras de um dentro das do outro ("Creme de Mãos" acha "Creme de mãos
     50 g" e "Creme de mãos Nivea"; não acha "Creme de leite"). Entre vários, o de nome mais perto; None se nenhum."""
     k = norm(nome)
@@ -13062,9 +13203,9 @@ def _compras_achar(nome, cfg):
 
 
 def compras_de(nome, cfg=None):
-    """O que o EconomIA sabe de um consumível do InventarIA, pelo nome (o igual ou, 1.48.0, o parecido; `item` diz qual
-    achou): se está na lista, as datas de compra (da lista ou do histórico; as 5 últimas, a mais nova primeiro) e a
-    Reposição dele. Com as listas prontas ligadas e mais de uma, `listas` leva os nomes, para o Pôr na lista perguntar."""
+    """O que o EconomIA sabe de um consumível do InventarIA ou de um remédio do CronologIA, pelo nome (o igual ou, 1.48.0, o
+    parecido; `item` diz qual achou): se está na lista, as datas de compra (da lista ou do histórico; as 5 últimas, a mais nova
+    primeiro) e a Reposição dele. Com as listas prontas ligadas e mais de uma, `listas` leva os nomes, para o Pôr na lista perguntar."""
     cfg = ler_config() if cfg is None else cfg
     na, h, r = _compras_achar(nome, cfg)
     de = na if isinstance(na, dict) else (h if na is None else None)
@@ -13097,10 +13238,10 @@ def _dias_em_cada(dias):
     return round(d / 30), "meses"  # mais de um ano, numa conta quebrada (730 dias): os meses mais próximos
 
 
-def compras_fazer(dado):
-    """O Pôr na lista, o Tirar da lista, o Repor e o Tirar da Reposição da ficha do consumível: as mesmas regras das
-    ferramentas (`_ferr_por`, `_ferr_tirar`, `_ferr_repor`, `_ferr_tirar_rep`), com a revisão nova e o diário, para a página
-    aberta juntar ao gravar."""
+def compras_fazer(dado, app="InventarIA"):
+    """O Pôr na lista, o Tirar da lista, o Repor e o Tirar da Reposição da ficha do consumível e do remédio: as mesmas regras
+    das ferramentas (`_ferr_por`, `_ferr_tirar`, `_ferr_repor`, `_ferr_tirar_rep`), com a revisão nova e o diário, para a
+    página aberta juntar ao gravar. app: quem pediu (COMPRAS_APPS), no aviso da página, no registro e na origem da Reposição."""
     nome = _texto_arg(dado, "nome")
     acao = str(dado.get("acao") or "")
     if acao not in ("lista", "repor", "tirar_lista", "tirar_repor"):
@@ -13111,7 +13252,7 @@ def compras_fazer(dado):
     of = ler_json(OFERTAS, {}) or {}
     with _cfg_trava:
         cfg = ler_config()
-        # 1.48.0: o item parecido que já existe é o mesmo (não entra outro com o nome do InventarIA)
+        # 1.48.0: o item parecido que já existe é o mesmo (não entra outro com o nome do app que pede)
         na, h, r = _compras_achar(nome, cfg)
         alvo = nome_item(na) if na is not None else (h["produto"] if h else nome)
         if acao == "lista":
@@ -13133,17 +13274,18 @@ def compras_fazer(dado):
             alvo = r["nome"] if r else alvo
             texto, mudanca = _ferr_repor({"item": alvo, "a_cada": cada[0], "unidade": cada[1]}, cfg, of)
         if mudanca:
-            if acao == "repor":  # veio do InventarIA: a origem fica marcada, como ao escolher de outro app
+            if acao == "repor":  # a origem fica marcada, como ao escolher de outro app
                 for x in cfg.get("reposicao") or []:
                     if isinstance(x, dict) and norm(x.get("nome")) == norm(alvo):
-                        x["origem"] = "inventario"
+                        x["origem"] = COMPRAS_APPS[app][0]
+                        mudanca["item"] = dict(x)  # 1.151.0: também no diário (a página aberta que gravava depois perdia a origem)
             try:
                 guardar_versao("auto")
             except OSError as e:
                 log(f"versão anterior: {e}")
-            rev = gravar_config(cfg, por="InventarIA")["rev"]
+            rev = gravar_config(cfg, por=app)["rev"]
             _no_diario([mudanca], rev)
-            log(f"InventarIA: {acao} {mudanca['produto']}")
+            log(f"{app}: {acao} {mudanca['produto']}")
     if mudanca and acao not in ("repor", "tirar_repor") and sync_ligado(cfg):
         _sincronizar_logo()
     return dict(compras_de(nome), texto=texto)
@@ -13475,10 +13617,27 @@ def _linha_precos(dados, of):
     return f'{dados["produto"]} (na lista' + (f", {tam_txt(tam)}" if tam else "") + f"), {quando}: " + "; ".join(partes) + "."
 
 
+def _para_voce(cfg, ofertas, na_lista):
+    """A ordem Para você da tela (a nota da página): as da lista, as de um interesse da casa e, entre elas, o maior desconto; a de
+    um clube de que a casa não é vai para trás."""
+    quer = set((cfg.get("perfil") if isinstance(cfg.get("perfil"), dict) else {}).get("interesses") or [])
+    clubes = set(cfg.get("clubes") or [])
+
+    def nota(o):
+        return ((1000 if id_oferta(o) in na_lista else 0) + (500 if quer & {t for t in o.get("tags") or [] if isinstance(t, str)} else 0)
+                + _pct(o) - (300 if o.get("tipo") == "clube" and o.get("rede") not in clubes else 0))
+    return sorted(ofertas, key=nota, reverse=True)
+
+
 def _ferr_ofertas(a, cfg, of):
     cat = str(a.get("categoria") or "")
     if cat and cat not in CATS_CORRERIA:
         raise ErroFerramenta("categoria vale: " + ", ".join(CATS_CORRERIA) + ".")
+    ordem = str(a.get("ordem") or "desconto")
+    if ordem not in ORDEM_OFERTAS:
+        raise ErroFerramenta("ordem vale: " + ", ".join(ORDEM_OFERTAS) + ".")
+    if a.get("so_da_lista") is not None and not isinstance(a["so_da_lista"], bool):
+        raise ErroFerramenta("so_da_lista: true ou false.")
     try:
         limite = int(a.get("limite") or 15)
     except (TypeError, ValueError):
@@ -13486,6 +13645,16 @@ def _ferr_ofertas(a, cfg, of):
     limite = max(1, min(MAX_OFERTAS_CORRERIA, limite))
     loja, busca = norm(a.get("loja") or ""), " ".join(str(a.get("busca") or "").split())[:80]
     todas = [o for o in _ofertas_vivas(cfg, of)[0] if (not cat or o["_cat"] == cat) and (not loja or loja in norm(o["_loja"]))]
+    # 1.151.0: as ordens e o filtro do cartão Ofertas (o Ordenar por e o Só o que está na lista)
+    na_lista = ofertas_na_lista(cfg, of, nomes_da_lista(cfg)) if a.get("so_da_lista") or ordem == "para_voce" else {}
+    if a.get("so_da_lista"):
+        todas = [o for o in todas if id_oferta(o) in na_lista]
+        if not todas:
+            return "Nenhuma oferta de um item da lista" + (" com esse filtro" if cat or loja else "") + " nas lojas acompanhadas."
+    if ordem == "preco":
+        todas = sorted(todas, key=lambda o: numero(o["preco_oferta"]))
+    elif ordem == "para_voce":
+        todas = _para_voce(cfg, todas, na_lista)
     achadas, outras, aviso = todas, [], ""
     if palavras_busca(busca):  # 1.114.0: a regra do Buscar item (o tipo, a palavra inteira, os compostos e o tamanho)
         q = set(_chave_nome(" ".join(palavras_busca(busca))))
@@ -13499,7 +13668,7 @@ def _ferr_ofertas(a, cfg, of):
     if not achadas and not outras:
         return "Nenhuma oferta" + (" com esse filtro" if cat or loja or busca else "") + " nas lojas acompanhadas."
     quando = _quando_busca(of)
-    linhas = [f"Ofertas ({min(limite, len(achadas))} de {len(achadas)}, as de maior desconto primeiro" + (f"; {quando}" if quando else "") + f"):{aviso}"
+    linhas = [f"Ofertas{' da lista' if a.get('so_da_lista') else ''} ({min(limite, len(achadas))} de {len(achadas)}, {ORDEM_OFERTAS[ordem]}" + (f"; {quando}" if quando else "") + f"):{aviso}"
               if achadas else f"Nenhuma oferta de «{busca}» nesse tamanho" + (f" ({quando})" if quando else "") + "."]
     linhas += [_linha_oferta(o) for o in achadas[:limite]]
     if outras:
@@ -14576,9 +14745,9 @@ def combustivel_estado(buscar=False, esperar=False, mapa=True):
     if raio and m is not None:
         linhas = postos_no_raio(linhas, m["postos"], raio)
         if c.get("linhas") and not linhas and not erro:
-            erro = f"Nenhum posto da pesquisa da ANP a até {raio} km de casa. Aumente a Distância em Configurações › Casa › Onde."
+            erro = f"Nenhum posto da pesquisa da ANP a até {_km_txt(raio)} km de casa. Aumente a Distância em Configurações › Casa › Onde."
     elif raio and not COMB["rodando"] and c.get("linhas"):
-        aviso = COMB["erro_mapa"] or f"Aparecem os postos da cidade toda. Toque em Atualizar para ver só os de até {raio} km."
+        aviso = COMB["erro_mapa"] or f"Aparecem os postos da cidade toda. Toque em Atualizar para ver só os de até {_km_txt(raio)} km."
     r = anp.resumo(linhas)
     ordem = [k for k, _ in anp.PRODUTOS]
     produtos = [{"produto": p, "nome": anp.nome_produto(p), "data": x["data"], "media": x["media"], "n": x["n"], "postos": x["postos"][:5]}
@@ -14820,7 +14989,7 @@ def _ferr_combustivel(a, cfg, of):
         return e["erro"] or (f"A ANP não tem {anp.nome_produto(prod).lower()} pesquisado em {e['cidade']} nas últimas semanas." if prod
                              else f"A ANP não tem postos pesquisados em {e['cidade']} nas últimas semanas.")
     dm = lambda iso: f"{iso[8:10]}/{iso[5:7]}"  # noqa: E731
-    perto = f"a até {e['raio_km']} km de casa" if e.get("raio_km") else f"em {e['cidade']}"
+    perto = f"a até {_km_txt(e['raio_km'])} km de casa" if e.get("raio_km") else f"em {e['cidade']}"
     out = [f"Preços dos postos {perto} pela pesquisa semanal da ANP (nem todo posto entra toda semana):"]
     for p in ps:
         out.append(f"{p['nome']}: média {_reais3(p['media'])} em {p['n']} posto{'s' if p['n'] != 1 else ''} (coleta de {dm(p['data'])}). Os mais baratos:")
@@ -14879,7 +15048,7 @@ def _ferr_opcoes(a, cfg, of):
         "casa": {"adultos": p.get("adultos", 0), "criancas": p.get("criancas", 0), "bebes": p.get("bebes", 0), "cachorros": pets.get("cachorro", 0), "gatos": pets.get("gato", 0)},
         "nunca_mostrar": p.get("nunca_produtos") or [], "clubes": [(info.get(c) or {}).get("nome") or c for c in cfg.get("clubes") or []],
         "listas_prontas": op.get("listas") is True, "itens_sem_preco": op.get("itens_sem_preco") is not False, "encartes": op.get("encartes_auto") is not False,
-        "folhetos": opcao("folhetos", cfg),
+        "folhetos": opcao("folhetos", cfg), "backup_sozinho": opcao("backup_auto", cfg),
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
@@ -14930,6 +15099,13 @@ def _ferr_mudar_opcoes(a, cfg, of):
                 raise ErroFerramenta(f"{k}: true ou false.")
             op[chave] = a[k]
             mud.append(f"{k.replace('_', ' ')} {'ligado' if a[k] else 'desligado'}")
+    if a.get("backup_sozinho") is not None:  # 1.151.0: ligado de início, só o desligado fica guardado
+        if not isinstance(a["backup_sozinho"], bool):
+            raise ErroFerramenta("backup_sozinho: true ou false.")
+        op.pop("backup_auto", None)
+        if not a["backup_sozinho"]:
+            op["backup_auto"] = False
+        mud.append(f"backup sozinho {'ligado' if a['backup_sozinho'] else 'desligado'}")
     for k, chave in (("remedios_do_cronologia", "cronologia"), ("consumiveis_do_inventario", "inventario")):
         if a.get(k) is not None:
             if not isinstance(a[k], bool):
@@ -15334,11 +15510,8 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
             log(f"CorrerIA ({cliente}): {nome} {mudanca['produto']}")
     for con, dias in fora.get("avisar") or []:
         texto += " O InventarIA já sabe." if inventario_comprado(con, dias).get("ok") else ""
-    if gravar and mudanca and nome == "mudar_opcoes":  # 1.64.0: o que o PUT /api/config põe para andar
-        if "consumiveis_do_inventario" in a:
-            publicar_integracao(cfg)
-        if "sensores" in a:
-            threading.Thread(target=publica_sensor_uso, daemon=True).start()
+    if gravar and mudanca and nome == "mudar_opcoes" and "sensores" in a:  # 1.64.0: o que o PUT /api/config põe para andar
+        threading.Thread(target=publica_sensor_uso, daemon=True).start()
     if gravar and mudanca and sync_ligado(cfg) and _lista_que_o_ha_ve(cfg) != lista_antes:
         # 1.43.0: com a Lista do Home Assistant ligada, vai para lá na hora (sem esperar a volta de cada minuto). 1.144.0: só
         # quando a lista mudou (a frase vinha também ao guardar um cupom, deixar uma loja ou mudar uma opção)
@@ -15536,12 +15709,15 @@ class Painel(BaseHTTPRequestHandler):
         return self._json(200, {"texto": texto})
 
     def _compras(self):
-        """O InventarIA, de outro contêiner do Home Assistant, com a chave de share/economia/integracao.json."""
+        """O InventarIA e o CronologIA, de outro contêiner do Home Assistant, com a chave de share/economia/integracao.json."""
         if dados_nao_abriram() and integracao_autorizada(self.headers):
             self._corpo_pequeno(1)
             return self._json(503, {"erro": NAO_ABRIU_TXT})
-        if not repor_ligado(ler_config(), "inventario") or not integracao_autorizada(self.headers):
-            return self._json(401, {"erro": "Chave inválida ou InventarIA desligado em Opções › Reposição do EconomIA."})
+        app = compras_quem(self.headers)
+        if app not in compras_ligadas(ler_config()) or not integracao_autorizada(self.headers):
+            self._corpo_pequeno(1)
+            opcoes = " ou ".join([COMPRAS_APPS[app][1]] if app else [o for _, o in COMPRAS_APPS.values()])
+            return self._json(401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › Reposição › {opcoes}."})
         if self.command == "GET":
             nome = " ".join((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("nome") or [""])[0].split())[:120]
             if len(norm(nome)) < 2:
@@ -15553,7 +15729,7 @@ class Painel(BaseHTTPRequestHandler):
         if not isinstance(dado, dict):
             return self._json(400, {"erro": "Mande {nome, acao}."})
         try:
-            return self._json(200, compras_fazer(dado))
+            return self._json(200, compras_fazer(dado, app))
         except ErroFerramenta as e:
             return self._json(400, {"erro": str(e)})
 
@@ -15642,7 +15818,8 @@ class Painel(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             cor, tinta = [(x if re.fullmatch(r"#[0-9a-fA-F]{6}", x) else "") for x in ((q.get(k) or [""])[0].strip() for k in ("cor", "tinta"))]
             d = dados_graficos()
-            corpo = graficos.gerar_pdf(d, cor=cor or "#8BD45F", tinta=tinta, itens=(q.get("itens") or ["0"])[0] == "1", quando=br_data(hoje_br()))
+            corpo = graficos.gerar_pdf(d, cor=cor or "#8BD45F", tinta=tinta, itens=(q.get("itens") or ["0"])[0] == "1", quando=br_data(hoje_br()),
+                                       cartoes=graficos.cartoes_a_mostrar(ler_config(), "relatorio"))
             self._enviar(200, corpo, "application/pdf", extra={"Content-Disposition": f'attachment; filename="{graficos.nome_arquivo(d)}"'})
         elif rota == "/api/combustivel":  # 1.63.0: os preços dos postos da cidade (ANP); ?buscar=1 atualiza se está velho
             self._json(200, combustivel_estado(buscar="buscar=1" in urllib.parse.urlsplit(self.path).query))
@@ -15716,8 +15893,10 @@ class Painel(BaseHTTPRequestHandler):
             self._json(200, {"lojas": folhetos_painel(ler_config())})
         elif rota == "/api/lojas-diretas":
             self._json(200, {"lojas": lojas_diretas_status(ler_config())})
+        elif rota == "/api/novidades":  # 1.151.0: o cartão Novidades da versão, no Sobre
+            self._json(200, {"versoes": NOVIDADES})
         elif rota == "/api/backups":
-            self._json(200, {"disponivel": share_ok(), "backups": listar_backups()})
+            self._json(200, backups_da_tela())
         elif rota == "/api/versoes":
             self._json(200, {"versoes": listar_versoes()})
         elif rota == "/api/exportar/ofertas.json":
@@ -15815,7 +15994,6 @@ class Painel(BaseHTTPRequestHandler):
             ligados = sensores_ligados(atual), ia_ligada(atual)
             if correria_ligada(novo) != correria_ligada(atual):
                 publicar_correria(novo)
-                publicar_integracao(novo)
             if (sensores_ligados(novo), ia_ligada(novo)) != ligados:
                 threading.Thread(target=publica_sensor_uso, daemon=True).start()
             elif sensores_ligados(novo) and postos_on(novo) != postos_on(atual):  # 1.124.0: o sensor da gasolina, na hora
@@ -16073,7 +16251,7 @@ class Painel(BaseHTTPRequestHandler):
                 criar_backup()
             except ErroBusca as e:
                 return self._json(400, {"erro": str(e)})
-            return self._json(200, {"ok": True, "disponivel": True, "backups": listar_backups()})
+            return self._json(200, {"ok": True, **backups_da_tela()})
         if urllib.parse.urlsplit(self.path).path == "/api/backup/restaurar":
             dado = self._corpo()
             if dado is None:
@@ -16095,12 +16273,12 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(503, {"erro": str(e)})
             _da_pagina(rev, self._pagina())  # a revisão completa: o Salvar seguinte desta página não dá conflito por causa da cor
             return self._json(200, {"ok": True, "rev": rev})
-        if urllib.parse.urlsplit(self.path).path == "/api/graficos/ordem":  # 1.122.0: Mais › Gráficos › Ordem dos cartões
+        if urllib.parse.urlsplit(self.path).path == "/api/graficos/ordem":  # a Ordem dos cartões: 1.122.0, a dos Gráficos; 1.151.0, a do Relatório
             dado = self._corpo()
             if dado is None:
                 return
             try:
-                rev, novo = gravar_ordem_graficos(dado)
+                rev, novo = gravar_ordem_cartoes(dado)
             except ValueError:
                 return self._json(400, {"erro": "Pedido inválido."})
             except DadosNaoAbriram as e:
@@ -16188,6 +16366,12 @@ class Painel(BaseHTTPRequestHandler):
             if dado is None:
                 return None
             return self._json(*pedir_avaliacao(dado.get("produto"), dado.get("atual"), dado.get("de_novo") is True))
+        if rota == "/api/ofertas/da-lista":  # 1.151.0: o «Está na sua lista» e o Só o que está na lista das Ofertas
+            dado = self._corpo()
+            if dado is None:
+                return None
+            itens = dado.get("itens") if isinstance(dado.get("itens"), list) else []
+            return self._json(200, {"da_lista": ofertas_na_lista(ler_config(), ler_json(OFERTAS, {}) or {}, [x for x in itens if isinstance(x, str)][:500])})
         if rota in ("/api/marcas", "/api/marcas/escolher", "/api/gostos"):  # 1.110.0: o Escolher a marca
             dado = self._corpo()
             if dado is None:
@@ -16257,8 +16441,9 @@ def main():
     os.makedirs(DATA, exist_ok=True)
     log("chave do Home Assistant: " + ("encontrada" if token_ha() else "AUSENTE (a busca e a lista do HA não vão funcionar)"))
     threading.Thread(target=laco_sincronizacao, daemon=True).start()
+    threading.Thread(target=laco_backup, daemon=True).start()  # 1.151.0: o Criar backup sozinho
     publicar_correria()  # o endereço e a versão de agora (ou apaga o arquivo, se desligado)
-    publicar_integracao()  # 1.47.0: o do InventarIA (Compras no EconomIA), com a chave dele ligada em Opções › Reposição
+    publicar_integracao()  # 1.47.0: o das compras (o InventarIA e o CronologIA), com algum deles ligado em Opções › Reposição
     gemini_migrar()  # 1.121.0: a chave própria do Gemini saiu
     threading.Thread(target=opcao_ia_migrar, daemon=True).start()  # 1.144.0: a opção da aba Configuração saiu (à parte: o Supervisor pode demorar)
     gostos_casa(ja=True)  # 1.144.0: já lendo, para a primeira página vir com os amados e os odiados

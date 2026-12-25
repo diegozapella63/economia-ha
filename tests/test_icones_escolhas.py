@@ -31,8 +31,10 @@ class IconesDasEscolhas(unittest.TestCase):
             "'\">' + icPick(ic) + '<span>' + esc(nome) + '</span></button>'",
             # o Roteiro, a Reposição e o Desconto fixo
             "(m ? T_IC.pin : IC_PICK.online) + '</svg>' + (m ? paradasTxt(m) : 'Só online')",
-            # 1.144.0: todo prazo em botões (a ligaPrazo): o calendário, o x do Nunca e o lápis do Outro
-            "ic:x.n ? IC_PICK.cal : IC_PICK.nunca}; }).concat({id:'outro', nome:'Outro', ic:T_IC.edit})",
+            # 1.144.0: todo prazo em botões (a ligaPrazo): o calendário, o x do Nunca e o lápis do Outro; 1.151.0: o lugar das distâncias
+            "ic:!x.n ? IC_PICK.nunca : x.un === 'km' ? T_IC.pin : IC_PICK.cal}; }).concat({id:'outro', nome:'Outro', ic:T_IC.edit})",
+            # 1.151.0: o Ordenar por e o Só o que está na lista das Ofertas
+            "icAg(x[2]) + '<span>' + x[1] + '</span></button>'", "icPick(IC_PICK.lista) + '<span>Só o que está na lista</span></span>",
             "icPick(T_IC.tag) + '<span>' + n + '%</span></button>'", "icPick(T_IC.edit) + '<span>Outro</span></button>",
             # o Pronto da câmera e o Avaliar de novo, pelo começo do texto
             "[/^Pronto$/, 'check'], [/^Avaliar de novo/, 'refresh']",

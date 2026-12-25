@@ -1,7 +1,7 @@
 # EconomIA 0.19.0: Mais › Dados: baixar a planilha, o JSON da lista e o das ofertas (nome do arquivo com a data e o
 # conteúdo), Versões anteriores (cópia automática e antes de limpar; Restaurar pede confirmação e guarda a de antes),
 # Importar lista (itens novos, datas juntadas, arquivo inválido, nada novo; 1.9.0: a planilha do Exportar), Backup na pasta
-# share, Começar do zero e a ordem das seções.
+# share (1.151.0: o Criar backup sozinho), Começar do zero e a ordem das seções.
 import asyncio
 import io
 import json
@@ -141,13 +141,38 @@ async def main():
             bks = app.api("GET", "api/backups")
             check(bks["disponivel"] and len(bks["backups"]) == 1 and bks["backups"][0]["nome"].startswith("economia-"), f"Criar backup grava em share/economia ({bks})")
             app.api("PUT", "api/config", dict(app.api("GET", "api/estado")["config"], lista=[]))
-            await pg.locator("#bkLista [data-bk]").click()
-            check("Restaurar este backup?" in await pg.locator("#bkLista li").inner_text(), "Restaurar pede confirmação")
+            # 1.151.0: aberta de novo, a janela mostra a lista na hora; a resposta que chega depois do toque não tira a pergunta
+            await pg.click("#jnX")
+            await espera(pg, "() => document.getElementById('janela').hidden")
+
+            async def devagar(r):
+                await asyncio.sleep(0.5)
+                await r.continue_()
+            await pg.route("**/api/backups", devagar)
+            async with pg.expect_response("**/api/backups"):
+                await pg.click("#bkVer")
+                await pg.locator("#bkLista [data-bk]").click()
+            await pg.wait_for_timeout(100)
+            await pg.unroute("**/api/backups")
+            check("Restaurar este backup?" in await pg.locator("#bkLista li").inner_text(), "Restaurar pede confirmação, que fica na tela")
             await pg.locator("#bkLista [data-bk-sim]").click()
             await espera(pg, "() => /Backup restaurado/.test(document.getElementById('toast').textContent)")
             check(len(app.config_salva()["lista"]) == 2, "o backup traz a lista de volta")
             check(await pg.locator("#janela").is_hidden(), "restaurar fecha a janela")
             await pg.locator("#mp-dados section[aria-labelledby='h-bk']").screenshot(path=SHOTS + "/ecd-backup.png")
+            # ----- 1.151.0: Criar backup sozinho, embaixo dos botões, ligado de início; só o desligado fica guardado -----
+            linha = await pg.evaluate("""() => { const c = document.getElementById('bkAuto'), l = c.closest('.set-row'), b = document.querySelector('#mp-dados .row-form.dois').getBoundingClientRect(), r = c.getBoundingClientRect();
+              return [l.querySelector('.set-t').textContent.trim(), l.querySelector('.sec-meta').textContent, !!l.querySelector('.set-t svg'), c.checked, l.getBoundingClientRect().top >= b.bottom, Math.round(r.width), Math.round(r.height)]; }""")
+            check(linha == ["Criar backup sozinho", "Um por semana. Ficam os 10 últimos.", True, True, True, 50, 30], f"o Criar backup sozinho embaixo dos botões, ligado ({linha})")
+            check("backup_auto" not in (app.config_salva().get("opcoes") or {}), "ligado de início, sem nada guardado")
+            for liga, aviso in ((False, "Backup sozinho desligado"), (True, "Backup sozinho ligado")):
+                await pg.click("#bkAuto")
+                await espera(pg, f"() => document.getElementById('toast').textContent === '{aviso}'")  # gravado no servidor
+                check(app.S.opcao("backup_auto") is liga, f"a chave grava ({aviso})")
+                await pg.reload()
+                await espera(pg, "() => !!document.getElementById('bkAuto') && !document.getElementById('mp-dados').hidden")
+                await pg.wait_for_timeout(600)
+                check(await pg.is_checked("#bkAuto") is liga, f"e fica assim depois de recarregar ({aviso})")
             # ----- 1.9.0: Começar do zero, com a confirmação em vermelho e uma versão antes -----
             app.api("PUT", "api/config", dict(app.api("GET", "api/estado")["config"], usar_ia=False, cor="azul", cor_dia=False))
             await pg.reload()
@@ -174,6 +199,35 @@ async def main():
             check(await pg.locator("#wish li.item").count() == 0, "a Minha lista fica vazia")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
+
+
+async def pouco_espaco():
+    """1.151.0: com menos de 2 GB livres, o backup sozinho espera, e o cartão diz, também depois de um Criar backup. Desligado, nada a dizer."""
+    casa = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "lista": [{"produto": "Café de Exemplo"}]}
+    diz = "() => document.getElementById('bkMsg').textContent"
+    async with async_playwright() as p:
+        with App(casa, buscar=False, env={"OFERTAS_BACKUP_LIVRE": str(10 ** 18)}) as app:  # nenhum disco tem tanto
+            for largura, altura in ((390, 844), (1280, 900)):
+                b, pg = await pagina(p, largura, altura, escuro=False, toque=largura < 1000)
+                await pg.goto(app.url)
+                await abrir_mais(pg, "dados", largura > 999)
+                await espera(pg, "() => !!document.getElementById('bkMsg').textContent")
+                txt = (await pg.evaluate(diz)).replace("\u00a0", " ")
+                check(txt == "O backup sozinho está parado: há menos de 2 GB livres no Home Assistant. Libere espaço.", f"[{largura}] com pouco espaço, o cartão diz ({txt})")
+                m = await pg.evaluate("""() => { const r = (e) => e.getBoundingClientRect(), b = r(document.querySelector('#mp-dados .row-form.dois')), t = r(document.getElementById('bkMsg')), a = r(document.getElementById('bkAuto').closest('.set-row'));
+                  return [Math.round(t.top - b.bottom), t.bottom <= a.top, !document.getElementById('bkCriar').disabled, !document.getElementById('bkAuto').disabled]; }""")
+                check(m[0] == 18 and m[1:] == [True, True, True], f"[{largura}] entre os botões e a chave, a 18 px, com tudo valendo ({m})")
+                await pg.locator("#mp-dados section[aria-labelledby='h-bk']").screenshot(path=SHOTS + f"/ecd-pouco-espaco-{largura}.png")
+                await pg.click("#bkCriar")
+                await espera(pg, "() => document.getElementById('toast').textContent === 'Backup criado'")
+                check("parado" in await pg.evaluate(diz), f"[{largura}] o Criar backup continua valendo, e o recado fica")
+                await pg.click("#bkAuto")
+                await espera(pg, "() => document.getElementById('toast').textContent === 'Backup sozinho desligado'")
+                check(await pg.evaluate(diz) == "", f"[{largura}] desligado, nada a dizer")
+                await pg.click("#bkAuto")
+                await espera(pg, "() => document.getElementById('toast').textContent === 'Backup sozinho ligado'")
+                check("parado" in await pg.evaluate(diz) and not pg.erros, f"[{largura}] ligado de novo, o recado volta {pg.erros}")
+                await b.close()
 
 
 # 1.144.0 (a revisão final: quem trocava de Home Assistant levando o arquivo do Exportar perdia quase tudo): do JSON de uma casa
@@ -253,5 +307,6 @@ async def outra_casa():
 
 
 asyncio.run(main())
+asyncio.run(pouco_espaco())
 asyncio.run(outra_casa())
 resumo()

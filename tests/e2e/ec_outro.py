@@ -3,7 +3,8 @@
 # tempo»): toda escolha de prazo termina no Outro, com o lápis, que abre embaixo o número e a unidade. São cinco: o Encontrar lojas,
 # o Procurar os benefícios e o Buscar o preço dos postos (Configurações › Opções), o Espaço para estoque (Configurações › Casa) e o
 # Dura quanto tempo? (Agora). E as chaves de uma janela no campo Opções (a Lista padrão da Nova lista) e os botões de escolha até a
-# borda do campo (o dono: "botões devem ocupar a largura inteira da tela."). Casa inventada.
+# borda do campo (o dono: "botões devem ocupar a largura inteira da tela."). 1.151.0: a Distância das lojas (era uma caixa fechada)
+# também: 1, 2 e 5 km e o Outro, de 1 a 30 km, com a vírgula. Casa inventada.
 import asyncio
 import datetime
 import json
@@ -190,6 +191,46 @@ async def estoque(app, pg, w):
     check(not await pg.evaluate("document.documentElement.scrollWidth > innerWidth"), f"{w}: nada passa da largura na Casa")
 
 
+async def distancia(app, pg, w):
+    """A Distância das lojas (Configurações › Casa › Onde): os km de sempre em botões e o Outro com o número."""
+    pc = w >= 1000
+    await abrir_mais(pg, "casa", computador=pc)
+    guardado = lambda: app.config_salva()["raio_km"]  # noqa: E731
+    onde = lambda: [app.config_salva()["cep"].replace("-", ""), app.config_salva()["categorias"]]  # noqa: E731 (o CEP ganha o traço)
+    antes = onde()
+    e = await pg.evaluate(ESCOLHA, "raio")
+    check(e["ops"] == ["1 km", "2 km", "5 km", "Outro"] and e["marca"] == ["2 km"] and e["lapis"] and not e["aberto"], f"{w}: a distância em botões, com o Outro no fim ({e})")
+    check(await pg.locator("#ondeForm select").count() == 0, f"{w}: nenhuma caixa fechada no Onde")
+    await escreve(pg, "raio", "3,5")
+    await pg.keyboard.press("Enter")
+    await espera(pg, "() => document.getElementById('toast').textContent === 'Distância salva'")  # gravado no servidor
+    check(guardado() == 3.5, f"{w}: 3,5 km, guardado com o meio ({guardado()})")
+    m = await pg.evaluate(MEDIDAS, "raio")
+    check(m["alt"] == [50] and not m["cortado"] and max(m["sobra"]) <= 1 and set(m["vao"]) == {8}, f"{w}: até a borda do campo, 50 px ({m})")
+    await shot(pg, f"outro-distancia-{w}")
+    # fora da faixa: a tela diz qual é, e o guardado fica
+    for ruim in ("31", "0"):
+        await pg.fill("#raioN", ruim)
+        await pg.keyboard.press("Enter")
+        e = await pg.evaluate(ESCOLHA, "raio")
+        check(e["faixa"] == "De 1 a 30 km." and e["ruim"] == "true" and guardado() == 3.5, f"{w}: {ruim} km não vale ({e}, {guardado()})")
+    await pg.reload()
+    await pg.wait_for_timeout(900)
+    await abrir_mais(pg, "casa", computador=pc)
+    e = await pg.evaluate(ESCOLHA, "raio")
+    check(e["marca"] == ["Outro"] and e["aberto"] and e["n"] == "3,5", f"{w}: recarregada, o Outro aberto com os 3,5 ({e})")
+    # um dos prontos, escrito no Outro, marca o botão dele; o toque no botão vale na hora
+    await pg.fill("#raioN", "5")
+    await pg.keyboard.press("Enter")
+    await pg.wait_for_timeout(300)
+    e = await pg.evaluate(ESCOLHA, "raio")
+    check(e["marca"] == ["5 km"] and not e["aberto"] and guardado() == 5, f"{w}: escrito 5, fica o botão de 5 km ({e}, {guardado()})")
+    await pg.click('#raio [data-v="1"]')
+    await pg.wait_for_timeout(500)
+    check((await pg.evaluate(ESCOLHA, "raio"))["marca"] == ["1 km"] and guardado() == 1, f"{w}: o toque em 1 km ({guardado()})")
+    check(onde() == antes and antes[0] == CEP, f"{w}: o CEP e os tipos de loja como estavam ({antes}, {onde()})")
+
+
 async def dura(app, pg, w):
     """O Dura quanto tempo? do Agora: o pronto vale no toque; o Outro, no Salvar, e o InventarIA fica sabendo dos dias."""
     await pg.locator('#wish li[data-k="filtro de agua"] [data-comprei]').click()
@@ -237,17 +278,17 @@ async def janela_da_lista(app, pg, w):
 
 
 async def medidas(app, pg, w):
-    """O celular mais estreito e o notebook: as cinco escolhas com o Outro aberto, sem nada cortado."""
+    """O celular mais estreito e o notebook: as seis escolhas com o Outro aberto, sem nada cortado."""
     pc = w >= 1000
     await pg.locator('#wish li[data-k="filtro de agua"] [data-comprei]').click()
     await pg.wait_for_selector("#repComprou:not([hidden])")
-    for onde, ks in (("", ["repComprouOp"]), ("opcoes", ["opLojasCada", "opBenCada", "opCombCada"]), ("casa", ["estoque"])):
+    for onde, ks in (("", ["repComprouOp"]), ("opcoes", ["opLojasCada", "opBenCada", "opCombCada"]), ("casa", ["raio", "estoque"])):
         if onde:
             await abrir_mais(pg, onde, computador=pc)
             await pg.wait_for_timeout(200)
         for k in ks:
             e, m = await pg.evaluate(ESCOLHA, k), await pg.evaluate(MEDIDAS, k)
-            check(e["marca"] == ["Outro"] and e["n"] in ("40", "10", "100", "365", "104"), f"{w} {k}: o guardado abre no Outro ({e['n']}, {e['un']})")
+            check(e["marca"] == ["Outro"] and e["n"] in ("40", "10", "100", "365", "104", "12,5"), f"{w} {k}: o guardado abre no Outro ({e['n']}, {e['un']})")
             check(m["alt"] == [50] and not m["cortado"] and max(m["sobra"]) <= 1 and set(m["vao"]) == {8} and sorted(m["letra"]) == ["14px", "16px"],
                   f"{w} {k}: até a borda do campo, 50 px, a letra inteira e do mesmo tamanho ({m})")
         n, fora = await pg.evaluate(VAOS)
@@ -265,11 +306,12 @@ async def main():
                 await janela_da_lista(app, pg, w)
                 await opcoes(app, pg, w)
                 await estoque(app, pg, w)
+                await distancia(app, pg, w)
                 check(not pg.erros, f"{w}: sem erros na página ({pg.erros})")
                 await b.close()
             listas = [{"id": "sem", "nome": "Semanal", "padrao": True}, {"id": "men", "nome": "Mensal"}, {"id": "far", "nome": "Farmácia da Ana"}]
             for w in (320, 1000, 1600):  # com quatro botões nas Listas e seis combustíveis: no monitor, sobravam na última fileira
-                b, pg = await abre(app, p, w, **{"lojas_cada": 10, "ben_cada": 100, "comb_cada": 365, "cotidiano": {"estoque": "104semana"}, "listas": listas})
+                b, pg = await abre(app, p, w, **{"raio_km": 12.5, "lojas_cada": 10, "ben_cada": 100, "comb_cada": 365, "cotidiano": {"estoque": "104semana"}, "listas": listas})
                 await medidas(app, pg, w)
                 check(not pg.erros, f"{w}: sem erros na página ({pg.erros})")
                 await b.close()

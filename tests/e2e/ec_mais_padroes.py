@@ -106,12 +106,12 @@ async def main():
                 vs = await pg.evaluate(VAOS, "#relCorpo > *")
                 check(vs and all(x == 18 for x in vs), f"{w} px › Relatório: 18 px entre os blocos ({vs})")
                 t = await pg.evaluate("""() => { const t = document.querySelector('#mp-relatorio .rel-topo'), [a, b] = [...t.children].map((e) => e.getBoundingClientRect());
-                  const pdf = document.getElementById('relPdf'), it = document.querySelector('.rel-itens');
+                  const pdf = document.getElementById('relPdf'), it = document.querySelector('#relFiltros .rel-itens');
                   return {cartao: t.firstElementChild.classList.contains('alto-lista') && t.firstElementChild.contains(it), mesma: Math.round(a.width) === Math.round(b.width), entre: Math.round(b.top - a.bottom),
                     pdf: pdf.classList.contains('btn') && pdf.textContent.trim(), fora: pdf.parentElement === t, chave: it.querySelector('.switch').getBoundingClientRect().right > it.querySelector('.rel-itens-l').getBoundingClientRect().right,
                     vao: Math.round(document.getElementById('relCorpo').getBoundingClientRect().top - t.getBoundingClientRect().bottom)}; }""")
                 # 1.136.0 (a skill padroes-tela, Sim ou não): a chave tem 50×30, como a .switch dos outros apps
-                sw = await pg.evaluate("() => { const r = document.querySelector('.rel-itens .switch').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }")
+                sw = await pg.evaluate("() => { const r = document.querySelector('#relFiltros .rel-itens .switch').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }")
                 check(sw == [50, 30], f"{w} px · a chave com 50×30 ({sw})")
                 rs = await pg.evaluate("""() => [document.querySelectorAll('#relCorpo .dobra, #relCorpo [aria-expanded]').length, getComputedStyle(document.getElementById('relPdf')).backgroundColor,
                   Math.round(document.getElementById('relPdf').getBoundingClientRect().height)]""")

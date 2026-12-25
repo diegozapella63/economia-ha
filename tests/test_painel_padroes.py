@@ -74,7 +74,9 @@ class AltoDaLista(unittest.TestCase):
         t = _ler()
         self.assertIn('<div class="alto-lista" id="listaAlto" hidden><div class="agrupar" id="listaAgrupar" hidden></div><div class="agrupar" id="visLista" hidden></div></div>', t,
                       "o Agrupar por e o Ver como do Agora dentro do cartão do alto da lista")
-        self.assertEqual(t.count('class="agrupar"'), t.count('<div class="alto-lista"') + t.count('<div class="panel alto-lista"') + 1,
+        # 1.151.0: o Ordenar por das Ofertas, embaixo do Filtros, já está num cartão, o das Ofertas (o .of-alto)
+        self.assertRegex(t, r'<div class="of-alto" id="ofAlto"><div class="agrupar of-filtros" id="ofFiltros">[^\n]*\n[^\n]*\n *<div class="agrupar" id="ofOrdem" hidden></div></div>')
+        self.assertEqual(t.count('class="agrupar"'), sum(t.count(f'<div class="{c}"') for c in ("alto-lista", "panel alto-lista", "of-alto")) + 1,
                          "todo Agrupar por / Ver como num cartão")
         # 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo"): o Agrupar por da Reposição
         # 1.108.0 (o dono: "Filtro está com altura muito alta fora do padrão"): o da Reposição sem o .panel, como o do ResolvIA
