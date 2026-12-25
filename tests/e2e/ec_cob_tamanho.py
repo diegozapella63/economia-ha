@@ -90,7 +90,7 @@ async def main():
                             {}, {"media": 14, "dias": 2}, "mes")
             check(m1["chip"] == "Compensa o menor" and m1["chipOn"] and not m1["principal"] and m1["dica"]
                   and "Chega em 5 dias, depois de acabar: compre o de sempre agora" in m1["nota"]
-                  and "20 kg sai ainda mais barato, mas duraria uns" in m1["nota"] and "para " not in m1["nota"].split("duraria")[1]
+                  and "20 kg sai mais barato, mas duraria uns" in m1["nota"] and "para " not in m1["nota"].split("duraria")[1]
                   and m1["nFora"] == 1, f"Compensa o menor, online e depois de acabar ({m1})")
             # Compensa o maior, sem o ritmo (para 2 pessoas), na loja: principal
             m2 = await roda("Feijão de Exemplo", {"precos": {"merc-azul": 10}, "base": KG, "tamanhos": [tam("merc-verde", 5, 40)]},
@@ -117,7 +117,7 @@ async def main():
                    "tamanhos": [tam("onl-exemplo", 1, 17, frete=0, prazo_dias=3), tam("merc-verde", 1, 18), tam("merc-verde", 5, 75)]}
             p1 = await roda("Peito de Exemplo", pal, {}, {"media": 7, "dias": 1}, "mes")
             check(p1["chip"] == "Mais barato por quilo" and not p1["principal"] and p1["prox"] and "Chega em 3 dias, depois de acabar." in p1["nota"]
-                  and "5 kg sai ainda mais barato" in p1["nota"] and "contra" in p1["nota"], f"o palpite, online e depois de acabar ({p1})")
+                  and "5 kg sai mais barato, mas duraria uns" in p1["nota"] and "contra" in p1["nota"], f"o palpite, online e depois de acabar ({p1})")
             p2 = await roda("Peito de Exemplo", pal, {}, {}, "normal")
             check(p2["chip"] == "Mais barato por quilo" and p2["principal"] and "Chega em" not in p2["nota"], f"o palpite, sem o ritmo ({p2})")
 

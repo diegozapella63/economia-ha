@@ -58,6 +58,9 @@ async def main():
                     pe: Math.round(s.bottom - r.bottom - parseFloat(e.paddingBottom) - parseFloat(e.borderBottomWidth)), chave: Math.round(k.getBoundingClientRect().right - r.right)}; }""")
                 check(g == {"txt": "Item da lista baixou de preço Avisa no celular depois da busca, com até 3 itens abaixo da média.", "ligada": False, "quem": True, "antes": 18, "pe": 0, "chave": 0},
                       f"{w}: a chave Item da lista baixou de preço, desligada de início, nos vãos do cartão ({g})")
+                # 1.153.0: com a etiqueta do preço, como as outras opções com o ícone do assunto (era a chave, de quem não tem ícone)
+                ic = await pg.evaluate("() => [...document.querySelectorAll('#opBaixouAvisoOp .set-t svg.t-ic')].map((s) => s.innerHTML)")
+                check(len(ic) == 1 and 'd="M20.6 13.4' in ic[0] and "<rect" not in ic[0], f"{w}: o ícone do preço ({ic})")
                 if w == 390:
                     await pg.click('#opLojasCada .pick[data-v="15"]')
                     await espera(pg, "() => !document.getElementById('opLojasAvisoOp').hidden")

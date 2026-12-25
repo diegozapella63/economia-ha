@@ -169,7 +169,7 @@ que gravar com a revisão velha junta pelo `aplicar_diario`. O último uso fica 
 
 **1.51.0, Memória da IA**: o CorrerIA 1.28.0 grava em `share/correria/lembrancas.json` as frases que a casa pediu para a IA lembrar (`{lembrancas: [frases]}`); com a opção CorrerIA ligada aqui, `lembrancas_da_casa()` as põe logo depois da guarda `IA_SO_MATERIAL` em toda chamada do `chamar_ai_task` (relido uma vez por minuto; `ECONOMIA_LEMBRANCAS` troca o arquivo nos testes). Só leitura; nada sai do Home Assistant.
 
-**1.62.0, `ler_arquivo` com `nota: true`**: a foto de uma nota ou cupom de compra (`ler_nota_correria`, `instrucoes_nota`, a chamada «EconomIA: ler nota»; na 1.134.1, `tarefa_ia("nota")`): a loja, a data, o total e o preço de cada item, com os que estão na lista (`nome_parecido`); nada fica guardado e a foto sai da pasta de mídia; sem CPF, nome, endereço ou cartão.
+**1.62.0, `ler_arquivo` com `nota: true`**: a foto de uma nota ou cupom de compra (`ler_nota_correria`, `instrucoes_nota`, a chamada «EconomIA: ler nota»; na 1.134.1, `tarefa_ia("nota")`): a loja, a data, o total e o preço de cada item, com os que estão na lista (`nome_parecido`); nada fica guardado e a foto sai da pasta de mídia; sem CPF, nome, endereço ou cartão. 1.153.0: a linha diz quantos vieram («Leite integral (3): R$ 15,00», ou os quilos), para o `comprei` achar o preço de um, e o número que a IA manda como texto («43,00») vale.
 
 **1.50.0, `ler_arquivo`**: ferramenta de leitura com `anexo: [image/jpeg, image/png, image/webp]` (o CorrerIA 1.24.0 manda a foto da conversa em `anexo`, fora dos argumentos; `usar_ferramenta(..., anexo=)`, `ler_arquivo_correria`): roda o `ler_lista` da página numa leitura só dela (`LEITURAS["correria-…"]`, apagada no fim), com os mesmos limites (até 6 MB), e devolve os itens em texto, marcando os que já estão na lista; nada é gravado. O pedido da rota aceita 12 MB.
 
@@ -214,6 +214,12 @@ As imagens são gravadas por um instante em `/media/economia` (o add-on mapeia a
 
 A cada minuto (e quando o painel volta a ficar visível), o add-on lê a lista escolhida com `todo.get_items`:
 item novo pendente entra na Minha lista (`origem: "ha"`); item que passa a concluído registra a compra do dia.
+1.153.0: como no Comprei hoje da tela, ele também recomeça a Reposição do item (`_comprou_la`) e avisa o InventarIA
+(`inventario_comprado`, fora da `_cfg_trava`; os consumíveis só são lidos quando há uma compra nova). O `de_la` do arquivo da
+sincronização guarda o que a compra mudou (`{dia, rep, desde, con, dura_ate}`; a 1.152.0 guardava só o dia), e o item reaberto no
+mesmo dia desfaz (`_reabriu_la`): a compra sai, a Reposição volta à data de onde contava (a que a pessoa mudou no meio fica) e o
+InventarIA recebe `POST /api/integracao/consumiveis/desfazer {nome, dura_ate}`, o Dura até de antes. O InventarIA que não tem essa
+rota responde 404, e lá o consumível segue contando de hoje.
 No outro sentido, usa `todo.add_item` para itens novos do painel e para os que devem acabar em até um dia.
 `config.json` tem `rev`, que sobe a cada gravação; se o painel salvar com uma revisão antiga, o servidor junta as mudanças que vieram do HA antes de gravar.
 
@@ -1666,14 +1672,18 @@ Testes novos: `test_ofertas_da_lista`, `test_backup_sozinho`, `test_novidades`, 
   (`.tela-acesa`), que o navegador trata como vídeo na tela. O navegador solta a trava quando o app sai da tela: o
   `visibilitychange` pede de novo.
 - **O Roteiro sem o que já foi comprado** (`faltaComprar`): numa lista pronta, o que não está marcado nela; sem as listas, o que não
-  foi comprado hoje.
+  foi comprado hoje. 1.153.0: a ferramenta `roteiro` do CorrerIA e a Conversa, também (`totais_por_loja(cfg, of, so_falta=True)` e
+  `falta_comprar`); o sensor da melhor loja segue com a lista toda.
 - **Quanto pagou?** (`abrePago`, `salvaPago`, o `#toastMais` do `mostraDesfazer`): `POST /api/pago {data, loja, itens: [{produto, preco,
   qtd}], total}` → `{ok, id}` (o `pago_guardar`). De um item, o preço de cada um vai para o `pagos.json`, e o preço vezes a quantidade,
   para o gasto do dia; de uma compra, o `total` entra uma vez no gasto (a fonte `compra`), e o preço de cada item, só quando o total
   é o da lista. `{desfazer: id}` tira o que entrou e põe de volta o que foi trocado (`pago_desfazer`; as 30 últimas, em `PAGO_FEITOS`).
   Sem conexão, o pedido fica em `KEY_PAGO` e vai pelo `mandaPagos`.
 - **`comprei` do CorrerIA**: `outros` (os outros itens da mesma compra) e `total_pago`. Os nomes são achados antes de anotar o primeiro:
-  um que não está na lista recusa o pedido inteiro.
+  um que não está na lista recusa o pedido inteiro. 1.153.0, o preço de um item só (`_preco_do_comprei`): `preco_pago` é o total (o
+  valor da linha da nota), `preco_cada`, o de uma unidade, e `quantidade`, quantas vieram (ou os quilos; sem ela, a do item na
+  lista). O `pagos.json` guarda sempre o preço de uma, e o gasto, o total: o CorrerIA de antes, que só manda o `preco_pago`, segue
+  valendo.
 - **O comprado das listas prontas** (`marca_comprado`): a compra de hoje anotada pelo `comprei`, marcada na lista do Home Assistant
   (`_sincronizar_lista`) ou juntada pelo diário marca o item em todas as listas prontas dele; na tela, o `compraHoje(its, lo)` marca
   na lista aberta e, sem o `lo` (o Comprei da Conversa), em todas. O contrário é o `reabre_item`: o item reaberto na lista do Home

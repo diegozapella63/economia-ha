@@ -1433,6 +1433,54 @@ def sincronizar_lista():
         _sincronizar_lista()
 
 
+def _consumiveis_da_volta(cfg, itens, estado, hoje):
+    """1.153.0: os consumíveis do InventarIA, só quando há uma compra nova para avisar lá (um item concluído desde a volta anterior e
+    sem a compra de hoje aqui). Lidos antes da _cfg_trava: ele leva até 6 s por endereço."""
+    if not repor_ligado(cfg, "inventario"):
+        return []
+    ja = {norm(nome_item(i)) for i in cfg.get("lista") or [] if isinstance(i, dict) and hoje in (i.get("compras") or [])}
+    for it in itens:
+        nome = str(it.get("summary") or "").strip()[:120]
+        if it.get("status") == "completed" and estado["status"].get(str(it.get("uid") or nome)) not in (None, "completed") and norm(nome) not in ja:
+            return consumiveis_inventario()["itens"]
+    return []
+
+
+def _comprou_la(cfg, produto, cons, hoje):
+    """1.153.0: o item concluído na lista do Home Assistant recomeça a Reposição dele, como o Comprei hoje da tela. Devolve (o item
+    da Reposição, ou None; o que o reabrir no mesmo dia desfaz: a data de onde ela contava e o consumível, com o Dura até dele)."""
+    volta, reps = {"dia": hoje}, itens_reposicao(cfg)
+    rn = nome_parecido(produto, [x["nome"] for x in reps])
+    r = next((x for x in reps if x["nome"] == rn), None) if rn else None
+    if r:
+        r["id"] = r.get("id") or "r" + secrets.token_hex(4)
+        volta.update(rep=r["id"], desde=r["desde"])
+        r["desde"] = hoje
+    cn = nome_parecido(produto, [c["nome"] for c in cons])
+    if cn:
+        volta.update(con=cn, dura_ate=next(c.get("dura_ate") or "" for c in cons if c["nome"] == cn))
+    return r, volta
+
+
+def _reabriu_la(cfg, estado, k, hoje):
+    """1.153.0: o contrário do _comprou_la, quando a compra veio de lá e é de hoje. Devolve (se era; o item da Reposição que voltou a
+    contar de antes, ou None; o consumível e o Dura até de antes, ou None)."""
+    la = estado["de_la"].pop(k, None)
+    la = la if isinstance(la, dict) else {"dia": la}  # a 1.152.0 guardava só o dia
+    if la.get("dia") != hoje:
+        return False, None, None
+    for campo, antes in (("rep", "desde"), ("con", "dura_ate")):
+        # o Leite integral e o Leite desnatado concluídos no mesmo dia, com um Leite só na Reposição: ela segue contando do outro
+        irmao = next((x for x in estado["de_la"].values() if isinstance(x, dict) and x.get("dia") == hoje and x.get(campo) == la.get(campo)), None) if la.get(campo) else None
+        if irmao:
+            irmao[antes] = min(irmao[antes], la[antes])
+            la[campo] = None
+    r = next((x for x in itens_reposicao(cfg) if la.get("rep") and x.get("id") == la["rep"] and x["desde"] == hoje), None)
+    if r:
+        r["desde"] = la["desde"]
+    return True, r, (la["con"], la["dura_ate"]) if la.get("con") and la["dura_ate"] else None
+
+
 def _sincronizar_lista():
     cfg = ler_config()
     conf = cfg.get("sync") or {}
@@ -1445,10 +1493,13 @@ def _sincronizar_lista():
         estado = {"entidade": ent, "status": {}, "enviados": [norm(nome_item(i)) for i in cfg.get("lista") or []], "acabando": {}}
     estado.setdefault("nomes", {})     # 1.43.0: o nome (norm) de cada uid do HA, para saber o que saiu de lá
     estado.setdefault("comprado", {})  # 1.43.0: a compra de hoje que o HA já sabe (o dia), por item: a mandada e, na 1.152.0, a de lá
-    estado.setdefault("de_la", {})     # 1.152.0: a compra anotada porque o item foi concluído lá (o dia): reaberto no mesmo dia, ela sai
+    # 1.152.0: a compra anotada porque o item foi concluído lá: reaberto no mesmo dia, ela sai. 1.153.0: com o que ela mudou
+    # ({dia, rep, desde, con, dura_ate}, do _comprou_la)
+    estado.setdefault("de_la", {})
     itens = itens_ha(ent)
     hoje = hoje_br()
-    mudancas = []
+    cons = _consumiveis_da_volta(cfg, itens, estado, hoje)
+    mudancas, avisar, desfazer = [], [], []
     enviados = set(estado.get("enviados") or [])
     with _cfg_trava:
         cfg = ler_config()
@@ -1470,7 +1521,7 @@ def _sincronizar_lista():
                     idx = {norm(nome_item(i)): i for i in lista if isinstance(i, dict)}
                     mudancas.append({"tipo": "nome", "produto": velho, "para": nome, "data": hoje})
                     enviados.add(k)
-                    for guardado in ("comprado", "acabando"):
+                    for guardado in ("comprado", "acabando", "de_la"):  # 1.153.0: o de_la também: reaberto com o nome novo, desfaz
                         if de in estado[guardado]:
                             estado[guardado][k] = estado[guardado].pop(de)
                 elif k not in idx:  # o de antes já tinha saído daqui: o nome novo entra como um item novo de lá
@@ -1490,17 +1541,20 @@ def _sincronizar_lista():
                 if hoje not in idx[k].setdefault("compras", []):
                     idx[k]["compras"].append(hoje)
                     marca_comprado(cfg, idx[k]["produto"])  # 1.152.0
-                    mudancas.append({"tipo": "compra", "produto": idx[k]["produto"], "data": hoje})
-                    estado["de_la"][k] = hoje
+                    rep, estado["de_la"][k] = _comprou_la(cfg, idx[k]["produto"], cons, hoje)
+                    mudancas.append({"tipo": "compra", "produto": idx[k]["produto"], "data": hoje, **({"repor": dict(rep)} if rep else {})})
+                    avisar += [estado["de_la"][k]["con"]] if estado["de_la"][k].get("con") else []
                 estado["comprado"][k] = hoje
             if situacao == "needs_action" and antes == "completed" and k in idx:
                 # 1.152.0: reaberto lá (um toque errado, ou é para comprar outra vez): volta a faltar aqui. Antes, no mesmo dia, o
                 # app concluía o item de novo lá no minuto seguinte
-                dia = hoje if estado["de_la"].pop(k, None) == hoje else None
+                de_la, rep, con = _reabriu_la(cfg, estado, k, hoje)
+                dia = hoje if de_la else None
                 if dia:
                     estado["comprado"].pop(k, None)
-                if reabre_item(cfg, nome, dia):
-                    mudancas.append({"tipo": "reabriu", "produto": nome, "data": dia})
+                desfazer += [con] if con else []
+                if reabre_item(cfg, nome, dia) or rep:
+                    mudancas.append({"tipo": "reabriu", "produto": nome, "data": dia, **({"repor": dict(rep)} if rep else {})})
             estado["status"][uid] = situacao
             estado["nomes"][uid] = k
         # 1.43.0: o que foi apagado da lista do HA (estava a fazer e sumiu) sai da Minha lista, para o histórico. Se
@@ -1524,6 +1578,13 @@ def _sincronizar_lista():
         if mudancas:
             _no_diario(mudancas, gravar_config(cfg, por="Home Assistant")["rev"])
             log(f"lista do HA: {len(mudancas)} mudança(s)")
+            # 1.153.0: guardado já aqui: se o Home Assistant parar no meio dos pedidos abaixo, o reabrir de hoje continua desfazendo
+            estado["enviados"] = sorted(enviados)
+            gravar_json(SYNC_FILE, estado)
+    for con, ate in desfazer:  # 1.153.0: o InventarIA fora da _cfg_trava, e o de desfazer antes do aviso da compra
+        inventario_desfazer(con, ate)
+    for con in dict.fromkeys(avisar):
+        inventario_comprado(con)
     # do EconomIA para a lista do HA
     pendentes = {norm(i.get("summary") or "") for i in itens if i.get("status") == "needs_action"}
     nome_ha = {norm(i.get("summary") or ""): i.get("uid") or i.get("summary") for i in itens if i.get("status") == "needs_action"}
@@ -1572,7 +1633,7 @@ def _sincronizar_lista():
     atuais = {norm(nome_item(i)) for i in cfg.get("lista") or [] if isinstance(i, dict)}
     estado["enviados"] = sorted(k for k in enviados if k in atuais)
     for g in ("comprado", "de_la"):
-        estado[g] = {k: v for k, v in estado[g].items() if k in atuais and v == hoje}
+        estado[g] = {k: v for k, v in estado[g].items() if k in atuais and (v.get("dia") if isinstance(v, dict) else v) == hoje}
     gravar_json(SYNC_FILE, estado)
     SYNC.update({"ultima": agora(), "erro": None, "chegaram": SYNC["chegaram"] + len(mudancas), "enviados": SYNC["enviados"] + mandou})
 
@@ -1933,14 +1994,18 @@ def precos_da_lista(cfg, of):
     return out
 
 
-def totais_por_loja(cfg, of):
+def totais_por_loja(cfg, of, so_falta=False):
     """1.43.0: a conta da melhor loja (a do sensor e do Roteiro): para cada loja física acompanhada, quantos itens da
     lista têm preço nela e quanto dá (com a quantidade; o clube só onde a pessoa é sócia), e a economia contra a média.
-    Da que tem mais itens e, entre elas, a de menor total. [(rede, {itens, total, economia})]."""
+    Da que tem mais itens e, entre elas, a de menor total. [(rede, {itens, total, economia})]. so_falta (1.153.0): só o que
+    falta comprar, como no Roteiro da tela; o sensor da melhor loja segue com a lista toda."""
     info, acompanha = redes_acompanhadas(cfg, of)
     socios = set(cfg.get("clubes") or [])
     precos = precos_da_lista(cfg, of)
     itens = [(nome_item(it), qtd_item(it)) for it in cfg.get("lista") or [] if nome_item(it)]
+    if so_falta:
+        falta = falta_comprar(cfg)
+        itens = [x for x in itens if norm(x[0]) in falta]
     por_loja = {}
     for prod, q in itens:
         ps = {r: valor_loja(cfg, r, v, r in socios, info[r]["nome"]) for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and info[r]["cat"] != "online"}
@@ -5751,7 +5816,7 @@ SHOPEE_ERROS = {
     10031: "A Shopee negou o acesso a essa consulta.",
     10032: "A Shopee não reconheceu a conta de afiliado.",
     10033: "A conta de afiliado está congelada na Shopee.",
-    10035: "A conta de afiliado ainda não tem acesso à Open API. Peça o acesso em affiliate.shopee.com.br › Open API.",
+    10035: "A conta de afiliado não tem acesso à Open API. Peça o acesso em affiliate.shopee.com.br › Open API.",
 }
 
 
@@ -5886,8 +5951,8 @@ ALIEXPRESS_ERROS = {
     "InvalidSignature": "O AliExpress recusou a assinatura: confira o App Secret.",
     "ApiCallLimit": "O AliExpress pediu para esperar: consultas demais em pouco tempo.",
     "AppCallLimited": "O AliExpress pediu para esperar: consultas demais em pouco tempo.",
-    "InsufficientPermission": "O app ainda não tem acesso à API de afiliados. Peça em openservice.aliexpress.com.",
-    "InvalidApi": "O app ainda não tem acesso à API de afiliados. Peça em openservice.aliexpress.com.",
+    "InsufficientPermission": "O app não tem acesso à API de afiliados. Peça em openservice.aliexpress.com.",
+    "InvalidApi": "O app não tem acesso à API de afiliados. Peça em openservice.aliexpress.com.",
 }
 ALIEXPRESS_PRODUTOS = "aliexpress.affiliate.product.query"
 
@@ -11689,9 +11754,9 @@ def contexto_chat(tela, cfg=None, of=None):
         linhas.append("Lojas acompanhadas: " + "; ".join(
             f'{info[r]["nome"]} ({(info[r]["tipo"] or info[r]["cat"]).lower()}' + (f', {str(round(info[r]["dist"], 1)).replace(".", ",")} km' if isinstance(info[r]["dist"], (int, float)) else "") + ")"
             for r in lojas[:30]) + ".")
-    ordem, n_lista, _ = totais_por_loja(cfg, of)
+    ordem, n_lista, _ = totais_por_loja(cfg, of, so_falta=True)
     if ordem:
-        linhas.append(f"Total da lista em cada loja física (os itens com preço nela, de {n_lista}; com a quantidade; o clube só onde é sócia):")
+        linhas.append(f"Total {'do que falta comprar' if n_lista < len(itens) else 'da lista'} em cada loja física (os itens com preço nela, de {n_lista}; com a quantidade; o clube só onde é sócia):")
         linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + (f', {br_preco(t["economia"])} a menos que a média' if t["economia"] > 0.005 else "")
                    for r, t in ordem[:10]]
     crus = {norm(nome_item(i)): i for i in cfg.get("lista") or [] if nome_item(i)}
@@ -12131,8 +12196,8 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({})},
     {"nome": "agora", "titulo": "O que vale agora", "grava": False, "apaga": False,
      "descricao": "Em poucas linhas, o que precisa de atenção agora: o que a Reposição tem para repor (vencido ou que vence em até "
-                  "7 dias) e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (os que ainda não estão na lista), e os itens da lista de compras, com o mais barato "
-                  "de cada um. precisam_de_atencao é o número vermelho do Agora: quantos deles ainda faltam pôr na lista. Para pôr de uma vez o que está acabando, use economia_por_acabando; para os detalhes, economia_lista e "
+                  "7 dias) e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (os que não estão na lista), e os itens da lista de compras, com o mais barato "
+                  "de cada um. precisam_de_atencao é o número vermelho do Agora: quantos deles faltam pôr na lista. Para pôr de uma vez o que está acabando, use economia_por_acabando; para os detalhes, economia_lista e "
                   "economia_reposicao.",
      "entrada": _obj({})},
     {"nome": "preco", "titulo": "Onde está mais barato", "grava": False, "apaga": False,
@@ -12205,8 +12270,8 @@ FERRAMENTAS_CORRERIA = [
                   "quando, quando a loja diz; o maior desconto primeiro, até 12. Serve para \"tem oferta de algo da lista?\".",
      "entrada": _obj({})},
     {"nome": "roteiro", "titulo": "Roteiro de compras", "grava": False, "apaga": False,
-     "descricao": "As lojas acompanhadas (com a distância) e o total da lista em cada loja física: quantos itens têm preço "
-                  "nela e quanto dá, da que tem mais itens e o menor total. Com a chave do Google Places e a Routes API, também os km "
+     "descricao": "As lojas acompanhadas (com a distância) e o total do que falta comprar da lista em cada loja física (o que já foi "
+                  "comprado hoje não conta): quantos itens têm preço nela e quanto dá, da que tem mais itens e o menor total. Com a chave do Google Places e a Routes API, também os km "
                   "e o tempo de carro até cada loja e a melhor ordem para passar nas de menor total (ida e volta). Serve para "
                   "\"onde compro tudo de uma vez?\" e \"em que ordem eu passo?\".",
      "entrada": _obj({})},
@@ -12232,12 +12297,21 @@ FERRAMENTAS_CORRERIA = [
      "entrada": _obj({"produto": _DO_ITEM}, ["produto"])},
     {"nome": "comprei", "titulo": "Anotar compra", "grava": True, "apaga": False,
      "descricao": "Anota que um item da lista foi comprado (hoje, ou na data dada). As compras dizem de quanto em quanto "
-                  "tempo o item acaba, e a de hoje marca o item como comprado nas listas prontas dele. Vários itens da mesma compra: "
-                  "o primeiro em produto e os outros em outros, com a loja e o total_pago.",
+                  "tempo o item acaba, e a de hoje marca o item como comprado nas listas prontas dele. O preço, o que a pessoa disse: "
+                  "preco_pago é o total do item, e preco_cada, o de uma unidade. O histórico de preços guarda o de uma, e o gasto, o "
+                  "total. Vários itens da mesma compra: o primeiro em produto e os outros em outros, com a loja e o total_pago.",
      "entrada": _obj({"produto": _DO_ITEM, "data": {"type": "string", "description": "AAAA-MM-DD; sem data, hoje."},
                       "dura_dias": {"type": "integer", "description": "Por quantos dias a pessoa vai ter o item antes de repor (1 a 3650), se ela disse: "
                                                                       "vira o A cada da Reposição e a duração do consumível no InventarIA."},
-                      "preco_pago": {"type": "number", "exclusiveMinimum": 0, "description": "Quanto custou (o total do item), se a pessoa disse ou está na nota."},
+                      "preco_pago": {"type": "number", "exclusiveMinimum": 0,
+                                     "description": "Quanto o item custou no total, com todas as unidades: o valor da linha da nota "
+                                                    "(3 leites a R$ 5,00: 15). Se a pessoa disse o preço de um só, use preco_cada."},
+                      "preco_cada": {"type": "number", "exclusiveMinimum": 0,
+                                     "description": "O preço de uma unidade, quando foi esse que a pessoa disse (3 leites a R$ 5,00: 5); "
+                                                    "no que é vendido por peso, o do quilo."},
+                      "quantidade": {"type": "number", "exclusiveMinimum": 0, "maximum": 999,
+                                     "description": "Para a conta do preço: quantas unidades vieram ou, no que é vendido por peso, quantos "
+                                                    "quilos (0.532), se a pessoa disse ou está na nota. Sem ela, vale a quantidade do item na lista."},
                       "loja": {"type": "string", "description": "Onde foi comprado, se a pessoa disse ou está na nota."},
                       "outros": {"type": "array", "items": {"type": "string"}, "description": "Os outros itens da mesma compra, como estão na lista."},
                       "total_pago": {"type": "number", "exclusiveMinimum": 0, "description": "Quanto custou a compra toda, com outros."}}, ["produto"])},
@@ -12262,7 +12336,7 @@ FERRAMENTAS_CORRERIA = [
                       "dias": {"type": "integer", "minimum": -365, "maximum": 365, "description": "Quantos dias a mais (positivo) ou a menos (negativo)."}},
                      ["item", "dias"])},
     {"nome": "reposto", "titulo": "Reposto", "grava": True, "apaga": False,
-     "descricao": "Recomeça de hoje a contagem de um item da Reposição (foi comprado, ou a casa ainda tem). Para pôr o item na "
+     "descricao": "Recomeça de hoje a contagem de um item da Reposição (foi comprado, ou não acabou). Para pôr o item na "
                   "lista de compras, use economia_por_na_lista.",
      "entrada": _obj({"item": {"type": "string", "description": "O item, com o nome como está na Reposição (de economia_reposicao)."}}, ["item"])},
     # 1.50.0 (o dono: "todos os apps que tenham as funções de PDF ou imagem ou foto funcionem no correria/rondas"): o Ler com
@@ -12960,16 +13034,27 @@ def inventario_comprado(nome, dias=None):
     """1.49.0: o Comprei hoje de um item que é um consumível do InventarIA (1.87.0): lá, o Dura até volta a contar de hoje
     e, se a pessoa disse por quanto tempo vai ter, a Duração estimada muda. Só com a chave de Opções › Reposição ligada.
     Devolve {ok, dura_ate?, aviso?}; nada daqui fica guardado lá além disso."""
-    if not repor_ligado(ler_config(), "inventario"):
-        return {"ok": False, "aviso": ""}
-    j = _integracao_de("inventario") or {}
     corpo = {"nome": " ".join(str(nome or "").split())[:120]}
     if dias is not None:
         corpo["dias"] = dias
+    return _inventario_compra("comprado", corpo)
+
+
+def inventario_desfazer(nome, dura_ate):
+    """1.153.0: a compra desfeita no mesmo dia (o item reaberto na lista do Home Assistant): POST
+    /api/integracao/consumiveis/desfazer {nome, dura_ate}, o Dura até de antes da compra. O InventarIA sem essa rota responde 404,
+    e lá o Dura até segue contando de hoje."""
+    return _inventario_compra("desfazer", {"nome": nome, "dura_ate": dura_ate})
+
+
+def _inventario_compra(acao, corpo):
+    if not repor_ligado(ler_config(), "inventario"):
+        return {"ok": False, "aviso": ""}
+    j = _integracao_de("inventario") or {}
     for base in (j.get("url"), j.get("ip_url")):
         if not j.get("chave") or not re.match(r"https?://[^\s/]+", str(base or "")):
             continue
-        req = urllib.request.Request(str(base).rstrip("/") + "/api/integracao/consumiveis/comprado", method="POST", data=json.dumps(corpo).encode("utf-8"),
+        req = urllib.request.Request(str(base).rstrip("/") + f"/api/integracao/consumiveis/{acao}", method="POST", data=json.dumps(corpo).encode("utf-8"),
                                      headers={"Authorization": "Bearer " + str(j["chave"]), "X-App": "EconomIA", "Content-Type": "application/json"})
         try:
             with _SEM_PROXY.open(req, timeout=6) as r:
@@ -13524,7 +13609,7 @@ def _ferr_lista(a, cfg, of):
     if prontas is not None:
         pad = lista_padrao(cfg)
         nomes_p = [f"{n} (padrão)" if pad and lid == pad["id"] else n for lid, n in prontas.items()]
-        linhas.append("Listas prontas: " + (", ".join(nomes_p) + "." if nomes_p else "nenhuma ainda."))
+        linhas.append("Listas prontas: " + (", ".join(nomes_p) + "." if nomes_p else "nenhuma. Crie uma com economia_nova_lista."))
     for i in itens:
         partes = []
         if prontas is not None:
@@ -13827,7 +13912,7 @@ def _ferr_marcas(a, cfg, of):
     prod = _texto_arg(a, "produto")
     r = marcas_do_item(prod, cfg)
     if r["estado"] in ("fila", "buscando"):
-        return f"Ainda estou buscando as marcas de {prod} nas lojas. Pergunte de novo em 1 minuto."
+        return f"Estou buscando as marcas de {prod} nas lojas. Pergunte de novo em 1 minuto."
     if not marcas_frescas(prod):
         if not cfg.get("cep"):
             raise ErroFerramenta("Falta o CEP da casa: salve em Configurações › Casa, no app, antes de buscar.")
@@ -13930,14 +14015,14 @@ def _ferr_historico_precos(a, cfg, of):
         h = hist.get(k) or next((v for kk, v in sorted(hist.items()) if all(w in kk for w in palavras)), None)
         r = _resumo_precos(h) if isinstance(h, dict) else None
         if not r:
-            return f'Ainda não há preço guardado de "{prod}". O app guarda o menor preço de cada item da lista a cada busca, desde a versão 1.58.0.'
+            return f'Não há preço guardado de "{prod}". O app guarda o menor preço de cada item da lista a cada busca, desde a versão 1.58.0.'
         dias, menor, maior, media = r
         ult = dias[-1]
         linhas = [f'{h["nome"]}: {br_preco(ult[1])}' + (f" ({ult[2]})" if ult[2] else "") + f" em {br_data(ult[0])}, {_contra_media(ult[1], media)}.",
                   f'{len(dias)} {"dia" if len(dias) == 1 else "dias"} com preço guardado, desde {br_data(dias[0][0])}: o menor foi {br_preco(menor[1])} em {br_data(menor[0])}'
                   + (f" ({menor[2]})" if menor[2] else "") + f", o maior {br_preco(maior[1])} em {br_data(maior[0])}, a média {br_preco(media)}."]
         if len(dias) < 7:
-            linhas.append("Ainda são poucos dias para dizer se é promoção de verdade.")
+            linhas.append("São poucos dias para dizer se é promoção de verdade.")
         linhas.append("Os últimos: " + "; ".join(f"{br_data(d)[:5]} {br_preco(p)}" for d, p, _ in dias[-8:]) + ".")
         pg = pagos_de(h["nome"])
         if pg:
@@ -13951,7 +14036,7 @@ def _ferr_historico_precos(a, cfg, of):
             dias, menor, _, media = r
             achados.append(((dias[-1][1] - media) / media if media else 0, hist[k]["nome"], dias, menor, media))
     if not achados:
-        return "Ainda não há dias bastantes de preço guardado dos itens da lista. O app guarda o menor preço de cada item a cada busca, desde a versão 1.58.0."
+        return "Nenhum item da lista tem 2 dias de preço guardado. O app guarda o menor preço de cada item a cada busca, desde a versão 1.58.0."
     achados.sort(key=lambda x: (x[0], x[1]))
     abaixo = sum(1 for x in achados if round(x[0] * 100) < 0)
     linhas = [f"{len(achados)} {'item' if len(achados) == 1 else 'itens'} da lista com histórico de preços; {abaixo} abaixo da média hoje:"]
@@ -13977,7 +14062,7 @@ def _ferr_lojas(a, cfg, of):
     info, acompanha = redes_acompanhadas(cfg, of)
     cat = a.get("categoria") if a.get("categoria") in CATS_CORRERIA else None
     if not info:
-        return "Ainda não há lojas: a primeira busca do app é que acha as lojas perto do CEP."
+        return "Nenhuma loja: a primeira busca do app é que acha as lojas perto do CEP. Comece uma com economia_buscar_agora."
     ativas, inativas = [], []
     for rid, i in sorted(info.items(), key=lambda x: (str(x[1]["tipo"]), x[1]["dist"] is None, x[1]["dist"] or 0, norm(x[1]["nome"]))):
         if cat and i["cat"] != cat:
@@ -14051,7 +14136,7 @@ def _lista_pronta(a, cfg):
         return None
     listas = [x for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")]
     if not listas:
-        raise ErroFerramenta("As listas prontas estão ligadas e ainda não há nenhuma: crie uma no app (Agora › + Nova).")
+        raise ErroFerramenta("As listas prontas estão ligadas e não há nenhuma: crie uma com economia_nova_lista, ou no app em Agora › Nova lista.")
     nomes = ", ".join(str(x["nome"]) for x in listas)
     pedida = norm(a.get("lista") or "")
     if pedida:
@@ -14223,7 +14308,7 @@ _pago_trava = threading.Lock()
 
 
 def _valor_pago(v):
-    n = None if isinstance(v, bool) else numero(v)
+    n = None if isinstance(v, bool) or "-" in str(v) else numero(v)  # 1.153.0: o «-3,00» do desconto de uma nota não é 3,00
     return n if n and n < 1000000 else None
 
 
@@ -14407,6 +14492,44 @@ def _data_da_compra(a):
     return data
 
 
+def _quantidade_paga(v):
+    """1.153.0: quantas unidades vieram ou, no que é vendido por peso, quantos quilos (0,532): até 999, com 3 casas. None quando
+    não é uma quantidade."""
+    try:
+        n = None if isinstance(v, bool) else round(float(str(v).strip().replace(",", ".")), 3)
+    except ValueError:
+        return None
+    return n if n and 0 < n <= 999 else None
+
+
+def _qtd_txt(n):
+    return f"{n:g}".replace(".", ",")
+
+
+def _preco_do_comprei(a, item):
+    """1.153.0: (o total do item, o preço de uma unidade, quantas), do que o comprei recebeu; sem preço, os dois None. O
+    preco_pago é o total (o valor da linha da nota), e o preco_cada, o de uma: com um só dos dois, o outro sai da quantidade
+    (a dita ou a do item na lista). Antes, o total de 3 leites entrava no histórico como o preço de um."""
+    n = None
+    if a.get("quantidade") is not None:
+        n = _quantidade_paga(a["quantidade"])
+        if not n:
+            raise ErroFerramenta("quantidade: quantas unidades vieram, um número maior que zero, até 999.")
+    total, cada = a.get("preco_pago"), a.get("preco_cada")
+    if total is not None:  # a revisão completa: "12,50" (como se escreve) quebrava no 0 < "12,50"
+        total = _valor_pago(total)
+        if not total:
+            raise ErroFerramenta("preco_pago: quanto custou, um número maior que zero.")
+    if cada is not None:
+        cada = _valor_pago(cada)
+        if not cada:
+            raise ErroFerramenta("preco_cada: o preço de uma unidade, um número maior que zero.")
+    if total and cada:
+        return total, cada, n
+    n = n or qtd_item(item)
+    return total or (max(0.01, round(cada * n, 2)) if cada else None), cada or (max(0.01, round(total / n, 2)) if total else None), n
+
+
 def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
     """cons: os nomes dos consumíveis do InventarIA, lidos antes; avisar: a lista onde vai o aviso ao InventarIA, mandado
     depois. O usar_ferramenta passa os dois, para não falar com o InventarIA (até 6 s) segurando a _cfg_trava; sem eles,
@@ -14415,9 +14538,9 @@ def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
     total = a.get("total_pago")
     if not outros:
         if total is not None:
-            raise ErroFerramenta("total_pago é da compra de vários itens (outros). De um item só, preco_pago.")
+            raise ErroFerramenta("total_pago é da compra de vários itens (outros). De um item só, preco_pago (o total dele) ou preco_cada (o de uma unidade).")
         return _comprei_um(a, cfg, cons, avisar)
-    for k in ("preco_pago", "dura_dias"):
+    for k in ("preco_pago", "preco_cada", "quantidade", "dura_dias"):
         if a.get(k) is not None:
             raise ErroFerramenta(f"{k} é de um item só. Com outros, o total_pago.")
     if total is not None:
@@ -14443,23 +14566,26 @@ def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
 def _comprei_um(a, cfg, cons, avisar):
     i = _indice_na_lista(cfg, _texto_arg(a, "produto"))
     hoje, data = hoje_br(), _data_da_compra(a)
-    pago = a.get("preco_pago")
-    if pago is not None:  # a revisão completa: "12,50" (como se escreve) quebrava no 0 < "12,50"
-        pago = numero(pago)
-        if not pago or not 0 < pago < 1000000:
-            raise ErroFerramenta("preco_pago: quanto custou, um número maior que zero.")
+    total, preco, n = _preco_do_comprei(a, cfg["lista"][i])
+    loja = " ".join(str(a.get("loja") or "").split())[:60]
     cada = _dias_em_cada(a.get("dura_dias")) if a.get("dura_dias") is not None else None
     if a.get("dura_dias") is not None and not cada:  # antes de anotar o preço: a compra recusada não deixa nada
         raise ErroFerramenta("dura_dias vale de 1 a 3650.")
-    if pago is not None:  # o preço vale também para uma compra já anotada (a nota chegou depois)
-        anotar_pago(nome_item(cfg["lista"][i]), data, pago, " ".join(str(a.get("loja") or "").split()))
-        gasto_registrar(data, " ".join(str(a.get("loja") or "").split()), pago, "item", nome_item(cfg["lista"][i]))
+    if total:  # o preço vale também para uma compra já anotada (a nota chegou depois). O gasto antes, como no pago_guardar
+        gasto_registrar(data, loja, total, "item", nome_item(cfg["lista"][i]))
+        anotar_pago(nome_item(cfg["lista"][i]), data, preco, loja)
     lista = cfg["lista"]
     if not isinstance(lista[i], dict):
         lista[i] = {"produto": nome_item(lista[i]), "compras": []}
     item = lista[i]
     compras = item.setdefault("compras", [])
-    pagou = f" Pago: {br_preco(pago)}" + (f' ({" ".join(str(a.get("loja")).split())[:60]})' if a.get("loja") else "") + "." if pago is not None else ""
+    pagou = ""
+    if total:
+        peso = bool(n) and n != int(n)
+        pagou = f" Pago: {br_preco(total)}"
+        if preco != total:  # as contas à vista: quem disse o preço de um e ele entrou como o total vê e corrige
+            pagou += (f" por {_qtd_txt(n)}{' kg' if peso else ''}" if n else "") + f", {br_preco(preco)} {'o quilo' if peso else 'cada'}"
+        pagou += (f" ({loja})" if loja else "") + "."
     marcou = data == hoje and marca_comprado(cfg, item["produto"])
     if data in compras:
         return (f'A compra de {item["produto"]} em {br_data(data)} já estava anotada.' + pagou,
@@ -14501,19 +14627,24 @@ def _comprei_um(a, cfg, cons, avisar):
 
 
 def _ferr_roteiro(a, cfg, of):
-    """1.43.0: o Roteiro: as lojas acompanhadas e o total da lista em cada uma (a conta da melhor loja)."""
-    ordem, n, info = totais_por_loja(cfg, of)
+    """1.43.0: o Roteiro: as lojas acompanhadas e o total da lista em cada uma (a conta da melhor loja). 1.153.0: só o que falta
+    comprar, como na tela: antes, o que já tinha vindo hoje continuava na soma."""
+    ordem, n, info = totais_por_loja(cfg, of, so_falta=True)
     _, acompanha = redes_acompanhadas(cfg, of)
     lojas = [r for r in info if acompanha(r)]
     if not lojas:
-        return "Nenhuma loja acompanhada ainda."
+        return "Nenhuma loja acompanhada. Veja as lojas em economia_lojas."
     linhas = ["Lojas acompanhadas: " + "; ".join(
         info[r]["nome"] + (f' ({str(round(info[r]["dist"], 1)).replace(".", ",")} km)' if isinstance(info[r]["dist"], (int, float)) else "") for r in lojas) + "."]
+    todos = sum(1 for i in cfg.get("lista") or [] if nome_item(i))
     if not ordem:
-        linhas.append("Nenhum item da lista tem preço nas lojas físicas ainda.")
+        linhas.append("A lista de compras está vazia." if not todos else "Tudo comprado." if not n else
+                      "Nenhum item da lista tem preço nas lojas físicas. Para buscar os preços, use economia_buscar_agora.")
         return "\n".join(linhas)
     descontos = [f'{info[r]["nome"]} {str(desconto_pct(cfg, r, info[r]["nome"])).replace(".", ",").removesuffix(",0")}%' for r in info if acompanha(r) and desconto_pct(cfg, r, info[r]["nome"])]
-    linhas.append(f"Total da lista em cada loja física (de {n} itens; com a quantidade; o clube só onde é sócia"
+    linhas.append(f"Total {'do que falta comprar' if n < todos else 'da lista'} em cada loja física (de {n} {'item' if n == 1 else 'itens'}"
+                  + (f"; {todos - n} já {'comprado' if todos - n == 1 else 'comprados'} fora da conta" if n < todos else "")
+                  + "; com a quantidade; o clube só onde é sócia"
                   + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
     linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
     # 1.117.0: de carro, pelo Routes do Google (a mesma chave do Places): a ida de cada loja e a melhor ordem das de menor total
@@ -14675,6 +14806,15 @@ def nomes_para_comprar(cfg):
         if k and not (feitos and ls and all(k in feitos.get(l, ()) for l in ls)):
             out.add(k)
     return out
+
+
+def falta_comprar(cfg):
+    """1.153.0: os nomes do que falta comprar, como no Roteiro da tela (faltaComprar): numa lista pronta, o que não está marcado
+    nela, mesmo comprado hoje (o Começar de novo pede tudo outra vez); sem lista, o que não foi comprado hoje."""
+    falta, hoje = nomes_para_comprar(cfg), hoje_br()
+    prontas = {l.get("id") for l in cfg.get("listas") or [] if isinstance(l, dict)} if listas_ligadas(cfg) else set()
+    return falta - {norm(nome_item(i)) for i in cfg.get("lista") or []
+                    if isinstance(i, dict) and hoje in (i.get("compras") or []) and not prontas & set(i.get("listas") or [])}
 
 
 def _consumiveis_guardados():
@@ -15612,7 +15752,8 @@ def _ferr_editar_lista(a, cfg, of):
 
 # 1.62.0 (o dono, à nota de compra numa foto só: "faz primeiro o lote 1"): a foto de uma nota ou cupom de compra, lida pela IA
 # daqui: a loja, o dia, o total e o preço de cada item. A foto não fica guardada; o total, a loja e o dia entram no registro de
-# gastos (1.112.0, os Gráficos); a CorrerIA lança o gasto no GerencIA e anota os itens da lista com o comprei (preco_pago). Sem CPF, nome ou endereço: o pedido manda deixar de fora e a saída não tem campo.
+# gastos (1.112.0, os Gráficos); a CorrerIA lança o gasto no GerencIA e anota os itens da lista com o comprei (preco_pago e, na
+# 1.153.0, quantidade). Sem CPF, nome ou endereço: o pedido manda deixar de fora e a saída não tem campo.
 def instrucoes_nota(dica="", n=1):
     return (("A imagem em anexo é uma nota ou cupom de compra (NFC-e, cupom fiscal ou recibo de loja). Leia só o que está escrito nela, "
              if n == 1 else
@@ -15638,25 +15779,27 @@ def ler_nota_correria(fotos, dica=""):
     itens = []
     for it in r.get("itens") if isinstance(r.get("itens"), list) else []:
         prod = texto(it.get("produto"), 80) if isinstance(it, dict) else ""
-        if prod and numero(it.get("preco")) and 0 < it["preco"] < 1000000:
-            itens.append((prod, round(float(it["preco"]), 2), it.get("quantidade") if numero(it.get("quantidade")) and it.get("quantidade") > 0 else None))
+        if prod and _valor_pago(it.get("preco")):  # 1.153.0: o número que veio como texto («43,00») parava a leitura inteira
+            itens.append((prod, _valor_pago(it["preco"]), _quantidade_paga(it.get("quantidade"))))
     if not itens:
         return "A IA do EconomIA leu a foto e não achou uma nota de compra com itens e preços. Diga isso à pessoa e pergunte o que ela quer fazer."
     itens = itens[:60]
     loja, data = texto(r.get("loja"), 60), str(r.get("data") or "")
     data = data if data_ok(data) and data <= hoje_br() else ""
-    total = round(float(r["total"]), 2) if numero(r.get("total")) and 0 < r["total"] < 10000000 else round(sum(p for _, p, _ in itens), 2)
+    total = numero(r.get("total"))
+    total = total if total and total < 10000000 else round(sum(p for _, p, _ in itens), 2)
     gasto_registrar(data or hoje_br(), loja, total, "nota")  # 1.112.0: o Gasto por mês e por loja dos Gráficos
     nomes = [nome_item(i) for i in (ler_config().get("lista") or []) if nome_item(i)]
     linhas = []
     for prod, preco, qtd in itens:
         na = nome_parecido(prod, nomes)
-        linhas.append(f"- {prod}" + (f" ({qtd:g})" if qtd and qtd != 1 else "") + f": {br_preco(preco)}" + (f" [na lista: «{na}»]" if na else ""))
+        linhas.append(f"- {prod}" + (f" ({_qtd_txt(qtd)})" if qtd and qtd != 1 else "") + f": {br_preco(preco)}" + (f" [na lista: «{na}»]" if na else ""))
     cab = "; ".join(x for x in (f"loja: {loja}" if loja else "", f"data: {data}" if data else "", f"total: {br_preco(total)}") if x)
     return (f"Nota de compra (lida pela IA do EconomIA; {cab}), {'1 item' if len(itens) == 1 else f'{len(itens)} itens'}:\n" + "\n".join(linhas)
             + "\nO total entrou no gasto do EconomIA (Mais › Gráficos); os itens, não. Mostre o total à pessoa. Para anotar a compra dos itens "
               "marcados «na lista», use economia_comprei de cada um, "
-              "com o nome da lista, preco_pago, loja e a data da nota; os outros não entram. O gasto (o total) vai para o app de finanças, se houver.")
+              "com o nome da lista, preco_pago (o valor da linha), quantidade (o número entre parênteses; sem ele, 1), loja e a data da "
+              "nota; os outros não entram. O gasto (o total) vai para o app de finanças, se houver.")
 
 
 MAX_FOTOS_CORRERIA = 6
@@ -16438,7 +16581,7 @@ class Painel(BaseHTTPRequestHandler):
         if urllib.parse.urlsplit(self.path).path == "/api/lojas-mapa/atualizar":
             dado = self._corpo_pequeno(20000)
             if _ocupada() or SONDA["rodando"]:
-                return self._json(200, {"ok": False, "msg": "Espere a busca terminar." if BUSCA["rodando"] else "Ainda estou testando as lojas. Espere terminar."})
+                return self._json(200, {"ok": False, "msg": "Espere a busca terminar." if BUSCA["rodando"] else "Estou testando as lojas. Espere terminar."})
             return self._json(200, atualizar_lojas_mapa(dado))
         if urllib.parse.urlsplit(self.path).path == "/api/avisos/testar":  # 1.101.0: o Testar no meu celular
             dado = self._corpo_pequeno(2000)

@@ -786,7 +786,7 @@ class Mapa(Rotas):
         S.BUSCA["rodando"] = True
         self.assertEqual(self.pede("POST", "/api/lojas-mapa/atualizar", {})[1], {"ok": False, "msg": "Espere a busca terminar."})
         S.BUSCA["rodando"], S.SONDA["rodando"] = False, True
-        self.assertEqual(self.pede("POST", "/api/lojas-mapa/atualizar", {})[1]["msg"], "Ainda estou testando as lojas. Espere terminar.")
+        self.assertEqual(self.pede("POST", "/api/lojas-mapa/atualizar", {})[1]["msg"], "Estou testando as lojas. Espere terminar.")
 
     def test_atualizar_com_corpo_ruim(self):
         S = self.S

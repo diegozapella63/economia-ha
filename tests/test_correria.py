@@ -183,8 +183,52 @@ class Ferramentas(Cenario):
         self.assertIn("- Angeloni: 1 item, R$ 21,50", t)
         self.assertLess(t.index("Giassi:"), t.index("Angeloni:"), "a de menor total primeiro")
         self.assertNotIn("Mercado Livre:", t, "só as lojas físicas no total")
+        self.config(lista=["Sabão em pó"], categorias=["mercados"], correria=True)
+        self.assertTrue(self.usa("roteiro").endswith("\nNenhum item da lista tem preço nas lojas físicas. Para buscar os preços, use economia_buscar_agora."))
         self.config(lista=[], categorias=["mercados"], correria=True)
-        self.assertIn("Nenhum item da lista tem preço nas lojas físicas ainda.", self.usa("roteiro"))
+        self.assertTrue(self.usa("roteiro").endswith("\nA lista de compras está vazia."))
+        self.ofertas({"categorias": [], "lista": []})
+        self.assertEqual(self.usa("roteiro"), "Nenhuma loja acompanhada. Veja as lojas em economia_lojas.")
+
+    def test_1_153_0_o_roteiro_sem_o_que_ja_foi_comprado(self):
+        """O que já foi comprado hoje não entra no total, como no Roteiro da tela: antes, a resposta somava a lista toda depois de
+        metade dela estar em casa. Numa lista pronta, vale o que está marcado nela. O sensor da melhor loja segue com a lista toda."""
+        S = self.S
+        of = dict(OFERTAS, lista=[OFERTAS["lista"][0], {"produto": "Leite integral", "precos": {"giassi": 5.0}}])
+
+        def casa(cafe, **kw):
+            lc = lista_cfg()
+            lc[0].update(cafe)
+            self.prepara(**dict({"lista": lc}, **kw))
+            self.ofertas(of)
+            return self.usa("roteiro")
+        hoje = {"compras": ["2026-10-19", HOJE]}
+        t = casa({})
+        self.assertIn("Total da lista em cada loja física (de 3 itens; com a quantidade;", t)
+        self.assertIn("- Giassi: 2 itens, R$ 24,90 (1 sem preço nela)", t)
+        t = casa(hoje)
+        self.assertIn("Total do que falta comprar em cada loja física (de 2 itens; 1 já comprado fora da conta; com a quantidade;", t)
+        self.assertIn("- Giassi: 1 item, R$ 5,00 (1 sem preço nela)", t)
+        self.assertNotIn("Angeloni: ", t, "só o café tinha preço lá")
+        self.assertIn("Total do que falta comprar em cada loja física (os itens com preço nela, de 2;", S.contexto_chat("roteiro"), "a Conversa diz o mesmo")
+        a = S.estados_lista()["sensor.economia_melhor_loja"]["attributes"]
+        self.assertEqual((a["itens"], a["total"]), (2, 24.9), "o sensor, a lista toda")
+        # a compra anotada pelo CorrerIA sai da conta na resposta seguinte, até não faltar nada
+        self.usa("comprei", produto="Leite integral", outros=["Leite desnatado"])
+        t = self.usa("roteiro")
+        self.assertTrue(t.endswith("\nTudo comprado."), t)
+        self.assertNotIn("Total", t)
+        # as listas prontas: conta enquanto falta em alguma das dele, mesmo comprado hoje (o Começar de novo pede tudo outra vez)
+        cafe = S.norm("Café Pilão 500 g")
+        for marcado, itens in ((("sem", "men"), 2), (("sem",), 3), ((), 3)):
+            listas = [{"id": x, "nome": f"Compra {x}", "comprados": [cafe] if x in marcado else []} for x in ("sem", "men")]
+            t = casa(dict(hoje, listas=["sem", "men"]), opcoes={"listas": True}, listas=listas)
+            self.assertIn(f"em cada loja física (de {itens} itens;", t, marcado)
+        t = casa(dict(hoje, listas=["apagada"]), opcoes={"listas": True}, listas=listas)
+        self.assertIn("(de 2 itens; 1 já comprado", t, "a lista dele não existe mais: vale a compra de hoje")
+        t = casa(dict(hoje, listas=["sem"]), opcoes={"listas": False}, listas=listas)
+        self.assertIn("(de 2 itens; 1 já comprado", t, "com as listas desligadas, também")
+        self.assertIn("(o que já foi comprado hoje não conta)", next(x for x in S.FERRAMENTAS_CORRERIA if x["nome"] == "roteiro")["descricao"])
 
     def test_1_70_desconto_e_combustivel(self):
         """1.70.0 (as ideias combinadas com o dono: os descontos fixos por loja e o custo do deslocamento no roteiro): o desconto
@@ -221,8 +265,8 @@ class Ferramentas(Cenario):
         S = self.S
         k = S.norm("Café Pilão 500 g")
         self.assertEqual(S.ler_json(S.PRECOS_DIA, {})[k]["dias"], {HOJE: [19.9, "Giassi", 20.7]}, "gravar as ofertas anota o preço do dia (1.112.0: e a média das lojas)")
-        self.assertIn("Ainda não há dias bastantes", self.usa("historico_precos"))
-        self.assertIn('Ainda não há preço guardado de "abacaxi"', self.usa("historico_precos", produto="abacaxi"))
+        self.assertIn("Nenhum item da lista tem 2 dias de preço guardado.", self.usa("historico_precos"))
+        self.assertIn('Não há preço guardado de "abacaxi"', self.usa("historico_precos", produto="abacaxi"))
         self.assertFalse(S.anotar_precos(), "o mesmo preço no mesmo dia não regrava")
         self.assertTrue(S.anotar_precos(hoje="2026-10-20"))
         h = S.ler_json(S.PRECOS_DIA, {})
@@ -231,7 +275,7 @@ class Ferramentas(Cenario):
         t = self.usa("historico_precos", produto="café pilão")
         self.assertEqual(t.splitlines()[0], "Café Pilão 500 g: R$ 19,90 (Giassi) em 02/11/2026, 14% abaixo da média.")
         self.assertIn("3 dias com preço guardado, desde 10/10/2026: o menor foi R$ 19,90 em 02/11/2026 (Giassi), o maior R$ 25,90 em 10/10/2026 (Angeloni), a média R$ 23,23.".replace(" (Angeloni), a", ", a"), t)
-        self.assertIn("Ainda são poucos dias", t)
+        self.assertIn("São poucos dias para dizer se é promoção de verdade.", t)
         self.assertIn("Os últimos: 10/10 R$ 25,90; 20/10 R$ 23,90; 02/11 R$ 19,90.", t)
         t = self.usa("historico_precos")
         self.assertEqual(t.splitlines()[0], "1 item da lista com histórico de preços; 1 abaixo da média hoje:")
@@ -312,7 +356,7 @@ class Ferramentas(Cenario):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
                 self.usa("mudar_loja", **args)
         self.ofertas({"categorias": []})
-        self.assertIn("Ainda não há lojas", self.usa("lojas"))
+        self.assertEqual(self.usa("lojas"), "Nenhuma loja: a primeira busca do app é que acha as lojas perto do CEP. Comece uma com economia_buscar_agora.")
 
     def test_1_64_o_que_so_a_tela_fazia(self):
         """1.64.0: a auditoria da tela contra as ferramentas: opções, esconder, nunca mostrar, clube, escolher a loja,
@@ -588,7 +632,7 @@ class Ferramentas(Cenario):
         lc = lista_cfg()
         lc[0]["listas"] = ["sem"]
         self.prepara(opcoes={"listas": True}, listas=[], lista=lc)
-        with self.assertRaisesRegex(S.ErroFerramenta, r"ainda não há nenhuma: crie uma no app \(Agora › \+ Nova\)"):
+        with self.assertRaisesRegex(S.ErroFerramenta, "não há nenhuma: crie uma com economia_nova_lista, ou no app em Agora › Nova lista"):
             self.usa("por_na_lista", produto="Pão de forma")
         self.prepara(opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Compra semanal"}], lista=lc)
         self.assertEqual(self.usa("por_na_lista", produto="Pão de forma"), "Pus Pão de forma na lista Compra semanal. O preço vem na próxima busca do app.")
@@ -619,7 +663,7 @@ class Ferramentas(Cenario):
         self.assertIn("- Café Pilão 500 g: em Compra semanal e Compra mensal; mais barato no Giassi", t)
         self.assertIn("- Leite integral: sem lista; sem preço na última busca", t)
         self.prepara(opcoes={"listas": True}, listas=[], lista=lc)
-        self.assertIn("Listas prontas: nenhuma ainda.", self.usa("lista"))
+        self.assertIn("Listas prontas: nenhuma. Crie uma com economia_nova_lista.", self.usa("lista"))
         self.prepara(opcoes={"listas": False}, listas=[{"id": "sem", "nome": "Compra semanal"}], lista=lc)
         self.assertEqual(self.usa("por_na_lista", produto="Pão de forma"), "Pus Pão de forma na lista. O preço vem na próxima busca do app.", "desligadas: como antes")
         self.assertNotIn("Listas prontas", self.usa("lista"))

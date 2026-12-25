@@ -1,10 +1,13 @@
 """A Minha lista com a lista de tarefas do Home Assistant (todo.*): o que chega do HA (item novo, item concluído =
 compra de hoje), o que vai para o HA (item novo do painel, item que está acabando), a primeira vez, opções desligadas,
-o diário que junta as mudanças do HA com o painel (aplicar_diario) e o laço de cada minuto."""
+o diário que junta as mudanças do HA com o painel (aplicar_diario) e o laço de cada minuto; na 1.153.0, a Reposição e o
+InventarIA com o item concluído lá, e de volta com ele reaberto."""
 import json
 import types
+import unittest.mock
 
 from apoio import Cenario
+from test_compras import InventarioFalso
 
 
 class BaseSincronizar(Cenario):
@@ -486,3 +489,174 @@ class SincronizarBordas(BaseSincronizar):
         S.sincronizar_lista()
         self.assertIn(("Detergente", "needs_action"), self.no_ha())
         self.assertNotIn("", [s for s, _ in self.no_ha()])
+
+
+class SincronizarAReposicao(BaseSincronizar):
+    """1.153.0: concluir um item na lista do Home Assistant é o Comprei hoje da tela: a Reposição dele recomeça de hoje e o
+    InventarIA fica sabendo. Reabrir no mesmo dia desfaz. Antes, só a compra entrava, e o item seguia na hora de repor."""
+    HOJE = "2026-11-02"
+
+    def setUp(self):
+        super().setUp()
+        S = self.S
+        S.hoje_br = lambda: self.HOJE
+        self.inv = InventarioFalso([{"id": "con-001", "nome": "Creme de mãos", "duracao_dias": 180, "dura_ate": "2026-11-05"}])
+        self.inv.liga(S)
+        self.addCleanup(self.inv.fecha)
+        self.creme = self.ha.item(self.ENT, "Creme de mãos Nivea 50 g")
+        self.config(sync=self.sync(), repor={"inventario": True}, lista=[{"produto": "Creme de mãos Nivea 50 g", "compras": []}, {"produto": "Pão francês", "compras": []}],
+                    reposicao=[{"id": "r1", "nome": "Creme de mãos", "cada": 6, "unidade": "mes", "desde": "2026-05-05", "origem": "inventario"},
+                               {"id": "r2", "nome": "Pão francês", "cada": 3, "unidade": "dia", "desde": "2026-10-29"}])
+        S.sincronizar_lista()
+
+    def passa(self, item=None, situacao=None):
+        if item:
+            item["status"] = situacao
+        self.S.sincronizar_lista()
+
+    def desde(self, cfg=None):
+        return {r["nome"]: r["desde"] for r in (cfg or self.S.ler_config())["reposicao"]}
+
+    def compras(self, nome="Creme de mãos Nivea 50 g"):
+        return self.lista()[nome]["compras"]
+
+    def ao_inventario(self):
+        return [(p["caminho"].rsplit("/", 1)[1], p["corpo"]) for p in self.inv.pedidos]
+
+    def test_concluir_recomeca_e_avisa_e_reabrir_desfaz(self):
+        S = self.S
+        antes, comprou = {"Creme de mãos": "2026-05-05", "Pão francês": "2026-10-29"}, {"Creme de mãos": self.HOJE, "Pão francês": "2026-10-29"}
+        aviso, volta = ("comprado", {"nome": "Creme de mãos"}), ("desfazer", {"nome": "Creme de mãos", "dura_ate": "2026-11-05"})
+        pagina = json.loads(json.dumps(S.ler_config()))
+        self.passa(self.creme, "completed")
+        self.assertEqual((self.compras(), self.desde(), self.ao_inventario()), ([self.HOJE], comprou, [aviso]))
+        self.assertEqual(self.inv.pedidos[-1]["chave"], "Bearer chave-do-inventario")
+        S.aplicar_diario(pagina, S.DIARIO[-1])
+        self.assertEqual((pagina["lista"][0]["compras"], self.desde(pagina)), ([self.HOJE], comprou), "a página com a revisão velha junta")
+        self.passa()
+        self.assertEqual(self.ao_inventario(), [aviso], "uma vez só")
+        self.passa(self.creme, "needs_action")
+        self.assertEqual((self.compras(), self.desde(), self.ao_inventario()), ([], antes, [aviso, volta]))
+        S.aplicar_diario(pagina, S.DIARIO[-1])
+        self.assertEqual((pagina["lista"][0]["compras"], self.desde(pagina)), ([], antes))
+        self.passa()
+        self.assertEqual((self.compras(), self.desde(), len(self.inv.pedidos)), ([], antes, 2), "e fica assim")
+        self.passa(self.creme, "completed")
+        self.assertEqual((self.compras(), self.desde(), self.ao_inventario()[2:]), ([self.HOJE], comprou, [aviso]), "concluído outra vez: conta")
+
+    def test_o_inventario_so_quando_ha_uma_compra_nova(self):
+        """Ele responde em até 6 s por endereço: só é chamado quando há o que dizer, e fora da _cfg_trava (o Salvar da tela esperava)."""
+        S, vezes = self.S, []
+        for nome in ("consumiveis_inventario", "inventario_comprado", "inventario_desfazer"):
+            def faz(*a, _nome=nome, _de=getattr(S, nome)):
+                vezes.append((_nome, S._cfg_trava.locked()))
+                return _de(*a)
+            setattr(S, nome, faz)
+        self.passa()
+        self.assertEqual(vezes, [])
+        self.passa(self.creme, "completed")
+        self.passa(self.creme, "needs_action")
+        self.assertEqual(vezes, [("consumiveis_inventario", False), ("inventario_comprado", False), ("inventario_desfazer", False)])
+        del vezes[:]
+        # o Comprei daqui já avisou: o item que o app conclui lá não avisa outra vez
+        cfg = S.ler_config()
+        cfg["lista"][0]["compras"].append(self.HOJE)
+        S.gravar_config(cfg)
+        self.passa()
+        self.assertEqual(self.creme["status"], "completed")
+        self.passa()
+        # desligado em Opções › Reposição, só a Reposição daqui
+        self.config(**dict(S.ler_config(), repor={"inventario": False}))
+        self.passa(self.pao, "completed")
+        self.assertEqual((vezes, self.desde()["Pão francês"]), ([], self.HOJE))
+
+    def test_reabrir_noutro_dia_nao_desfaz(self):
+        self.passa(self.creme, "completed")
+        dia, self.S.hoje_br = self.HOJE, lambda: "2026-11-03"
+        self.passa(self.creme, "needs_action")
+        self.assertEqual((self.compras(), self.desde()["Creme de mãos"], len(self.inv.pedidos)), ([dia], dia, 1), "é para comprar outra vez")
+
+    def test_o_que_a_pessoa_mudou_depois_fica(self):
+        S = self.S
+        for mud, fica in ((dict(desde="2026-11-01"), "2026-11-01"), (dict(cada=2), "2026-05-05")):
+            self.passa(self.creme, "completed")
+            cfg = S.ler_config()
+            cfg["reposicao"][0].update(mud)
+            S.gravar_config(cfg)
+            self.passa(self.creme, "needs_action")
+            self.assertEqual((self.compras(), self.desde()["Creme de mãos"]), ([], fica), mud)
+            cfg = S.ler_config()
+            cfg["reposicao"][0]["desde"] = "2026-05-05"
+            S.gravar_config(cfg)
+        self.assertEqual(S.ler_config()["reposicao"][0]["cada"], 2, "o intervalo novo fica")
+        # tirado da Reposição no meio
+        self.passa(self.creme, "completed")
+        self.config(**dict(S.ler_config(), reposicao=[]))
+        self.passa(self.creme, "needs_action")
+        self.assertEqual((self.compras(), S.ler_config()["reposicao"], S.SYNC["erro"]), ([], [], None))
+
+    def test_dois_itens_com_a_mesma_reposicao(self):
+        """O Leite integral e o Leite desnatado concluídos no mesmo dia, com um Leite só na Reposição: reabrir um não desfaz o outro."""
+        S, antes = self.S, "2026-10-01"
+        self.inv.consumiveis = [{"nome": "Leite", "duracao_dias": 5, "dura_ate": "2026-10-06"}]
+        leites = [self.ha.item(self.ENT, "Leite integral"), self.ha.item(self.ENT, "Leite desnatado")]
+        self.config(**dict(S.ler_config(), reposicao=[{"id": "r3", "nome": "Leite", "cada": 5, "unidade": "dia", "desde": antes}]))
+        self.passa()
+        for primeiro, segundo in (leites, leites[::-1]):
+            del self.inv.pedidos[:]
+            leites[0]["status"] = "completed"
+            self.passa(leites[1], "completed")
+            self.assertEqual((self.desde(), self.ao_inventario()), ({"Leite": self.HOJE}, [("comprado", {"nome": "Leite"})]))
+            self.passa(primeiro, "needs_action")
+            self.assertEqual((self.desde(), len(self.inv.pedidos)), ({"Leite": self.HOJE}, 1), "o outro continua comprado")
+            self.passa(segundo, "needs_action")
+            self.assertEqual((self.desde(), self.ao_inventario()[1:]), ({"Leite": antes}, [("desfazer", {"nome": "Leite", "dura_ate": "2026-10-06"})]))
+
+    def test_o_arquivo_da_1_152_0(self):
+        """A 1.152.0 guardava só o dia: o item concluído antes de atualizar e reaberto depois desfaz a compra, como antes."""
+        S = self.S
+        self.passa(self.creme, "completed")
+        estado = S.ler_json(S.SYNC_FILE, {})
+        estado["de_la"] = {k: self.HOJE for k in estado["de_la"]}
+        S.gravar_json(S.SYNC_FILE, estado)
+        self.passa()
+        self.assertEqual(S.ler_json(S.SYNC_FILE, {})["de_la"], estado["de_la"])
+        self.passa(self.creme, "needs_action")
+        self.assertEqual((self.compras(), len(self.inv.pedidos), S.SYNC["erro"]), ([], 1, None))
+
+    def test_o_inventario_que_nao_responde(self):
+        S = self.S
+        with unittest.mock.patch.object(S, "consumiveis_inventario", return_value={"itens": [], "aviso": "O InventarIA não respondeu."}):
+            self.passa(self.creme, "completed")
+        self.assertEqual((self.compras(), self.desde()["Creme de mãos"], self.inv.pedidos), ([self.HOJE], self.HOJE, []))
+        self.passa(self.creme, "needs_action")
+        self.passa(self.creme, "completed")
+        self.inv.status = 404  # o InventarIA sem a rota de desfazer
+        self.passa(self.creme, "needs_action")
+        self.assertEqual((self.compras(), self.desde()["Creme de mãos"], S.SYNC["erro"]), ([], "2026-05-05", None))
+
+    def test_o_home_assistant_que_para_no_meio(self):
+        """A compra já entrou aqui, e o Home Assistant para antes de receber o item novo do painel: reabrir continua desfazendo."""
+        S, certo = self.S, self.S.ha_api
+
+        def para(metodo, caminho, corpo=None, **kw):
+            if caminho.endswith("/add_item"):
+                raise S.ErroBusca(S.HA_MUDO)
+            return certo(metodo, caminho, corpo, **kw)
+        cfg = S.ler_config()
+        cfg["lista"].append({"produto": "Detergente", "compras": []})
+        S.gravar_config(cfg)
+        self.creme["status"] = "completed"
+        with unittest.mock.patch.object(S, "ha_api", side_effect=para), self.assertRaises(S.ErroBusca):
+            S.sincronizar_lista()
+        self.assertEqual((self.compras(), self.desde()["Creme de mãos"], len(self.inv.pedidos)), ([self.HOJE], self.HOJE, 1))
+        self.passa(self.creme, "needs_action")
+        self.assertEqual((self.compras(), self.desde()["Creme de mãos"], len(self.inv.pedidos)), ([], "2026-05-05", 2))
+        self.assertIn(("Detergente", "needs_action"), self.no_ha(), "e o item novo vai na volta seguinte")
+
+    def test_reaberto_com_outro_nome(self):
+        self.passa(self.pao, "completed")
+        self.pao["summary"] = "Pão francês fresco"
+        self.passa()
+        self.passa(self.pao, "needs_action")
+        self.assertEqual((self.compras("Pão francês fresco"), self.desde()["Pão francês"]), ([], "2026-10-29"))

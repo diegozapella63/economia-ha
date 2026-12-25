@@ -47,6 +47,20 @@ class NaTela(unittest.TestCase):
             for ruim in (r"(?:^|['\">✗] ?)Não deu para", r"(?:^|[>'\"])Remover(?:$|[<'\"])", r"Voltar para est[ae] (?:versão|backup)\?", r"\bpela CorrerIA(?! Code)"):
                 self.assertEqual([x.strip()[:160] for x in textos if re.search(ruim, x)], [], f"{nome}: {ruim}")
 
+    def test_1_153_0_nenhum_ainda(self):
+        """A skill textos, regra 9: nem na tela nem nas ferramentas do CorrerIA um «ainda» («Nenhuma lista ainda.»): o vazio e a
+        espera dizem o que houve e o que fazer. Fica o do sentido.py, igual nos apps, que o servidor troca pelo passo no CorrerIA."""
+        achei = []
+        for nome in sorted(x for x in os.listdir(APP) if x.endswith(".py")):
+            arvore = ast.parse(le("app", nome))
+            docs = {id(n.body[0].value) for n in ast.walk(arvore) if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.Module)) and n.body and isinstance(n.body[0], ast.Expr)}
+            achei += [f"{nome}: {n.value.strip()[:160]}" for n in ast.walk(arvore)
+                      if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and re.search(r"\bainda\b", n.value, re.I)]
+        self.assertEqual(achei, ["sentido.py: O CorrerIA ainda não tem a chave do Gemini."])
+        pagina = re.sub(r"/\*.*?\*/|<!--.*?-->", "", PAGINA, flags=re.S).split("\n")
+        self.assertGreater(len(pagina), 5000)
+        self.assertEqual([x.strip()[:160] for x in pagina if re.search(r"\bainda\b", re.sub(r"(?:^|\s)//.*", "", x), re.I)], [])
+
     def test_o_texto_do_programa_nao_vai_para_a_tela(self):
         """Quem pega qualquer erro (Exception, OSError, o da rede) não põe o texto dele numa frase: só no log, no com_motivo e no
         _ha_falhou. Os passos de «Como foi testado» dizem só o código com que o site respondeu."""

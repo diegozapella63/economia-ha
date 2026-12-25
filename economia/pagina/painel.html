@@ -1137,6 +1137,9 @@ body:has(#v-lista:not([hidden]) #comecar:not([hidden])) #bannerAcao{display:none
 .i-botoes > .ghost.big{padding:0 8px}
 .i-botoes > .i-sim[aria-pressed="true"]{border-color:var(--accent-text);background:var(--accent-soft)}
 .i-botoes > :last-child:nth-child(odd){grid-column:1/-1}
+/* 1.153.0: no celular mais estreito (320 px), o Definir como padrão do cartão Listas ficava em três linhas, mais alto que os outros:
+   com o texto mais perto da borda e do ícone, cabe em duas, com a letra de sempre */
+@media (max-width:359px){.listas-acoes > .ghost.big{padding:0 4px;gap:6px}}
 .i-onde{margin:10px 0} /* 1.144.0: com os 8 px da grade, 18 px até os botões de cima e de baixo */
 .cod-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .cod-res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:4px}
@@ -5154,7 +5157,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       linha = comoTxt(best, b) + ' por ' + brl.format(best.total) + ' (' + ondeTxt(best.o) + ') · ' + porUn(best.total, best.Q, b);
       nota.push('Sai ' + porUn(best.total, best.Q, b) + contra(best) + '.');
       nota.push(duraTxt(best.Q) + '.');
-      if (bestAll !== best && pu(bestAll) < pu(best)) nota.push(comoTxt(bestAll, b) + ' sai ainda mais barato, mas duraria uns ' + tempoTxt(dura(bestAll.Q)) + (estimado ? ' para ' + quem.txt : '') + ', mais do que você costuma guardar.');
+      if (bestAll !== best && pu(bestAll) < pu(best)) nota.push(comoTxt(bestAll, b) + ' sai mais barato, mas duraria uns ' + tempoTxt(dura(bestAll.Q)) + (estimado ? ' para ' + quem.txt : '') + ', mais do que você costuma guardar.');
       if (!principal) nota.push('Chega em ' + best.o.prazo + (best.o.prazo > 1 ? ' dias' : ' dia') + ', depois de acabar.');
     } else if (best !== ref && vale(best)){
       eco = ecoProx(best);
@@ -5168,7 +5171,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       nota.push('Sai ' + porUn(best.total, best.Q, b) + contra(best) + '.');
       nota.push(duraTxt(best.Q) + '.');
       if (best.o.online && best.o.prazo != null && r.dias != null && best.o.prazo > r.dias) nota.push('Chega em ' + best.o.prazo + (best.o.prazo > 1 ? ' dias' : ' dia') + ', depois de acabar: compre o de sempre agora e peça este para a próxima.');
-      if (bestAll !== best && vale(bestAll)) nota.push(comoTxt(bestAll, b) + ' sai ainda mais barato, mas duraria uns ' + tempoTxt(dura(bestAll.Q)) + (estimado ? ' para ' + quem.txt : '') + ', mais do que você costuma guardar.');
+      if (bestAll !== best && vale(bestAll)) nota.push(comoTxt(bestAll, b) + ' sai mais barato, mas duraria uns ' + tempoTxt(dura(bestAll.Q)) + (estimado ? ' para ' + quem.txt : '') + ', mais do que você costuma guardar.');
     } else if (bestAll !== ref && vale(bestAll)){
       chip = '<span class="dchip warn">' + (bestAll.Q < ref.Q ? 'Compensa o menor' : 'Compensa, mas dura muito') + '</span>';
       linha = comoTxt(bestAll, b) + ' por ' + brl.format(bestAll.total) + ' (' + ondeTxt(bestAll.o) + ') · ' + porUn(bestAll.total, bestAll.Q, b);
@@ -5558,8 +5561,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     pintaVerComo(itens, resumida);
     if (MODO === 'addon' && estado.repor.inventario && !REP_F && !REP_F_PEDINDO) carregaRepFontes();
     if (!itens.length && jaComprados.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">Tudo comprado.</li>'; return; }
-    if (!itens.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">' + (aberta ? 'Nada em ' + esc(nomeLista(aberta)) + ' ainda.'
-      : listasOn() ? 'Nenhuma lista ainda.' : 'Sua lista está vazia. Adicione o que você compra sempre.') + '</li>'; return; }
+    if (!itens.length){ pintaHero(); $('wish').innerHTML = '<li class="empty">' + (aberta ? 'Nada em ' + esc(nomeLista(aberta)) + '. Adicione o que falta comprar.'
+      : listasOn() ? 'Nenhuma lista. Crie a primeira em Nova lista.' : 'Sua lista está vazia. Adicione o que você compra sempre.') + '</li>'; return; }
     pintaHero();
     // o que vale para vários itens é dito uma vez só, aqui em cima, e não em cada cartão
     // 1.107.0 (o dono, com a dica do «Pode escrever só o produto…» e o «Abra uma lista para pôr itens.»: "Tira fora tudo isso"):
@@ -12330,7 +12333,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   T_IC.pill = '<path d="M10.5 20.5a5 5 0 0 1-7-7l9-9a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/>'; T_IC.box = '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
   var T_PAL = [[/^O que lembrar/, 'edit'], [/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
     [/^Sincronizar/, 'list'], [/novos/i, 'plus'], [/acabando/i, 'clock'], [/sensores/i, 'activity'], [/Cor do dia/, 'calendar'],
-    [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
+    [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens|baixou de preço/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
     [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp|celular/i, 'phone'], [/Quem|pessoa/i, 'user']];
   // 1.67.5: o ícone pequeno antes do título de cada campo (.group > h3), também nos que a tela desenha depois
   T_IC.pata = IC_PICK.petshops;

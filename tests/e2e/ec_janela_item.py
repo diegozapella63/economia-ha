@@ -186,7 +186,7 @@ async def main():
             check(it.get("listas") == ["mes"] and "Adicionado a Compra mensal" in await pg.text_content("#toast"), f"escolhida outra lista, o item entra nela ({it})")
             await pg.click('#listasBar [data-la="semana"]')
             t = " ".join((await pg.inner_text("#wish")).split())
-            check(t.startswith("Nada em Compra semanal ainda.") and "aqui" not in t, f"a lista vazia sem o «aqui» ({t[:80]})")
+            check(t.startswith("Nada em Compra semanal. Adicione o que falta comprar.") and "aqui" not in t, f"a lista vazia sem o «aqui» ({t[:80]})")
             await b.close()
     resumo()
 

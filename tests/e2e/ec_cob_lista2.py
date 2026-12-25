@@ -102,7 +102,7 @@ async def main():
             # -- as listas prontas sem nenhuma lista
             r = await pg.evaluate("""() => { const T = ECO_T, l0 = T.estado.lista; T.estado.opcoes.listas = true; T.estado.listas = []; T.estado.lista = []; T.pintaLista();
               const t = document.getElementById('wish').textContent; T.estado.lista = l0; T.estado.opcoes.listas = false; T.pintaLista(); return t; }""")
-            check("Nenhuma lista ainda." in r, f"as listas prontas sem nenhuma ({r})")
+            check("Nenhuma lista. Crie a primeira em Nova lista." in r, f"as listas prontas sem nenhuma ({r})")
 
             check(not erros, f"nenhum erro na tela ({erros})")
             await b.close()

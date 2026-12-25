@@ -40,7 +40,7 @@ async def main():
             await frango.locator(DC).first.evaluate("d => { d.open = true; }")
             nt = limpo(await frango.locator(DC).first.locator(".i-tam").first.inner_text())
             check("Sai R$ 14,90/kg, contra R$ 16,90/kg no próximo mais barato (Peito de frango bandeja 1 kg, Mercado Azul)." in nt, f"o próximo depois dele, não a caixa que ficou de fora ({nt})")
-            check("Para 2 pessoas, dura uns 18 dias." in nt and "Peito de frango caixa 18 kg sai ainda mais barato, mas duraria uns 5 meses para 2 pessoas, mais do que você costuma guardar." in nt,
+            check("Para 2 pessoas, dura uns 18 dias." in nt and "Peito de frango caixa 18 kg sai mais barato, mas duraria uns 5 meses para 2 pessoas, mais do que você costuma guardar." in nt,
                   f"quanto dura, pelo tamanho da casa ({nt})")
             # 1.36.11: a caixa sai do Comparar tamanhos e fica em Desconsiderados (n), recolhido logo abaixo
             tam = frango.locator(DC + ":not(.i-fora)").first

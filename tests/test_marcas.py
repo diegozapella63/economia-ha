@@ -377,7 +377,7 @@ class Ferramenta(Base):
             return original(*a)
         S.marcas_nas_lojas = segura
         self.assertIn("Comecei a buscar as marcas de Leite", S._ferr_marcas({"produto": "Leite"}, S.ler_config(), None))
-        self.assertIn("Ainda estou buscando", S._ferr_marcas({"produto": "Leite"}, S.ler_config(), None))
+        self.assertIn("Estou buscando as marcas de Leite", S._ferr_marcas({"produto": "Leite"}, S.ler_config(), None))
         solta.set()
         self.espera(lambda: S.marcas_do_item("Leite")["estado"] == "pronto", 15)
         t = S._ferr_marcas({"produto": "Leite"}, S.ler_config(), None)

@@ -414,7 +414,7 @@ A aba **Online** compara iFood, Rappi, Mercado Livre, Amazon e os outros marcado
 Em **Mais › Configurações › Integrações › Lista do Home Assistant**, escolha a lista de tarefas que o EconomIA deve acompanhar (por exemplo, a **Lista de compras**). A partir daí:
 
 - O que você pedir ao Assist, como "adicione café na lista de compras", aparece no Agora em até um minuto.
-- Marcar um item como concluído na lista do Home Assistant conta como **Comprei hoje** no EconomIA, e o **Comprei hoje** do EconomIA conclui o item lá. Marcou por engano? Reabra o item lá no mesmo dia: a compra sai do EconomIA também.
+- Marcar um item como concluído na lista do Home Assistant conta como **Comprei hoje** no EconomIA: a compra do dia entra, a **Reposição** dele recomeça e o consumível do InventarIA passa a contar de hoje. O **Comprei hoje** do EconomIA conclui o item lá. Marcou por engano? Reabra o item lá no mesmo dia: a compra sai do EconomIA também, e a Reposição volta a contar de onde estava.
 - Apagar um item na lista do Home Assistant tira do Agora (fica no **Histórico**), e **Tirar da lista** no EconomIA tira de lá.
 - Trocar o nome de um item na lista do Home Assistant troca aqui também, com as compras de antes.
 - O que o CorrerIA (WhatsApp, Claude e Gemini) põe na lista vai para a lista do Home Assistant na hora.
@@ -476,7 +476,7 @@ A memória fica na pasta share do Home Assistant (`share/familia/memoria_ia.json
 
 ## Histórico de preços
 
-A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). No **Agora**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Exportar e no Backup. O preço que você pagou entra pelo **Quanto pagou?**, no aviso do **Comprei hoje**, ou pelo CorrerIA, ao anotar uma compra (diga quanto pagou e onde, ou mande a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
+A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). No **Agora**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Exportar e no Backup. O preço que você pagou entra pelo **Quanto pagou?**, no aviso do **Comprei hoje**, ou pelo CorrerIA, ao anotar uma compra (diga quanto pagou, no total ou em cada unidade, e onde, ou mande a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
 
 ## Gráficos
 

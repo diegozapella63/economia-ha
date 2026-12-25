@@ -115,7 +115,7 @@ async def main():
             await pg.wait_for_timeout(400)
             check(await barra(pg) == ["Nenhuma 3", "Compra semanal 0", "Nova lista"] and await padrao(pg) == ["Compra semanal"], f"renomeada e aberta, ainda a padrão ({await barra(pg)})")
             check(await pg.get_attribute('#listasBar [data-la]:not([data-la=""])', "aria-pressed") == "true", "a lista nova fica aberta")
-            check((await pg.inner_text("#wish")).strip() == "Nada em Compra semanal ainda.", f"vazia, sem o «aqui» ({await pg.inner_text('#wish')})")
+            check((await pg.inner_text("#wish")).strip() == "Nada em Compra semanal. Adicione o que falta comprar.", f"vazia, sem o «aqui» ({await pg.inner_text('#wish')})")
             await novo_item(pg)
             check(await pg.input_value("#novoLista") == sem_id(app) and await pg.locator("#addLista").is_hidden(), "a janela abre na lista aberta (uma só: sem o campo Lista)")
             check(await pg.locator("#limpar").is_hidden(), "numa lista pronta, sem Limpar lista")
@@ -216,6 +216,20 @@ async def main():
             check(de(app, sem["id"]) == ["Café torrado em grãos", "Leite integral"] and de(app, men["id"]) == ["Pão de forma"], "o pão foi para a mensal e saiu da semanal")
             check(await barra(pg) == ["Nenhuma 1", "Compra semanal 2", "Compra mensal 1", "Nova lista"] and sorted(await nomes(pg)) == ["Café torrado em grãos", "Leite integral"],
                   f"a barra conta ({await barra(pg)})")
+            # 1.153.0: em 320 px, o Definir como padrão quebrava em três linhas e a fileira dele ficava mais alta: no máximo duas, com a
+            # letra de sempre em todos
+            await abre(pg, "Compra mensal")
+            for larg in (320, 360, 390):
+                await pg.set_viewport_size({"width": larg, "height": 844})
+                await espera(pg, f"() => innerWidth === {larg}")
+                ac = await pg.evaluate("""() => { semCorte.conferir(document); return [...document.querySelectorAll('#listasExtra .listas-acoes > *')].map((b) => {
+                    const r = document.createRange(), ys = new Set(), q = b.getBoundingClientRect(); r.selectNodeContents(b.lastChild);
+                    [...r.getClientRects()].forEach((x) => ys.add(Math.round(x.top)));
+                    return [b.textContent.trim(), ys.size, Math.round(q.height), getComputedStyle(b).fontSize, b.querySelectorAll('svg').length, b.scrollWidth <= b.clientWidth]; }); }""")
+                check([x[0] for x in ac] == ["Mandar a lista", "Mover itens", "Definir como padrão", "Editar", "Apagar lista"]
+                      and max(x[1] for x in ac) <= 2 and all(x[2:] == [50, "15px", 1, True] for x in ac), f"{larg} px: as ações da lista em até duas linhas, do mesmo tamanho ({ac})")
+                if larg == 320:
+                    await shot(pg, "listas-acoes-320")
             # de Nenhuma, Marcar todos para a semanal: vazia, Nenhuma some e a semanal fica aberta
             await abre(pg, "Nenhuma")
             # 1.107.0 (o dono: "Se eu aperto em voltar aqui não deve sair do app e sim apertar o cancelar"): o Voltar do

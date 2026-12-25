@@ -366,7 +366,7 @@ class MapaEFontes(Servidor):
         self.assertEqual({c: [l["nome"] for l in v] for c, v in m["lojas"].items()}, {"farmacias": ["Farmácia Bem Estar"], "mercados": ["Mercado Solaris"]})
         self.espera("/api/lojas-mapa/teste", lambda t: t["rodando"])  # parado no site da Farmácia Bem Estar, que demora
         st, d = self.pede("POST", "/api/lojas-mapa/atualizar", {})
-        self.assertEqual(d["msg"], "Ainda estou testando as lojas. Espere terminar.")
+        self.assertEqual(d["msg"], "Estou testando as lojas. Espere terminar.")
         st, d = self.pede("POST", "/api/lojas-mapa/testar-loja", {"categoria": "mercados", "rede": "merc-mercado-solaris"})
         self.assertEqual((st, d), (409, {"ok": False, "msg": "Já tem um teste rodando. Espere ele terminar."}))
         self.solta.set()
