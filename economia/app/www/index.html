@@ -80,6 +80,9 @@ ul,ol{padding:0;list-style:none}
    tem a cheia (--accent, os fundos, com o --on-accent em cima) e a da letra (--accent-ink); o --accent-text, dos textos, dos ícones e
    dos contornos, é a da letra no claro e a cheia no escuro */
 :root[data-cor="vermelho"]{--accent:#FF5A4F;--on-accent:#290E0D;--accent-ink:#C42A1F;--suave-claro:#FFE5E3;--suave-escuro:#462321;--tag-ring:#FFA49E}
+/* 1.149.0 (a cor do dia no teste das janelas): a letra do vermelho no escuro, mais clara, se lê também sobre o fundo das etiquetas (4,9:1; era 4,3:1) */
+@media (prefers-color-scheme: dark){:root[data-cor="vermelho"]:not([data-theme="light"]){--accent-text:#FF7268}}
+:root[data-theme="dark"][data-cor="vermelho"]{--accent-text:#FF7268}
 :root[data-cor="coral"]{--accent:#FF8A65;--on-accent:#291610;--accent-ink:#C2410C;--suave-claro:#FFECE6;--suave-escuro:#462D26;--tag-ring:#FFBFAA}
 :root[data-cor="laranja"]{--accent:#FFA23E;--on-accent:#291A0A;--accent-ink:#B45309;--suave-claro:#FFF0E0;--suave-escuro:#46321D;--tag-ring:#FFCC95}
 :root[data-cor="ouro"]{--accent:#F2C14E;--on-accent:#271F0C;--accent-ink:#8A6100;--suave-claro:#FDF5E3;--suave-escuro:#433921;--tag-ring:#F8DD9E}
@@ -2796,6 +2799,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div><h3 class="set-t"><label for="iaVoz">Fala para texto</label></h3></div>
         <select class="field" id="iaVoz" aria-label="Fala para texto"></select>
       </div>
+      <p class="sec-meta" id="vozGoogle" hidden>O áudio vai para o Google. No nível grátis, o Google usa o áudio para melhorar os produtos dele.</p>
       <div class="row-form"><button type="button" class="ghost big" id="vozTestar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>Verificar de novo</button></div>
       <div class="passos-box" id="vozComo" hidden><b>Como configurar</b><ol class="passos">
         <li>Com o <a class="site" href="https://www.nabucasa.com/" target="_blank" rel="noopener noreferrer">Home Assistant Cloud</a>, a fala para texto já vem pronta.</li>
@@ -6430,7 +6434,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.148.0';
+  var VERSAO = '1.149.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -8862,6 +8866,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + ops.map(function(o){ return '<option value="' + esc(o.id) + '">' + esc(o.nome) + '</option>'; }).join('');
     sel.value = escolhida;
     $('vozLinha').hidden = !ops.length;
+    $('vozGoogle').hidden = escolhida !== 'correria.gemini';  // 1.149.0: o Gemini do CorrerIA: para onde o áudio vai
     $('vozComo').hidden = !v || !!v.pronta || !!v.fora;  // sem a resposta do Home Assistant, os passos não ajudam
     el.className = 'ia-st' + (v && v.pronta ? ' ok' : v && v.pronta === false ? ' erro' : '');
     var st = !v ? ['Verificando…', ''] : v.pronta
@@ -12214,7 +12219,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (CORRERIA_ST) CORRERIA_ST.ligada = this.checked;
     // 1.119.0: o Claude e o Gemini do CorrerIA vêm e vão nas caixas das IAs
     // 1.121.0: o Gemini pelo CorrerIA do Para reconhecer o mesmo produto (1.125.0) depende desta
-    salvar(this.checked ? 'CorrerIA ligado' : 'CorrerIA desligado').then(function(){ if (estado.usar_ia) carregaIAs(); recarregaGemini(); }); pintaCorreria();
+    salvar(this.checked ? 'CorrerIA ligado' : 'CorrerIA desligado').then(function(){ if (estado.usar_ia){ carregaIAs(); carregaVoz(); } recarregaGemini(); }); pintaCorreria();
   });
   $('sensores').addEventListener('change', function(){
     estado.sensores = this.checked; salvar(this.checked ? 'Sensores ligados' : 'Sensores desligados'); pintaAjustes(); pintaUso();
@@ -13081,7 +13086,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // eram contados como busca
   // 1.134.1 (o dono: "precisa ser claro o que é, estamos falando de custos"): os mesmos nomes do TAREFAS_IA do servidor,
   // que vão como task_name para o CorrerIA
-  var USO_TIPO = {busca:'Pesquisar preços da lista na internet', itens:'Pesquisar de novo os itens sem preço', encarte:'Ler os encartes das lojas', fotos:'Ler a lista de uma foto ou mensagem', fala:'Ler a lista de compras falada', cupons:'Ler os cupons de desconto de um print', nota:'Ler a nota ou o cupom fiscal da compra', conversa:'Conversa por chat', avaliar:'Avaliar um produto pelas avaliações', preco_bom:'Conferir se o preço está bom', sentido:'Reconhecer o mesmo produto nas lojas e ofertas', clube:'Achar os benefícios do clube de uma loja', sites:'Achar o site de cada loja', teste:'Testar a IA'};
+  var USO_TIPO = {busca:'Pesquisar preços da lista na internet', itens:'Pesquisar de novo os itens sem preço', encarte:'Ler os encartes das lojas', fotos:'Ler a lista de uma foto ou mensagem', fala:'Ler a lista de compras falada', voz:'Passar a fala para texto', cupons:'Ler os cupons de desconto de um print', nota:'Ler a nota ou o cupom fiscal da compra', conversa:'Conversa por chat', avaliar:'Avaliar um produto pelas avaliações', preco_bom:'Conferir se o preço está bom', sentido:'Reconhecer o mesmo produto nas lojas e ofertas', clube:'Achar os benefícios do clube de uma loja', sites:'Achar o site de cada loja', teste:'Testar a IA'};
   var USO_RES = {ok:'', cota:'recusado pelo limite', formato:'resposta que não deu para ler', erro:'erro'};  // 1.121.0: o do CorrerIA
   var DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function usoExemplo(){

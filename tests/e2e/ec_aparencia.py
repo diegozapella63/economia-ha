@@ -39,7 +39,7 @@ DOZE_JS = """() => { const R = document.documentElement, antes = R.getAttribute(
   const marcado = document.querySelector('#tema [aria-checked="true"]'); marcado.style.transition = letra.style.transition = 'none';
   for (const b of document.querySelectorAll('#cores [data-v]')) { R.setAttribute('data-cor', b.dataset.v);
     const v = (n) => rgb(getComputedStyle(R).getPropertyValue(n).trim()), t = getComputedStyle(marcado);
-    const cheia = v('--accent'), tom = claro ? v('--accent-ink') : cheia;
+    const cheia = v('--accent'), tom = claro ? v('--accent-ink') : v('--accent-text');
     const ig = (x, y) => x.join() === y.join();
     if (!ig(rgb(t.backgroundColor), cheia) || !ig(rgb(getComputedStyle(letra).color), tom)) fora.push(b.dataset.v + ': o fundo ou a letra em outra cor');
     if (ct(rgb(t.color), cheia) < 4.5 || ct(tom, cartao) < 4.5) fora.push(b.dataset.v + ': não se lê ' + [ct(rgb(t.color), cheia).toFixed(2), ct(tom, cartao).toFixed(2)]); }

@@ -16,6 +16,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from apoio import APP, Cenario, porta_livre
+from ha_falso import estado
 
 import sys
 if APP not in sys.path:
@@ -81,6 +82,15 @@ def central(arq, url, ip_url=None, ia=("correria.claude", "correria.gemini"), ro
 
 
 # ---------------------------------------------------------------------------------------------------------------
+def com_fala(arq, **mais):
+    """O central.json do CorrerIA 1.164.0 com a chave do Gemini: ele também passa a fala para texto."""
+    with open(arq, encoding="utf-8") as f:
+        c = json.load(f)
+    c["transcrever"] = {"id": "correria.gemini", "nome": "Gemini (pelo CorrerIA)", "modelo": "gemini-transcribe-1", "rota": "/api/central/transcrever", **mais}
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump(c, f)
+
+
 class Modulo(unittest.TestCase):
     """central_ia.py sozinho: igual nos apps em Python (como o lib/correria.js dos apps em Node)."""
 
@@ -101,6 +111,37 @@ class Modulo(unittest.TestCase):
         with self.assertRaises(C.Erro) as e:
             self.gerar(**kw)
         return e.exception.codigo, str(e.exception)
+
+    def test_falar_pelo_gemini(self):
+        """CorrerIA 1.164.0: o Gemini de lá na Fala para texto: o nome dele, o áudio em base64, o texto e cada erro."""
+        pcm = b"\0\1" * 8000
+        self.assertEqual((C.fala(None), C.fala(self.arq)), ("", ""), "a opção CorrerIA desligada; sem o arquivo")
+        central(self.arq, self.cr.url)
+        self.assertEqual(C.fala(self.arq), "", "o CorrerIA antigo, ou sem a chave do Gemini")
+        for arq in (None, self.arq):
+            with self.assertRaises(C.Erro) as e:
+                C.transcrever(arq, "k", "app-x", pcm)
+            self.assertEqual((e.exception.codigo, str(e.exception)), ("gone", C.saiu("correria.gemini")))
+        com_fala(self.arq, rota="/x?y=1")
+        self.assertEqual(C.fala(self.arq), "", "uma rota estranha não vale")
+        com_fala(self.arq, nome=" ")
+        self.assertEqual(C.fala(self.arq), "Gemini pelo CorrerIA", "o nome de reserva")
+        com_fala(self.arq)
+        self.assertEqual(C.fala(self.arq), "Gemini (pelo CorrerIA)")
+        self.cr.responder = lambda corpo: (200, {"texto": " Comprar leite. ", "modelo": "gemini-transcribe-1", "uso": USO}, {})
+        self.assertEqual(C.transcrever(self.arq, "chave-de-teste-1234", "app-x", pcm), {"texto": "Comprar leite.", "modelo": "gemini-transcribe-1", "uso": USO})
+        rota, cab, corpo = self.cr.pedidos[-1]
+        cab = {k.lower(): v for k, v in cab.items()}
+        self.assertEqual((rota, cab["authorization"], cab["x-app"], list(corpo)), ("/api/central/transcrever", "Bearer chave-de-teste-1234", "app-x", ["audio"]))
+        self.assertEqual(base64.b64decode(corpo["audio"]), pcm)
+        for resposta, codigo, texto in (((503, {}, {}), "central_fora", "O Gemini pelo CorrerIA não respondeu. Tente de novo."),
+                                        ((200, {"outro": 1}, {}), "formato", "O Gemini pelo CorrerIA não respondeu no formato esperado. Tente de novo."),
+                                        ((429, {"espera": 120}, {}), "cota", "O limite do dia no CorrerIA acabou. Tente de novo em 2 min."),
+                                        ((401, {}, {}), "central_negou", C.NEGOU)):
+            self.cr.responder = lambda corpo, r=resposta: r
+            with self.assertRaises(C.Erro) as e:
+                C.transcrever(self.arq, "k", "app-x", pcm)
+            self.assertEqual((e.exception.codigo, str(e.exception)), (codigo, texto))
 
     def test_o_arquivo_fica_ao_lado_da_pasta_do_app(self):
         self.assertEqual(C.arquivo("/share/economia"), os.path.join("/share", "correria", "central.json"))
@@ -505,6 +546,49 @@ class PeloCorreria(ComCorreria):
         self.ajusta(conversa="ai_task.da_casa")
         with self.assertRaisesRegex(S.ErroBusca, "não tem acesso ao Home Assistant"):
             S.chamar_ai_task("EconomIA: Conversa por chat", "oi", uso="conversa")
+
+
+class FalarPeloGemini(ComCorreria):
+    def test_1_149_0_a_opcao_o_texto_e_os_erros(self):
+        """O Gemini do CorrerIA na Fala para texto: mais uma opção da lista, só para quem a escolhe; o áudio vai ao CorrerIA, e
+        os tokens e o custo ficam no Uso da IA."""
+        S, pcm = self.S, b"\0\1" * 8000
+        self.ha.estados["stt.casa"] = estado("stt.casa", "unknown", friendly_name="Voz da casa")
+        ids = lambda: [(o["id"], o["nome"]) for o in S.voz_status()["opcoes"]]  # noqa: E731
+        self.assertEqual(ids(), [("stt.casa", "Voz da casa")], "o CorrerIA sem a chave do Gemini")
+        com_fala(self.arq)
+        self.assertEqual(ids()[1:], [("correria.gemini", "Gemini pelo CorrerIA")], "o nome das caixas das IAs")
+        self.assertEqual(S.voz_status()["motor"], "stt.casa", "o automático nunca é o Gemini")
+        self.ajusta(voz="correria.gemini")
+        st = S.voz_status()
+        self.assertEqual((st["pronta"], st["motor"], st["nome"], st["selecionada"], st["escolha_sumiu"]),
+                         (True, "correria.gemini", "Gemini pelo CorrerIA", "correria.gemini", False))
+        self.cr.responder = lambda corpo: (200, {"texto": "Compra leite.", "uso": USO}, {})
+        self.assertEqual(S.voz_texto(pcm), {"texto": "Compra leite.", "nome": "Gemini pelo CorrerIA"})
+        rota, _, corpo = self.cr.pedidos[-1]
+        self.assertEqual((rota, base64.b64decode(corpo["audio"])), ("/api/central/transcrever", pcm))
+        c = S.uso_resumo()["ultimas"][0]
+        self.assertEqual((c["tipo"], c["ia"], c["tokens"], c["custo_usd"], c["resultado"]), ("voz", "correria.gemini", 1500, 0.0042, "ok"))
+        for resposta, texto, fim in (((200, {"texto": " ", "uso": USO}, {}), "Não entendi. Tente de novo, mais perto do microfone.", "ok"),
+                                     ((429, {"espera": 120}, {}), "O limite do dia no CorrerIA acabou. Tente de novo em 2 min.", "cota"),
+                                     ((503, {}, {}), "O Gemini pelo CorrerIA não respondeu. Tente de novo.", "erro")):
+            self.cr.responder = lambda corpo, r=resposta: r
+            with self.assertRaises(S.ErroBusca) as e:
+                S.voz_texto(pcm)
+            self.assertEqual((str(e.exception), S.uso_resumo()["ultimas"][0]["resultado"]), (texto, fim))
+        os.remove(self.arq)
+        st = S.voz_status()
+        self.assertEqual((st["motor"], st["selecionada"], st["escolha_sumiu"], len(st["opcoes"])), ("stt.casa", "", True, 1), "a que saiu: o automático, e a tela diz")
+        with self.assertRaisesRegex(S.voz.ErroVoz, "não está mais disponível"):
+            S.gemini_texto(pcm)
+
+    def test_sem_fala_para_texto_no_home_assistant(self):
+        S = self.S
+        com_fala(self.arq)
+        st = S.voz_status()
+        self.assertEqual((st["pronta"], [o["id"] for o in st["opcoes"]]), (False, ["correria.gemini"]), "dá para escolher o Gemini")
+        self.ajusta(voz="correria.gemini")
+        self.assertTrue(S.voz_status()["pronta"])
 
 
 class Rota(ComCorreria):

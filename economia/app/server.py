@@ -1685,6 +1685,7 @@ TAREFAS_IA = {
     "encarte": "Ler os encartes das lojas",
     "fotos": "Ler a lista de uma foto ou mensagem",
     "fala": "Ler a lista de compras falada",
+    "voz": "Passar a fala para texto",  # 1.149.0: o Falar pelo Gemini do CorrerIA
     "cupons": "Ler os cupons de desconto de um print",
     "nota": "Ler a nota ou o cupom fiscal da compra",
     "conversa": "Conversa por chat",  # a tela Conversa (o dono: "tudo é conversado por chat")
@@ -11221,8 +11222,28 @@ def comeca_encarte(dado):
 
 
 # ---------- Falar: o áudio vai para a fala para texto do Home Assistant ----------
+def gemini_fala():
+    """1.149.0 (o dono, com a lista de ideias: "Os 8 juntos / Pode fazer essa sessão inteira"): o nome do Gemini do
+    CorrerIA na Fala para texto, ou "" sem ele (a opção CorrerIA desligada aqui, ou o CorrerIA sem a chave do Gemini)."""
+    return central_ia.IAS[central_ia.GEMINI] if correria_pronta() and central_ia.fala(CENTRAL_ARQ) else ""
+
+
+def gemini_texto(pcm):
+    """O que foi dito, pelo Gemini do CorrerIA, com os tokens e o custo no Uso da IA."""
+    inicio, uso, resultado = time.time(), None, "ok"
+    try:
+        r = central_ia.transcrever(CENTRAL_ARQ if correria_pronta() else None, correria_chave(), "economia", pcm, log=log)
+        uso = r["uso"]
+        return r["texto"]
+    except central_ia.Erro as e:
+        resultado = "cota" if e.codigo == "cota" else "erro"
+        raise voz.ErroVoz(str(e)) from None
+    finally:
+        registra_uso(tarefa_ia("voz"), voz.GEMINI, 0, 0, 0, time.time() - inicio, resultado, uso)
+
+
 VOZ = voz.Voz(HA_API, HA_WS, None, lambda *a: log(" ".join(str(x) for x in a)), simulada=VOZ_SIMULADA,
-              texto_simulado="Compra leite integral, dois pacotes de café de 500 gramas e detergente")
+              texto_simulado="Compra leite integral, dois pacotes de café de 500 gramas e detergente", gemini=(gemini_fala, gemini_texto))
 
 
 # 1.121.0 (os textos da família, «sim, pode seguir»): o que fazer quando o Home Assistant não tem fala para texto (o voz.py,
@@ -11242,7 +11263,7 @@ def voz_status():
     st = VOZ.status(escolha)
     if str(st.get("motivo") or "").startswith(VOZ_SEM_MOTOR):
         st["motivo"] = VOZ_COMO
-    st["opcoes"] = [{"id": o["id"], "nome": o["nome"], "preferido": o["preferido"]} for o in VOZ.opcoes()]
+    st["opcoes"] = [{"id": o["id"], "nome": o["nome"], "preferido": o["preferido"]} for o in st["opcoes"]]
     st["escolha"] = escolha or ""
     return st
 

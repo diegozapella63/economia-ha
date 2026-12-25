@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.149.0
+
+- **Falar pelo Gemini**: com o CorrerIA ligado (1.164.0 ou mais novo) e a chave do Gemini lá, a **Fala para texto** (Mais ›
+  Configurações › Integrações › Falar) tem mais uma opção, o **Gemini pelo CorrerIA**. Serve também para quem não tem fala para
+  texto no Home Assistant. O áudio vai para o Google; no nível grátis, o Google usa o áudio para melhorar os produtos dele.
+- **Cor do app em vermelho**: no tema escuro, o vermelho das letras ficou mais claro, e as etiquetas, mais fáceis de ler.
+
 ## 1.148.0
 
 - **Instalar e atualizar**: o app chega montado, e o seu Home Assistant só baixa. Atualizar fica mais rápido, e a
