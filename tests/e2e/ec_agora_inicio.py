@@ -42,10 +42,11 @@ async def main():
                 check(vis == mostra, f"casa {nome}: o Vamos começar {'aparece' if mostra else 'não aparece'}")
                 if mostra:
                     t = " ".join((await pg.inner_text("#comecar")).split())
-                    # 1.144.0: os três passos, com o CEP desta casa já salvo, e o botão de cada um
-                    check(all(x in t for x in ("CEP salvo.", "Toque em Buscar ofertas.", "Adicione o primeiro item.")), f"os três passos ({t})")
-                    bt = [" ".join(x.split()) for x in await pg.locator("#comecar .row-form button").all_inner_texts()]
-                    check(bt == ["Preencher o perfil", "Adicionar item", "Importar lista"], f"os botões dos passos ({bt})")
+                    # 1.147.0 (o começo igual nos 8 apps): uma frase, o passo certo (o primeiro item, com o CEP desta casa já salvo) e as opções
+                    check("Adicione o que vocês compram sempre, como café ou sabão." in t, f"a frase ({t})")
+                    bt = await pg.evaluate("""() => [...document.querySelectorAll('#comecar .comeco-acts button')].map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.left), Math.round(r.width), Math.round(r.height)]; })""")
+                    check([x[0] for x in bt] == ["Adicionar item", "Preencher o perfil", "Importar lista"] and len({x[3] for x in bt}) == 1, f"os botões, da mesma altura ({bt})")
+                    check(not await pg.locator("#comecar.dobra").count() and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "o cartão não dobra nem passa da tela")
                 await b.close()
 
         with App(BASE, buscar=False) as app:

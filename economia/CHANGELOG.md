@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.147.0
+
+- **Vamos começar**: o cartão da casa nova, no Agora, ficou igual nos 8 apps: salvar o CEP e, com ele salvo, adicionar o primeiro item. Importar uma lista também fica ali.
+- **Tecla /**: no computador, leva o cursor ao **Procurar** da tela; numa tela sem ele, abre as **Ofertas**. A dica aparece no campo.
+
 ## 1.146.0
 
 - **Menu do lado**: no computador, o botão ao lado do nome do app recolhe o menu, e a tela ganha a largura. Ficam os ícones, com o número vermelho no canto; passe o mouse para ver o nome da tela. O mesmo botão abre de novo, e o aparelho lembra.

@@ -981,11 +981,22 @@ li.escolhida{border-color:var(--accent-text) !important}
 @media (max-width:360px){.fd-box{margin-left:6px;padding:4px 10px 8px}}
 .fonte-det .fonte-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 4px;color:var(--muted)}
 .fonte-det .fonte-info > .r-l{flex:1 1 100%}
+/* 1.147.0 (o começo igual nos 8 apps): o cartão «Vamos começar» da casa nova, embaixo do cupom. No celular, um botão por
+   linha; no computador, dois, e o primeiro (o passo certo) sozinho na linha quando sobra um. Com o cartão à vista, o aviso do
+   Exemplo fica sem o Salvar o CEP dele */
+.hero > .comeco{max-width:none;margin:0}
+.comeco > .sec-meta{margin:0}
+.comeco-acts{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.comeco-acts > button{width:100%;min-width:0;margin:0}
+@media (min-width:1000px){
+  .comeco-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .comeco-acts:not(.sc-linha):not(:has(> [hidden])) > :first-child:nth-last-child(odd){grid-column:1/-1}
+}
+body:has(#v-lista:not([hidden]) #comecar:not([hidden])) #bannerAcao{display:none}
 .passos{margin:4px 0 0;display:flex;flex-direction:column;gap:10px;counter-reset:passo}
 .passos li{position:relative;padding-left:2em;font-size:14px;line-height:1.5;color:var(--muted);counter-increment:passo}
 .passos li::before{content:counter(passo);position:absolute;left:0;top:.1em;width:1.45em;height:1.45em;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .passos li b{color:var(--ink);font-weight:600}
-.passos li.feito::before{content:"✓"}
 /* 1.52.0: a Memória da IA: o campo de uma linha (aumenta puxando o canto) e a lista das frases, com a linha fina entre elas */
 .mem-campo > textarea.field{flex:1 1 100%;width:100%;height:auto;min-height:50px;max-height:40vh;field-sizing:content;resize:vertical}
 .mem-campo > textarea.field::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1526,6 +1537,11 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 /* 1.106.0 (o dono, com o Procurar das Lojas ao lado do de outro app: "tem diferença, o procurar, parece que os filtros"): toda
    busca com o fundo cinza dos outros apps (o cartão misturado com 5% do texto), não o fundo dos campos, que é o da página */
 .busca-lupa>input.field,.busca-rapida input.field{background:color-mix(in srgb,var(--surface) 95%,var(--ink))}
+/* a dica da tecla «/» no Procurar: só no computador, com o campo vazio */
+.busca-lupa, .busca-rapida { position: relative; }
+.busca-lupa kbd, .busca-rapida kbd { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--surface) 81%, var(--ink)); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1; pointer-events: none; }
+.busca-lupa input:focus ~ kbd, .busca-rapida input:focus ~ kbd, .busca-lupa input:not(:placeholder-shown) ~ kbd, .busca-rapida input:not(:placeholder-shown) ~ kbd { display: none; }
+@media (max-width: 999px), (pointer: coarse) { .busca-lupa kbd, .busca-rapida kbd { display: none; } }
 /* 1.77.0 (o PADROES.md, «Campo obrigatório»; o dono: "campos obrigatórios deve ter talvez uma borda diferente"): o campo
    que o Salvar recusa vazio tem a borda na cor do app, misturada com a de sempre, com a mesma espessura; recusado
    (aria-invalid), a borda vermelha, a do Apagar, até a pessoa escrever */
@@ -1799,6 +1815,12 @@ html.so-janela #falarBtn{display:none!important}  /* 1.108.0: no CorrerIA, o Fal
   .hero:has(> .opps[hidden]){grid-template-areas:"recibo listas"}
   .hero:has(> .listas-wrap[hidden]){grid-template-areas:"recibo opps"}
   .hero:has(> .listas-wrap[hidden]):has(> .opps[hidden]){grid-template-areas:"recibo recibo"}
+  /* 1.147.0: com o «Vamos começar», ele ao lado do cupom ou, com as listas prontas, numa linha dele */
+  .hero:has(> #comecar:not([hidden])){grid-template-areas:"recibo listas" "comecar comecar" "opps opps"}
+  .hero:has(> #comecar:not([hidden])):has(> .opps[hidden]){grid-template-areas:"recibo listas" "comecar comecar"}
+  .hero:has(> #comecar:not([hidden])):has(> .listas-wrap[hidden]){grid-template-areas:"recibo comecar" "opps opps"}
+  .hero:has(> #comecar:not([hidden])):has(> .listas-wrap[hidden]):has(> .opps[hidden]){grid-template-areas:"recibo comecar"}
+  .hero > #comecar{grid-area:comecar}
   .hero > .listas-wrap{grid-area:listas}
   .hero > .recibo-wrap{grid-area:recibo;max-width:none;display:flex;flex-direction:column}
   .hero > .recibo-wrap > .recibo{flex:1}
@@ -2317,7 +2339,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   <!-- OFERTAS -->
   <section class="view" id="v-ofertas" aria-label="Ofertas" hidden>
     <!-- 1.128.0 (o dono: "procrurar deve estar acima d aba farmacias, mercados..."): o Procurar acima das abas de categoria -->
-    <div class="busca-linha" id="ofLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="ofBusca" placeholder="Procurar" aria-label="Procurar nas ofertas e nos cupons" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="ofDobrar" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-ofertas" data-min="1" hidden></button></div>
+    <div class="busca-linha" id="ofLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="ofBusca" placeholder="Procurar" aria-label="Procurar nas ofertas e nos cupons" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></div><button type="button" class="dobrar-tudo" id="ofDobrar" data-cabecas=".panel.dobra > .sec-head" data-escopo="#v-ofertas" data-min="1" hidden></button></div>
     <div class="catbar">
       <div class="mais-abas lojas-abas" id="cats" role="tablist" aria-label="Tipo de loja"></div>
       <p class="cat-note" id="catNote"></p>
@@ -2388,21 +2410,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <div class="rc-barras" aria-hidden="true"></div>
         </div>
       </div>
+      <!-- 1.147.0 (o começo igual nos 8 apps): uma frase, o passo certo (o CEP, que sem ele nada é buscado; depois, o primeiro
+           item) e as outras opções embaixo; o pintaHero diz qual vem primeiro -->
+      <section class="panel comeco" id="comecar" aria-labelledby="h-comecar" hidden>
+        <div class="sec-head"><h2 id="h-comecar"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg></span>Vamos começar</h2></div>
+        <p class="sec-meta" id="comecarTxt"></p>
+        <div class="comeco-acts"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="ghost big" id="comecarItem" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" id="comecarImp" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Importar lista</button></div>
+      </section>
       <!-- 1.107.0 (o dono: "O buscar ofertas fica no agora"): o Buscar ofertas saiu do meio da barra; no computador, o do alto
            (#buscarTop). 1.108.0 (o dono: "Buscar ofertas acima do oportunidades"): no celular, logo embaixo do cupom -->
       <div class="row-form agora-buscar"><button type="button" class="ghost big" id="buscar"><svg class="ic-busca" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><svg class="ic-gira" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span id="buscarTxt">Buscar ofertas</span></button></div>
       <section class="panel opps" id="heroChips" aria-labelledby="h-opps" hidden></section>
     </div>
-    <!-- 1.144.0 (a revisão final): um cartão com os três passos; o CEP vem primeiro, que sem ele nada é buscado -->
-    <section class="panel" id="comecar" aria-labelledby="h-comecar" hidden>
-      <div class="sec-head"><h2 id="h-comecar"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg></span>Vamos começar</h2></div>
-      <ol class="passos">
-        <li id="passoCep"><b>Salve o CEP.</b> É com ele que o app acha as lojas perto de casa.</li>
-        <li><b>Toque em Buscar ofertas.</b> Os preços do seu bairro aparecem aqui.</li>
-        <li><b>Adicione o primeiro item.</b> O que vocês compram sempre, como café ou sabão.</li>
-      </ol>
-      <div class="row-form"><button type="button" class="btn" id="comecarCep" data-ir="mais"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="comecarCepTxt">Salvar o CEP</span></button><button type="button" class="btn nova" data-ir="item"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar item</button><button type="button" class="ghost big" id="comecarImp" data-ir="importar"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Importar lista</button></div>
-    </section>
     <section class="panel" id="repAgora" aria-labelledby="h-repagora" hidden>
       <div class="sec-head"><h2 id="h-repagora"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Para repor</h2><span class="chip warn" id="repAgoraN"></span></div>
       <ul class="rep-lista" id="repAgoraLista"></ul>
@@ -2529,7 +2548,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       <li><button type="button" class="menu-row" id="sobreBtn" data-mais="sobre"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span class="mb"><b>Sobre</b><span>CorrerIA Code, os apps e o GitHub.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></li>
     </ul></nav>
     <div class="busca-linha" id="cfgLinha" hidden><!-- 1.72.1 (o dono: "Deixa o abrir e o fechar ao lado da busca") -->
-      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" data-todas hidden></button></div>
+      <div class="busca-rapida" id="cfgBusca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cfgBuscaIn" class="field" placeholder="Procurar" aria-label="Procurar nas configurações" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd><button type="button" class="busca-x" id="cfgBuscaX" aria-label="Limpar a busca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="dobrar-tudo" id="cfgDobrar" data-cabecas=".mais-painel:not([hidden]) .panel > .set-head h2, .mais-painel:not([hidden]) .panel > .sec-head" data-escopo="#v-mais" data-todas hidden></button></div>
     <div class="busca-nada" id="cfgBuscaNada" role="status" hidden></div>
     <div class="mais-abas" id="maisAbas" role="tablist" aria-label="Seções de Configurações">
       <button type="button" role="tab" id="aba-integracoes" data-aba="integracoes" aria-controls="mp-integracoes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/><rect x="14" y="2" width="8" height="8" rx="1"/></svg><span>Integrações</span></button>
@@ -2615,7 +2634,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     </div>
     <div class="mais-painel" id="mp-reposicao" aria-label="Reposição" hidden>
       <!-- 1.98.0 (o dono: "criar o procurar, abrir e fechar, agrupar por para permitir agrupar as categorias dos itens adicionados na reposição") -->
-      <div class="busca-linha" id="repLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="repBusca" placeholder="Procurar" aria-label="Procurar na reposição" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="repDobrar" data-cabecas="#repLista .panel > .sec-head" data-escopo="#mp-reposicao" data-min="1" hidden></button></div>
+      <div class="busca-linha" id="repLinha"><div class="busca-lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="repBusca" placeholder="Procurar" aria-label="Procurar na reposição" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></div><button type="button" class="dobrar-tudo" id="repDobrar" data-cabecas="#repLista .panel > .sec-head" data-escopo="#mp-reposicao" data-min="1" hidden></button></div>
       <div class="alto-lista" id="repAlto"><div class="agrupar" id="repAgrupar"></div></div>
       <!-- 1.123.0 (o dono: «Ter opção de selecionar vários e apagar, igual os padrões dos outros apps»): a linha da contagem com o Selecionar -->
       <div class="lista-barra" id="repBarra" hidden><span class="lista-n num" id="repN"></span><button type="button" class="ghost big sel-btn" id="repSel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/></svg>Selecionar</button></div>
@@ -2642,7 +2661,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     <div class="mais-painel" id="mp-lojas" aria-label="Lojas" hidden>
       
       <div class="busca-linha" id="lojasLinha"><!-- 1.98.0 (o dono: "o procurar deve ficar no topo, com opção de abrir e fechar tudo") -->
-        <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"></div><button type="button" class="dobrar-tudo" id="lojasDobrar" data-cabecas="#mp-lojas .panel > .sec-head" data-escopo="#mp-lojas" hidden></button>
+        <div class="busca-lupa" id="lojaBuscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" type="search" id="lojaBusca" placeholder="Procurar" aria-label="Procurar loja na lista" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></div><button type="button" class="dobrar-tudo" id="lojasDobrar" data-cabecas="#mp-lojas .panel > .sec-head" data-escopo="#mp-lojas" hidden></button>
       </div>
       <!-- 1.100.0 (o dono, com o print do Só sem fonte de preço: "deixar isso numa sessão de filtros, nos padrões de filtros dos
            apps"; o PADROES.md, «O alto das listas»): o Filtros, num cartão, embaixo do Procurar; fecha pelo título (o aparelho lembra) -->
@@ -6411,7 +6430,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.146.0';
+  var VERSAO = '1.147.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -9664,6 +9683,16 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // para todos os apps"): o teclas.js (igual em todos os apps) abre pelo Conversar e, com uma janela aberta (a Conversa é
   // uma), deixa a tecla passar; aqui, com a Conversa por cima (nenhuma janela nem caixa de seleção sobre ela), o F3 fecha
   // pelo mesmo caminho do X dela
+  /* 1.147.0 (o dono, com a lista de ideias: "Os 8 juntos / Pode fazer essa sessão inteira"): a tecla «/» leva ao Procurar da tela, como no ResolvIA; sem ele, ao das Ofertas. Não vale com uma janela
+     aberta nem enquanto se escreve. */
+  document.addEventListener('keydown', function(e){
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || CHAT.aberto || !$('janela').hidden || !$('sairJn').hidden || (window.__selectSheet && window.__selectSheet.isOpen())) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    var campo = function(){ return [...document.querySelectorAll('.wrap input[type=search]')].find(function(i){ return i.offsetWidth; }); };
+    if (!campo()) irPara('ofertas');
+    var c = campo(); if (c){ c.focus(); c.select(); }
+  });
   document.addEventListener('keydown', function(e){
     if (e.key !== 'F3' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.defaultPrevented || !CHAT.aberto) return;
     if (!$('janela').hidden || !$('sairJn').hidden || (window.__selectSheet && window.__selectSheet.isOpen())) return;
@@ -10541,9 +10570,13 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     // 1.25.3: o Vamos começar é só para quem começa: lista vazia e nada no Histórico (limpar a lista leva tudo para lá).
     // 1.108.0 (o dono: "Eu já uso faz tempo já e do nada apareceu esse preenche perfil"): só na instalação nova de verdade (o novoDeVerdade)
     $('comecar').hidden = !!DADOS.nao_abriu || !novoDeVerdade();
-    $('passoCep').classList.toggle('feito', !!estado.cep);  // 1.144.0: com o CEP salvo, o botão é o resto do perfil (as pessoas e os pets)
-    $('passoCep').innerHTML = estado.cep ? '<b>CEP salvo.</b> Preencha o perfil para ver só o que serve para vocês.' : '<b>Salve o CEP.</b> É com ele que o app acha as lojas perto de casa.';
-    $('comecarCepTxt').textContent = estado.cep ? 'Preencher o perfil' : 'Salvar o CEP';
+    // 1.147.0 (o começo igual nos 8 apps): o passo certo primeiro. Com o CEP salvo, é o primeiro item, e o do CEP vira o resto do
+    // perfil (as pessoas e os pets)
+    var temCep = !!estado.cep, cepB = $('comecarCep'), itemB = $('comecarItem');
+    $('comecarTxt').textContent = temCep ? 'Adicione o que vocês compram sempre, como café ou sabão.' : 'Salve o CEP: é com ele que o app acha as lojas perto de casa.';
+    $('comecarCepTxt').textContent = temCep ? 'Preencher o perfil' : 'Salvar o CEP';
+    cepB.className = temCep ? 'ghost big' : 'btn'; itemB.className = temCep ? 'btn nova' : 'ghost big';
+    cepB.parentNode.insertBefore(temCep ? itemB : cepB, cepB.parentNode.firstChild);
     $('heroItens').hidden = true;
     $('heroItens').innerHTML = '';
     if (o.total > 0){
@@ -14179,7 +14212,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     Array.prototype.forEach.call(document.querySelectorAll('.panel'), function(p){
       var cab = p.firstElementChild;
       if (!cab || !(cab.classList.contains('set-head') || cab.classList.contains('sec-head'))) return;
-      if (p.id === 'dadosAviso' || p.closest('#relCorpo')) return;
+      if (p.id === 'dadosAviso' || p.id === 'comecar' || p.closest('#relCorpo')) return;
        // 1.123.0 (o dono, no Relatório do CorrerIA: «Tirar opção de retrair, relatório não deve ter essa opção»)
       var k = chaveSecao(p); if (!k) return;
       var alvo = cab.classList.contains('set-head') ? cab.querySelector('h2') : cab;

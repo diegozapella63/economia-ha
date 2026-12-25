@@ -43,7 +43,24 @@ async def main():
             await lado.locator(".side-dobra").click(); await pg.wait_for_timeout(200)
             a = await lado.evaluate(MEDE)
             check(a["larg"] == 272 and a["resto"] > 0, f"aberta de novo, com o Para comprar ({a['larg']})")
+            # 1.147.0 (o dono, com a lista de ideias: "Os 8 juntos / Pode fazer essa sessão inteira"): a tecla «/» leva ao Procurar
+            # da tela; sem ele, ao das Ofertas
+            foco = "() => [document.activeElement.id, document.activeElement.value]"
+            await pg.keyboard.press("/"); await pg.wait_for_timeout(200)
+            f = await pg.evaluate(foco)
+            check(f == ["ofBusca", ""], f"a tecla / leva ao Procurar das Ofertas ({f})")
+            await pg.keyboard.type("a/b")
+            check(await pg.evaluate(foco) == ["ofBusca", "a/b"], "escrevendo, a barra é uma letra")
+            await pg.fill("#ofBusca", ""); await pg.evaluate("document.activeElement.blur()")
+            check(await pg.is_visible("#ofBusca ~ kbd"), "a dica no campo vazio")
+            await lado.locator(".side-link", has_text="Mais").click(); await pg.locator(".wrap >> text=Configurações").first.click(); await pg.wait_for_timeout(400)
+            await pg.evaluate("document.activeElement.blur()")  # a tela abre com o cursor no Procurar
+            await pg.keyboard.press("/")
+            f = await pg.evaluate(foco)
+            check(f == ["cfgBuscaIn", ""] and not await pg.is_visible("#cfgBuscaIn ~ kbd"), f"nas Configurações, ao Procurar delas ({f})")
+            await pg.evaluate("document.activeElement.blur()")
             await pg.set_viewport_size({"width": 390, "height": 844})
+            check(not await pg.is_visible("#cfgBuscaIn ~ kbd"), "no celular, sem a dica")
             check(not await lado.is_visible(), "no celular, sem a barra do lado")
             await b.close()
     resumo()
