@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.153.7
+
+- **Reposição**: a compra de um produto não recomeça mais a contagem de outro de nome parecido. Antes, comprar o Shampoo Kids
+  recomeçava a do Shampoo.
+- **Remédios do CronologIA**: a ficha do remédio volta a dizer que ele está na lista, também quando ele é um consumível do
+  InventarIA. Na 1.153.6, o **Pôr na lista** de lá podia pôr o remédio duas vezes.
+- **Consumível novo, ou com outro nome no InventarIA**: a ficha dele lá diz na hora se ele está na lista daqui.
+- **Comprei hoje**: quando o InventarIA volta, a compra seguinte vai para lá na hora. Antes, ela podia esperar 20 segundos.
+
 ## 1.153.6
 
 - **Comprei hoje com o InventarIA fechado**: a compra fica guardada e vai para lá quando ele voltar. Antes, ela se perdia, e o

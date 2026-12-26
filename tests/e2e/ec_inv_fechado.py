@@ -19,11 +19,14 @@ def dia(n):
 
 def cons(filtro=-1, cafe=20):
     return [{"id": "c1", "nome": "Filtro de água", "categoria": "Casa", "duracao_dias": 180, "dura_ate": dia(filtro)},
-            {"id": "c2", "nome": "Café Solar", "categoria": "Cozinha", "duracao_dias": 30, "dura_ate": dia(cafe), "tambem": ["Café Lua"]}]
+            {"id": "c2", "nome": "Café Solar", "categoria": "Cozinha", "duracao_dias": 30, "dura_ate": dia(cafe), "tambem": ["Café Lua"]},
+            {"id": "c3", "nome": "Shampoo Aurora", "categoria": "Banheiro", "duracao_dias": 60, "dura_ate": dia(40)},
+            {"id": "c4", "nome": "Shampoo Aurora Kids", "categoria": "Banheiro", "duracao_dias": 60, "dura_ate": dia(40)}]
 
 
-CASA = {"cep": CEP, "raio_km": 2, "categorias": ["mercados"], "lista": [{"produto": "Filtro de água"}, {"produto": "Café Solar 500 g"}], "historico": [],
-        "repor": {"inventario": True}, "reposicao": [{"id": "fff1", "nome": "Café Lua", "cada": 30, "unidade": "dia", "desde": dia(-60), "origem": "inventario"}]}
+CASA = {"cep": CEP, "raio_km": 2, "categorias": ["mercados"], "lista": [{"produto": "Filtro de água"}, {"produto": "Café Solar 500 g"}, {"produto": "Shampoo Aurora Kids"}, {"produto": "Shampoo"}],
+        "historico": [], "repor": {"inventario": True}, "reposicao": [{"id": "fff1", "nome": "Café Lua", "cada": 30, "unidade": "dia", "desde": dia(-60), "origem": "inventario"},
+                                                                     {"id": "fff2", "nome": "Shampoo Aurora", "cada": 60, "unidade": "dia", "desde": dia(-20), "origem": "inventario"}]}
 DEPOIS = "O InventarIA não respondeu: a compra fica guardada e vai para lá depois."
 CARTOES = """() => ['repAgora', 'invAgora'].map((k) => document.getElementById(k).hidden ? [] : [...document.querySelectorAll('#' + k + 'Lista .rep-vez')].map((l) => l.querySelector('b').textContent))"""
 
@@ -62,8 +65,8 @@ async def main():
                 ok, viu = await cartoes([], ["Filtro de água"])
                 check(ok, f"{w}: o Café Lua, comprado há 10 dias no InventarIA com o nome novo, não está para repor ({viu})")
 
-                async def compra():
-                    await pg.evaluate("() => [...document.querySelectorAll('[data-comprei]')].find(b => b.closest('li, .i-card, .item').textContent.includes('Filtro de água')).click()")
+                async def compra(nome="Filtro de água"):
+                    await pg.evaluate("n => [...document.querySelectorAll('[data-comprei]')].filter(b => b.closest('li, .i-card, .item').textContent.includes(n)).at(-1).click()", nome)
                     await pg.wait_for_selector("#selDesfazer", state="visible")
 
                 inv.mudo = True
@@ -90,6 +93,18 @@ async def main():
                 await pg.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 ok, viu = await cartoes(["Café Lua"], [])
                 check(ok, f"{w}: ao voltar para o app, o que mudou lá, uma vez só ({viu})")
+
+                # 1.153.7: comprado o Shampoo Aurora Kids, a Reposição do Shampoo Aurora segue de onde estava; o Shampoo, sem dizer qual, é ele
+                for nome, conta in (("Shampoo Aurora Kids", dia(-20)), ("Shampoo", dia(0))):
+                    await compra(nome)
+                    await pg.wait_for_function("n => document.getElementById('repComprouTxt').textContent.startsWith('Você comprou ' + n + '.')", arg=nome)
+                    c = await salvo(app, lambda c, n=nome: next(i for i in c["lista"] if i["produto"] == n)["compras"] == [dia(0)])
+                    desde = {r["nome"]: r["desde"] for r in app.config_salva()["reposicao"]}
+                    check(desde == {"Café Lua": dia(-60), "Shampoo Aurora": conta}, f"{w}: a compra do {nome} ({desde}, {c})")
+
+                async def chegaram():
+                    return [x["corpo"] for x in inv.pedidos][1:] == [{"nome": "Shampoo Aurora Kids"}, {"nome": "Shampoo Aurora"}]
+                check(await ate(chegaram), f"{w}: e cada uma chega ao consumível certo de lá ({inv.pedidos})")
                 check(not pg.erros, f"{w}: sem erros na página ({pg.erros})")
                 await b.close()
     inv.fecha()

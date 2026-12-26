@@ -218,6 +218,19 @@ class Fechado(Cenario):
                 S.laco_sincronizacao()
         self.assertIn("o InventarIA: torto", "\n".join(self.log) if isinstance(self.log, list) else str(self.log))
 
+    def test_ele_voltou_e_a_compra_seguinte_vai_na_hora(self):
+        """1.153.7: a pausa depois de um silêncio acaba na primeira resposta: a compra seguinte não fica para depois."""
+        S = self.S
+        self.config(**casa())
+        S.INV_PAUSA = 20
+        self.inv.mudo = True
+        self.assertEqual(S.inventario_comprado("Creme de mãos")["aviso"], DEPOIS)
+        self.inv.mudo = False
+        self.assertEqual(S.inventario_comprado("Pilhas AA")["aviso"], DEPOIS, "na pausa, sem ter ouvido o InventarIA")
+        S.consumiveis_inventario()
+        self.assertEqual([c["nome"] for _, c in self.foram()], ["Creme de mãos", "Pilhas AA"])
+        self.assertEqual((S.inventario_comprado("Pilhas AA")["ok"], len(self.foram())), (True, 3))
+
     def test_a_frase_do_correria(self):
         S = self.S
         self.config(**dict(casa(), lista=[{"produto": "Creme de mãos Nivea 50 g", "compras": []}, {"produto": "Pilhas AA", "compras": []}], historico=[]))
@@ -265,6 +278,49 @@ class Nomes(Cenario):
         r = S.compras_fazer({"acao": "na_lista", "nomes": ["Shampoo Aurora", "Shampoo Aurora Kids", "Creme para mãos", "Creme para mãos", "", 7]})
         self.assertEqual((r["na_lista"], r["versao"]), (["Shampoo Aurora", "Creme para mãos"], S.VERSAO), "o carrinho de todos, de uma vez")
         self.assertEqual(S.compras_fazer({"acao": "na_lista"})["na_lista"], [])
+
+    def test_o_remedio_do_cronologia_pode_ser_um_consumivel(self):
+        """1.153.7: a Dipirona do CronologIA é a Dipirona 500 mg da lista, mesmo que ela seja também um consumível do InventarIA: o
+        botão de lá dizia que faltava pôr, e punha uma segunda. Para o InventarIA, a Dipirona infantil é outro consumível."""
+        S = self.S
+        self.inv.consumiveis = [{"id": "d1", "nome": "Dipirona 500 mg"}, {"id": "d2", "nome": "Dipirona infantil"}]
+        self.config(**dict(casa(), lista=[{"produto": "Dipirona 500 mg", "compras": []}], historico=[], reposicao=[]))
+        S.consumiveis_inventario()
+        self.assertEqual([S.compras_de(n, app=a)["na_lista"] for n, a in (("Dipirona", "CronologIA"), ("Dipirona infantil", "InventarIA"))], [True, False])
+        d = S.compras_fazer({"nome": "Dipirona", "acao": "lista"}, "CronologIA")
+        self.assertEqual((d["na_lista"], len(S.ler_config()["lista"])), (True, 1), d["texto"])
+        S.compras_fazer({"nome": "Dipirona", "acao": "tirar_lista"}, "CronologIA")
+        self.assertEqual(S.ler_config()["lista"], [])
+
+    def test_a_compra_de_um_nao_recomeca_a_reposicao_do_outro(self):
+        """1.153.7: comprado o Shampoo Aurora Kids, a Reposição do Shampoo Aurora continua contando de antes."""
+        S, rep = self.S, {"id": "r1", "nome": "Shampoo Aurora", "cada": 30, "unidade": "dia", "desde": "2026-10-10", "origem": "inventario"}
+        nomes = ("Shampoo Aurora Kids", "Shampoo Aurora Kids 200 ml", "Shampoo", "Creme Nuvem")
+        cfg = dict(casa(), lista=[{"produto": n, "compras": []} for n in nomes], historico=[], reposicao=[rep, dict(rep, id="r2", nome="Creme para mãos")])
+        for nome, desde in zip(nomes, (["2026-10-10"] * 2, ["2026-10-10"] * 2, [HOJE, "2026-10-10"], ["2026-10-10", HOJE])):
+            self.config(**cfg)
+            texto = S.usar_ferramenta("comprei", {"produto": nome}, "CorrerIA")
+            self.assertEqual([r["desde"] for r in S.ler_config()["reposicao"]], desde, nome)
+            self.assertEqual("Na Reposição" in texto, HOJE in desde, texto)
+            self.assertTrue(texto.endswith("O InventarIA já sabe."), texto)
+            r, volta = S._comprou_la(dict(S.ler_config(), reposicao=[dict(x) for x in cfg["reposicao"]]), nome, S.consumiveis_inventario()["itens"], HOJE)
+            self.assertEqual((r is not None, "rep" in volta), (HOJE in desde,) * 2, "e o concluído na lista do Home Assistant")
+
+    def test_o_nome_novo_de_la_vale_na_hora(self):
+        """1.153.7: o consumível acabou de mudar de nome (ou de ser criado): a pergunta do InventarIA lê os de lá de novo."""
+        S = self.S
+        self.config(**dict(casa(), lista=[{"produto": "Creme para mãos", "compras": []}], historico=[], reposicao=[]))
+        S.consumiveis_inventario()
+        self.inv.consumiveis = [dict(self.inv.consumiveis[2], nome="Hidratante da Ana", tambem=["Creme para mãos"]), {"id": "c9", "nome": "Vela Solar"}]
+        with mock.patch.object(S, "_consumiveis_de_la", wraps=S._consumiveis_de_la) as le:
+            self.assertEqual((S.compras_de("Hidratante da Ana")["na_lista"], le.call_count), (True, 1))
+            self.assertEqual((S.compras_de("Hidratante da Ana")["na_lista"], S.compras_de("Creme para mãos")["na_lista"], le.call_count), (True, True, 1), "uma vez só")
+            self.inv.consumiveis = self.inv.consumiveis + [{"id": "c10", "nome": "Vela Lunar"}]
+            self.assertEqual((S.compras_fazer({"acao": "na_lista", "nomes": ["Vela Lunar", "Hidratante da Ana"]})["na_lista"], le.call_count), (["Hidratante da Ana"], 2))
+            S.compras_de("Dipirona", app="CronologIA")
+            S.gravar_config(dict(S.ler_config(), repor={"inventario": False}))
+            S.compras_de("Outra coisa")
+            self.assertEqual(le.call_count, 2, "o CronologIA e a opção desligada não leem")
 
     def test_o_desfazer_do_tirar_devolve_o_item_como_era(self):
         S, sabao = self.S, {"produto": "Sabão em pó", "compras": ["2026-10-01"], "qtd": 3, "setor": "mercados", "listas": ["mensal", "semanal"]}

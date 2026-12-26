@@ -1473,8 +1473,7 @@ def _comprou_la(cfg, produto, cons, hoje):
     """1.153.0: o item concluído na lista do Home Assistant recomeça a Reposição dele, como o Comprei hoje da tela. Devolve (o item
     da Reposição, ou None; o que o reabrir no mesmo dia desfaz: a data de onde ela contava e o consumível, com o Dura até dele)."""
     volta, reps = {"dia": hoje}, itens_reposicao(cfg)
-    rn = nome_parecido(produto, [x["nome"] for x in reps])
-    r = next((x for x in reps if x["nome"] == rn), None) if rn else None
+    r = _repor_do_nome(cfg, reps, produto)
     if r:
         r["id"] = r.get("id") or "r" + secrets.token_hex(4)
         volta.update(rep=r["id"], desde=r["desde"])
@@ -13387,6 +13386,7 @@ def _consumiveis_de_la():
             continue
         if not isinstance(d, dict) or not isinstance(d.get("consumiveis"), list):
             continue
+        _INV_MUDO["t"] = None  # 1.153.7: respondeu: a próxima compra vai na hora, sem esperar a INV_PAUSA
         if d.get("ligado") is False:
             return {"itens": [], "aviso": "Ligue Usar consumíveis no InventarIA."}
         def dias(c):  # 1.46.3: a duração estimada do InventarIA 1.82.0 (em dias; sem ela, 0), para o A cada
@@ -13982,18 +13982,28 @@ def _inv_nomes(cfg):
     return {norm(c["nome"]): c.get("tambem") or [] for c in (_inv_lido() or {}).get("itens") or []} if repor_ligado(cfg, "inventario") else {}
 
 
-def _compras_do_nome(nome, de_la):
+def _inv_dono(nome, de_la):
+    """O consumível, em _inv_nomes, que tem este nome ou já teve; None sem ele."""
+    k = norm(nome)
+    return k if k in de_la else next((d for d, outros in de_la.items() if k in map(norm, outros)), None)
+
+
+def _compras_do_nome(nome, de_la, app=""):
     """Quem acha, entre os nomes daqui, o que é este (o igual ou o parecido). 1.153.6: também pelos outros nomes do consumível no
     InventarIA; e o nome igual ao de outro consumível de lá é esse outro, não um parecido: o Shampoo Aurora na lista não é o Shampoo
-    Aurora Kids, que o InventarIA dava como na lista e o Tirar daqui tirava. `de_la`: os _inv_nomes; o achador recebe {nome: norm}."""
-    seus = [nome] + de_la.get(norm(nome), [])
+    Aurora Kids, que o InventarIA dava como na lista e o Tirar daqui tirava. `de_la`: os _inv_nomes; o achador recebe {nome: norm}.
+    1.153.7: app, quem pergunta. O InventarIA diz o nome certo de um consumível dele; na compra daqui (""), vale o que o produto é, o
+    parecido também (o consumivel_de); e o CronologIA pergunta por um remédio, que pode ser um consumível: a Dipirona é a Dipirona 500 mg."""
+    k, de_la = norm(nome), {} if app == "CronologIA" else de_la
+    dono = _inv_dono(nome, de_la) or (nome_parecido(nome, de_la) if not app else None)
+    seus = [nome] + ([dono] if dono and dono != k else []) + de_la.get(dono, [])
     iguais = {norm(n) for n in seus}
 
     def do_nome(nomes):
-        igual = next((n for n, k in nomes.items() if k in iguais), None)
+        igual = next((n for n, x in nomes.items() if x == k), None) or next((n for n, x in nomes.items() if x in iguais), None)
         if igual:
             return igual
-        nomes = [n for n, k in nomes.items() if k not in de_la]
+        nomes = [n for n, x in nomes.items() if x not in de_la]
         return next((p for p in (nome_parecido(n, nomes) for n in seus) if p), None)
     return do_nome
 
@@ -14002,9 +14012,25 @@ def _com_norm(nomes):
     return {n: norm(n) for n in nomes}
 
 
-def _compras_achar(nome, cfg):
+def _repor_do_nome(cfg, reps, produto):
+    """1.153.7: o item da Reposição do que foi comprado: o de nome igual ou o parecido, nunca o de outro consumível do InventarIA (a
+    compra do Shampoo Aurora Kids recomeçava a do Shampoo Aurora). A mesma escolha da página (repDoNome)."""
+    n = _compras_do_nome(produto, _inv_nomes(cfg))(_com_norm(x["nome"] for x in reps))
+    return next((x for x in reps if x["nome"] == n), None) if n else None
+
+
+def _inv_conhece(nomes, cfg, app):
+    """1.153.7: o InventarIA pergunta por um consumível que a última leitura não tem (criado agora, ou com outro nome): lê de novo já.
+    Antes, a ficha dele ficava até um minuto sem o «na lista» e sem a Reposição."""
+    if app == "InventarIA" and repor_ligado(cfg, "inventario"):
+        de_la = _inv_nomes(cfg)
+        if not all(_inv_dono(n, de_la) for n in nomes):
+            consumiveis_inventario()
+
+
+def _compras_achar(nome, cfg, app=""):
     """O item da lista, o do histórico e o da Reposição que são deste nome."""
-    do_nome = _compras_do_nome(nome, _inv_nomes(cfg))
+    do_nome = _compras_do_nome(nome, _inv_nomes(cfg), app)
     lista = [i for i in cfg.get("lista") or [] if nome_item(i)]
     n = do_nome(_com_norm(nome_item(i) for i in lista))
     na = next((i for i in lista if nome_item(i) == n), None) if n else None
@@ -14017,14 +14043,15 @@ def _compras_achar(nome, cfg):
     return na, h, r
 
 
-def compras_de(nome, cfg=None):
+def compras_de(nome, cfg=None, app="InventarIA"):
     """O que o EconomIA sabe de um consumível do InventarIA ou de um remédio do CronologIA, pelo nome (o igual ou, 1.48.0, o
     parecido; `item` diz qual achou): se está na lista, as datas de compra (da lista ou do histórico; as 5 últimas, a mais nova
     primeiro) e a Reposição dele. Com as listas prontas ligadas e mais de uma, `listas` leva os nomes, para o Pôr na lista perguntar.
     1.153.6: o que já foi comprado nesta rodada das listas dele não está mais na lista: antes, o InventarIA dizia «na lista» e tirava
     o consumível acabado do número do Agora."""
     cfg = ler_config() if cfg is None else cfg
-    na, h, r = _compras_achar(nome, cfg)
+    _inv_conhece([nome], cfg, app)
+    na, h, r = _compras_achar(nome, cfg, app)
     de = na if isinstance(na, dict) else (h if na is None else None)
     datas = sorted((c for c in ((de or {}).get("compras") or []) if data_ok(c)), reverse=True)
     rep = None
@@ -14043,9 +14070,10 @@ def compras_na_lista(nomes):
     """1.153.6: dos nomes pedidos, os que estão na lista para comprar (o na_lista do compras_de), de uma vez: o InventarIA pinta o
     carrinho de cada consumível, e antes só sabia dos que estavam acabando."""
     cfg = ler_config()
-    lista, vai, de_la = _com_norm(nome_item(i) for i in cfg.get("lista") or [] if nome_item(i)), nomes_para_comprar(cfg), _inv_nomes(cfg)
     pedidos = [n for n in dict.fromkeys(" ".join(str(x).split())[:120] for x in (nomes if isinstance(nomes, list) else [])[:500]) if len(norm(n)) >= 2]
-    return {"versao": VERSAO, "na_lista": [n for n in pedidos if norm(_compras_do_nome(n, de_la)(lista) or "") in vai]}
+    _inv_conhece(pedidos, cfg, "InventarIA")
+    lista, vai, de_la = _com_norm(nome_item(i) for i in cfg.get("lista") or [] if nome_item(i)), nomes_para_comprar(cfg), _inv_nomes(cfg)
+    return {"versao": VERSAO, "na_lista": [n for n in pedidos if norm(_compras_do_nome(n, de_la, "InventarIA")(lista) or "") in vai]}
 
 
 def _dias_em_cada(dias):
@@ -14094,10 +14122,11 @@ def compras_fazer(dado, app="InventarIA"):
     if acao == "repor" and not cada:
         raise ErroFerramenta("Para repor, mande dias (a duração do consumível), de 1 a 3650.")
     of = ler_json(OFERTAS, {}) or {}
+    _inv_conhece([nome], ler_config(), app)
     with _cfg_trava:
         cfg = ler_config()
         # 1.48.0: o item parecido que já existe é o mesmo (não entra outro com o nome do app que pede)
-        na, h, r = _compras_achar(nome, cfg)
+        na, h, r = _compras_achar(nome, cfg, app)
         alvo = nome_item(na) if na is not None else (h["produto"] if h else nome)
         if acao == "lista":
             a = {"produto": alvo}
@@ -14134,7 +14163,7 @@ def compras_fazer(dado, app="InventarIA"):
             log(f"{app}: {acao} {mudanca['produto']}")
     if mudanca and acao not in ("repor", "tirar_repor") and sync_ligado(cfg):
         _sincronizar_logo()
-    return dict(compras_de(nome), texto=texto)
+    return dict(compras_de(nome, app=app), texto=texto)
 
 
 def correria_autorizado(headers):
@@ -15278,13 +15307,12 @@ def _comprei_um(a, cfg, cons, avisar):
     # (dura_dias), e o consumível do InventarIA volta a contar de hoje
     extra = ""
     reps = itens_reposicao(cfg)
-    rn = nome_parecido(item["produto"], [x["nome"] for x in reps])
-    r = next((x for x in reps if x["nome"] == rn), None) if rn else None
     con = None
     if repor_ligado(cfg, "inventario") and data == hoje:
         if cons is None:
             cons = consumiveis_inventario()["itens"]
         con = (consumivel_de(item["produto"], cons) or {}).get("nome")
+    r = _repor_do_nome(cfg, reps, item["produto"])
     if not r and cada and len(reps) < 200:
         r = {"id": "r" + secrets.token_hex(4), "nome": con or item["produto"], "cada": 1, "unidade": "dia", "desde": data}
         if con:
@@ -16887,7 +16915,7 @@ class Painel(BaseHTTPRequestHandler):
             nome = " ".join((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("nome") or [""])[0].split())[:120]
             if len(norm(nome)) < 2:
                 return self._json(400, {"erro": "Mande nome."})
-            return self._json(200, compras_de(nome))
+            return self._json(200, compras_de(nome, app=app))
         dado = self._corpo()
         if dado is None:
             return None
