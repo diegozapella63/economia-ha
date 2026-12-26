@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.153.1
+
+- **Importar**: uma planilha que cresce demais ao abrir não entra mais, e a tela diz o limite. Antes, um arquivo assim podia
+  encher a memória do Home Assistant.
+- **IA pelo CorrerIA**: se a resposta se corta no meio, a tela diz que a IA não respondeu, e o app não pede de novo sozinho.
+
 ## 1.153.0
 
 - **Mais fontes de preço**: em **Mais › Configurações › Integrações**, a Shopee, o AliExpress, o SerpApi, o Google Places, o Brave

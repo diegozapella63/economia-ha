@@ -372,6 +372,18 @@ class Dados19(Base):
             z.writestr("xl/sharedStrings.xml", "<sst><si><t>Nome</t></si></sst>")
         with self.assertRaisesRegex(S.ErroBusca, "^A planilha não tem a coluna Produto. Use a planilha do Exportar como veio.$"):
             S.ler_planilha(buf.getvalue())
+        # 1.153.1: a planilha de poucos KB que cresce demais ao abrir não é lida
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("xl/worksheets/sheet1.xml", "<worksheet>" + " " * (3 * 1048576) + "</worksheet>")
+        self.assertLess(len(buf.getvalue()), 8000)
+        with unittest.mock.patch.object(S, "MAX_ABERTO", 2 * 1048576), self.assertRaisesRegex(S.ErroBusca, "^O arquivo passa de 2 MB depois de aberto, o máximo para importar.$"):
+            S.ler_planilha(buf.getvalue())
+        # e a que se estragou no meio diz isso, em vez de um erro sem explicação
+        with zipfile.ZipFile(io.BytesIO(corpo)) as z:
+            quando = z.getinfo("xl/worksheets/sheet1.xml").header_offset + 60
+        with self.assertRaisesRegex(S.ErroBusca, "^O arquivo está danificado. Exporte de novo e tente outra vez.$"):
+            S.ler_planilha(corpo[:quando] + b"\xff" * 40 + corpo[quando + 40:])
 
 
 class UsoDaIA(Base):

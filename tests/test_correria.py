@@ -1342,6 +1342,12 @@ class FerramentasPelaAPI(Servidor):
             self.assertEqual(json.load(f)["tela"], "/api/hassio_ingress/TokenDaTela1")
         with open(os.path.join(self.pasta, "tela.txt"), encoding="utf-8") as f:
             self.assertEqual(f.read(), "/api/hassio_ingress/TokenDaTela1")
+        # 1.153.1: o cabeçalho novo do Home Assistant vale quando o de sempre não vem
+        for cab, vale in (({"X-Ingress-Path": "/api/hassio_ingress/TokenDaTela1", "X-Forwarded-Prefix": "/api/hassio_ingress/Outro"}, "TokenDaTela1"),
+                          ({"X-Forwarded-Prefix": "/api/hassio_ingress/TokenDaTela2"}, "TokenDaTela2")):
+            self.assertEqual(self.pede("GET", "/api/estado", cab=cab)[0], 200)
+            with open(os.path.join(self.pasta, "tela.txt"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "/api/hassio_ingress/" + vale)
         # desligar: o arquivo some e a rota fecha
         self.config(correria=False)
         self.assertFalse(os.path.exists(os.path.join(self.pasta, "share", "correria.json")))

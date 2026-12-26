@@ -266,6 +266,7 @@ BUSCA_FALHOU = "A busca falhou. Tente de novo."
 NAO_E_BACKUP = "Este arquivo não é um backup do EconomIA. Escolha outro backup."
 NAO_E_EXPORTAR = "Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar."
 DANIFICADO = "O arquivo está danificado. Exporte de novo e tente outra vez."
+MAX_ABERTO = 50 * 1048576  # 1.153.1: uma planilha pequena pode crescer mil vezes ao abrir e encher a memória
 SEM_ACESSO_HA = "O app não tem acesso ao Home Assistant. Reinstale o EconomIA em Configurações › Aplicativos do Home Assistant."
 
 
@@ -1159,9 +1160,12 @@ def ler_planilha(dado):
     """A planilha do Exportar (Excel): os itens (a coluna Produto) e as datas de compra, para o Importar."""
     try:
         with zipfile.ZipFile(io.BytesIO(dado)) as z:
+            folhas = [n for n in ("xl/worksheets/sheet1.xml", "xl/sharedStrings.xml") if n in z.namelist()]
+            if sum(z.getinfo(n).file_size for n in folhas) > MAX_ABERTO:  # visto antes de ler
+                raise ErroBusca(f"O arquivo passa de {MAX_ABERTO // 1048576} MB depois de aberto, o máximo para importar.")
             xml = z.read("xl/worksheets/sheet1.xml").decode("utf-8")
-            comp = z.read("xl/sharedStrings.xml").decode("utf-8") if "xl/sharedStrings.xml" in z.namelist() else ""
-    except zipfile.BadZipFile:
+            comp = z.read("xl/sharedStrings.xml").decode("utf-8") if "xl/sharedStrings.xml" in folhas else ""
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError):  # o RuntimeError: com senha, ou de um jeito que o app não lê
         raise ErroBusca(DANIFICADO)
     except (KeyError, OSError):
         raise ErroBusca(NAO_E_EXPORTAR)
@@ -16441,7 +16445,9 @@ class Painel(BaseHTTPRequestHandler):
 
     def _permitido(self):
         if ALLOW_ALL or self.client_address[0] in INGRESS_IPS:
-            anotar_tela(self.headers.get("X-Ingress-Path"))  # 1.79.0: o endereço da tela, para o Adicionar do CorrerIA
+            # 1.79.0: o endereço da tela, para o Adicionar do CorrerIA. 1.153.1: o Home Assistant 2027.12 manda só o
+            # X-Forwarded-Prefix, igual; com os dois, o de sempre (um Home Assistant mais velho deixa passar o do navegador)
+            anotar_tela(self.headers.get("X-Ingress-Path") or self.headers.get("X-Forwarded-Prefix"))
             return True
         # 1.94.19: o corpo (até 1 MB) é lido antes do 403; deixado na conexão, no Windows ela caía antes da resposta
         try:

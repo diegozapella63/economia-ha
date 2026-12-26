@@ -74,9 +74,15 @@ async def fechada(pg):
     await espera(pg, "() => document.getElementById('janela').hidden && document.getElementById('repFormCasa').contains(document.getElementById('repForm'))")
 
 
-async def aviso(pg):
-    await pg.wait_for_timeout(250)
-    return (await pg.locator("#toast").inner_text()).strip()
+async def aviso(pg, *tem):
+    """O aviso na tela. Com as frases que ele traz, espera por elas até 8 s: o de antes fica até o servidor responder."""
+    texto = ""
+    for _ in range(32):
+        await pg.wait_for_timeout(250)
+        texto = (await pg.locator("#toast").inner_text()).strip()
+        if all(t in texto for t in tem):
+            break
+    return texto
 
 
 async def tudo(p, inv):
@@ -107,7 +113,7 @@ async def tudo(p, inv):
         await cartao.screenshot(path=f"{SHOTS}/ec-reposicao-agora-390.png")
         # Já tenho: sai do cartão e a contagem recomeça hoje
         await pg.click('[data-rep-tenho="bbbb2"]')
-        check("Leite integral" in await aviso(pg) and "em 7 dias" in await aviso(pg), f"Já tenho: o aviso diz quando volta ({await aviso(pg)})")
+        check("em 7 dias" in await aviso(pg, "Leite integral", "em 7 dias"), f"Já tenho: o aviso diz quando volta ({await aviso(pg)})")
         await espera(pg, "() => document.querySelectorAll('#repAgoraLista .rep-vez').length === 1")
         check((await pg.locator("#repAgoraN").inner_text()).strip().lower() == "1 item", "ficou 1 item")
         await espera(pg, "() => true")
@@ -116,7 +122,7 @@ async def tudo(p, inv):
         check(salvo["bbbb2"]["desde"] == dia(0) and salvo["aaaa1"]["desde"] == dia(-200), f"guardado: o tempo do leite conta de hoje ({salvo['bbbb2']})")
         # Pôr na lista: entra na lista, o cartão some
         await pg.click('[data-rep-por="aaaa1"]')
-        check("entrou na lista" in await aviso(pg), f"Pôr na lista: o aviso ({await aviso(pg)})")
+        check("entrou na lista" in await aviso(pg, "entrou na lista"), f"Pôr na lista: o aviso ({await aviso(pg)})")
         check(await cartao.is_hidden(), "nada mais na hora: o cartão some")
         await pg.wait_for_timeout(400)
         c = app.config_salva()
@@ -197,20 +203,20 @@ async def tudo(p, inv):
         await nova(pg)
         # o que não vale
         await pg.click("#repSalvar")
-        check(await aviso(pg) == "Escreva o item.", "sem nome: pede o item")
+        check(await aviso(pg, "Escreva o item.") == "Escreva o item.", "sem nome: pede o item")
         await pg.fill("#repNome", "ração 15 KG")
         await pg.click("#repSalvar")
-        check("já está na reposição" in await aviso(pg), f"o mesmo item duas vezes: não ({await aviso(pg)})")
+        check("já está na reposição" in await aviso(pg, "já está na reposição"), f"o mesmo item duas vezes: não ({await aviso(pg)})")
         await pg.fill("#repCada", "0")
         await pg.fill("#repNome", "Sabão em pó")
         await pg.click("#repSalvar")
-        check(await aviso(pg) == "A cada quanto? De 1 a 365.", "A cada 0: não")
+        check(await aviso(pg, "A cada quanto? De 1 a 365.") == "A cada quanto? De 1 a 365.", "A cada 0: não")
         # um item digitado, a cada 2 semanas
         await pg.fill("#repCada", "2")
         check([t.strip() for t in await pg.locator("#repUnEsc button").all_inner_texts()] == ["Dias", "Semanas", "Meses"], "dias, semanas ou meses, em botões (1.144.0)")
         await tocar(pg, '#repUnEsc [data-v="semana"]')
         await pg.click("#repSalvar")
-        check("Sabão em pó" in await aviso(pg) and "em 14 dias" in await aviso(pg), f"adicionado: o aviso diz quando volta ({await aviso(pg)})")
+        check("em 14 dias" in await aviso(pg, "Sabão em pó", "em 14 dias"), f"adicionado: o aviso diz quando volta ({await aviso(pg)})")
         ls = await pg.evaluate(LINHAS)
         await fechada(pg)
         check(["Sabão em pó", "A cada 2 semanas · em 14 dias"] in ls and len(ls) == 4 and await pg.input_value("#repNome") == "" and await pg.input_value("#repCada") == "30",
@@ -246,7 +252,7 @@ async def tudo(p, inv):
         await pg.fill("#repNome", "Esponja de aço")
         await pg.fill("#repCada", "3")
         await pg.click("#repOutro")
-        check(await aviso(pg) == "Adicionado. Pode adicionar o próximo.", f"o aviso do próximo ({await aviso(pg)})")
+        check(await aviso(pg, "Adicionado. Pode adicionar o próximo.") == "Adicionado. Pode adicionar o próximo.", f"o aviso do próximo ({await aviso(pg)})")
         check(await pg.is_visible("#janela") and await pg.input_value("#repNome") == "" and await pg.input_value("#repCada") == "3", "a janela fica, sem o nome, com o A cada")
         await pg.wait_for_timeout(400)
         check([r for r in app.config_salva()["reposicao"] if r["nome"] == "Esponja de aço"], "guardada")
@@ -360,7 +366,7 @@ async def tudo(p, inv):
         check(await pg.evaluate("(() => { const a = document.getElementById('repApagar'); return !a.hidden && a.classList.contains('perigo') && a.getAttribute('aria-label') === 'Apagar'; })()"), "o Apagar vermelho no Editar reposição")
         await pg.click("#repApagar")
         await fechada(pg)
-        check("saiu da reposição" in await aviso(pg) and await pg.locator("#repLista .hist-row").count() == n - 1, "Apagar tira da reposição")
+        check("saiu da reposição" in await aviso(pg, "saiu da reposição") and await pg.locator("#repLista .hist-row").count() == n - 1, "Apagar tira da reposição")
         await pg.wait_for_timeout(400)
         check("Pilhas AAA" not in [r["nome"] for r in app.config_salva()["reposicao"]], "e do que está guardado")
         check(await pg.evaluate(FORA) <= 0, "Reposição: nada passa da largura")
