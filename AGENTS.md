@@ -76,7 +76,7 @@ A lista fica em `tools/iguais.py` e as regras, em **Arquivos iguais** e **Os app
 
 - **Dados pessoais só dentro do Home Assistant** (`/data`). O GitHub tem só o código. Nunca mandar o e-mail do dono
   (ou de ninguém) para serviço externo, cabeçalho ou URL.
-- **Chaves e senhas** (Shopee, AliExpress, Google, Brave, Instagram, Mercado Livre) ficam só em `/data/segredos.json` (modo 600) e
+- **Chaves e senhas** (Shopee, AliExpress, SerpApi, Google, Brave, Instagram, Mercado Livre) ficam só em `/data/segredos.json` (modo 600) e
   **nunca voltam para a página** (a API devolve só "tem chave"). Ninguém pede chave pelo chat: o usuário cola no app.
 - **Não contornar bloqueios**: nada de burlar verificação de robô (captcha, Cloudflare, "playwright-bot-bypass"),
   nada de fingir ser o usuário, nada de usar login ou chave que a loja não abriu para nós. Respeitar o `robots.txt`
@@ -167,3 +167,5 @@ O que o dono pediu e ainda vale só aqui (entre parênteses, a versão de origem
 - O texto do programa e o código de um erro vão para o Registro, nunca para a tela: a frase é uma constante do servidor (`com_motivo`) e a página lê a resposta pelo `lida`. O `tests/test_textos.py` confere, com as frases combinadas para os 8 apps. (1.144.0)
 - A cor do app são duas: a `--accent` só em fundo, com a `--on-accent` em cima, e a `--accent-text` em letra, ícone e contorno. No tema claro, trocar uma pela outra não se lê. (1.144.0)
 - A IA se escolhe só dentro do app: o `config.yaml` não tem opções (`opcao_ia_migrar` passou a antiga, uma vez). (1.144.0)
+- Um serviço de preço com chave é uma linha do **Mais fontes de preço** (`#fontes > .fonte`), nunca um cartão solto, e a mensagem que manda ligar diz «… › Integrações › Mais fontes de preço». (1.153.0)
+- O Reclame Aqui só mostra a empresa do mesmo site ou, sem ele, a única com o nome igual (`_empresa_certa`); na dúvida, nenhuma. (1.153.0)

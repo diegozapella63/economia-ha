@@ -289,6 +289,7 @@ async def main():
                 await pg.locator("#wish li.item", has_text=nome).locator("[data-comprei]").click()
                 await pg.wait_for_timeout(300)
             check("Tudo comprado" in await pg.inner_text("#wish") and await pg.inner_text("#wishComprados summary") == "Comprados (3)", "tudo comprado")
+            check(await pg.inner_text("#heroSub") == "Farmácias, mercados e pet shops perto de casa", f"1.153.0: nada a comprar, o cupom não manda buscar ({await pg.inner_text('#heroSub')})")
             check(await barra(pg) == ["Compra semanal 3", "Compra mensal 1", "Nova lista"], f"a lista continua com os 3 ({await barra(pg)})")
             await shot(pg, "listas-comprados")
             await pg.click("#listasExtra [data-lrecomecar]")

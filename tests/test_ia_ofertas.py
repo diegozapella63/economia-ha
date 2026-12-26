@@ -134,7 +134,7 @@ class Ferramentas(Cenario):
 
     def test_lista(self):
         t = self.usa("lista")
-        self.assertIn("- Arroz 5 kg: mais barato no Mercado Lume, R$ 24,90 (Mercado Solaris R$ 27,90), 5 kg (R$ 4,98 por kg)", t)
+        self.assertIn("- Arroz 5 kg: mais barato no Mercado Lume, R$ 24,90, visto em 28/10 (Mercado Solaris R$ 27,90), 5 kg (R$ 4,98 por kg)", t)
         self.assertIn("- Leite integral: mais barato no Mercado Solaris, R$ 5,29, 1 L", t, "o à parte não é o mais barato nem um dos outros")
         self.assertNotIn("Mercado Lume R$ 4,50", t)
 

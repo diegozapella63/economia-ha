@@ -2,17 +2,22 @@
 # arquivo do celular, no app do Home Assistant, abria a galeria): o leitor do navegador lê o código sozinho quando ele
 # entra no quadro; o botão do meio tira a foto e lê pelo leitor próprio; o X, o Voltar do celular e o Esc fecham; sem a
 # câmera (http), abre a escolha da foto, sem aviso. A câmera de teste do Chromium (sem código nela).
+# 1.153.0: o código novo das embalagens (o QR Code e o DataMatrix da GS1), na câmera, na foto e escrito no campo; o QR Code de
+# propaganda não conta.
 import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, check, ean13, espera, novo_item, pagina, prod, resumo, shot
+from base_e2e import CEP, App, check, ean13, espera, novo_item, pagina, png_codigo, prod, resumo, shot
 
 EAN = ean13("789000000001")
+PROMO = "https://exemplo.com.br/promocao"
+GS1 = f"https://exemplo.com.br/01/0{EAN}/10/L1?17=270131"
 CAMERA = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
 # o leitor do navegador, de mentira: acha o código quando a página pede (window.__acha)
 DETECTOR = """window.__acha = null; window.BarcodeDetector = class { constructor(o) { this.o = o; }
-  detect() { return Promise.resolve(window.__acha ? [{ rawValue: window.__acha }] : []); } };"""
+  detect() { window.__vezes = (window.__vezes || 0) + 1; window.__formatos = this.o.formats;
+    return Promise.resolve([].concat(window.__acha || []).map((t) => ({ rawValue: t }))); } };"""
 SEM_CAMERA = "Object.defineProperty(navigator, 'mediaDevices', { value: undefined });"
 
 
@@ -71,6 +76,30 @@ async def main():
             check(await pg.input_value("#codNum") == EAN, "achou o código: fecha e põe os números")
             await espera(pg, "() => !document.getElementById('codRes').hidden || /Procurando|Coxinha/.test(document.getElementById('codMsg').textContent)")
             check(True, "e procura o produto")
+            # 1.153.0: o QR Code de propaganda sozinho não fecha a câmera; com o código do produto junto, vale o do produto
+            check({"ean_13", "qr_code", "data_matrix"} <= set(await pg.evaluate("window.__formatos")), "pede também o QR Code e o DataMatrix")
+            for quais, nome in (([PROMO, EAN], "o código de barras ao lado"), ([PROMO, GS1], "o QR Code da GS1"), ([f"010{EAN}17270131"], "o DataMatrix")):
+                await pg.evaluate("t => { window.__acha = t; window.__vezes = 0; document.getElementById('codNum').value = ''; }", [PROMO])
+                await pg.click("#codFoto")
+                await espera(pg, "() => window.__vezes >= 2")
+                check(await pg.locator("#codCamUI").is_visible(), "só a propaganda: a câmera continua")
+                await pg.evaluate("t => { window.__acha = t; }", quais)
+                await espera(pg, "() => document.getElementById('codCamUI').hidden")
+                check(await pg.input_value("#codNum") == EAN, nome)
+            # na foto, o mesmo
+            await pg.evaluate("t => { window.__acha = t; document.getElementById('codNum').value = ''; }", [PROMO, GS1])
+            await pg.set_input_files("#codArq", files=[{"name": "embalagem.png", "mimeType": "image/png", "buffer": png_codigo(EAN, altura=0)}])
+            await espera(pg, f"() => document.getElementById('codNum').value === '{EAN}'")
+            await pg.evaluate("t => { window.__acha = t; document.getElementById('codNum').value = ''; }", [PROMO])
+            await pg.set_input_files("#codArq", files=[{"name": "embalagem.png", "mimeType": "image/png", "buffer": png_codigo(EAN)}])
+            await espera(pg, f"() => document.getElementById('codNum').value === '{EAN}'")
+            check(True, "o navegador só viu a propaganda: o leitor próprio acha o código de barras da foto")
+            # e o texto que um leitor de mão escreve no campo
+            for escrito in (GS1, f"]d2010{EAN}17270131", f"0{EAN}"):
+                await pg.fill("#codNum", escrito)
+                await pg.press("#codNum", "Enter")
+                await espera(pg, "() => /Achei|Procurando/.test(document.getElementById('codMsg').textContent)")
+                check(await pg.input_value("#codNum") == EAN, f"escrito no campo: {escrito[:30]}")
             await b.close()
             # sem câmera (http): abre a escolha da foto, sem aviso (1.145.5, o dono: "pode tirar essa info")
             b, pg = await pagina(p)

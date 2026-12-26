@@ -4,6 +4,7 @@ de ofertas, a Shopee pela Open API, o site das lojas pelo Brave e pela IA, o Tes
 testa_marketplace, sonda_loja, sonda_lojas) e a ordem de busca_scripts."""
 import gzip
 import hashlib
+import os
 import types
 
 from apoio import FECHA, Cenario, categoria, prod
@@ -220,7 +221,7 @@ class Shopee(Base):
 
     def test_testar(self):
         S = self.S
-        self.assertEqual(S.testar_shopee(), {"ok": False, "msg": "Falta o App ID e a senha da Shopee em Mais › Configurações › Integrações."})
+        self.assertEqual(S.testar_shopee(), {"ok": False, "msg": "Falta o App ID e a senha da Shopee em Mais › Configurações › Integrações › Mais fontes de preço."})
         S.grava_segredos({"shopee": {"app_id": "18300000001", "secret": "segredo"}})
         self.assertEqual(S.testar_shopee(), {"ok": True, "msg": "Pronta. Exemplo: Ração Golden Adulto Frango 10kg por R$ 129,90."})
         self.lojas.rotas["/shopee"] = lambda p: {"errors": [{"message": "x", "extensions": {"code": "10020"}}]}
@@ -319,7 +320,7 @@ class AliExpress(Base):
 
     def test_testar(self):
         S = self.S
-        self.assertEqual(S.testar_aliexpress(), {"ok": False, "msg": "Falta o App Key e o App Secret do AliExpress em Mais › Configurações › Integrações."})
+        self.assertEqual(S.testar_aliexpress(), {"ok": False, "msg": "Falta o App Key e o App Secret do AliExpress em Mais › Configurações › Integrações › Mais fontes de preço."})
         self.chaves()
         self.assertEqual(S.testar_aliexpress(), {"ok": True, "msg": "Pronto. Exemplo: Garrafa Térmica Inox 1 L por R$ 39,90."})
         S.grava_segredos({"aliexpress": {"app_key": "512345", "secret": "outro"}})
@@ -414,7 +415,7 @@ class SitesDasLojas(Base):
         self.assertIsNone(S.site_pelo_brave("Supermercado Exemplópolis", "Exemplópolis", "chave-brave"))
         self.assertEqual(len(self.lojas.pedidos), n, "nome só com palavras genéricas: nem busca")
         S.grava_segredos({"brave": {"key": "errada"}})
-        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave recusou a chave. Confira em Mais › Configurações › Integrações."})
+        self.assertEqual(S.testar_brave(), {"ok": False, "msg": "O Brave recusou a chave. Confira em Mais › Configurações › Integrações › Mais fontes de preço."})
         self.lojas.rotas["/brave"] = lambda p: (429, {})
         self.assertEqual(S.testar_brave()["msg"], "O Brave pediu para esperar: acabou o limite de buscas do plano. Tente de novo mais tarde.")
 
@@ -476,10 +477,10 @@ class TesteDePreco(Base):
         self.assertIn("✗ O site desta loja no mapa é o Facebook (www.facebook.com/boi), sem preços para ler.", st["passos"])
         self.assertEqual(st["como"], "ia")
         st = self.prova("mercados", "Mercadinho", {}, self.config(usar_ia=False))
-        self.assertEqual(st["passos"][0], "✗ O mapa não traz o site desta loja. Com a chave do Brave em Integrações (ou a IA ligada), o app procura o site.")
+        self.assertEqual(st["passos"][0], "✗ O mapa não traz o site desta loja. Com a chave do Brave em Mais fontes de preço, ou com a IA ligada, o app procura o site.")
         st = self.prova("mercados", "Boi Dourado", {"social": "https://www.instagram.com/boidourado/"})
         self.assertEqual(st["instagram"], "boidourado")
-        self.assertIn("Tem Instagram (@boidourado): ligue o Instagram em Mais › Configurações › Integrações para ler os encartes.", st["passos"])
+        self.assertIn("Tem Instagram (@boidourado): ligue o Instagram em Mais › Configurações › Integrações › Mais fontes de preço para ler os encartes.", st["passos"])
         # folheto achado nos sites de encartes; depois, já lido e guardado
         self.lojas.paginas["/kimbino/mercadinho/"] = (200, '<a href="/kimbino/mercadinho/ofertas-1234567/">x</a>', "text/html")
         st = self.prova("mercados", "Mercadinho", {})
@@ -494,7 +495,7 @@ class TesteDePreco(Base):
         S, b = self.S, self.lojas.base
         cfg = self.config()
         st = S.testa_marketplace(cfg, "shopee", "Shopee", {})
-        self.assertIn("A Shopee tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações.", st["passos"])
+        self.assertIn("A Shopee tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.", st["passos"])
         S.grava_segredos({"shopee": {"app_id": "1", "secret": "s"}})
         self.lojas.rotas["/shopee"] = lambda p: {"data": {"productOfferV2": {"nodes": [{"productName": "Café Pilão 500g", "priceMin": "19.9"}]}}}
         st = S.testa_marketplace(cfg, "shopee", "Shopee", {})
@@ -510,7 +511,8 @@ class TesteDePreco(Base):
         self.lojas.paginas["/amazonfalsa/robots.txt"] = (200, "User-agent: *\nDisallow: /\n", "text/plain")
         st = S.testa_marketplace(self.config(usar_ia=False), "amazon", "Amazon", {})
         self.assertEqual(st["como"], "nenhum")
-        self.assertIn("pede para programas não consultarem os preços", st["passos"][0])
+        self.assertEqual(st["passos"][0], "O SerpApi traz os preços da Amazon sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.")  # 1.153.0
+        self.assertIn("pede para programas não consultarem os preços", st["passos"][1])
 
     def test_testar_agora_uma_loja(self):
         S, b = self.S, self.lojas.base
@@ -614,3 +616,128 @@ class CandidatosBordas(Base):
         memo = S.atualiza_diretas(cfg, max_novas=2)
         self.assertEqual(sorted(memo), [b + "/loja0", b + "/loja1"], "os outros ficam para a próxima")
         self.assertEqual(len(S.atualiza_diretas(cfg, max_novas=2)), 4)
+
+
+class NenhumaMarcada(Base):
+    """1.153.0: com todas as lojas de Mais › Lojas › Online desmarcadas, o app não procura em nenhuma, nem na tela, nem na fila, nem
+    pela CorrerIA. Até aqui, a lista vazia valia o Mercado Livre e a Amazon, como em quem não escolheu."""
+    ITEM = "Café Pilão 500 g"
+
+    def setUp(self):
+        super().setUp()
+        self.S.grava_segredos({"serpapi": {"key": "chave-inventada", "amazon": True, "shopping": True, "ml": True}, "shopee": {"app_id": "1", "secret": "s"},
+                               "aliexpress": {"app_key": "1", "secret": "s"}})
+        self.lojas.rotas["/serpapi"] = lambda p: {}
+        self.ha.responde_ia("Pesquisar preços da lista", {"lojas": [], "ofertas": [], "lista": []})
+        self.ha.responde_ia("os itens sem preço", {"lista": []})
+
+    def cfg(self, cats=("online",), mkts=(), entrega=False, **kw):
+        return self.config(**dict({"categorias": list(cats), "lista": [{"produto": self.ITEM}], "online": {"marketplaces": list(mkts), "mercados_entrega": entrega}}, **kw))
+
+    def fora(self):
+        """As consultas às APIs das lojas online, sem a conta do SerpApi, que não gasta busca."""
+        return [p[1] for f in ("/serpapi", "/shopee", "/aliexpress") for p in self.lojas.pedidos_de(f)]
+
+    def test_a_lista_vazia_nao_e_quem_nao_escolheu(self):
+        S = self.S
+        for cfg in (None, {}, {"online": None}, {"online": {"marketplaces": None}}, {"online": {"assinaturas": ["prime"]}}):
+            self.assertEqual(S.mkts_marcados(cfg), ["mercadolivre", "amazon"], cfg)
+        self.assertEqual(S.mkts_marcados({"online": {"marketplaces": ["ifood"]}}), ["ifood"])
+        cfg = self.cfg()
+        self.assertEqual((S.mkts_marcados(cfg), S.mkts_online(cfg)), ([], []))
+        self.assertEqual([f(cfg) for f in (S.serpapi_amazon_ligada, S.serpapi_ml_ligado, S.shopee_ligada, S.aliexpress_ligado)], [False] * 4, "com as chaves, e nenhuma API")
+        self.assertEqual([f(self.cfg(mkts=S.MARKETPLACES)) for f in (S.serpapi_amazon_ligada, S.serpapi_ml_ligado, S.shopee_ligada, S.aliexpress_ligado)], [True] * 4)
+        of = {"categorias": [categoria("online", [("onli-amazon", "Amazon", None), ("onli-mercado-livre", "Mercado Livre", None)])]}
+        acompanha = S.redes_acompanhadas(cfg, of)[1]
+        self.assertEqual([acompanha(r) for r in ("onli-amazon", "onli-mercado-livre")], [False, False], "os preços de antes saem")
+
+    def test_a_busca_de_tudo_so_nas_lojas_do_bairro(self):
+        S = self.S
+        self.cfg(["mercados", "online"])
+        S.buscar()
+        self.assertIsNone(S.BUSCA["erro"])
+        self.assertEqual(self.fora(), [])
+        self.assertEqual([c["task_name"] for c in self.ha.chamadas_ia], [S.tarefa_ia("busca"), S.tarefa_ia("itens")], "os mercados e o item sem preço; o Online, não")
+        for c in self.ha.chamadas_ia:
+            self.assertNotRegex(c["instructions"].replace(S.SEM_MARKETPLACE, ""), "Amazon|Mercado Livre|\"online\"")
+
+    def test_so_o_online_ligado_a_busca_diz_o_que_falta(self):
+        S = self.S
+        self.cfg()
+        self.assertEqual(S.SEM_LOJA_ONLINE, "Nenhuma loja online está marcada. Marque as que quiser em Mais › Lojas › Online.")
+        with open(os.path.join(os.path.dirname(os.path.abspath(S.__file__)), "www", "index.html"), encoding="utf-8") as f:
+            self.assertIn(f"var SEM_ONLINE = '{S.SEM_LOJA_ONLINE}';", f.read(), "a página tira o erro pelo texto quando a pessoa marca uma loja")
+        S.pedir_busca("tudo")
+        self.espera(lambda: S.BUSCA.get("erro"), 20)
+        self.assertEqual(S.BUSCA["erro"], S.SEM_LOJA_ONLINE)
+        S.pedir_busca("itens", [self.ITEM])
+        self.espera(lambda: S.BUSCA_ITENS[S.norm(self.ITEM)]["estado"] == "erro", 20)
+        self.assertEqual(S.BUSCA_ITENS[S.norm(self.ITEM)]["msg"], S.SEM_LOJA_ONLINE, "no cartão do item")
+        for pedido in ({}, {"itens": [self.ITEM]}):
+            with self.assertRaisesRegex(S.ErroFerramenta, "^" + S.SEM_LOJA_ONLINE.replace(".", "[.]") + "$"):
+                S.buscar_agora_correria(pedido)
+        self.assertEqual((self.fora(), self.ha.chamadas_ia), ([], []), "nada saiu")
+        for tem in (dict(mkts=["ifood"]), dict(entrega=True), dict(cats=["mercados", "online"]), dict(lojas={"adicionar": [{"categoria": "online", "nome": "Loja Exemplo"}]})):
+            self.assertFalse(S.sem_onde_buscar(self.cfg(**tem)), tem)
+
+    def test_so_os_mercados_que_entregam(self):
+        S = self.S
+        cfg = self.cfg(entrega=True)
+        pedidos = {"tudo": S.instrucoes_online(cfg), "itens": S.instrucoes_focada(cfg, [self.ITEM], ["online"])}
+        for nome, txt in pedidos.items():
+            with self.subTest(nome):
+                self.assertIn(S.SEM_MARKETPLACE, txt)
+                self.assertEqual((txt.count("Amazon"), txt.count("Mercado Livre")), (1, 1), "só no «não procure»: nem de exemplo")
+        self.assertIn(" em mercados da cidade e da região com loja online própria, para entrega no CEP ", pedidos["tudo"])
+        self.assertIn("Mercados que entregam: ", pedidos["tudo"])
+        S.buscar_itens([self.ITEM])
+        self.assertEqual((len(self.ha.chamadas_ia), self.fora()), (1, []))
+        marcadas = self.cfg(mkts=["magalu", "americanas"], entrega=True)
+        for txt in (S.instrucoes_online(marcadas), S.instrucoes_focada(marcadas, [self.ITEM], ["online"])):
+            self.assertIn("em Magalu, Americanas", txt)
+            self.assertNotIn(S.SEM_MARKETPLACE, txt)
+
+    def test_a_pergunta_dos_itens_sem_loja_online(self):
+        S = self.S
+        cfg = self.cfg(["mercados", "online"])
+        self.assertEqual(S.busca_focada(cfg, [self.ITEM], ["online"]), [])
+        self.assertEqual(self.ha.chamadas_ia, [], "sem ter onde procurar, não gasta um pedido à IA")
+        S.busca_focada(cfg, [self.ITEM], ["mercados", "online"])
+        self.assertIn('"categoria" é "mercados".', self.ha.chamadas_ia[0]["instructions"])
+
+    def test_o_procurado_diz_o_porque(self):
+        S = self.S
+        for mkts, estado in (((), "nenhuma"), (("shopee", "amazon"), "pela_api")):
+            with self.subTest(estado):
+                self.cfg(["mercados", "online"], mkts)
+                S.buscar_itens([self.ITEM])
+                self.assertEqual(S.ler_json(S.PROCURADOS)[S.norm(self.ITEM)]["ia"], {"mkts": [], "estado": estado})
+
+    def test_o_site_da_loja_online_so_com_ela_marcada(self):
+        S, b = self.S, self.lojas.base
+        self.lojas.paginas["/meli/robots.txt"] = (200, "User-agent: *\nDisallow: /api/\n", "text/plain")
+        self.lojas.paginas["/meli/busca"] = (200, LD.format(n="Café Pilão Tradicional 500g", m="Pilão", p="17.90", d="InStock"), "text/html")
+        S.MKT_SITES["mercadolivre"] = b + "/meli"
+        memo = {}
+        S.testa_marketplace(self.cfg(mkts=["ifood"]), "mercadolivre", "Mercado Livre", memo)  # o Testar agora guarda a busca do site
+        S.gravar_json(S.LOJAS_SITE, memo)
+        self.lojas.pedidos.clear()
+        self.assertEqual((S.busca_sites(self.cfg()), self.lojas.pedidos_de("/meli")), ([], []))
+        [(cat, parcial)] = S.busca_sites(self.cfg(mkts=["mercadolivre"]))
+        self.assertEqual((cat["id"], list(parcial[self.ITEM]["precos"])), ("online", ["onli-mercado-livre"]))
+        # a que tem busca direta (VTEX), igual
+        S.gravar_json(S.LOJAS_SITE, {b + "/solaris-online": {"nome": "Sam's Club", "categoria": "online", "marketplace": True, "vtex": True, "permite": True, "em": "2099-01-01"}})
+        S.atualiza_diretas(self.cfg())
+        self.assertEqual(S.VTEX_ACHADAS, {})
+        S.atualiza_diretas(self.cfg(mkts=["samsclub"]))
+        self.assertEqual([v["nome"] for v in S.VTEX_ACHADAS.values()], ["Sam's Club"])
+
+    def test_o_google_shopping_so_com_loja_para_aproveitar(self):
+        S = self.S
+        self.assertEqual((S.busca_serpapi_shopping(self.cfg(), ["online"]), self.fora()), ([], []), "cada item gasta uma busca do plano")
+        S.busca_serpapi_shopping(self.cfg(mkts=["magalu"]), ["online"])
+        self.assertEqual(len(self.fora()), 1)
+        S.gravar_json(S.SERPAPI_CACHE, {})
+        self.ofertas({"categorias": [categoria("mercados", [("merc-mercado-solaris", "Mercado Solaris", 0.5)])]})
+        S.busca_serpapi_shopping(self.cfg(["mercados", "online"]), ["mercados", "online"])
+        self.assertEqual(len(self.fora()), 2, "a loja do bairro")

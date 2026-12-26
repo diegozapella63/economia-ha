@@ -1,10 +1,11 @@
 # EconomIA 0.16.6–0.17.7: Mais › Lojas: abas por tipo de loja, procurar loja pelo nome (em todas as abas), Só sem fonte
-# de preço, desmarcar (Inativas) e marcar de novo, clube na linha da loja, loja sem localização em Online.
+# de preço, desmarcar (Inativas) e marcar de novo, clube na linha da loja, loja sem localização em Online. 1.153.0: todas
+# as lojas online desmarcadas, nas Lojas, nas Ofertas e na busca, e a volta de uma; 390 px escuro, 320 e 1280 px claro.
 import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import ABAS, CEP, DOBRAS, SHOTS, App, abre_acoes, abrir_mais, check, pagina, resumo
+from base_e2e import ABAS, CEP, DOBRAS, SHOTS, App, abre_acoes, abrir_mais, check, espera, pagina, resumo, salvo, shot
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
     {"id": "farmacias", "nome": "Farmácias", "singular": "Farmácia",
@@ -231,6 +232,109 @@ async def main():
             check("farm-nissei" in (app.config_salva().get("clubes") or []), "gravado em clubes")
             await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecj-farmacias.png")
             check(not pg.erros, f"sem erros na página {pg.erros}")
+            await b.close()
+            await todas_desmarcadas(p)
+
+
+CAFE = "Café Solar 500 g"
+NENHUMA = "Nenhuma loja online está marcada. Marque as que quiser em Mais › Lojas › Online."
+
+
+def com_online(*redes):
+    """A última busca com o Mercado Solaris e as lojas online dadas; o café custa menos na Amazon."""
+    nomes_on = {"onli-mercado-livre": "Mercado Livre", "onli-amazon": "Amazon"}
+    precos = dict({"merc-solaris": 19.9}, **{r: {"preco": {"onli-amazon": 17.9}.get(r, 18.9), "frete": 0} for r in redes})
+    return {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "lista": [{"produto": CAFE, "precos": precos}], "categorias": [
+        {"id": "mercados", "nome": "Mercados", "singular": "Mercado", "redes": [{"id": "merc-solaris", "nome": "Mercado Solaris"}],
+         "lojas": [{"rede": "merc-solaris", "distancia_km": 0.6, "endereco": "Rua A, 1", "fontes": ["Mapa"]}], "cupons": [], "ofertas": []},
+        {"id": "online", "nome": "Online", "singular": "Online", "redes": [{"id": r, "nome": nomes_on[r]} for r in redes],
+         "lojas": [{"rede": r, "distancia_km": None, "fontes": ["Site"]} for r in redes], "cupons": [], "ofertas": []}]}
+
+
+async def aba_online(pg, computador=False):
+    await abrir_mais(pg, "lojas", computador)
+    await pg.click('#lojasAbas [data-loja-aba="online"]')
+    await espera(pg, "() => document.querySelector('#lojasAbas [data-loja-aba=\"online\"]').getAttribute('aria-selected') === 'true'")
+    return (await pg.locator("#mp-lojas .group > :not(h3)").first.inner_text()).strip()
+
+
+async def todas_desmarcadas(p):
+    """1.153.0: com todas as lojas online desmarcadas, a busca seguia no Mercado Livre e na Amazon, e a tela não dizia por que não havia preço online."""
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "online"], "lista": [{"produto": CAFE}], "online": {"marketplaces": ["mercadolivre", "amazon"], "mercados_entrega": False},
+           "usar_ia": False}
+    marcadas = lambda c: c["online"]["marketplaces"]  # noqa: E731
+
+    def antes(S):
+        S.gravar_json(S.OFERTAS, com_online("onli-mercado-livre", "onli-amazon"))
+        S.grava_segredos({"serpapi": {"key": "chave-serp", "shopping": False}})  # o Google Shopping também traz as lojas do bairro
+
+    with App(cfg, buscar=False, antes=antes, preparar=lambda l: l.rotas.update({"/serpapi": lambda p_: {}}), servicos=True) as app:
+        b, pg = await pagina(p, abertos=True)
+        await pg.goto(app.url)
+        await espera(pg, "() => /17,90/.test(document.querySelector('#wish').textContent)")
+        await aba_online(pg)
+        for rede in ("onli-amazon", "onli-mercado-livre"):
+            await pg.locator(f'#mp-lojas input[data-rede="{rede}"]').uncheck()
+        check(await salvo(app, lambda c: marcadas(c) == []), f"desmarcadas as duas: nenhuma na busca ({marcadas(app.config_salva())})")
+        await pg.reload()
+        t = await aba_online(pg)
+        check(t == "Nenhuma loja online está marcada. Abra Inativas e marque as que quiser.", f"recarregada a página, continuam desmarcadas, e as Lojas dizem o caminho ({t})")
+        check(await pg.locator("#mp-lojas .inativas input:checked").count() == 0 and await pg.locator('#mp-lojas .inativas input[data-rede="onli-amazon"]').count() == 1, "as duas nas Inativas")
+        await shot(pg, "lojas-online-nenhuma-390")
+        await pg.click('.tabbar [data-view="ofertas"]')
+        await pg.click('#cats [data-cat="online"]')
+        check(await pg.inner_text("#deals .empty") == NENHUMA, f"nas Ofertas, o motivo e o caminho ({await pg.inner_text('#deals')})")
+        await shot(pg, "ofertas-online-nenhuma-390")
+
+        # a busca de tudo e a de um item: só nas lojas do bairro, e o Procurado em diz por que não há online
+        await pg.click('.tabbar [data-view="lista"]')
+        check("17,90" not in await pg.inner_text("#wish") and "19,90" in await pg.inner_text("#wish"), "sem os preços das lojas desmarcadas")
+        await pg.click("#buscar")
+        await espera(pg, "() => document.getElementById('toast').textContent === 'Ofertas atualizadas'", 60000)
+        await pg.locator("#wish [data-buscapreco]").first.click()
+        await espera(pg, "() => /nenhuma loja online marcada/.test(document.querySelector('#wish').textContent)", 60000)
+        t = await pg.locator("#wish .i-procurado").first.text_content()
+        check(t.endswith(" · nenhuma loja online marcada (Mais › Lojas)"), f"o Procurado em ({t})")
+        check(app.lojas.pedidos_de("/giassi") and not app.lojas.pedidos_de("/serpapi"), f"as do bairro, e nenhuma pergunta às lojas online ({app.lojas.pedidos_de('/serpapi')})")
+
+        # só o Online ligado e nada marcado: a busca diz o que falta, no item e no alto
+        app.S.gravar_config(dict(app.S.ler_config(), categorias=["online"]))
+        await pg.reload()
+        await espera(pg, "() => !document.getElementById('buscar').disabled")
+        await pg.locator("#wish [data-buscapreco]").first.click()
+        await espera(pg, "() => !!document.querySelector('#wish .i-erro')", 20000)
+        check(await pg.inner_text("#wish .i-erro") == NENHUMA, f"no item, o motivo e o caminho ({await pg.inner_text('#wish .i-erro')})")
+        await pg.click("#buscar")
+        await espera(pg, "() => document.getElementById('buscaMsg').classList.contains('err')", 20000)
+        check(await pg.inner_text("#buscaMsg .ra-t") == NENHUMA and app.lojas.pedidos_de("/serpapi") == [], f"só com o Online, a busca diz o que falta ({await pg.inner_text('#buscaMsg')})")
+        await shot(pg, "buscar-online-nenhuma-390")
+        check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "o aviso não passa da tela")
+
+        # marcada de novo depois de uma busca sem ela, a Amazon volta com os preços (ficava escondida)
+        app.S.gravar_config(dict(app.S.ler_config(), categorias=["mercados", "online"]))
+        app.S.gravar_json(app.S.OFERTAS, com_online())
+        await pg.reload()
+        await aba_online(pg)
+        await pg.locator("#mp-lojas .inativas > summary").click()
+        check(await pg.locator("#buscaMsg").is_visible(), "o erro da última busca no alto")
+        await pg.check('#mp-lojas input[data-mkt="amazon"]')
+        check(await pg.locator("#buscaMsg").is_hidden(), "marcada uma loja, o «Nenhuma loja online está marcada» sai")
+        check(await salvo(app, lambda c: marcadas(c) == ["amazon"] and c["lojas"]["ignorar"] == ["onli-mercado-livre"]), f"a Amazon volta à busca e sai das escondidas ({app.config_salva()['lojas']})")
+        app.S.gravar_json(app.S.OFERTAS, com_online("onli-amazon"))
+        await pg.reload()
+        await espera(pg, "() => /17,90/.test(document.querySelector('#wish').textContent)")
+        check("Amazon" in await pg.inner_text("#wish") and await pg.locator("#buscaMsg").is_hidden() and await pg.locator("#wish .i-erro").count() == 0, "a Amazon de volta ao item, com o preço, e sem o erro velho")
+        check(not pg.erros, f"sem erros na página {pg.erros}")
+        await b.close()
+
+        app.S.gravar_config(dict(app.S.ler_config(), online={"marketplaces": [], "mercados_entrega": False}, lojas={}))
+        for largura in (320, 1280):
+            b, pg = await pagina(p, largura, 844, escuro=False, toque=largura < 1000)
+            await pg.goto(app.url)
+            await espera(pg, "() => document.querySelectorAll('#wish li.item').length === 1")
+            t = await aba_online(pg, largura >= 1000)
+            check(t.endswith("Abra Inativas e marque as que quiser.") and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"[{largura}] as Lojas ({t})")
+            await shot(pg, f"lojas-online-nenhuma-{largura}")
             await b.close()
 
 

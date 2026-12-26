@@ -87,8 +87,8 @@ class Comparar(Cenario):
         self.assertEqual(r, [{"loja": "Giassi", "preco": 30.0, "equivale": 15.0, "quantidade": 1, "unidade": "kg"}],
                          "um por loja, o mais em conta; o Bistek em outra categoria também é a loja da oferta; sem preço fica de fora")
         r = S.comparar_precos(dict(ent, tamanhos=[]), {"onli-giassi": "Giassi", "merc-giassi": "Giassi"}, o, "Bistek")
-        self.assertEqual(r, [{"loja": "Giassi", "preco": 18.0, "equivale": 18.0, "carrinho": True, "obs": "Pilão 500 g"}],
-                         "frete no carrinho e o que é cada preço")
+        self.assertEqual(r, [{"loja": "Giassi", "preco": 18.0, "equivale": 18.0, "carrinho": True, "obs": "Pilão 500 g", "online": True}],
+                         "frete no carrinho, o que é cada preço e a loja da internet (1.153.0, para o Reclame Aqui)")
 
     def test_outro_produto_fica_de_fora(self):
         """1.11.0: o Comparar só junta o mesmo produto. O "Creme Nivea Men 4 em 1" não é o "Creme de Barbear Nivea Men

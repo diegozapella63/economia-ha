@@ -74,6 +74,10 @@ async def main():
                       f"{nome} com a chave guardada: só testa")
                 check(await caso(bt, stid, {TESTA: {"ok": True, "j": {}}}, {campo: "chave de exemplo"}) == "Sem resposta.", f"{nome} salvo e testado")
                 check(await caso(bt, stid, {PUT: "cai"}, {campo: "chave de exemplo"}) == "Sem conexão com o Home Assistant.", f"{nome} sem conexão")
+                # 1.153.0: recusada pelo servidor, a chave aparecia como guardada
+                await pg.evaluate("(c) => ECO_T.guardado(c, false)", campo)
+                check(await caso(bt, stid, {PUT: {"ok": False, "j": {}}}, {campo: "chave de exemplo"}) == "Não consegui salvar. Tente de novo." and await pg.evaluate("(c) => document.getElementById(c + 'Ok').hidden", campo),
+                      f"{nome} recusado: não diz Guardada")
                 check(await caso(bt.replace("Salvar", "Testar"), stid, {TESTA: "cai"}) == "Sem conexão com o Home Assistant.", f"o teste do {nome} sem conexão")
 
             # -- Mercado Livre
@@ -112,8 +116,8 @@ async def main():
                 check(t1 == msg and t2 == "Sem conexão com o Home Assistant. Tente de novo.", f"o {bt} ({t1}, {t2})")
 
             # -- a leitura: sem conexão; de novo em menos de 3 s, sem ler
-            r = await pg.evaluate("""async () => { window.RESP = {'GET api/integracoes': 'cai'}; ECO_T.carregaShopee(true); await dorme(100); const a = st('shSt');
-              window.PEDIDOS = []; ECO_T.carregaShopee(); await dorme(50); const n = window.PEDIDOS.length, bt = () => document.querySelectorAll('#shSt + .row-form [data-tenta="integ"]');
+            r = await pg.evaluate("""async () => { window.RESP = {'GET api/integracoes': 'cai'}; ECO_T.carregaShopee(true); await dorme(100); const a = st('fontesSt');
+              window.PEDIDOS = []; ECO_T.carregaShopee(); await dorme(50); const n = window.PEDIDOS.length, bt = () => document.querySelectorAll('#fontesSt + .row-form [data-tenta="integ"]');
               const b1 = bt().length; bt()[0].click(); await dorme(100); const b2 = bt().length; window.RESP = {'GET api/integracoes': {ok: true, j: {}}}; bt()[0].click(); await dorme(100);
               return [a, n, b1, b2, bt().length]; }""")
             check(r == ["Sem conexão com o Home Assistant.", 0, 1, 1, 0], f"a leitura sem conexão, a segunda leitura e o Tentar de novo, que sai com a resposta ({r})")
@@ -136,6 +140,28 @@ async def main():
             check(it[3] == ["Desligado.", "Desligada: a Shopee entra pela busca com IA.", "Desligado: o AliExpress entra pela busca com IA."], f"desligadas, com a IA ({it[3]})")
             check(it[4] == ["Ligado: os encartes postados pelas lojas entram na busca.", "Desligada.", "Desligado."], f"desmarcadas ({it[4]})")
             check(it[5][1] == "Ligada, mas a Shopee está desmarcada em Mais › Lojas › Online.", f"a Shopee desmarcada, com as chaves ({it[5]})")
+            # 1.153.0 (EC-R45): o SerpApi diz de onde vêm os preços agora: a Amazon e o Mercado Livre precisam da aba Online e de estar
+            # marcados em Mais › Lojas › Online; o Google Shopping, não
+            sp = await pg.evaluate("""() => { const T = ECO_T, e = T.estado, c0 = e.categorias.slice(), m0 = e.online.marketplaces.slice(), r = [];
+              const pinta = (sp, mk, cats) => { T.INTEG = {serpapi: sp}; e.online.marketplaces = mk; e.categorias = cats || c0; T.pintaIntegSt(); r.push([st('spSt'), document.getElementById('spSt').className]); };
+              const tudo = {tem_chave: true, amazon: true, shopping: true, ml: true}, dois = ['amazon', 'mercadolivre'];
+              pinta(tudo, dois); pinta(tudo, ['amazon']); pinta(tudo, dois, ['mercados']); pinta({tem_chave: true, amazon: true, shopping: false, ml: true}, []); pinta({tem_chave: true, amazon: false, shopping: false, ml: true}, []);
+              pinta({tem_chave: true, amazon: true, shopping: false, ml: false}, dois, ['mercados']); pinta({tem_chave: true, amazon: false, shopping: false, ml: false}, dois);
+              pinta({tem_chave: false}, dois); pinta({tem_chave: false}, ['amazon']); pinta({tem_chave: false}, []);
+              T.INTEG = null; e.online.marketplaces = m0; e.categorias = c0; return r; }""")
+            check([x[0] for x in sp] == ["Ligado: Amazon, Google Shopping e Mercado Livre.", "Ligado: Amazon e Google Shopping.", "Ligado: Google Shopping.",
+                                         "Ligado. Para os preços, marque a Amazon e o Mercado Livre em Mais › Lojas › Online.", "Ligado. Para os preços, marque o Mercado Livre em Mais › Lojas › Online.",
+                                         "Ligado. Para os preços, marque Online em Configurações › Casa.", "Ligado, mas nenhuma busca está marcada abaixo.",
+                                         "Desligado: a Amazon e o Mercado Livre entram pela busca com IA.", "Desligado: a Amazon entra pela busca com IA.", "Desligado."], f"o que o SerpApi diz ({sp})")
+            check([x[1] for x in sp] == ["ia-st ok"] * 3 + ["ia-st"] * 7, f"a bolinha acesa só com algum preço vindo ({[x[1] for x in sp]})")
+            # ligar uma das lojas do SerpApi a marca nas Lojas; o servidor que recusa e a rede que cai
+            mk = await pg.evaluate("""async () => { const e = ECO_T.estado, m0 = e.online.marketplaces.slice(), ml = document.getElementById('spMl'), am = document.getElementById('spAmazon'), r = [];
+              const muda = async (el, on, resp) => { window.RESP = {'PUT api/integracoes': resp}; el.checked = on; el.dispatchEvent(new Event('change')); await dorme(120); r.push([e.online.marketplaces.slice(), st('spSt')]); };
+              const ok = {ok: true, j: {serpapi: {tem_chave: true, amazon: true, shopping: true, ml: true}}};
+              e.online.marketplaces = ['shopee']; await muda(ml, true, ok); await muda(am, true, ok); e.online.marketplaces = ['shopee']; await muda(ml, false, ok);
+              await muda(ml, true, {ok: false, j: {}}); await muda(ml, true, 'cai'); e.online.marketplaces = m0; return r; }""")
+            check([x[0] for x in mk] == [["shopee", "mercadolivre"], ["shopee", "mercadolivre", "amazon"], ["shopee"], ["shopee"], ["shopee"]], f"ligar marca nas Lojas; desligar não mexe lá ({mk})")
+            check(mk[3][1] == "Não consegui salvar. Tente de novo." and mk[4][1] == "Sem conexão com o Home Assistant.", f"recusado e sem conexão ({mk[3:]})")
             # o campo da chave guardada: o foco limpa, sair sem escrever volta
             fo = await pg.evaluate("""() => { ECO_T.guardado('gKey', true); const k = document.getElementById('gKey'); k.dispatchEvent(new Event('focus')); const a = k.value;
               k.dispatchEvent(new Event('blur')); return [a, k.value === ECO_T.OCULTO]; }""")

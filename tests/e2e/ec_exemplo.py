@@ -6,7 +6,7 @@ import os
 
 from playwright.async_api import async_playwright
 
-from base_e2e import AQUI, SHOTS, abre_acoes, abrir_mais, check, espera, fecha_janela, novo_item, pagina, png_codigo, resumo
+from base_e2e import AQUI, SHOTS, abre_acoes, abrir_fontes, abrir_mais, check, espera, fecha_janela, novo_item, pagina, png_codigo, resumo
 
 PAGINA = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "economia", "app", "www", "index.html")
 URL = "http://exemplo.test/"
@@ -189,8 +189,11 @@ async def main():
 
         # ----- Integrações, Opções, Casa e Lojas no exemplo -----
         await abrir_mais(pg, "integracoes")
-        for k, nome in (("sh", "a loja com as chaves dela"), ("al", "a loja com as chaves dela"), ("g", "o Google Maps com a chave"),
-                        ("b", "o Brave com a chave"), ("ml", "o Mercado Livre com o seu app"), ("i", "o Instagram com a chave da Meta")):
+        await abrir_fontes(pg)
+        fontes = await pg.evaluate("() => [...document.querySelectorAll('#fontes > .fonte')].filter((l) => l.getClientRects().length).map((l) => l.querySelector('.agrupar-l').textContent.trim())")
+        check(fontes == [n + "· Desligado" for n in ("Shopee", "AliExpress", "SerpApi", "Google Places", "Brave Search", "Instagram")], f"1.153.0: o Mais fontes de preço do exemplo ({fontes})")
+        for k, nome in (("sh", "a loja com as chaves dela"), ("al", "a loja com as chaves dela"), ("sp", "a Amazon, o Google Shopping e o Mercado Livre com a chave do SerpApi"),
+                        ("g", "o Google Maps com a chave"), ("b", "o Brave com a chave"), ("i", "o Instagram com a chave da Meta")):
             check(await pg.text_content(f"#{k}St") == f"No Home Assistant, aqui você liga {nome}.", f"{k}: o que a integração liga no Home Assistant")
             await avisa(f"#{k}Salvar", "Só no Home Assistant")
         check(await pg.text_content("#vozSt") == "Pronto para ouvir · Transcreve com Home Assistant Cloud.", "o Falar do exemplo, pelo Home Assistant Cloud")

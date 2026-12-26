@@ -4,6 +4,7 @@
 # janela é aberta pela função dela (o por_dentro.py). Tudo inventado; nada sai para a internet.
 import asyncio
 import datetime
+import json
 
 from playwright.async_api import async_playwright
 
@@ -25,6 +26,10 @@ LINK = "https://exemplo.test/"
 
 def linha(chave, nome, preco, contra, **mais):
     return {"chave": chave, "nome": nome, "marca": "", "preco": preco, "loja": "Mercado Sol", "lojas": 2, "quantidade": 1, "unidade": "L", "por_unidade": preco, "contra": contra, **mais}
+
+
+def empresa(reputacao, nota, resolve, reclamacoes):
+    return {"nome": "Loja Lume Online", "link": LINK, "site": "lojalume.com.br", "reputacao": reputacao, "nota": nota, "resolve": resolve, "reclamacoes": reclamacoes}
 
 
 DADOS = {
@@ -54,6 +59,10 @@ JANELAS = [
     ("Nova lista", "document.querySelector('#listasBar [data-lnova]').click()"),
     ("Mover itens", "document.querySelector('#listasExtra [data-lmover]').click()"),
     ("Alterar", "(document.querySelector('#selBtn').click(), document.querySelector('#selTodos').click(), ECO_T.abreAlt())"),
+    # 1.153.0: a loja da internet, com a nota do Reclame Aqui, a que não resolve nada, a que não achou e com erro
+    *[(f"Loja da internet, {n}", f"ECO_T.abreJanela('Loja Lume', 'h-lojas', ECO_T.htmlReclame(loja({json.dumps(d, ensure_ascii=False)})))") for n, d in (
+        ("com a nota", {"em": ONTEM, "empresa": empresa("Ótima", 8.4, 90.2, 1234)}), ("não recomendada", {"em": ONTEM, "empresa": empresa("Não recomendada", 0, 0, 37)}),
+        ("sem achar", {"em": ONTEM, "empresa": None}), ("com erro", {"msg": "O SerpApi não respondeu. Tente de novo."}))],
 ]
 # o alto (da linha do título ao primeiro texto, campo ou caixa), o pé, o título, a sobra no fim da última linha de escolhas e os
 # textos com pouco contraste (a opacidade de quem está em volta conta)
@@ -86,7 +95,7 @@ async def main():
                 b, pg = await pagina(p, largura, 900, escuro=escuro, toque=largura < 1000, sem_csp=True, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], permissoes=["microphone"])
                 await por_dentro(pg, app.url)
                 await pg.wait_for_timeout(900)
-                await pg.evaluate("(d) => Object.assign(window, d)", DADOS)
+                await pg.evaluate("(d) => { Object.assign(window, d); window.loja = (r) => ({produto: 'Café Sol 500 g', p: {preco: 15.9, carrinho: true, fonte: 'https://exemplo.test/'}, dado: r}); }", DADOS)
                 for nome, js in JANELAS:
                     await pg.evaluate("() => { " + js + "; }")
                     await pg.wait_for_timeout(250)

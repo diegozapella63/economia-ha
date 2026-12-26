@@ -33,7 +33,7 @@ Rotas:
 - POST /api/preco-bom     1.118.0: {"id"} de uma oferta ou {"produto", "preco", "tamanho"?}: {ok, veredito, texto, fontes} ou {ok: false, msg}
 - POST /api/rotas/roteiro {"ids"}: a melhor ordem das lojas, ida e volta: {ordem, km, min} ou {erro}
 - GET  /api/integracoes   Shopee Afiliados: App ID e se a senha está guardada (a senha nunca sai daqui)
-- PUT  /api/integracoes   {"shopee": {"app_id", "secret"}}, {"aliexpress": {"app_key", "secret"}}, {"serpapi": {"key", "amazon", "shopping"}}, {"google": {"key"}}, {"instagram": {"token"}} guardam em segredos.json; null apaga
+- PUT  /api/integracoes   {"shopee": {"app_id", "secret"}}, {"aliexpress": {"app_key", "secret"}}, {"serpapi": {"key", "amazon", "shopping", "ml"}}, {"google": {"key"}}, {"instagram": {"token"}} guardam em segredos.json; null apaga
 - POST /api/integracoes/testar   {"servico": "shopee" | "aliexpress" | "serpapi" | "google" | "instagram" | "brave" | "ml"} faz uma consulta de teste
 - POST /api/integracoes/ml/conectar   {"codigo"}: o endereço que abriu depois de autorizar no Mercado Livre (ou só o code=TG-…)
 - GET  /api/folhetos   lojas com folheto lido no Kimbino ou no Seus Folhetos e como foi a última leitura
@@ -60,6 +60,7 @@ Rotas:
 - GET  /api/ler-lista?id=...   resultado da leitura
 - GET  /api/ias    tarefas de IA e assistentes de conversa do Home Assistant
 - POST /api/testar-ia   testa a IA escolhida para buscar ofertas ou ler fotos
+- POST /api/reclame-aqui {"loja", "link"?}   1.153.0: a nota da loja no Reclame Aqui, pelo SerpApi: {"ok", "empresa": {...} ou null, "em"} ou {"ok": false, "msg"}
 
 Só usa a biblioteca padrão do Python.
 """
@@ -819,6 +820,8 @@ MOTIVOS_VERSAO = {"auto": "automática", "importar": "antes de importar", "resta
 # a revisão completa (PADROES.md: a cópia antes de começar do zero leva tudo o que o app apaga, e restaurar traz de volta):
 # os arquivos que o Começar do zero e o restaurar apagam ou trocam vão junto na versão feita antes deles, em "_dados"
 DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json", "baixou.json")
+# 1.153.0: a nota das lojas e as que não respondem saem junto, sem ir na cópia: o app volta a saber sozinho
+SAI_NO_ZERO = ("reclame_aqui.json", "mudas.json")
 
 
 def guardar_versao(motivo="auto", forcar=False):
@@ -1143,7 +1146,7 @@ def zerar():
         novo = {k: atual[k] for k in FICA_NO_ZERO if k in atual}
         novo["rev"] = _rev_atual()
         novo = gravar_config(novo, troca=True)
-        for arq in DADOS_COPIA:
+        for arq in DADOS_COPIA + SAI_NO_ZERO:
             try:
                 os.remove(os.path.join(DATA, arq))
             except OSError:
@@ -1241,7 +1244,7 @@ def aplicar_diario(cfg, d):
             pass
         return
     if d["tipo"] == "loja":  # 1.59.0: uma loja deixada ou acompanhada de novo pela CorrerIA
-        _aplicar_loja(cfg, d["rede"], d["ativa"], d.get("manter"))
+        _aplicar_loja(cfg, d["rede"], d["ativa"], d.get("manter"), d.get("mkt"))
         return
     if d["tipo"] == "nova_lista":  # 1.51.0: uma lista pronta criada pela CorrerIA
         if not any(isinstance(x, dict) and (x.get("id") == d["lista_pronta"]["id"] or norm(x.get("nome")) == norm(d["lista_pronta"]["nome"])) for x in cfg.get("listas") or []):
@@ -1978,6 +1981,15 @@ def _quando(iso):
         return None
 
 
+def vistos_antes(ent, gerado=None):
+    """1.153.0 (EC-R44): {rede: dia} dos preços do item que não vieram na última busca (a de todos, `gerado`, ou a só dele, a do preço
+    mais novo), como o vistoEm da página. A busca que passa da meia-noite é uma só: 1 hora de folga."""
+    dia = lambda t: (datetime.fromtimestamp(t, timezone.utc) - timedelta(hours=3)).date().isoformat()  # noqa: E731
+    em = {r: _quando(v.get("em")) for r, v in (ent.get("vistos") or {}).items() if isinstance(v, dict)}
+    ult = max([t for t in [*em.values(), _quando(gerado)] if t], default=0)
+    return {r: dia(t) for r, t in em.items() if t and ult - t > 3600 and dia(t) < dia(ult)}
+
+
 def precos_da_lista(cfg, of):
     """{nome normalizado: preços} dos itens da última busca, como a tela mostra (1.36.0): o item que entrou na lista
     (desde: a hora dos dados de então, novo ou de volta do Histórico) só fica com o preço visto depois disso."""
@@ -2535,16 +2547,39 @@ def entrega_ligada(cfg):
     return (cfg.get("online") or {}).get("mercados_entrega") is not False
 
 
+def mkts_marcados(cfg):
+    """As lojas marcadas em Mais › Lojas › Online: o Mercado Livre e a Amazon antes da primeira escolha. 1.153.0: com todas
+    desmarcadas (a lista vazia), nenhuma; até aqui, a lista vazia valia as duas, e a busca seguia nelas."""
+    m = ((cfg or {}).get("online") or {}).get("marketplaces")
+    return list(m) if isinstance(m, list) else ["mercadolivre", "amazon"]
+
+
 def mkts_online(cfg):
-    """Marketplaces que a IA procura (Shopee, AliExpress e Amazon saem quando vêm pela API)."""
-    ids = (cfg.get("online") or {}).get("marketplaces") or ["mercadolivre", "amazon"]
+    """Marketplaces que a IA procura (Shopee, AliExpress, Amazon e Mercado Livre saem quando vêm pela API)."""
+    ids = mkts_marcados(cfg)
     if shopee_ligada(cfg):
         ids = [m for m in ids if m != "shopee"]
     if aliexpress_pronta():
         ids = [m for m in ids if m != "aliexpress"]
     if serpapi_amazon_ligada(cfg):
         ids = [m for m in ids if m != "amazon"]
+    if serpapi_ml_ligado(cfg):
+        ids = [m for m in ids if m != "mercadolivre"]
     return [MARKETPLACES.get(m, m) for m in ids]
+
+
+def online_pela_ia(cfg):
+    """Se a IA tem onde procurar no Online: uma loja marcada que não vem pela API ou os mercados que entregam."""
+    return bool(mkts_online(cfg)) or entrega_ligada(cfg)
+
+
+SEM_LOJA_ONLINE = "Nenhuma loja online está marcada. Marque as que quiser em Mais › Lojas › Online."
+
+
+def sem_onde_buscar(cfg):
+    """1.153.0: só o Online ligado e nada nele: nenhuma loja marcada nem posta à mão, e os mercados que entregam desligados."""
+    return (cfg.get("categorias") or list(CATEGORIAS)) == ["online"] and not mkts_marcados(cfg) and not entrega_ligada(cfg) \
+        and not any(isinstance(a, dict) and a.get("categoria") == "online" for a in (cfg.get("lojas") or {}).get("adicionar") or [])
 
 
 def lojas_perto(cfg):
@@ -2617,6 +2652,9 @@ def ja_tenho_txt(cfg, cat_id):
 
 PAGINA_PRODUTO = ("Na Amazon, no Mercado Livre e nos outros marketplaces, use o preço da página do produto (o do botão de comprar), "
                   "não o do Google Shopping, que costuma estar desatualizado.")
+# 1.153.0: sem marketplace para a IA (todos desmarcados ou pela API), o pedido não cita nenhum como exemplo e diz para não procurar
+PAGINA_DO_SITE = "Use o preço da página do produto (o do botão de comprar), não o do Google Shopping, que costuma estar desatualizado."
+SEM_MARKETPLACE = "Não procure no Mercado Livre, na Amazon, na Shopee nem em outro marketplace."
 
 
 def instrucoes_online(cfg):
@@ -2625,13 +2663,14 @@ def instrucoes_online(cfg):
     mkts = mkts_online(cfg)
     assin = [ASSINATURAS.get(a, a) for a in (on.get("assinaturas") or [])]
     lista = itens_prompt(cfg)
-    return f"""Encontre preços válidos hoje ({hoje_br()}) {('em ' + ', '.join(mkts)) if mkts else 'em lojas online'} para entrega no CEP {cfg.get('cep')}, no Brasil.
+    ex = ("Mercado Livre", "Amazon") if mkts else ("nome da loja", "nome da loja")
+    return f"""Encontre preços válidos hoje ({hoje_br()}) {('em ' + ', '.join(mkts)) if mkts else 'em mercados da cidade e da região com loja online própria,'} para entrega no CEP {cfg.get('cep')}, no Brasil.
 
 Use a busca na web agora. Use só o que encontrar nas páginas: não invente produtos, preços, fretes nem prazos. {REGRA_SEM_BUSCA}
 
 Assinaturas do morador: {', '.join(assin) or 'nenhuma'}. Quando a assinatura der frete grátis no item, use frete 0.
-{APPS_TXT if any(m in (on.get("marketplaces") or []) for m in ("ifood", "rappi")) else ""}
-{entrega_txt(cfg)}
+{APPS_TXT if any(m in mkts_marcados(cfg) for m in ("ifood", "rappi")) else ""}
+{entrega_txt(cfg)}{"" if mkts else chr(10) + SEM_MARKETPLACE}
 {ja_tenho_txt(cfg, "online")}
 Casa: {casa}.
 Não traga: {', '.join(excluir) or 'nada a excluir'}.
@@ -2639,13 +2678,13 @@ Restrições: {', '.join(restr) or 'nenhuma'}. Interesses, que devem vir primeir
 Lista de compras: {'; '.join(lista) or 'vazia'}.
 {TAMANHOS_TXT} Em "tamanhos", informe também o frete e o prazo de cada opção.
 
-Regras: em "fonte", use o link da página do produto. {PAGINA_PRODUTO} Só lojas oficiais ou vendedores bem avaliados. Marque "importado": true quando o envio for internacional. Não inclua remédios que exigem receita. Informe frete e prazo de entrega para este CEP. Só lojas que entregam neste CEP: supermercado de outra cidade ou de outro estado fica de fora. Em "rede", só o nome da loja; o vendedor vai em "vendedor". Em kits, informe "unidades". Até 15 ofertas, priorizando os itens da lista e os interesses.
+Regras: em "fonte", use o link da página do produto. {PAGINA_PRODUTO if mkts else PAGINA_DO_SITE} Só lojas oficiais ou vendedores bem avaliados. Marque "importado": true quando o envio for internacional. Não inclua remédios que exigem receita. Informe frete e prazo de entrega para este CEP. Só lojas que entregam neste CEP: supermercado de outra cidade ou de outro estado fica de fora. Em "rede", só o nome da loja; o vendedor vai em "vendedor". Em kits, informe "unidades". Até 15 ofertas, priorizando os itens da lista e os interesses.
 
 Responda somente com um objeto JSON, sem texto antes ou depois, neste formato:
 {{
-  "cupons": [{{"rede": "Mercado Livre", "codigo": "CODIGO", "valor": 20, "beneficio": "R$ 20 de desconto", "condicao": "Acima de R$ 200", "valido_ate": "AAAA-MM-DD ou null", "oficial": true, "fonte": "URL"}}],
-  "ofertas": [{{"rede": "Amazon", "produto": "Nome · tamanho", "preco_normal": 10.0, "preco_oferta": 8.0, "frete": 0, "prazo_dias": 2, "vendedor": "nome do vendedor", "oficial": true, "importado": false, "unidades": 1, "tamanho": {{"quantidade": 1, "unidade": "L"}}, "tipo": "promo", "tags": ["alimentos"], "fonte": "URL"}}],
-  "lista": [{{"item": 1, "produto": "texto exato do item da lista", "base": {{"quantidade": 1, "unidade": "L", "rotulo": null}}, "precos": [{{"rede": "Amazon", "preco": 9.9, "frete": 0, "prazo_dias": 2, "fonte": "URL"}}], "tamanhos": [{{"rede": "Mercado Livre", "embalagem": "Kit 6 × 1 L", "quantidade": 6, "unidade": "L", "preco": 49.9, "frete": 0, "prazo_dias": 3, "fonte": "URL"}}]}}]
+  "cupons": [{{"rede": "{ex[0]}", "codigo": "CODIGO", "valor": 20, "beneficio": "R$ 20 de desconto", "condicao": "Acima de R$ 200", "valido_ate": "AAAA-MM-DD ou null", "oficial": true, "fonte": "URL"}}],
+  "ofertas": [{{"rede": "{ex[1]}", "produto": "Nome · tamanho", "preco_normal": 10.0, "preco_oferta": 8.0, "frete": 0, "prazo_dias": 2, "vendedor": "nome do vendedor", "oficial": true, "importado": false, "unidades": 1, "tamanho": {{"quantidade": 1, "unidade": "L"}}, "tipo": "promo", "tags": ["alimentos"], "fonte": "URL"}}],
+  "lista": [{{"item": 1, "produto": "texto exato do item da lista", "base": {{"quantidade": 1, "unidade": "L", "rotulo": null}}, "precos": [{{"rede": "{ex[1]}", "preco": 9.9, "frete": 0, "prazo_dias": 2, "fonte": "URL"}}], "tamanhos": [{{"rede": "{ex[0]}", "embalagem": "Kit 6 × 1 L", "quantidade": 6, "unidade": "L", "preco": 49.9, "frete": 0, "prazo_dias": 3, "fonte": "URL"}}]}}]
 }}
 
 Etiquetas permitidas em "tags": {', '.join(sorted(TAGS))}."""
@@ -2966,6 +3005,7 @@ def normalizar(cat_id, bruto, cfg):
                 if fonte_ok(t.get("fonte")):
                     ent["links"].setdefault(rid, fonte_ok(t.get("fonte")))
                 continue
+            ent["vistos"].setdefault(rid, visto)  # 1.153.0: também a que só tem outros tamanhos
             if (rid, m[0]) in vistos:
                 continue
             vistos.add((rid, m[0]))
@@ -3308,7 +3348,9 @@ def juntar_item(dest, ent):
         dest.setdefault("similares", []).extend(ent["similares"])
     b, nb = dest.get("base"), ent.get("base")
     links, dlinks = ent.get("links") or {}, dest.setdefault("links", {})
-    vistos, dvistos = ent.get("vistos") or {}, dest.setdefault("vistos", {})
+    # o dia de cada loja é o do preço no tamanho de sempre; 1.153.0: a que só tem outros tamanhos, o deles
+    vistos = {r: v for r, v in (ent.get("vistos") or {}).items() if r in ent["precos"] or r not in dest["precos"]}
+    dvistos = dest.setdefault("vistos", {})
     if not b and nb:
         dest["base"] = b = nb
     # 1.110.0 (o dono: a Shopee sem tamanho no título saía "R$ 108,31/L", o preço do galão no tamanho de 360 ml): o preço
@@ -3335,6 +3377,7 @@ def juntar_item(dest, ent):
         ap.update({rid: "tamanho" for rid in ent["precos"]})
         return
     # esta categoria usou outro tamanho como base: os preços dela viram tamanhos
+    dvistos.update({r: v for r, v in vistos.items() if r not in dest["precos"]})
     for rid, v in ent["precos"].items():
         t = {"rede": rid, "quantidade": nb["quantidade"]}
         if isinstance(v, dict):
@@ -3478,7 +3521,8 @@ def item_ofertas(prod, ent, costume=None):
     links = {r: u for r, u in (ent.get("links") or {}).items() if r in ent["precos"]}
     if links:
         out["links"] = links
-    vistos = {r: v for r, v in (ent.get("vistos") or {}).items() if r in ent["precos"]}
+    com = set(ent["precos"]) | ({t.get("rede") for t in ent["tamanhos"] if isinstance(t, dict)} if ent.get("base") else set())
+    vistos = {r: v for r, v in (ent.get("vistos") or {}).items() if r in com}
     if vistos:
         out["vistos"] = vistos
     if ent.get("base"):
@@ -3710,7 +3754,10 @@ def atualiza_diretas(cfg, max_novas=6):
     if novas:
         gravar_json(LOJAS_SITE, memo)
     VTEX_ACHADAS.clear()
+    mkts = mkts_marcados(cfg)
     for o, m in memo.items():
+        if m.get("marketplace") and mkt_id(m.get("nome") or "") not in mkts:
+            continue  # 1.153.0: a loja online que o Testar agora achou, só com ela marcada
         if m.get("vtex") and m.get("permite") and m.get("nome"):
             VTEX_ACHADAS[slug(m["nome"], 30)] = {"nome": m["nome"], "site": o, "categoria": m.get("categoria") or "mercados"}
     return memo
@@ -5109,10 +5156,55 @@ MUDAS = []  # as lojas largadas ou sem nenhuma resposta, pelo nome
 DESISTE = 3  # a conta dos erros seguidos: a espera estourada vale 2; outro erro, 1
 
 
+# 1.153.0 (EC-R44: «a pessoa precisa saber que o preço é de ontem»): as lojas que não responderam nas últimas buscas, pelo nome
+# normalizado: {"desde": o dia da primeira sem resposta, "vezes": quantas seguidas, "em": o dia da última}. A que responde sai. A
+# partir da segunda, Mais › Lojas diz «Sem resposta desde 20/12»
+MUDAS_FILE = os.path.join(DATA, "mudas.json")
+MUDAS_VEZES = 2
+MUDAS_DIAS = 30  # a que ninguém mais pergunta (a loja que saiu) sai da conta
+_nova_consulta = {"falta": False}  # uma busca que ainda não foi anotada
+
+
 def zera_consulta():
     RESPOSTAS.update(ok=0, falhou=0)
     CONSULTA.clear()
     MUDAS.clear()
+    _nova_consulta["falta"] = True
+
+
+def anota_mudas():
+    """No fim de cada busca: conta a que não respondeu por nenhum item e tira a que respondeu. Com mais de uma loja perguntada e
+    nenhuma resposta de lugar nenhum, foi a internet da casa: não conta."""
+    if not _nova_consulta["falta"]:
+        return
+    _nova_consulta["falta"] = False
+    lojas, falou = {l for _, l in CONSULTA}, {l for (_, l), v in CONSULTA.items() if v}
+    if not falou and not RESPOSTAS["ok"] and len(lojas) > 1:
+        return
+    antes, hoje = ler_json(MUDAS_FILE, {}) or {}, hoje_br()
+    limite = (datetime.strptime(hoje, "%Y-%m-%d") - timedelta(days=MUDAS_DIAS)).date().isoformat()
+    novas = {l: v for l, v in antes.items() if l not in lojas and str(v.get("em") or "") >= limite}
+    for l in lojas - falou:
+        v = antes.get(l) or {}
+        novas[l] = {"desde": v.get("desde") or hoje, "vezes": int(v.get("vezes") or 0) + 1, "em": hoje}
+    if novas != antes:
+        try:
+            gravar_json(MUDAS_FILE, novas)
+        except OSError as e:
+            log(f"lojas sem resposta: {e}")
+
+
+def voltou_a_responder(testes):
+    """O teste de preço (Encontrar lojas e Testar agora: {nome: resultado}) que tirou o preço do site ou da API: a loja voltou."""
+    d = ler_json(MUDAS_FILE, {}) or {}
+    ok = {norm(n) for n, st in testes.items() if st.get("exemplo") and st.get("como") in ("site", "paginas", "ofertas_site", "busca_site", "api")}
+    if ok & set(d):
+        gravar_json(MUDAS_FILE, {l: v for l, v in d.items() if l not in ok})
+
+
+def sem_resposta():
+    """{nome normalizado da loja: o dia desde quando ela não responde}, a partir da segunda busca seguida."""
+    return {l: v["desde"] for l, v in (ler_json(MUDAS_FILE, {}) or {}).items() if v.get("vezes", 0) >= MUDAS_VEZES}
 
 
 def _consultou(item, loja, respondeu):
@@ -5160,7 +5252,7 @@ def _procurou(item, fonte, como):
 
 
 def guarda_procurados(ia):
-    """Grava o que _PROCURA juntou, com o estado da IA no online (ok, falhou, desligada ou sem_online)."""
+    """Grava o que _PROCURA juntou, com o estado da IA no online (ok, falhou, desligada, sem_online, pela_api ou nenhuma)."""
     if not _PROCURA:
         return
     p = ler_json(PROCURADOS, {}) or {}
@@ -5645,9 +5737,9 @@ def ml_pede(caminho, dados=None, token=None):
             _ml["pausa"] = time.time() + 600
             raise ErroBusca("O Mercado Livre pediu para esperar (consultas demais). Tento de novo em 10 minutos.") from e
         if motivo == "invalid_grant":
-            raise ErroBusca("O Mercado Livre não aceitou a autorização, que pode ter vencido. Autorize de novo em Mais › Configurações › Integrações.") from e
+            raise ErroBusca("O Mercado Livre não aceitou a autorização, que pode ter vencido. Autorize de novo em Mais › Configurações › Integrações › Mais fontes de preço.") from e
         if motivo == "invalid_client":
-            raise ErroBusca("O Mercado Livre recusou o App ID ou a chave secreta. Confira em Mais › Configurações › Integrações.") from e
+            raise ErroBusca("O Mercado Livre recusou o App ID ou a chave secreta. Confira em Mais › Configurações › Integrações › Mais fontes de preço.") from e
         raise ErroBusca(com_motivo("O Mercado Livre não respondeu. Tente de novo.", f"erro {e.code}: {msg}")) from e
 
 
@@ -5849,13 +5941,13 @@ def shopee_pronta():
 def shopee_ligada(cfg):
     """1.110.1 (a revisão das configurações; o dono: «Sim, todos»): a Shopee pela API só com ela marcada em Mais › Lojas ›
     Online, como o AliExpress (aliexpress_ligado); desmarcada, nenhuma consulta sai, mesmo com as chaves."""
-    return shopee_pronta() and "shopee" in (((cfg or {}).get("online") or {}).get("marketplaces") or [])
+    return shopee_pronta() and "shopee" in mkts_marcados(cfg)
 
 
 def shopee_consulta(query):
     chaves = shopee_chaves()
     if not chaves:
-        raise ErroShopee("Falta o App ID e a senha da Shopee em Mais › Configurações › Integrações.")
+        raise ErroShopee("Falta o App ID e a senha da Shopee em Mais › Configurações › Integrações › Mais fontes de preço.")
     app, senha = chaves
     corpo = json.dumps({"query": query}, separators=(",", ":"), ensure_ascii=False)
     ts = str(int(time.time()))
@@ -5983,7 +6075,7 @@ def aliexpress_assina(params, senha):
 def aliexpress_consulta(metodo, consulta):
     chaves = aliexpress_chaves()
     if not chaves:
-        raise ErroAliExpress("Falta o App Key e o App Secret do AliExpress em Mais › Configurações › Integrações.")
+        raise ErroAliExpress("Falta o App Key e o App Secret do AliExpress em Mais › Configurações › Integrações › Mais fontes de preço.")
     app, senha = chaves
     sis = {"app_key": app, "method": metodo, "format": "json", "v": "2.0", "sign_method": "md5", "timestamp": str(int(time.time() * 1000))}
     consulta = {k: str(v) for k, v in consulta.items() if v not in (None, "")}
@@ -6050,7 +6142,7 @@ def testar_aliexpress():
 
 def aliexpress_ligado(cfg):
     """Com as chaves e o AliExpress marcado em Mais › Lojas › Online."""
-    return aliexpress_pronta() and "aliexpress" in ((cfg.get("online") or {}).get("marketplaces") or [])
+    return aliexpress_pronta() and "aliexpress" in mkts_marcados(cfg)
 
 
 def busca_aliexpress(cfg, itens=None):
@@ -6089,8 +6181,8 @@ def busca_aliexpress(cfg, itens=None):
     return [(cat, parcial)]
 
 
-# ---------- SerpApi (Amazon Brasil e Google Shopping Brasil): preços pela API, sem IA ----------
-# A chave fica em /data/segredos.json, com as opções amazon (padrão True) e shopping (padrão True).
+# ---------- SerpApi (Amazon Brasil, Google Shopping Brasil e Mercado Livre): preços pela API, sem IA ----------
+# A chave fica em /data/segredos.json, com as opções amazon (padrão True), shopping (padrão True) e ml (serpapi_ml_opcao).
 # Os resultados ficam guardados em /data/serpapi_cache.json por 12 h para economizar buscas do plano grátis (250/mês).
 SERPAPI_CACHE = os.path.join(DATA, "serpapi_cache.json")
 SERPAPI_TTL = 12 * 3600
@@ -6156,7 +6248,7 @@ def serpapi_estado():
     s = serpapi_conf()
     tem = bool(str(s.get("key") or "").strip())
     cota = (ler_json(SERPAPI_CACHE, {}) or {}).get("_conta") if tem else None
-    out = {"tem_chave": tem, "amazon": s.get("amazon") is not False, "shopping": s.get("shopping") is not False}
+    out = {"tem_chave": tem, "amazon": s.get("amazon") is not False, "shopping": s.get("shopping") is not False, "ml": serpapi_ml_opcao(s)}
     if isinstance(cota, dict) and cota.get("mes"):
         out["cota"] = cota
     return out
@@ -6164,12 +6256,25 @@ def serpapi_estado():
 
 def serpapi_amazon_ligada(cfg):
     """Com a chave do SerpApi, a opção Amazon ligada e a Amazon marcada em Mais › Lojas › Online."""
-    return bool(serpapi_chave()) and serpapi_conf().get("amazon") is not False and "amazon" in ((cfg.get("online") or {}).get("marketplaces") or [])
+    return bool(serpapi_chave()) and serpapi_conf().get("amazon") is not False and "amazon" in mkts_marcados(cfg)
 
 
 def serpapi_shopping_ligado(cfg=None):
     """Com a chave do SerpApi e a opção Google Shopping ligada."""
     return bool(serpapi_chave()) and serpapi_conf().get("shopping") is not False
+
+
+def serpapi_ml_opcao(s=None):
+    """1.153.0: a chave do Mercado Livre no cartão do SerpApi. Quem não mexeu nela começa com ela ligada só com a Amazon e o
+    Google Shopping ligados: quem desligou um dos dois está poupando as buscas do plano, e esta gasta mais uma por item."""
+    s = serpapi_conf() if s is None else s
+    ml = s.get("ml")
+    return ml if isinstance(ml, bool) else s.get("amazon") is not False and s.get("shopping") is not False
+
+
+def serpapi_ml_ligado(cfg):
+    """Com a chave do SerpApi, a opção Mercado Livre ligada e o Mercado Livre marcado em Mais › Lojas › Online."""
+    return bool(serpapi_chave()) and serpapi_ml_opcao() and "mercadolivre" in mkts_marcados(cfg)
 
 
 def serpapi_cep(cfg):
@@ -6193,6 +6298,8 @@ def serpapi_pede(url, params):
         raise ErroSerpApi(com_motivo(SERPAPI_MUDO, e)) from e
     d = d if isinstance(d, dict) else {}
     erro = str(d.get("error") or "").strip()
+    if re.search(r"hasn.t returned any results", erro, re.I):  # 1.153.0: respondeu, e não tem nada: não é a consulta recusada
+        return {k: v for k, v in d.items() if k != "error"}
     if erro:
         lo = erro.lower()
         if "invalid api key" in lo or "api key" in lo:
@@ -6206,7 +6313,7 @@ def serpapi_pede(url, params):
 def serpapi_conta():
     chave = serpapi_chave()
     if not chave:
-        raise ErroSerpApi("Falta a chave do SerpApi em Mais › Configurações › Integrações.")
+        raise ErroSerpApi("Falta a chave do SerpApi em Mais › Configurações › Integrações › Mais fontes de preço.")
     d = serpapi_pede(SERPAPI_CONTA, {"api_key": chave})
     restam = inteiro(d.get("total_searches_left"))
     if restam is None:
@@ -6227,7 +6334,7 @@ def serpapi_conta():
 def serpapi_busca(params, cache_key=None):
     chave = serpapi_chave()
     if not chave:
-        raise ErroSerpApi("Falta a chave do SerpApi em Mais › Configurações › Integrações.")
+        raise ErroSerpApi("Falta a chave do SerpApi em Mais › Configurações › Integrações › Mais fontes de preço.")
     agora_ts = time.time()
     cache = ler_json(SERPAPI_CACHE, {}) or {}
     if cache_key and isinstance(cache.get(cache_key), dict) and agora_ts - float(cache[cache_key].get("em") or 0) < SERPAPI_TTL:
@@ -6252,14 +6359,19 @@ def serpapi_busca(params, cache_key=None):
     return d
 
 
-def _frete_serpapi(entrega, prime=False, tem_prime=False):
+FRETE_GRATIS = ("frete gratis", "entrega gratis", "free delivery", "free shipping")
+FRETE_CONDICAO = ("acima de", "a partir de r ", "pedidos de", "compras de", "primeira compra", "primeiro pedido", "devolu", "retir", " on ", " over ")
+
+
+def _frete_serpapi(entrega, prime=False, tem_prime=False, gratis=FRETE_GRATIS):
+    """0 (grátis), o valor do frete ou "carrinho" (só se vê no carrinho). 1.153.0: o grátis com condição («em pedidos acima de
+    R$ 79», «na primeira compra») é "carrinho": os R$ 79 entravam como se fossem o frete."""
     if prime and tem_prime:
         return 0
     txt = " ".join(str(x) for x in entrega) if isinstance(entrega, list) else str(entrega or "")
     n = norm(txt)
-    if any(k in n for k in ("frete gratis", "entrega gratis", "free delivery", "free shipping")):
-        if not any(c in n for c in ("acima de", "pedidos de", "compras a partir", " on ", " over ")):
-            return 0
+    if any(k in n for k in gratis):
+        return "carrinho" if any(c in f"{n} " for c in FRETE_CONDICAO) else 0
     m = re.search(r"r\$\s*([\d.,]+)", txt.lower())
     if m and numero(m.group(1)):
         return numero(m.group(1))
@@ -6274,49 +6386,114 @@ def serpapi_amazon_produtos(termo, cep=None):
     return [x for x in (d.get("organic_results") or []) if isinstance(x, dict)]
 
 
+def _serpapi_parou(e, nomes, i, fonte):
+    """O erro na consulta do item i: anota que a fonte não respondeu por ele e diz se a busca para aqui (a chave recusada, o
+    limite acabado, sem resposta). 1.153.0: parando, os itens que faltavam também ficam sem resposta: o preço de antes deles
+    continua (a busca com a IA apagava, como se a loja tivesse respondido que não tem)."""
+    log(f"serpapi {fonte} '{nomes[i]}': {e}")
+    para = not str(e).startswith("O SerpApi recusou a consulta")
+    for n in nomes[i:] if para else nomes[i:i + 1]:
+        _procurou(n, fonte, "falhou")
+    return para
+
+
+def _busca_serpapi_loja(cfg, nomes, loja, achados):
+    """Uma consulta por item numa loja só, a Amazon ou o Mercado Livre. achados(cfg, item): [{"nome", "preco", "de", "link",
+    "frete", "nota"}]; ficam os com nome e preço, as palavras do item e a nota de 4 para cima. Devolve [(categoria, parcial)]."""
+    lista_bruta, ofertas_brutas, n = [], [], 0
+    for i, nome in enumerate(nomes):
+        try:
+            vieram = list(achados(cfg, nome))
+        except ErroSerpApi as e:
+            if _serpapi_parou(e, nomes, i, loja):
+                break
+            continue
+        cands = []
+        for x in vieram:
+            pn, preco, de = str(x["nome"] or "").strip(), x["preco"], x["de"]
+            if not pn or not preco or (x["nota"] is not None and x["nota"] < 4.0) or not combina(nome, pn):
+                continue
+            cands.append({"nome": pn[:80], "preco": preco, "de": de if de and de > preco else None, "tam": tamanho_nome(pn),
+                          "link": x["link"], "frete": x["frete"]})
+        _procurou(nome, loja, "achou" if cands else "nada")
+        if cands:
+            n += 1
+            ent, ofs = montar_item(nome, {loja: cands}, frete="carrinho")
+            lista_bruta.append(ent)
+            ofertas_brutas += ofs
+    log(f"serpapi {loja}: {n} de {len(nomes)} item(ns) com preço")
+    if not lista_bruta:
+        return []
+    cat, parcial = normalizar("online", {"lojas": [], "cupons": [], "ofertas": ofertas_brutas, "lista": lista_bruta, "_via": "api"},
+                              dict(cfg, lista=[{"produto": x} for x in nomes]))
+    return [(cat, parcial)]
+
+
+def _achados_amazon(cfg, nome):
+    tem_prime = "prime" in ((cfg.get("online") or {}).get("assinaturas") or [])
+    for x in serpapi_amazon_produtos(nome, serpapi_cep(cfg)):
+        asin = re.sub(r"[^A-Za-z0-9]", "", str(x.get("asin") or ""))[:16]
+        yield {"nome": x.get("title"), "preco": numero(x.get("extracted_price")) or numero(x.get("price")), "de": numero(x.get("extracted_old_price")),
+               "nota": numero(x.get("rating")), "frete": _frete_serpapi(x.get("delivery"), bool(x.get("prime")), tem_prime),
+               "link": fonte_ok(x.get("link_clean") or (f"https://www.amazon.com.br/dp/{asin}/" if len(asin) == 10 else x.get("link")))}
+
+
 def busca_serpapi_amazon(cfg, itens=None):
     """Preço de cada item da lista na Amazon Brasil, pelo SerpApi. Devolve [(categoria, parcial)]."""
     nomes = itens or nomes_da_lista(cfg)
     if not nomes or not serpapi_amazon_ligada(cfg):
         return []
     BUSCA["etapa"] = "preços na Amazon"
-    cep = serpapi_cep(cfg)
-    tem_prime = "prime" in ((cfg.get("online") or {}).get("assinaturas") or [])
-    lista_bruta, ofertas_brutas, n = [], [], 0
-    for nome in nomes:
-        try:
-            ps = serpapi_amazon_produtos(nome, cep)
-        except ErroSerpApi as e:
-            log(f"serpapi amazon '{nome}': {e}")
-            _procurou(nome, "Amazon", "falhou")
-            if not str(e).startswith("O SerpApi recusou a consulta"):
-                break
+    return _busca_serpapi_loja(cfg, nomes, "Amazon", _achados_amazon)
+
+
+def serpapi_ml_produtos(termo):
+    """1.153.0: os anúncios do Mercado Livre, só de produto novo (o filtro é o do próprio site)."""
+    params = {"engine": "mercado_libre", "filters": "ITEM_CONDITION:2230284", "q": str(termo)[:80]}
+    d = serpapi_busca(params, cache_key=f"ml|{norm(termo)}")
+    return [x for x in (d.get("organic_results") or []) if isinstance(x, dict)]
+
+
+def _link_ml(x):
+    """O endereço do anúncio no Mercado Livre, sem o rastro depois do «#»; None na propaganda (o clique passa por outro endereço)
+    e no que não leva ao Mercado Livre."""
+    u = str(x.get("link") or "").split("#")[0]
+    if "/mclics/" in u or re.match(r"https?://click", u):
+        return None
+    if dominio_de(u) == "mercadolivre.com.br":
+        return fonte_ok(u)
+    pid = str(x.get("product_id") or "")
+    return f"https://www.mercadolivre.com.br/p/{pid}" if re.fullmatch(r"MLB\d{6,}", pid) else None
+
+
+def _achados_ml(cfg, nome):
+    for x in serpapi_ml_produtos(nome):
+        link = _link_ml(x)
+        if not link:
             continue
-        cands = []
-        for x in ps:
-            pn = str(x.get("title") or "").strip()
-            preco = numero(x.get("extracted_price")) or numero(x.get("price"))
-            nota = numero(x.get("rating"))
-            if not pn or not preco or (nota is not None and nota < 4.0) or not combina(nome, pn):
-                continue
-            de = numero(x.get("extracted_old_price"))
-            de = de if de and de > preco else None
-            asin = re.sub(r"[^A-Za-z0-9]", "", str(x.get("asin") or ""))[:16]
-            link = fonte_ok(x.get("link_clean") or (f"https://www.amazon.com.br/dp/{asin}/" if len(asin) == 10 else x.get("link")))
-            frete = _frete_serpapi(x.get("delivery"), bool(x.get("prime")), tem_prime)
-            cands.append({"nome": pn[:80], "preco": preco, "de": de, "tam": tamanho_nome(pn), "link": link, "frete": frete})
-        _procurou(nome, "Amazon", "achou" if cands else "nada")
-        if cands:
-            n += 1
-            ent, ofs = montar_item(nome, {"Amazon": cands}, frete="carrinho")
-            lista_bruta.append(ent)
-            ofertas_brutas += ofs
-    log(f"serpapi amazon: {n} de {len(nomes)} item(ns) com preço")
-    if not lista_bruta:
+        p, de = (v if isinstance(v, dict) else {"extracted": v} for v in (x.get("price"), x.get("old_price")))
+        yield {"nome": x.get("title"), "preco": numero(p.get("extracted")) or numero(p.get("raw")), "nota": numero(x.get("rating")), "link": link,
+               "de": numero(de.get("extracted")) or numero(de.get("raw")), "frete": _frete_serpapi(x.get("shipping"), gratis=("gratis",))}
+
+
+def busca_serpapi_ml(cfg, itens=None):
+    """1.153.0 (EC-R45): o preço de cada item da lista no Mercado Livre, pelo SerpApi, sem o cadastro de desenvolvedor."""
+    nomes = itens or nomes_da_lista(cfg)
+    if not nomes or not serpapi_ml_ligado(cfg):
         return []
-    cat, parcial = normalizar("online", {"lojas": [], "cupons": [], "ofertas": ofertas_brutas, "lista": lista_bruta, "_via": "api"},
-                              dict(cfg, lista=[{"produto": x} for x in nomes]))
-    return [(cat, parcial)]
+    BUSCA["etapa"] = "preços no Mercado Livre"
+    return _busca_serpapi_loja(cfg, nomes, "Mercado Livre", _achados_ml)
+
+
+SERPAPI_LOJAS = {"amazon": ("da Amazon", serpapi_amazon_ligada, _achados_amazon), "mercadolivre": ("do Mercado Livre", serpapi_ml_ligado, _achados_ml)}
+
+
+def pela_api():
+    """1.153.0: os marketplaces com o preço pela API de afiliados ou pelo SerpApi, pela chave e pela opção guardadas. A tela Lojas diz
+    de onde vem o preço também antes da primeira busca e quando a última não achou nada: até a 1.151.0, mandava ligar a IA."""
+    serp = bool(serpapi_chave())
+    return [m for m, on in (("shopee", shopee_pronta()), ("aliexpress", aliexpress_pronta()), ("amazon", serp and serpapi_conf().get("amazon") is not False),
+                            ("mercadolivre", serp and serpapi_ml_opcao())) if on]
 
 
 def _loja_shopping(nome):
@@ -6361,19 +6538,19 @@ def busca_serpapi_shopping(cfg, cats, itens=None, ja=None):
     nomes = itens or nomes_da_lista(cfg)
     if not nomes or not serpapi_shopping_ligado(cfg):
         return []
-    BUSCA["etapa"] = "preços no Google Shopping"
-    mkts = set((cfg.get("online") or {}).get("marketplaces") or ["mercadolivre", "amazon"])
+    mkts = set(mkts_marcados(cfg)) if "online" in cats else set()
     ign = {norm(x) for x in ((cfg.get("lojas") or {}).get("ignorar") or [])}
     fisicas = _fisicas_shopping(cfg, cats, ja)
+    if not mkts and not fisicas:
+        return []  # 1.153.0: nenhuma loja aproveitaria o resultado, e cada item gasta uma busca do plano
+    BUSCA["etapa"] = "preços no Google Shopping"
     por_cat = {}  # cat_id -> (lista_bruta, ofertas_brutas)
     n = 0
-    for nome in nomes:
+    for i, nome in enumerate(nomes):
         try:
             ps = serpapi_shopping_produtos(nome)
         except ErroSerpApi as e:
-            log(f"serpapi shopping '{nome}': {e}")
-            _procurou(nome, "Google Shopping", "falhou")
-            if not str(e).startswith("O SerpApi recusou a consulta"):
+            if _serpapi_parou(e, nomes, i, "Google Shopping"):
                 break
             continue
         grupos = {}  # cat_id -> {loja: [cands]}
@@ -6388,7 +6565,7 @@ def busca_serpapi_shopping(cfg, cats, itens=None, ja=None):
                 continue
             mk = mkt_id(loja)
             if mk:
-                if "online" not in cats or mk not in mkts:
+                if mk not in mkts:
                     continue
                 cid, alvo = "online", MARKETPLACES[mk]
             else:
@@ -6431,6 +6608,88 @@ def testar_serpapi():
             return {"ok": False, "msg": f"A chave vale, mas acabaram as buscas deste mês ({usadas or mes} de {mes}).", "cota": c}
         return {"ok": True, "msg": f"Pronta: {usadas or 0} de {mes} buscas usadas neste mês (restam {restam}).", "cota": c}
     return {"ok": True, "msg": "Pronta: a chave do SerpApi foi aceita."}
+
+
+# ---------- Reclame Aqui (1.153.0, EC-R46): a nota de uma loja da internet, pelo SerpApi ----------
+# Só quando a pessoa toca na loja no Comparar preço (ou o CorrerIA pergunta): cada consulta conta no limite do plano. Fica guardada
+# por 30 dias em /data/reclame_aqui.json, também a que não achou. A empresa é casada pelo endereço do site antes do nome; sem
+# certeza, nenhuma: a nota de outra loja engana mais do que ajuda.
+RECLAME_AQUI = os.path.join(DATA, "reclame_aqui.json")
+RECLAME_TTL = 30 * 86400
+RECLAME_MAX = 200
+RECLAME_NOTAS = {"ra1000": "RA1000", "great": "Ótima", "good": "Boa", "regular": "Regular", "bad": "Ruim", "not_recommended": "Não recomendada",
+                 "suspended": "Suspensa", "under_review": "Em análise", "no_index": "Sem reputação"}
+_reclame_trava = threading.Lock()
+
+
+def dominio_de(u):
+    """O domínio de um site: «https://www.loja.exemplo.com.br/x» → exemplo.com.br; "" quando não é um endereço."""
+    u = str(u or "").strip().lower()
+    try:
+        p = (urllib.parse.urlsplit(u if "://" in u else "https://" + u).hostname or "").strip(".").split(".")
+    except ValueError:  # um endereço quebrado
+        return ""
+    n = 3 if p[-1] == "br" or (len(p[-1]) == 2 and len(p) > 2 and p[-2] in ("com", "co", "net", "org")) else 2
+    return ".".join(p[-n:]) if len(p) >= n and re.fullmatch(r"[a-z]{2,}", p[-1]) else ""
+
+
+# o link de um preço nem sempre é da loja dele: o Google Shopping, os comparadores e o vendedor dentro de um marketplace
+SITES_DE_OUTROS = {dominio_de(u) for u in MKT_SITES.values()} | {"google.com", "google.com.br", "bing.com", "buscape.com.br", "zoom.com.br",
+                                                                "jacotei.com.br", "bondfaro.com.br"}
+
+
+def _dominio_da_loja(nome, link=None):
+    """O domínio da loja, para não confundir com outra de nome parecido: o do marketplace com esse nome ou o do link, quando é dela."""
+    n = "magalu" if norm(nome) == "magazine luiza" else norm(nome)
+    mk = next((k for k, v in MARKETPLACES.items() if norm(v) == n), None)
+    if mk:
+        return dominio_de(MKT_SITES[mk])
+    d = dominio_de(link)
+    return d if d and d not in SITES_DE_OUTROS and site_da_loja(nome, "https://" + d) else ""
+
+
+def _empresa_certa(empresas, nome, site):
+    """A empresa da loja entre as achadas: a do mesmo site (com mais de uma, a do mesmo nome, a da loja online ou a com mais
+    reclamações) ou a única com o nome igual e sem outro site. None sem certeza."""
+    es = [e for e in empresas or [] if isinstance(e, dict) and e.get("name") and url_ok(e.get("link")) and dominio_de(e["link"]) == "reclameaqui.com.br"]
+    do_site = [e for e in es if site and dominio_de(e.get("website")) == site]
+    if do_site:
+        return max(do_site, key=lambda e: (norm(e["name"]) == norm(nome), "online" in norm(e["name"]), inteiro(e.get("complaints")) or 0))
+    iguais = [e for e in es if norm(e["name"]) == norm(nome)
+              and (not site or not dominio_de(e.get("website")) or dominio_de(e["website"]).split(".")[0] == site.split(".")[0])]
+    return iguais[0] if len(iguais) == 1 else None
+
+
+def _taxa(v):
+    """A nota ou quanto a loja resolve: o 0 vale (a que não resolve nada), e o que não veio é None."""
+    return 0 if v == 0 and not isinstance(v, bool) else numero(v)
+
+
+def reclame_aqui(nome, link=None):
+    """A nota da loja: {"empresa": {nome, link, site, reputacao, nota, resolve, reclamacoes} ou None, "em"}. Erro: ErroSerpApi."""
+    if not serpapi_chave():
+        raise ErroSerpApi("Falta a chave do SerpApi em Mais › Configurações › Integrações › Mais fontes de preço.")
+    nome = nome_da_loja(nome)[:80]
+    site = _dominio_da_loja(nome, link)
+    chave = site or norm(nome)
+    g = (ler_json(RECLAME_AQUI, {}) or {}).get(chave)
+    if isinstance(g, dict) and time.time() - float(g.get("hora") or 0) < RECLAME_TTL:
+        return {"empresa": g.get("empresa"), "em": g.get("em")}
+    e = None
+    for q in ([site] if site else []) + [nome]:  # pelo site; sem a empresa certa, pelo nome
+        e = _empresa_certa(serpapi_busca({"engine": "reclameaqui", "q": q, "tab": "companies"}).get("companies"), nome, site)
+        if e:
+            break
+    ficha = {"hora": int(time.time()), "em": agora(), "empresa": e and {
+        "nome": texto(e["name"], 80), "link": e["link"], "site": dominio_de(e.get("website")),
+        "reputacao": RECLAME_NOTAS.get(e.get("reputation_status")) or texto(e.get("reputation"), 30) or "Sem reputação",
+        "nota": _taxa(e.get("reputation_score")), "resolve": _taxa(e.get("solved_rate")), "reclamacoes": inteiro(e.get("complaints"))}}
+    with _reclame_trava:
+        todas = ler_json(RECLAME_AQUI, {}) or {}
+        todas[chave] = ficha
+        gravar_json(RECLAME_AQUI, dict(sorted(todas.items(), key=lambda kv: kv[1].get("hora") or 0)[-RECLAME_MAX:]))
+    log(f"Reclame Aqui: {nome}: " + (f"{ficha['empresa']['nome']} ({ficha['empresa']['reputacao']})" if e else "sem a empresa certa"))
+    return {"empresa": ficha["empresa"], "em": ficha["em"]}
 
 
 # ---------- folhetos dos sites de encartes (Kimbino, Seus Folhetos) ----------
@@ -7255,7 +7514,7 @@ def graph_get(caminho, params, token, timeout=25):
             err = {}
         c, msg = err.get("code"), str(err.get("message") or "")
         if c == 190:
-            raise ErroBusca("A chave do Instagram venceu ou foi cancelada. Gere outra e cole em Mais › Configurações › Integrações.") from e
+            raise ErroBusca("A chave do Instagram venceu ou foi cancelada. Gere outra e cole em Mais › Configurações › Integrações › Mais fontes de preço.") from e
         if c in (4, 17, 32, 613):
             raise ErroBusca("O Instagram pediu para esperar (limite de consultas). Tento de novo mais tarde.") from e
         if c == 110 or err.get("error_subcode") == 2207013 or "cannot find user" in msg.lower():
@@ -7526,6 +7785,16 @@ def busca_scripts(cfg, cats, itens=None, ler_folhetos=True, relaxar=False):
             resultado += am
             rel["amazon"] = sum(len(p) for _, p in am)
             ja["online"] = sorted(set(ja.get("online") or []) | {"Amazon"})
+    if "online" in cats and serpapi_ml_ligado(cfg):
+        try:
+            ml = busca_serpapi_ml(cfg, itens)
+        except Exception as e:  # noqa: BLE001
+            ml = []
+            log(f"serpapi Mercado Livre: {e}")
+        if ml:
+            resultado += ml
+            rel["mercadolivre"] = sum(len(p) for _, p in ml)
+            ja["online"] = sorted(set(ja.get("online") or []) | {"Mercado Livre"})
     if "online" in cats and shopee_ligada(cfg):
         try:
             sh = busca_shopee(cfg, itens)
@@ -8098,9 +8367,10 @@ def busca_sites(cfg, itens=None, cats=None):
     """Itens da lista pela busca do próprio site das lojas onde ela funcionou no teste. Devolve [(categoria, parcial)]."""
     nomes = (itens or nomes_da_lista(cfg))[:ITENS_BUSCA_SITE]
     memo = ler_json(LOJAS_SITE, {}) or {}
-    perto = lojas_perto_cat(cfg)
+    perto, mkts = lojas_perto_cat(cfg), mkts_marcados(cfg)
     out = []
-    for origem, m in [(o, m) for o, m in memo.items() if m.get("busca") and m.get("nome")][:MAX_SITES_BUSCA]:
+    # 1.153.0: a loja online que o Testar agora achou com busca no site, só com ela marcada
+    for origem, m in [(o, m) for o, m in memo.items() if m.get("busca") and m.get("nome") and not (m.get("marketplace") and mkt_id(m["nome"]) not in mkts)][:MAX_SITES_BUSCA]:
         cat_id = "online" if m.get("marketplace") else categoria_da_loja(m["nome"], perto)  # fora do raio: loja que entrega
         if cats and cat_id not in cats:
             continue
@@ -8323,7 +8593,7 @@ def google_lojas(lat, lon, raio_m, cats, chave):
                 msg = (json.loads(e.read(100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
             except (ValueError, OSError):
                 msg = None
-            raise ErroBusca(com_motivo(GOOGLE_MUDO if e.code >= 500 else "O Google recusou a chave. Confira em Mais › Configurações › Integrações.",
+            raise ErroBusca(com_motivo(GOOGLE_MUDO if e.code >= 500 else "O Google recusou a chave. Confira em Mais › Configurações › Integrações › Mais fontes de preço.",
                                        f"{e.code}: {msg or ''}")) from e
         for pl in d.get("places") or []:
             if pl.get("businessStatus") == "CLOSED_PERMANENTLY":
@@ -9078,7 +9348,7 @@ def testa_preco_loja(cat_id, nome, l, memo, cidade, cache_f, cfg, buscas_folheto
             st["passos"].append(f"✗ O site desta loja no mapa é {rede_social(u)} ({u.split('://', 1)[-1][:40]}), sem preços para ler.")
     else:
         st["passos"].append("✗ O mapa não traz o site desta loja." + ("" if ia_ligada(cfg) or brave_chave() else
-                                                                        " Com a chave do Brave em Integrações (ou a IA ligada), o app procura o site."))
+                                                                        " Com a chave do Brave em Mais fontes de preço, ou com a IA ligada, o app procura o site."))
     h = insta_handle(social_manual) or insta_handle(l.get("social"))
     if h and not st["como"]:
         st["instagram"] = h
@@ -9101,7 +9371,7 @@ def testa_preco_loja(cat_id, nome, l, memo, cidade, cache_f, cfg, buscas_folheto
                 else:
                     st["passos"].append(f"✗ Instagram @{h}: nenhum post de oferta nos últimos {INSTA_DIAS} dias.")
         else:
-            st["passos"].append(f"Tem Instagram (@{h}): ligue o Instagram em Mais › Configurações › Integrações para ler os encartes.")
+            st["passos"].append(f"Tem Instagram (@{h}): ligue o Instagram em Mais › Configurações › Integrações › Mais fontes de preço para ler os encartes.")
     if not st["como"]:
         guardados = [v for v in (cache_f.get("itens") or {}).values() if norm(v.get("loja", "")) == norm(nome) and v.get("r")]
         if guardados:
@@ -9256,7 +9526,7 @@ def lojas_dos_beneficios(cfg, of, dias, agora_=None):
             if l.get("rede") in info and acompanha(l["rede"]):
                 poe(info[l["rede"]]["nome"])
     if "online" in ativas:
-        for mk in (cfg.get("online") or {}).get("marketplaces") or ["mercadolivre", "amazon"]:
+        for mk in mkts_marcados(cfg):
             if mk in MARKETPLACES:
                 poe(MARKETPLACES[mk])
     return nomes[:BEN_LOTE]
@@ -9494,7 +9764,7 @@ def brave_busca(q, chave, n=10):
         cota_contar("brave", limite=lim, restam=rem)
     except urllib.error.HTTPError as e:
         if e.code in (401, 403, 422):
-            raise ErroBusca(com_motivo("O Brave recusou a chave. Confira em Mais › Configurações › Integrações.", f"erro {e.code}")) from e
+            raise ErroBusca(com_motivo("O Brave recusou a chave. Confira em Mais › Configurações › Integrações › Mais fontes de preço.", f"erro {e.code}")) from e
         if e.code == 429:
             raise ErroBusca("O Brave pediu para esperar: acabou o limite de buscas do plano. Tente de novo mais tarde.") from e
         raise ErroBusca(com_motivo("O Brave não respondeu. Tente de novo.", f"erro {e.code}")) from e
@@ -9659,19 +9929,20 @@ def sonda_lojas(cfg):
                      for c, r, n, l in alvos]
         fontes = ler_json(SONDA_FILE, {}) or {}
         buscas_folheto = [0]
-        conta = {}
+        conta, testes = {}, {}
         for i, (cat_id, rid, nome, l) in enumerate(alvos, 1):
             SONDA.update({"atual": i, "loja": nome})
             try:
                 st = testa_preco_loja(cat_id, nome, l, memo, cidade or "", cache_f, cfg, buscas_folheto)
             except Exception as e:  # noqa: BLE001
                 st = {"como": "nenhum", "exemplo": None, "passos": [com_motivo("✗ Não consegui testar esta loja.", f"{nome}: {e}")], "em": agora()}
-            fontes.setdefault(cat_id, {})[norm(nome)] = st
+            fontes.setdefault(cat_id, {})[norm(nome)] = testes[nome] = st
             conta[st["como"]] = conta.get(st["como"], 0) + 1
             log(f"teste de preço {nome}: {st['como']}" + (f" ({st['exemplo']})" if st.get("exemplo") else ""))
         gravar_json(LOJAS_SITE, memo)
         gravar_json(FOLHETOS, cache_f)
         gravar_json(SONDA_FILE, fontes)
+        voltou_a_responder(testes)
         with _mescla_trava:
             of = ler_json(OFERTAS, {}) or {}
             marca_fontes(of.get("categorias") or [])
@@ -9721,7 +9992,7 @@ def testa_marketplace(cfg, mid, nome, memo):
             if nodes is not None:
                 st["passos"].append("✗ A API de afiliados da Shopee não trouxe produtos no teste.")
         else:
-            st["passos"].append("A Shopee tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações.")
+            st["passos"].append("A Shopee tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.")
     if mid == "aliexpress":
         if aliexpress_pronta():
             ta = "garrafa térmica"  # café quase não tem lá
@@ -9738,7 +10009,24 @@ def testa_marketplace(cfg, mid, nome, memo):
             if ps is not None:
                 st["passos"].append("✗ A API de afiliados do AliExpress não trouxe produtos no teste.")
         else:
-            st["passos"].append("O AliExpress tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações.")
+            st["passos"].append("O AliExpress tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.")
+    if mid in SERPAPI_LOJAS:  # 1.153.0: com a chave do SerpApi, os preços vêm por ele, e as Lojas diziam que não havia de onde tirar
+        de, ligada, achados = SERPAPI_LOJAS[mid]
+        if ligada(cfg):
+            try:
+                xs = list(achados(cfg, termo))
+            except ErroSerpApi as e:
+                xs = None
+                st["passos"].append(f"✗ SerpApi: {e}")
+            x = next((x for x in xs or [] if x["preco"] and combina(termo, str(x["nome"] or ""))), None)
+            if x:
+                st.update(como="api", exemplo=f"{texto(x['nome'], 45)} por {br_preco(x['preco'])}")
+                st["passos"].append(f"✓ SerpApi: \"{termo}\", {st['exemplo']}.")
+                return st
+            if xs is not None:
+                st["passos"].append("✗ O SerpApi não trouxe produtos no teste.")
+        elif not serpapi_chave():
+            st["passos"].append(f"O SerpApi traz os preços {de} sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.")
     o, barrado = MKT_SITES.get(mid), False
     if o:
         st["site"] = o.split("://", 1)[-1].replace("www.", "")
@@ -9800,6 +10088,7 @@ def sonda_loja(cfg, cat_id, rid):
         if mid:
             fontes[cat_id]["mkt:" + mid] = st  # para o marketplace que ainda não tem loja na última busca
         gravar_json(SONDA_FILE, fontes)
+        voltou_a_responder({nome: st})
         with _mescla_trava:
             of = ler_json(OFERTAS, {}) or {}
             marca_fontes(of.get("categorias") or [])
@@ -10024,12 +10313,12 @@ def instrucoes_focada(cfg, itens, cats):
 
 Use a busca na web agora e procure item por item: no site e no app das lojas, em encartes, no Google Shopping e em comparadores de preço. Use só o que encontrar: não invente preços. {REGRA_SEM_BUSCA}
 
-Onde procurar: {', '.join(locais) or 'nenhuma loja física'}{f' num raio de {cfg.get("raio_km") or 2} km do CEP' if locais else ''}{('; e online em ' + ', '.join(mkts) + ' com entrega no CEP') if mkts else ''}{'; e em mercados que entregam no CEP, mesmo fora do raio (categoria "online")' if entrega else ''}.
+Onde procurar: {', '.join(locais) or 'nenhuma loja física'}{f' num raio de {cfg.get("raio_km") or 2} km do CEP' if locais else ''}{('; e online em ' + ', '.join(mkts) + ' com entrega no CEP') if mkts else ''}{'; e em mercados que entregam no CEP, mesmo fora do raio (categoria "online")' if entrega else ''}.{'' if mkts else ' ' + SEM_MARKETPLACE}
 Assinaturas do morador: {', '.join(assin) or 'nenhuma'}.{(chr(10) + 'Não traga: ' + ', '.join(odiados) + '.') if odiados else ''}
 Se o item for genérico (por exemplo "pó lava louça"), procure as marcas mais vendidas e diga em "obs" qual produto e tamanho é cada preço. Traga até 4 preços por item, de lojas diferentes.
-"categoria" é {', '.join(f'"{c}"' for c in cats)}. Online, informe "frete" (0 se grátis; "carrinho" se a loja só mostra no carrinho) e "prazo_dias". {PAGINA_PRODUTO}
+"categoria" é {', '.join(f'"{c}"' for c in cats)}. Online, informe "frete" (0 se grátis; "carrinho" se a loja só mostra no carrinho) e "prazo_dias". {PAGINA_PRODUTO if mkts else PAGINA_DO_SITE}
 
-Em "fonte", ponha o link da página do produto (o anúncio no Mercado Livre, a página na Amazon, o produto no site da loja), não a página inicial.
+Em "fonte", ponha o link da página do produto ({'o anúncio no Mercado Livre, a página na Amazon, ' if mkts else ''}o produto no site da loja), não a página inicial.
 
 Responda somente com um objeto JSON, sem texto antes ou depois:
 {{"lista": [{{"item": 1, "produto": "texto do item", "base": {{"quantidade": 1, "unidade": "kg", "rotulo": null}}, "precos": [{{"rede": "nome da loja", "categoria": "mercados", "preco": 12.9, "preco_clube": null, "frete": null, "prazo_dias": null, "obs": "Marca 1 kg", "fonte": "URL"}}]}}]}}"""
@@ -10055,6 +10344,7 @@ def categoria_do_preco(p, cats):
 def busca_focada(cfg, itens, cats):
     """Uma pergunta só sobre os itens que ficaram sem preço. Devolve [(categoria, parcial)]."""
     itens = itens[:MAX_FOCADA]
+    cats = [c for c in cats if c != "online" or online_pela_ia(cfg)]  # 1.153.0: sem loja online para a IA, só as do bairro
     if not itens or not cats:
         return []
     try:
@@ -10117,6 +10407,8 @@ def buscar():
     try:
         if not cfg.get("cep"):
             raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
+        if sem_onde_buscar(cfg):
+            raise ErroBusca(SEM_LOJA_ONLINE)
         with _mescla_trava:  # daqui em diante, o encarte por foto juntado fica anotado para o fim da busca
             _MESCLAS_NA_BUSCA.clear()
             anterior = ler_json(OFERTAS, {}) or {}
@@ -10158,8 +10450,8 @@ def buscar():
         teste_web = []  # 1.36.3: o teste rápido da busca na web, uma vez só, quando a IA diz que não buscou
         for i, cat_id in enumerate(cats, 1):
             BUSCA.update({"atual": i, "etapa": CATEGORIAS[cat_id]["nome"].lower()})
-            if cat_id == "online" and not mkts_online(cfg) and not entrega_ligada(cfg):
-                continue  # só a Shopee, que já veio pela API
+            if cat_id == "online" and not online_pela_ia(cfg):
+                continue  # nenhuma loja marcada, ou só as que já vieram pela API
             log(f"buscando {cat_id}")
             try:
                 try:
@@ -10374,8 +10666,10 @@ def _o_que_fica(anterior, antigas, cats, sem_ia, nomes):
         if prod not in nomes:
             continue
         redes = set(ent["precos"]) | {t.get("rede") for t in ent["tamanhos"] + ent["similares"] if isinstance(t, dict)}
+        # 1.153.0: e o que veio pelo Google Shopping, quando ele não respondeu pelo item (o limite do SerpApi acabou no meio)
+        sem_google = {rid for rid, v in ent["vistos"].items() if (v or {}).get("via") == "api"} if _mudo(prod, "Google Shopping") else set()
         _tira_redes(ent, {rid for rid in redes if not _mudo(prod, nome_de.get(rid, ""))
-                          and not (str(rid)[:5] in pre_falhas and not CONSULTA.get((norm(prod), norm(nome_de.get(rid, "")))))})
+                          and not ((str(rid)[:5] in pre_falhas or rid in sem_google) and not CONSULTA.get((norm(prod), norm(nome_de.get(rid, "")))))})
         if ent["precos"] or ent["tamanhos"]:
             base[prod] = ent
     ficam = {rid for ent in base.values() for rid in list(ent["precos"]) + [t["rede"] for t in ent["tamanhos"] + ent["similares"]]}
@@ -10427,9 +10721,12 @@ def mesclar_resultado(resultado, cfg, extra=None, mapa=None, completa=False, nov
         relatorio = anterior.get("relatorio") if isinstance(anterior.get("relatorio"), dict) else {}
         relatorio["sem_preco"] = [n for n in nomes_da_lista(cfg) if n not in lista]
         relatorio["sugestoes"] = sugestoes_para(relatorio["sem_preco"])
-        for k, v in (extra or {}).items():
-            if k in ("diretas", "shopee", "aliexpress", "folhetos"):
-                relatorio[k] = v
+        # 1.153.0: o do SerpApi não ficava guardado, e com a IA desligada as Lojas diziam que a Amazon não tinha de onde tirar o preço
+        for k in ("diretas", "shopee", "aliexpress", "folhetos", "google_shopping", "amazon", "mercadolivre"):
+            if k in (extra or {}):
+                relatorio[k] = extra[k]
+            elif completa:  # a busca de tudo refaz o relatório: a fonte desligada sai
+                relatorio.pop(k, None)
         costume = precos_de_costume()
         itens_of = [item_ofertas(p, v, costume) for p, v in lista.items()]
         guardar_similares(itens_of)
@@ -10497,6 +10794,7 @@ def _solta(minha):
     """O fim de uma busca: solta a vez só se ainda é dela; depois, a próxima da fila."""
     with _trava:
         if BUSCA.get("vez") == minha:
+            anota_mudas()
             BUSCA.update({"rodando": False, "etapa": None, "terminou_em": agora()})
     _anda_fila()
 
@@ -10590,6 +10888,8 @@ def buscar_itens(itens):
             raise ErroBusca("Salve o CEP em Configurações › Casa antes de buscar.")
         if not cats:
             raise ErroBusca("Ligue mercados, farmácias, pet shops ou lojas online em Mais › Lojas.")
+        if sem_onde_buscar(cfg):
+            raise ErroBusca(SEM_LOJA_ONLINE)
         _PROCURA.clear()
         _PROCURA.update({norm(n): {"achou": [], "nada": [], "falhou": []} for n in itens})
         resultado, rel, _ = busca_scripts(cfg, cats, itens, ler_folhetos=False, relaxar=True)
@@ -10617,8 +10917,9 @@ def buscar_itens(itens):
                     raise
                 erro_ia = _depois_do_e(e)  # os sites responderam: a busca segue com eles, e o aviso diz que a IA falhou
                 log(f"busca de itens: a IA falhou ({e}); ficam os preços dos sites")
-        guarda_procurados({"mkts": mkts, "estado": "sem_online" if not mkts else "desligada" if not ia_ligada(cfg)
-                           else "falhou" if erro_ia else "ok"})
+        # 1.153.0: sem nada para a IA no Online, o porquê: o tipo desligado, nenhuma loja marcada ou todas pela API, que se veem à parte
+        guarda_procurados({"mkts": mkts, "estado": ("desligada" if not ia_ligada(cfg) else "falhou" if erro_ia else "ok") if mkts
+                           else "sem_online" if "online" not in cats else "pela_api" if mkts_marcados(cfg) else "nenhuma"})
         lista = mesclar_resultado(resultado, cfg, rel)
         achados = [n for n in itens if n in lista and any(n in p for _, p in resultado)]
         # 1.109.0 (o dono: "clico em buscar e não acha nada"): «não achei» só quando alguma loja respondeu; sem nenhuma
@@ -10776,7 +11077,9 @@ def marcas_nas_lojas(cfg, nome, cats):
                 parecido = parecido or bool(cand)
         except Exception as e:  # noqa: BLE001
             log(f"marcas {loja['nome']} '{nome}': {e}")
+            _consultou(nome, loja["nome"], False)
             continue
+        _consultou(nome, loja["nome"], True)
         lojas.append(loja["nome"])
         achados += [(loja["nome"], cat_id, loja.get("site") or "", c) for c in cand]
         log(f"marcas {loja['nome']} '{nome}': {len(cand)} produto(s)")
@@ -11257,6 +11560,8 @@ def comparar_precos(ent, nomes, o, loja):
             p.update(quantidade=med[0], unidade=med[1])
         if isinstance(v, dict) and v.get("carrinho"):
             p["carrinho"] = True
+        if str(rid).startswith("onli-"):
+            p["online"] = True  # 1.153.0: a que não é do bairro: o toque mostra a nota do Reclame Aqui
         if isinstance(v, dict) and texto(v.get("obs"), 60):
             p["obs"] = texto(v.get("obs"), 60)
         if url_ok(link):
@@ -11579,7 +11884,7 @@ def redes_acompanhadas(cfg, of):
                 info[r["id"]] = {"nome": r.get("nome") or r["id"], "tipo": c.get("singular") or c.get("nome") or "",
                                  "cat": c.get("id"), "dist": dist.get(r["id"]), "loja": r["id"] in dist, "regional": r["id"] in reg,
                                  "nao_entrega": r["id"] in nao and not entrega_confirmada(cfg, r.get("nome") or "")}
-    mkts = set((cfg.get("online") or {}).get("marketplaces") or ["mercadolivre", "amazon"])
+    mkts = set(mkts_marcados(cfg))
 
     def acompanha(rid):
         i = info.get(rid)
@@ -12372,7 +12677,8 @@ FERRAMENTAS_CORRERIA = [
                       "valido_ate": {"type": "string", "description": "AAAA-MM-DD."}, "produto": {"type": "string"}}, ["loja", "beneficio"])},
     # 1.59.0 (o dono: "pode adicionar esses também"): as lojas de Mais › Lojas e o Buscar da tela
     {"nome": "lojas", "titulo": "Lojas", "grava": False, "apaga": False,
-     "descricao": "As lojas da última busca, por tipo: as que a casa acompanha (com a distância) e as inativas.",
+     "descricao": "As lojas da última busca, por tipo: as que a casa acompanha (com a distância e desde quando não respondem, se for o "
+                  "caso: os preços delas são os de antes) e as inativas.",
      "entrada": _obj({"categoria": {"type": "string", "enum": list(CATS_CORRERIA), "description": "O tipo de loja."}})},
     {"nome": "mudar_loja", "titulo": "Acompanhar ou deixar uma loja", "grava": True, "apaga": False,
      "descricao": "Deixa de acompanhar uma loja (as ofertas e os preços dela saem) ou volta a acompanhar uma inativa, como em "
@@ -12448,6 +12754,14 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Salva um backup do EconomIA (a configuração e o resultado da busca) na pasta share do Home Assistant (o Backup de "
                   "Mais › Configurações › Dados). Restaurar, importar e começar do zero, só pela tela.",
      "entrada": _obj({})},
+    # 1.153.0 (EC-R46): a nota da loja da internet, como o toque na loja no Comparar preço
+    {"nome": "reclame_aqui", "titulo": "Nota da loja no Reclame Aqui", "grava": False, "apaga": False,
+     "descricao": "A nota de uma loja da internet no Reclame Aqui: a reputação (RA1000, Ótima, Boa, Regular, Ruim, Não recomendada), a nota "
+                  "de 0 a 10, quanto a loja resolve, quantas reclamações tem e o link da página. Mande o nome da loja como o "
+                  "economia_preco ou o economia_ofertas mostra; o site ajuda a não confundir com outra de nome parecido. Guardada 30 "
+                  "dias. Para \"essa loja é confiável?\", \"dá para comprar lá?\".",
+     "entrada": _obj({"loja": {"type": "string", "description": "O nome da loja, como \"Magalu\"."},
+                      "site": {"type": "string", "description": "O endereço do site da loja, quando a pessoa diz."}}, ["loja"])},
 ]
 
 
@@ -13211,7 +13525,7 @@ CORRERIA_VISTO = {"como": None}  # o que o último correria.json gravado disse: 
 # CorrerIA): online (a aba Online de Mais › Lojas), shopee (a Shopee marcada no Online, com as chaves), postos (os Postos de
 # combustível), repor (a Reposição de algum app: os remédios do CronologIA ou os consumíveis do InventarIA), folhetos (os
 # Folhetos de Mais › Configurações › Opções) e ia (Usar IA). Vai no correria.json e decide a lista de ferramentas.
-FERR_DA_CHAVE = {"combustivel": "postos", "ler_arquivo": "ia", "avaliar_produto": "ia", "preco_bom": "preco_bom"}
+FERR_DA_CHAVE = {"combustivel": "postos", "ler_arquivo": "ia", "avaliar_produto": "ia", "preco_bom": "preco_bom", "reclame_aqui": "reclame_aqui"}
 
 
 def recursos(cfg=None):
@@ -13219,7 +13533,7 @@ def recursos(cfg=None):
     online = "online" in (cfg.get("categorias") or list(CATEGORIAS))
     return {"online": online, "shopee": online and bool(shopee_ligada(cfg)), "postos": bool(postos_on(cfg)),
             "repor": repor_ligado(cfg, "inventario") or repor_ligado(cfg, "cronologia"), "folhetos": opcao("folhetos", cfg), "ia": ia_ligada(cfg),
-            "preco_bom": bool(preco_bom_modo(cfg))}
+            "preco_bom": bool(preco_bom_modo(cfg)), "reclame_aqui": bool(serpapi_chave())}
 
 
 def ferramentas_ligadas(cfg=None):
@@ -13602,6 +13916,9 @@ def _ferr_lista(a, cfg, of):
     bases = _bases_da_lista(of)
     if not itens:
         return "A lista de compras está vazia."
+    info = redes_acompanhadas(cfg, of)[0]  # 1.153.0: o mais barato que não veio na última busca diz o dia em que foi visto
+    velhos = {(norm(i.get("produto")), norm(info[r]["nome"])): d for i in of.get("lista") or [] if isinstance(i, dict)
+              for r, d in vistos_antes(i, gerado).items() if r in info}
     linhas = [f"Lista de compras ({len(itens)} itens)." + (f" Preços da última busca, de {br_data(gerado[:10])}." if data_ok(str(gerado or "")[:10]) else "")]
     # 1.27.0: com as listas prontas ligadas, em qual lista está cada item (1.132.0: sempre há uma lista padrão)
     prontas = {x["id"]: str(x["nome"]) for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")} \
@@ -13621,7 +13938,8 @@ def _ferr_lista(a, cfg, of):
             # de sempre com o preço por quilo, litro ou unidade
             mb, tam = i["mais_barato"], bases.get(norm(i["produto"]))
             outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}' for p in [p for p in i["precos"] if p is not mb and not p.get("a_parte")][:2])
-            partes.append(f'mais barato no {mb["loja"]}, {br_preco(mb["preco"])}' + (f" ({outros})" if outros else "")
+            velho = velhos.get((norm(i["produto"]), norm(mb["loja"])))
+            partes.append(f'mais barato no {mb["loja"]}, {br_preco(mb["preco"])}' + (f", visto em {br_data(velho)[:5]}" if velho else "") + (f" ({outros})" if outros else "")
                           + (f", {tam_txt(tam)}" if tam else "") + (f" ({por_medida_txt(mb['preco'], tam)})" if por_medida_txt(mb["preco"], tam) else ""))
         else:
             partes.append("sem preço na última busca")
@@ -14046,14 +14364,19 @@ def _ferr_historico_precos(a, cfg, of):
     return "\n".join(linhas)
 
 
-def _aplicar_loja(cfg, rede, ativa, manter=False):
-    """Mais › Lojas: inativa, a rede vai para lojas.ignorar; ativa, sai de lá (e, a de fora do raio, fica em lojas.manter)."""
+def _aplicar_loja(cfg, rede, ativa, manter=False, mkt=None):
+    """Mais › Lojas: inativa, a rede vai para lojas.ignorar; ativa, sai de lá (e, a de fora do raio, fica em lojas.manter).
+    1.153.0: a loja online (mkt, o id dela) sai das marcadas e volta para elas, como na tela: deixada pela CorrerIA, a busca seguia nela."""
     lj = cfg.setdefault("lojas", {})
     ign = [r for r in lj.get("ignorar") or [] if r != rede]
     man = [r for r in lj.get("manter") or [] if r != rede]
+    if mkt:
+        cfg["online"] = dict(cfg.get("online") or {}, marketplaces=[m for m in mkts_marcados(cfg) if m != mkt] + ([mkt] if ativa else []))
+        if ativa:  # como o marcaMkt da página: as linhas da loja saem das escondidas, menos a loja dentro do iFood ou do Rappi
+            ign = [r for r in ign if not str(r).startswith("onli-") or mkt_id(str(r)[5:].replace("-", " ")) != mkt or str(r).startswith(("onli-ifood-", "onli-rappi-"))]
     if not ativa:
         ign.append(rede)
-    elif manter:
+    elif manter and not mkt:
         man.append(rede)
     lj["ignorar"], lj["manter"] = ign, man
 
@@ -14063,15 +14386,19 @@ def _ferr_lojas(a, cfg, of):
     cat = a.get("categoria") if a.get("categoria") in CATS_CORRERIA else None
     if not info:
         return "Nenhuma loja: a primeira busca do app é que acha as lojas perto do CEP. Comece uma com economia_buscar_agora."
-    ativas, inativas = [], []
+    ativas, inativas, mudas = [], [], sem_resposta()
     for rid, i in sorted(info.items(), key=lambda x: (str(x[1]["tipo"]), x[1]["dist"] is None, x[1]["dist"] or 0, norm(x[1]["nome"]))):
         if cat and i["cat"] != cat:
             continue
         linha = f'- {i["nome"]} ({i["tipo"]}' + (f', {str(round(i["dist"], 1)).replace(".", ",")} km' if numero(i["dist"]) else "") + ")"
+        if acompanha(rid) and norm(i["nome"]) in mudas:
+            linha += f": sem resposta desde {br_data(mudas[norm(i['nome'])])[:5]}"
         (ativas if acompanha(rid) else inativas).append(linha)
+    nenhuma = cat in (None, "online") and "online" in (cfg.get("categorias") or CATEGORIAS) and not mkts_marcados(cfg)
     if not ativas and not inativas:
-        return "Nenhuma loja desse tipo na última busca."
-    return "\n".join([f"Acompanhadas ({len(ativas)}):"] + (ativas or ["- nenhuma"]) + ([f"Inativas ({len(inativas)}):"] + inativas if inativas else []))
+        return SEM_LOJA_ONLINE if nenhuma else "Nenhuma loja desse tipo na última busca."
+    return "\n".join([f"Acompanhadas ({len(ativas)}):"] + (ativas or ["- nenhuma"]) + ([f"Inativas ({len(inativas)}):"] + inativas if inativas else [])
+                     + ([SEM_LOJA_ONLINE] if nenhuma else []))
 
 
 def _ferr_mudar_loja(a, cfg, of):
@@ -14081,8 +14408,16 @@ def _ferr_mudar_loja(a, cfg, of):
     if not isinstance(a.get("acompanhar"), bool):
         raise ErroFerramenta('Falta "acompanhar": true (volta a acompanhar) ou false (deixa de acompanhar).')
     info, acompanha = redes_acompanhadas(cfg, of)
-    n = norm(nome)
-    achadas = [r for r, i in info.items() if norm(i["nome"]) == n] or [r for r, i in info.items() if n in norm(i["nome"])]
+    n, fora = norm(nome), {}
+
+    def acha():
+        return [r for r, i in info.items() if norm(i["nome"]) == n] or [r for r, i in info.items() if n in norm(i["nome"])]
+    achadas = acha()
+    if not achadas and "online" in (cfg.get("categorias") or CATEGORIAS):
+        # 1.153.0: a loja online que a última busca não trouxe. A desmarcada sai da busca, e a CorrerIA não achava mais a loja para voltar
+        fora = {"onli-" + slug(m, 30): {"nome": m, "tipo": "Online", "cat": "online", "dist": None, "loja": False, "regional": False} for m in MARKETPLACES.values()}
+        info.update(fora)
+        achadas = acha()
     if not achadas:
         raise ErroFerramenta(f'Não achei a loja "{nome}". Veja os nomes em economia_lojas.')
     if len(achadas) > 1:
@@ -14090,11 +14425,13 @@ def _ferr_mudar_loja(a, cfg, of):
     rede, quer = achadas[0], a["acompanhar"]
     if acompanha(rede) == quer:
         return f'{info[rede]["nome"]} já {"é acompanhada" if quer else "está inativa"}.', None
-    _aplicar_loja(cfg, rede, quer, manter=True)
-    if quer and not redes_acompanhadas(cfg, of)[1](rede):
+    mkt = mkt_id(info[rede]["nome"]) if info[rede]["cat"] == "online" else None
+    _aplicar_loja(cfg, rede, quer, manter=True, mkt=mkt)
+    if quer and not fora and not redes_acompanhadas(cfg, of)[1](rede):
         raise ErroFerramenta(f'{info[rede]["nome"]} não volta por aqui: o tipo de loja dela está desligado (Configurações › Casa) ou a opção dela em Mais › Lojas › Online.')
-    return (f'{info[rede]["nome"]}: ' + ("acompanhada de novo; as ofertas e os preços dela voltam." if quer else "inativa; as ofertas e os preços dela saem.")), \
-        {"tipo": "loja", "produto": info[rede]["nome"], "rede": rede, "ativa": quer, "manter": True}
+    return (f'{info[rede]["nome"]}: ' + ("acompanhada de novo; " + ("os preços dela vêm na próxima busca." if fora else "as ofertas e os preços dela voltam.")
+                                       if quer else "inativa; as ofertas e os preços dela saem.")), \
+        dict({"tipo": "loja", "produto": info[rede]["nome"], "rede": rede, "ativa": quer, "manter": True}, **({"mkt": mkt} if mkt else {}))
 
 
 def buscar_agora_correria(a):
@@ -14109,6 +14446,8 @@ def buscar_agora_correria(a):
         alvo, args, o_que = buscar_itens, (itens[:MAX_FOCADA],), "a busca de " + ", ".join(itens[:MAX_FOCADA])
     if not config_cru().get("cep"):
         raise ErroFerramenta("Falta o CEP da casa: salve em Configurações › Casa, no app, antes de buscar.")
+    if sem_onde_buscar(config_cru()):
+        raise ErroFerramenta(SEM_LOJA_ONLINE)
     # 1.109.0: a mesma fila da tela (nunca recusa; com outra rodando, começa depois dela)
     if alvo is buscar_itens:
         est = pedir_busca("itens", args[0])
@@ -15369,6 +15708,38 @@ def _ferr_avaliar(a, cfg, of):
                       ensure_ascii=False)
 
 
+def _link_da_loja(nome, cfg, of):
+    """Um endereço da loja, pelo nome: o site dela no app ou o link de um preço dela. None sem nenhum."""
+    k = norm(nome)
+    cats = [c for c in of.get("categorias") or [] if isinstance(c, dict)]
+    ids = {r["id"] for c in cats for r in c.get("redes") or [] if isinstance(r, dict) and r.get("id") and norm(r.get("nome") or "") == k}
+    us = [l.get("site") for c in cats for l in c.get("lojas") or [] if isinstance(l, dict) and l.get("rede") in ids]
+    us += [l.get("site") for l in (cfg.get("lojas") or {}).get("adicionar") or [] if isinstance(l, dict) and norm(l.get("nome") or "") == k]
+    us += [(i.get("links") or {}).get(rid) for i in of.get("lista") or [] if isinstance(i, dict) for rid in sorted(ids)]
+    return next((u for u in us if url_ok(u)), None)
+
+
+def _ferr_reclame(a, cfg, of):
+    """1.153.0: economia_reclame_aqui: a nota da loja, guardada por 30 dias ou perguntada agora ao SerpApi."""
+    nome = " ".join(str(a.get("loja") or "").split())[:80]
+    if len(norm(nome)) < 2:
+        raise ErroFerramenta("Mande o nome da loja.")
+    try:
+        r = reclame_aqui(nome, a.get("site") or _link_da_loja(nome, cfg, of))
+    except ErroSerpApi as e:
+        raise ErroFerramenta(str(e)) from e
+    e = r["empresa"]
+    if not e:
+        return f"Não achei a loja {nome} no Reclame Aqui com certeza de que é ela."
+    br = lambda n: f"{n:g}".replace(".", ",")  # noqa: E731
+    partes = [e["reputacao"]] + ([f"nota {br(e['nota'])} de 10"] if e["nota"] is not None else [])
+    if e["resolve"] is not None and e["reclamacoes"] != 0:
+        partes.append(f"resolve {br(e['resolve'])}% das reclamações")
+    if e["reclamacoes"] is not None:
+        partes.append(f"{e['reclamacoes']} " + ("reclamação" if e["reclamacoes"] == 1 else "reclamações"))
+    return f"{e['nome']}" + (f" ({e['site']})" if e["site"] else "") + " no Reclame Aqui: " + ", ".join(partes) + f". {e['link']}"
+
+
 def _ferr_combustivel(a, cfg, of):
     prod = anp.produto(a.get("produto")) if a.get("produto") not in (None, "") else ""
     if a.get("produto") not in (None, "") and not prod:
@@ -15410,7 +15781,8 @@ FERR_IMPL = {"cep": _ferr_cep, "carrinho": _ferr_carrinho, "roteiro": _ferr_rote
              "clube": lambda a, cfg, of: _ferr_clube(a, cfg, of), "desconto_loja": lambda a, cfg, of: _ferr_desconto(a, cfg, of),
              "escolher_loja": lambda a, cfg, of: _ferr_escolher(a, cfg, of),
              "apagar_cupom": lambda a, cfg, of: _ferr_apagar_cupom(a, cfg, of), "tirar_da_reposicao": lambda a, cfg, of: _ferr_tirar_rep(a, cfg, of),
-             "editar_lista": lambda a, cfg, of: _ferr_editar_lista(a, cfg, of), "fazer_backup": None}
+             "editar_lista": lambda a, cfg, of: _ferr_editar_lista(a, cfg, of), "fazer_backup": None,
+             "reclame_aqui": _ferr_reclame}
 
 
 # ---------- 1.64.0: o que só a tela fazia (a auditoria da tela contra as ferramentas) ----------
@@ -16206,6 +16578,9 @@ class Painel(BaseHTTPRequestHandler):
                 "precos_dia": precos_da_tela(),
                 "correria": {"ligada": correria_ligada(), "ultimo": CORRERIA_USO["ultimo"]},
                 "atalho": atalho(),
+                "reclame_aqui": bool(serpapi_chave()),  # 1.153.0: a nota da loja da internet no Comparar preço
+                "sem_resposta": sem_resposta(),  # 1.153.0: as lojas que não respondem há duas buscas ou mais
+                "pela_api": pela_api(),
                 **({"gostos_depois": True} if gostos_ja is None else {}),
             })
         elif rota == "/api/todos":
@@ -16450,10 +16825,11 @@ class Painel(BaseHTTPRequestHandler):
                 novo = dado.get("serpapi")
                 if not novo:
                     seg.pop("serpapi", None)
-                    try:
-                        os.remove(SERPAPI_CACHE)
-                    except OSError:
-                        pass
+                    for arq in (SERPAPI_CACHE, RECLAME_AQUI):
+                        try:
+                            os.remove(arq)
+                        except OSError:
+                            pass
                 else:
                     atual = seg.get("serpapi") if isinstance(seg.get("serpapi"), dict) else {}
                     chave = re.sub(r"\s", "", str(novo.get("key") or ""))[:160] or str(atual.get("key") or "")
@@ -16463,6 +16839,8 @@ class Painel(BaseHTTPRequestHandler):
                         "key": chave,
                         "amazon": bool(novo["amazon"]) if "amazon" in novo else atual.get("amazon", True),
                         "shopping": bool(novo["shopping"]) if "shopping" in novo else atual.get("shopping", True),
+                        # 1.153.0: fica guardada como estava, para desligar a Amazon não desligar o Mercado Livre junto
+                        "ml": bool(novo["ml"]) if "ml" in novo else serpapi_ml_opcao(atual),
                     }
             if "google" in dado:
                 novo = dado.get("google")
@@ -16521,6 +16899,7 @@ class Painel(BaseHTTPRequestHandler):
                 elif not novo:
                     seg.pop("instagram", None)
             grava_segredos(seg)
+            correria_conferir(ler_config())  # 1.153.0: o que depende de uma chave daqui (a Shopee, o Reclame Aqui) aparece ou sai na hora
             ch, al = seg.get("shopee") or {}, seg.get("aliexpress") or {}
             self._json(200, {"ok": True, "shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))},
@@ -16832,6 +17211,17 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": str(e)})
             except Exception as e:  # noqa: BLE001
                 return self._json(502, {"erro": com_motivo(CARRINHO_MUDO, e)})
+        if rota == "/api/reclame-aqui":  # 1.153.0: a nota da loja da internet, do Comparar preço
+            dado = self._corpo()
+            if dado is None:
+                return None
+            nome = texto(dado.get("loja"), 80)
+            if not nome:
+                return self._json(400, {"erro": "Mande a loja."})
+            try:
+                return self._json(200, dict(reclame_aqui(nome, dado.get("link")), ok=True))
+            except ErroSerpApi as e:
+                return self._json(200, {"ok": False, "msg": str(e)})
         if rota not in ("/api/buscar", "/api/buscar-itens", "/api/comparar"):
             self._corpo_pequeno(1)  # 1.100.0: o corpo jogado fora antes do 404 (no Windows, a conexão caía antes da resposta)
             return self._json(404, {"erro": "Não encontrado"})

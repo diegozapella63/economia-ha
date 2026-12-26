@@ -1,4 +1,4 @@
-"""SerpApi (Amazon Brasil e Google Shopping Brasil): busca de preços pela API, cota mensal, cache e rotas."""
+"""SerpApi (Amazon Brasil, Google Shopping Brasil e Mercado Livre): busca de preços pela API, cota mensal, cache e rotas."""
 import time
 import json
 import unittest
@@ -18,7 +18,10 @@ class SerpApiTestes(Cenario):
         self.assertIsNone(S.serpapi_cep({"cep": "123"}))
         self.assertEqual(S._frete_serpapi([], prime=True, tem_prime=True), 0)
         self.assertEqual(S._frete_serpapi(["Frete GRÁTIS"], prime=False, tem_prime=False), 0)
-        self.assertEqual(S._frete_serpapi(["Frete grátis em pedidos acima de R$ 79"], prime=False, tem_prime=False), 79.0)
+        # 1.153.0: o grátis com condição não é frete de R$ 79 nem grátis: só se vê no carrinho
+        for t in (["Frete grátis em pedidos acima de R$ 79"], ["Entrega GRÁTIS: sáb., 27 de dez. em compras a partir de R$ 79"],
+                  "Frete grátis na sua primeira compra", "FREE delivery Fri, Jan 2 on $35 of items shipped by Amazon"):
+            self.assertEqual(S._frete_serpapi(t), "carrinho", t)
         self.assertEqual(S._frete_serpapi("Frete R$ 12,90"), 12.9)
         self.assertEqual(S._frete_serpapi("Entrega em 3 dias"), "carrinho")
         self.assertEqual(S._loja_shopping("Amazon.com.br"), "Amazon")
@@ -93,7 +96,7 @@ class SerpApiTestes(Cenario):
         lj.rotas["/serpapi"] = serp
         cfg = self.config(categorias=["online"], lista=[{"produto": "Café Pilão 500 g"}],
                           online={"marketplaces": ["mercadolivre", "amazon"], "assinaturas": ["prime"]})
-        self.assertEqual(S.mkts_online(cfg), ["Mercado Livre"], "Amazon sai da IA quando vem pela API")
+        self.assertEqual(S.mkts_online(cfg), [], "a Amazon e o Mercado Livre saem da IA quando vêm pela API")
 
         res = S.busca_serpapi_amazon(cfg)
         self.assertEqual(len(res), 1)
@@ -207,7 +210,269 @@ class SerpApiTestes(Cenario):
         self.assertNotIn("b-k", str(cotas))
         self.assertNotIn("g-k", str(cotas))
 
+
+CAFE = "Café Pilão 500 g"
+
+
+def anuncio(titulo, preco, link="", **mais):
+    """Um anúncio do Mercado Livre como o SerpApi manda (o organic_results do engine=mercado_libre)."""
+    return dict({"position": 1, "title": titulo, "link": link or "https://www.mercadolivre.com.br/cafe-pilao/p/MLB19000001#polycard_client=search-nordic&position=1",
+                 "product_id": "MLB19000001", "price": {"raw": f"R$ {preco:.2f}".replace(".", ","), "extracted": preco, "currency": "R$"}}, **mais)
+
+
+class MercadoLivrePeloSerpApi(Cenario):
+    """1.153.0 (EC-R45): o Mercado Livre pelo SerpApi, sem o cadastro de desenvolvedor."""
+
+    def setUp(self):
+        super().setUp()
+        self.S.grava_segredos({"serpapi": {"key": "chave-serpapi", "amazon": False, "shopping": False, "ml": True}})
+        self.pedidos = []
+        self.anuncios = []
+
+        def serp(p):
+            self.pedidos.append(p.query)
+            return {"organic_results": self.anuncios}
+        self.lojas.rotas["/serpapi"] = serp
+
+    def cfg(self, mkts=("mercadolivre", "amazon"), **kw):
+        return self.config(**dict({"categorias": ["online"], "lista": [{"produto": CAFE}], "online": {"marketplaces": list(mkts)}}, **kw))
+
+    def test_de_inicio_so_com_as_outras_duas(self):
+        S = self.S
+        for guardado, liga in (({}, True), ({"amazon": True, "shopping": True}, True), ({"amazon": False, "shopping": True}, False),
+                               ({"amazon": True, "shopping": False}, False), ({"amazon": False, "shopping": False, "ml": True}, True),
+                               ({"amazon": True, "shopping": True, "ml": False}, False)):
+            with self.subTest(guardado):
+                S.grava_segredos({"serpapi": dict(guardado, key="k")})
+                self.assertEqual((S.serpapi_ml_opcao(), S.serpapi_estado()["ml"], S.serpapi_ml_ligado(self.cfg())), (liga, liga, liga))
+        self.assertFalse(S.serpapi_ml_ligado(self.cfg(mkts=["amazon"])), "desmarcado em Mais › Lojas › Online, não procura")
+        S.grava_segredos({})
+        self.assertFalse(S.serpapi_ml_ligado(self.cfg()), "sem a chave")
+        self.assertEqual(S.busca_serpapi_ml(self.cfg()), [])
+        self.assertEqual(S.mkts_online(self.cfg()), ["Mercado Livre", "Amazon"], "sem a chave, a IA procura os dois")
+
+    def test_precos_links_frete_e_ofertas(self):
+        S = self.S
+        self.anuncios = [
+            anuncio("Café Pilão Tradicional 500g", 12.0, "https://click1.mercadolivre.com.br/mclics/clicks/external/MLB/count?a=abc"),  # propaganda
+            anuncio("Café Pilão Tradicional 500g", 13.0, rating=3.1),  # nota baixa
+            anuncio("Café Três Corações 500g", 11.0),  # outro café
+            anuncio("Café Pilão Tradicional 500g", 14.0, "https://loja.exemplo.com.br/cafe", product_id=""),  # não leva ao Mercado Livre
+            anuncio("Café Pilão Tradicional 500g", 0),  # sem preço
+            anuncio("Café Pilão Tradicional 500g", 19.9, rating=4.8, old_price={"raw": "R$ 24,90", "extracted": 24.9}, shipping="Amanhã | Grátis"),
+            anuncio("Café Pilão Tradicional 500g", 21.5),
+            anuncio("Café Pilão Tradicional 1kg", 36.9, "https://produto.mercadolivre.com.br/MLB-1234567890-cafe-pilao-_JM", shipping="Grátis na primeira compra"),
+        ]
+        cfg = self.cfg()
+        self.assertEqual(S.mkts_online(cfg), ["Amazon"], "o Mercado Livre sai da IA")
+        [(cat, parcial)] = S.busca_serpapi_ml(cfg)
+        q = self.pedidos[0]
+        self.assertEqual((q["engine"], q["q"], q["filters"]), (["mercado_libre"], [CAFE], ["ITEM_CONDITION:2230284"]), "só produto novo")
+        self.assertNotIn("amazon_domain", q)
+        ent = parcial[CAFE]
+        self.assertEqual((ent["precos"]["onli-mercado-livre"]["preco"], ent["precos"]["onli-mercado-livre"]["frete"]), (19.9, 0))
+        self.assertEqual(ent["links"]["onli-mercado-livre"], "https://www.mercadolivre.com.br/cafe-pilao/p/MLB19000001", "sem o rastro do «#»")
+        self.assertEqual(ent["vistos"]["onli-mercado-livre"]["via"], "api")
+        [t] = ent["tamanhos"]
+        self.assertEqual((t["quantidade"], t["preco"], t.get("carrinho")), (1.0, 36.9, True), "o grátis da primeira compra fica com «+ frete»")
+        self.assertEqual([(o["preco_normal"], o["preco_oferta"]) for o in cat["ofertas"]], [(24.9, 19.9)])
+        S.busca_serpapi_ml(cfg)
+        self.assertEqual(len(self.pedidos), 1, "a mesma consulta fica guardada por 12 horas")
+
+    def test_o_link(self):
+        S = self.S
+        for link, pid, sai in (("https://www.mercadolivre.com.br/x/p/MLB1?pdp_filters=item_id:MLB2#polycard", "", "https://www.mercadolivre.com.br/x/p/MLB1?pdp_filters=item_id:MLB2"),
+                               ("https://mercadolivre.com.br/x/p/MLB1", "", "https://mercadolivre.com.br/x/p/MLB1"),
+                               ("https://click1.mercadolivre.com.br/mclics/clicks/external/MLB/count?a=1", "MLB19000001", None),
+                               ("https://www.mercadolivre.com.br/mclics/clicks/external/MLB/count?a=1", "MLB19000001", None),
+                               ("https://falso-mercadolivre.com.br/x", "MLB19000001", "https://www.mercadolivre.com.br/p/MLB19000001"),
+                               ("", "MLB19000001", "https://www.mercadolivre.com.br/p/MLB19000001"), ("https://[::1", "", None), (None, "../sair", None), ("https://exemplo.com/x", "", None)):
+            self.assertEqual(S._link_ml({"link": link, "product_id": pid}), sai, link)
+
+    def test_preco_em_outro_formato(self):
+        self.anuncios = [anuncio("Café Pilão Tradicional 500g", 1, price=18.5), dict(anuncio("Café Pilão Tradicional 500g", 1), price={"raw": "R$ 17,40"})]
+        [(_, parcial)] = self.S.busca_serpapi_ml(self.cfg())
+        self.assertEqual(parcial[CAFE]["precos"]["onli-mercado-livre"]["preco"], 17.4)
+
+    def test_na_busca_vale_mais_que_o_google_shopping(self):
+        S = self.S
+        S.grava_segredos({"serpapi": {"key": "k", "amazon": True, "shopping": True}})
+
+        def serp(p):
+            eng = p.query["engine"][0]
+            if eng == "google_shopping":
+                return {"shopping_results": [{"title": "Café Pilão Tradicional 500g", "extracted_price": 22.9, "source": "Mercado Livre", "rating": 4.8,
+                                              "product_link": "https://www.mercadolivre.com.br/velho"}]}
+            return {"organic_results": [anuncio("Café Pilão Tradicional 500g", 20.9)] if eng == "mercado_libre" else []}
+        self.lojas.rotas["/serpapi"] = serp
+        res, rel, ja = S.busca_scripts(self.cfg(), ["online"], ler_folhetos=False)
+        self.assertEqual((rel["mercadolivre"], rel["google_shopping"], ja["online"]), (1, 1, ["Mercado Livre"]))
+        self.assertEqual(S.juntar_categorias([p for _, p in res])[CAFE]["precos"]["onli-mercado-livre"]["preco"], 20.9)
+
+    def test_um_erro_nao_para_a_busca_das_outras(self):
+        S = self.S
+        S.busca_serpapi_ml = lambda cfg, itens=None: 1 / 0
+        res, rel, ja = S.busca_scripts(self.cfg(), ["online"], ler_folhetos=False)
+        self.assertEqual((res, rel.get("mercadolivre"), ja.get("online")), ([], None, None))
+        self.assertIn("serpapi Mercado Livre", "\n".join(self.log))
+
+
+class NasLojas(Cenario):
+    """1.153.0 (EC-R45): em Mais › Lojas › Online, a Amazon e o Mercado Livre com os preços pelo SerpApi."""
+
+    def setUp(self):
+        super().setUp()
+        self.S.grava_segredos({"serpapi": {"key": "k"}})
+        self.pedidos, self.resposta = [], {"organic_results": [anuncio("Café Pilão Tradicional 500g", 0), anuncio("Filtro de Papel 30 unidades", 5.5), anuncio("Café Pilão Tradicional 500g", 19.9)]}
+
+        def serp(p):
+            self.pedidos.append(p.query["engine"][0])
+            return self.resposta
+        self.lojas.rotas["/serpapi"] = serp
+        for m in ("amazon", "mercadolivre"):  # o site de cada uma não deixa
+            self.S.MKT_SITES[m] = self.lojas.base + "/" + m
+            self.lojas.paginas[f"/{m}/robots.txt"] = (200, "User-agent: *\nDisallow: /\n", "text/plain")
+
+    def cfg(self, **kw):
+        return self.config(**dict({"categorias": ["online"], "lista": [{"produto": CAFE}], "online": {"marketplaces": ["mercadolivre", "amazon"]}, "usar_ia": False}, **kw))
+
+    def test_testar_agora(self):
+        S = self.S
+        st = S.testa_marketplace(self.cfg(), "mercadolivre", "Mercado Livre", {})
+        self.assertEqual((st["como"], st["exemplo"], st["passos"]), ("api", "Café Pilão Tradicional 500g por R$ 19,90", ['✓ SerpApi: "café", Café Pilão Tradicional 500g por R$ 19,90.']))
+        self.resposta = {"organic_results": [{"title": "Café Pilão Tradicional 500g", "extracted_price": 21.5, "asin": "B000000001"}]}
+        st = S.testa_marketplace(self.cfg(), "amazon", "Amazon", {})
+        self.assertEqual((st["como"], st["exemplo"]), ("api", "Café Pilão Tradicional 500g por R$ 21,50"))
+        self.assertEqual(self.pedidos, ["mercado_libre", "amazon"])
+        S.testa_marketplace(self.cfg(), "amazon", "Amazon", {})
+        self.assertEqual(len(self.pedidos), 2, "testar de novo não gasta outra busca do plano")
+
+    def test_testar_agora_sem_preco(self):
+        S = self.S
+        self.resposta = {"organic_results": []}
+        st = S.testa_marketplace(self.cfg(), "mercadolivre", "Mercado Livre", {})
+        self.assertEqual((st["como"], st["passos"][0]), ("nenhum", "✗ O SerpApi não trouxe produtos no teste."))
+        self.assertIn("pede para programas não consultarem", st["passos"][1])
+        self.resposta = (401, {"error": "Invalid API key"})
+        st = S.testa_marketplace(self.cfg(), "amazon", "Amazon", {})
+        self.assertEqual((st["como"], st["passos"][0]), ("nenhum", "✗ SerpApi: O SerpApi recusou a chave. Confira em serpapi.com."))
+        # com a chave, mas a Amazon desligada no cartão: não gasta e não manda ligar o que já está ligado
+        S.grava_segredos({"serpapi": {"key": "k", "amazon": False}})
+        self.pedidos.clear()
+        st = S.testa_marketplace(self.cfg(), "amazon", "Amazon", {})
+        self.assertEqual((self.pedidos, [p for p in st["passos"] if "SerpApi" in p]), ([], []))
+        S.grava_segredos({})
+        for m, de in (("amazon", "da Amazon"), ("mercadolivre", "do Mercado Livre")):
+            self.assertEqual(S.testa_marketplace(self.cfg(), m, S.MARKETPLACES[m], {})["passos"][0],
+                             f"O SerpApi traz os preços {de} sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.")
+
+    def test_quem_tem_o_preco_pela_api(self):
+        """Pela chave e pela opção guardadas, também antes da primeira busca: a tela Lojas mandava ligar a IA numa loja com a chave ligada."""
+        S = self.S
+        self.assertEqual(S.pela_api(), ["amazon", "mercadolivre"])
+        for guardado, api in (({"serpapi": {"key": "k", "amazon": False, "shopping": True}}, []), ({"serpapi": {"key": "k", "amazon": False, "ml": True}}, ["mercadolivre"]),
+                              ({"serpapi": {"amazon": True, "ml": True}}, []), ({}, []),
+                              ({"shopee": {"app_id": "1", "secret": "s"}, "aliexpress": {"app_key": "2", "secret": "t"}}, ["shopee", "aliexpress"])):
+            with self.subTest(guardado):
+                S.grava_segredos(guardado)
+                self.assertEqual(S.pela_api(), api)
+
+    def test_sem_a_ia_o_relatorio_diz_de_onde_veio(self):
+        """Com a IA desligada, só as lojas da Shopee, do AliExpress e dos sites ficavam no relatório, e as Lojas diziam que a Amazon não tinha de onde
+        tirar o preço. O que uma busca de tudo não trouxe sai do relatório."""
+        S = self.S
+        cfg = self.cfg()
+        self.ofertas({"relatorio": {"shopee": 4, "folhetos": [], "sem_preco": []}})
+        S.mesclar_resultado([], cfg, {"mercadolivre": 1})
+        self.assertEqual({k: v for k, v in S.ler_json(S.OFERTAS)["relatorio"].items() if k in ("shopee", "mercadolivre")}, {"shopee": 4, "mercadolivre": 1}, "a de um item só acrescenta")
+        S.mesclar_resultado([], cfg, {"amazon": 2, "google_shopping": 3}, completa=True)
+        rel = S.ler_json(S.OFERTAS)["relatorio"]
+        self.assertEqual((rel.get("amazon"), rel.get("google_shopping"), rel.get("shopee"), rel.get("mercadolivre")), (2, 3, None, None))
+
+
+class LimiteAcabaNoMeio(Cenario):
+    """1.153.0: o limite do SerpApi acaba no meio da busca: os itens que faltavam ficam com o preço de antes. A busca com a IA
+    faz a lista de novo e tirava os deles, como se a loja tivesse dito que não tem."""
+    ITENS = [{"produto": CAFE}, {"produto": "Leite Tirol 1 L"}]
+
+    def serp(self, p):
+        eng = p.query["engine"][0]
+        self.vezes[eng] = self.vezes.get(eng, 0) + 1
+        if self.acabou.get(eng) and self.vezes[eng] >= self.acabou[eng]:
+            return {"error": "Your account has run out of searches."}
+        nome, preco = ("Café Pilão Tradicional 500g", 20.0) if "Caf" in (p.query.get("q") or p.query.get("k"))[0] else ("Leite Tirol Integral 1L", 6.0)
+        if eng == "google_shopping":
+            return {"shopping_results": [{"title": nome, "extracted_price": preco + 2, "source": "Magalu", "rating": 4.8, "product_link": "https://www.magazineluiza.com.br/x"}]}
+        if eng == "amazon":
+            return {"organic_results": [{"asin": "B012345678", "title": nome, "extracted_price": preco + 1, "rating": 4.8, "link_clean": "https://www.amazon.com.br/dp/B012345678/"}]}
+        return {"organic_results": [anuncio(nome, preco)]}
+
+    def setUp(self):
+        super().setUp()
+        self.vezes, self.acabou = {}, {}
+        self.lojas.rotas["/serpapi"] = self.serp
+        self.S.grava_segredos({"serpapi": {"key": "k"}})
+        self.ha.responde_ia("Pesquisar preços", {"lojas": [], "ofertas": [], "lista": []})
+        self.config(categorias=["online"], lista=self.ITENS, opcoes={"itens_sem_preco": False},
+                    online={"marketplaces": ["mercadolivre", "amazon", "magalu"], "mercados_entrega": False})
+
+    def precos(self):
+        return {i["produto"]: {r[5:]: self.S.valor_total(v) for r, v in i["precos"].items()} for i in self.S.ler_json(self.S.OFERTAS)["lista"]}
+
+    def test_os_que_faltavam_ficam_como_antes(self):
+        S = self.S
+        S.buscar()
+        tudo = {CAFE: {"magalu": 22.0, "amazon": 21.0, "mercado-livre": 20.0}, "Leite Tirol 1 L": {"magalu": 8.0, "amazon": 7.0, "mercado-livre": 6.0}}
+        self.assertEqual((S.BUSCA["erro"], self.precos()), (None, tudo))
+        for acabou in ({"google_shopping": 1, "amazon": 1, "mercado_libre": 1}, {"google_shopping": 2, "amazon": 2, "mercado_libre": 2}):
+            with self.subTest(acabou):
+                S.gravar_json(S.SERPAPI_CACHE, {})
+                self.vezes, self.acabou = {}, acabou
+                S.buscar()
+                self.assertEqual((S.BUSCA["erro"], self.precos()), (None, tudo))
+                self.assertEqual(set(self.vezes.values()), set(acabou.values()), "e para de perguntar")
+        self.assertTrue(S._mudo("Leite Tirol 1 L", "Mercado Livre"))
+        self.assertFalse(S._mudo(CAFE, "Mercado Livre"), "o café foi respondido")
+
+    def test_a_loja_que_respondeu_que_nao_tem_sai(self):
+        S = self.S
+        S.buscar()
+        S.gravar_json(S.SERPAPI_CACHE, {})
+        self.vezes, self.acabou = {}, {"google_shopping": 1}
+        de_antes = self.serp
+        self.lojas.rotas["/serpapi"] = lambda p: {"organic_results": []} if p.query["engine"][0] == "amazon" else de_antes(p)
+        S.buscar()
+        self.assertEqual(self.precos(), {CAFE: {"magalu": 22.0, "mercado-livre": 20.0}, "Leite Tirol 1 L": {"magalu": 8.0, "mercado-livre": 6.0}},
+                         "a Amazon respondeu sem o produto: sai; o da Magalu, que vinha do Google Shopping, fica")
+
+    def test_consulta_recusada_so_pula_o_item(self):
+        S = self.S
+        de_antes = self.serp
+        self.lojas.rotas["/serpapi"] = lambda p: {"error": "Engine indisponível"} if "Caf" in (p.query.get("q") or p.query.get("k"))[0] else de_antes(p)
+        S.zera_consulta()
+        res, _, _ = S.busca_scripts(S.ler_config(), ["online"], ler_folhetos=False)
+        self.assertEqual(set(S.juntar_categorias([p for _, p in res])), {"Leite Tirol 1 L"})
+        self.assertTrue(S._mudo(CAFE, "Mercado Livre"))
+        self.assertFalse(S._mudo("Leite Tirol 1 L", "Mercado Livre"))
+
+
 class SerpApiRotas(Servidor):
+    def test_a_chave_do_mercado_livre(self):
+        S = self.S
+        st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"key": "minha-chave"}})
+        self.assertEqual((st, d["serpapi"]["amazon"], d["serpapi"]["shopping"], d["serpapi"]["ml"]), (200, True, True, True))
+        # desligar a Amazon não desliga o Mercado Livre junto
+        st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"amazon": False}})
+        self.assertEqual((d["serpapi"]["amazon"], d["serpapi"]["ml"]), (False, True))
+        st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"ml": False}})
+        self.assertEqual((d["serpapi"]["shopping"], d["serpapi"]["ml"]), (True, False))
+        self.assertEqual(S.serpapi_conf(), {"key": "minha-chave", "amazon": False, "shopping": True, "ml": False})
+        # quem já usava com uma das duas desligada: o Mercado Livre começa desligado, e fica assim ao mudar a outra
+        S.grava_segredos({"serpapi": {"key": "k", "amazon": False, "shopping": True}})
+        self.assertFalse(self.pede("GET", "/api/integracoes")[1]["serpapi"]["ml"])
+        st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"amazon": True}})
+        self.assertEqual((d["serpapi"]["amazon"], d["serpapi"]["ml"]), (True, False))
+
     def test_rotas_http_integracoes(self):
         S, lj = self.S, self.lojas
         lj.rotas["/serpapi/account"] = lambda p: {"searches_per_month": 250, "this_month_usage": 3, "total_searches_left": 247}

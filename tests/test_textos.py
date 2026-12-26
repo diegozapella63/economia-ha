@@ -128,5 +128,19 @@ class NoRegistro(Cenario):
         self.assertEqual([f for f in os.listdir(S.SHARE) if f.endswith(".tmp")], [], "a metade do .zip não fica na pasta")
 
 
+class NaPagina(unittest.TestCase):
+    def test_nenhuma_funcao_com_o_nome_de_outra(self):
+        """1.153.0: numa página só, a segunda função com o mesmo nome fica no lugar da primeira, e uma tela sem nada a ver quebra."""
+        nomes = collections.Counter(re.findall(r"^  (?:async )?function (\w+)\(", PAGINA, re.M))
+        self.assertGreater(len(nomes), 500)
+        self.assertEqual([n for n, k in nomes.items() if k > 1], [])
+
+    def test_as_chaves_dos_servicos_ficam_no_mais_fontes_de_preco(self):
+        """1.153.0 (EC-R43): o cartão nasce fechado; quem manda até ele diz o nome."""
+        self.assertIn('<section class="panel settings" aria-labelledby="h-fontes" data-inicio-fechado>', PAGINA)
+        for frase in re.findall(r'"[^"\n]*(?:chave do|App ID|App Key|API de afiliados|ligue o Instagram)[^"\n]*Integrações[^"\n]*"', SERVIDOR):
+            self.assertIn("Integrações › Mais fontes de preço", frase)
+
+
 if __name__ == "__main__":
     unittest.main()

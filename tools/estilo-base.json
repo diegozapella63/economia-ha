@@ -3,7 +3,6 @@
  "arquivos": {
   "economia/pagina/painel.html": {
    "caixinha|type=\"checkbox\"": 5,
-   "espaço|style=…px": 1,
    "letra|10.5px": 2,
    "maiúsculas|uppercase": 5
   }

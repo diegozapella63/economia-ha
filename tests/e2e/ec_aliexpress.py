@@ -7,7 +7,7 @@ import json
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_fontes, abrir_mais, check, espera, pagina, resumo
 
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "relatorio": {"aliexpress": 1}, "categorias": [
     {"id": "online", "nome": "Online", "singular": "Online", "redes": [], "lojas": [], "cupons": [], "ofertas": []}], "lista": []}
@@ -42,10 +42,11 @@ async def main():
             await pg.wait_for_timeout(1200)
             await abrir_mais(pg, "integracoes")
             await st(pg, "alSt", "Desligado")
-            ints = await pg.eval_on_selector_all("#mp-integracoes section h2[id]", "els => els.map(e => e.id)")
-            check(ints.index("h-ali") == ints.index("h-shopee") + 1, f"AliExpress logo depois da Shopee ({ints})")
-            card = pg.locator('#v-mais section[aria-labelledby="h-ali"]')
-            check(await card.locator("h2 .h-ic svg").count() == 1 and "AliExpress Afiliados" in await card.locator("h2").inner_text(), "o cartão, com o ícone")
+            await abrir_fontes(pg, "ali")
+            ints = await pg.eval_on_selector_all("#fontes > .fonte", "els => els.map(e => e.dataset.fonte)")
+            check(ints.index("ali") == ints.index("shopee") + 1, f"AliExpress logo depois da Shopee ({ints})")
+            card = pg.locator('#fontes [data-fonte="ali"]')
+            check(await card.locator(".agrupar-l > svg").count() == 1 and await pg.inner_text("#h-ali") == "AliExpress", "a linha, com o ícone")
             # App Secret errado: a assinatura não confere
             await pg.fill("#alApp", "512345")
             await pg.fill("#alSenha", "errado")
@@ -65,6 +66,7 @@ async def main():
             await pg.reload()
             await pg.wait_for_timeout(1000)
             await abrir_mais(pg, "integracoes")
+            await abrir_fontes(pg, "ali")
             t = await st(pg, "alSt", "Ligado")
             check(t == "Ligado. Os preços do AliExpress vêm direto do AliExpress.", f"ligado ({t})")
             check(await pg.input_value("#alApp") == "512345", "o App Key aparece")
@@ -94,10 +96,11 @@ async def main():
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await abrir_mais(pg, "integracoes")
-            await pg.locator('#v-mais section[aria-labelledby="h-ali"]').scroll_into_view_if_needed()
+            await abrir_fontes(pg, "ali")
+            await pg.locator('#fontes [data-fonte="ali"]').scroll_into_view_if_needed()
             largo = await pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             check(largo <= 0, f"320 px: nada passa da largura ({largo})")
-            await pg.locator('#v-mais section[aria-labelledby="h-ali"]').screenshot(path=SHOTS + "/ecal-320.png")
+            await pg.locator('#fontes [data-fonte="ali"]').screenshot(path=SHOTS + "/ecal-320.png")
             await b.close()
     resumo()
 

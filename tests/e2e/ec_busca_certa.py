@@ -34,7 +34,9 @@ async def main():
         api.estado["procurados"] = {
             DESINF.lower(): {"achou": ["Giassi", "Angeloni"], "nada": ["Shopee"], "falhou": ["Condor"], "ia": {"mkts": ["Mercado Livre", "Amazon"], "estado": "ok"}},
             SABAO.lower(): {"achou": ["Condor"], "nada": ["Giassi"], "falhou": [], "ia": {"mkts": [], "estado": "sem_online"}},
-            LEITE.lower(): {"achou": ["Giassi", "Angeloni"], "nada": [], "falhou": [], "ia": {"mkts": ["Mercado Livre"], "estado": "falhou"}}}
+            LEITE.lower(): {"achou": ["Giassi", "Angeloni"], "nada": [], "falhou": [], "ia": {"mkts": ["Mercado Livre"], "estado": "falhou"}},
+            AZEITE.lower(): {"achou": ["Giassi", "Mercado Livre"], "nada": ["Amazon"], "falhou": [], "ia": {"mkts": [], "estado": "pela_api"}},
+            CHA.lower(): {"achou": ["Angeloni"], "nada": [], "falhou": [], "ia": {"mkts": [], "estado": "nenhuma"}}}
         b, pg = await pagina(p, escuro=False, abertos=True)
         erros = []
         pg.on("pageerror", lambda e: erros.append(str(e)))
@@ -72,6 +74,9 @@ async def main():
         ap = await l.locator(".i-aparte").text_content()
         check("Mercado Livre" in ap and "pode ser um kit" in ap, f"o kit à parte ({ap.strip()})")
         check((await l.locator(".i-procurado").text_content()).endswith("· a IA não respondeu"), "a IA não respondeu")
+        # 1.153.0: as lojas online todas pela API não são «a IA desligada», e nenhuma marcada diz isso
+        procs = [await pg.locator(item(n)).locator(".i-procurado").text_content() for n in (AZEITE, CHA)]
+        check(procs == ["Giassi, Mercado Livre, Amazon (nada)", "Angeloni · nenhuma loja online marcada (Mais › Lojas)"], f"o procurado das lojas pela API e sem nenhuma marcada ({procs})")
         # 1.144.0: o preço baixo demais também fica à parte, com o porquê; o muito diferente do único outro pede para conferir
         a = pg.locator(item(AZEITE))
         best, ap = await a.locator(".i-best").first.text_content(), await a.locator(".i-aparte").text_content()

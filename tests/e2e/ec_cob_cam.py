@@ -25,7 +25,7 @@ FALSO = """() => {
     setInterval(() => { x.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); x.fillRect(0, 0, 64, 48); }, 50);
     return Promise.resolve(cv.captureStream(20)); }}});
   window.DET = [];
-  window.BarcodeDetector = function () { if (window.DET === 'quebra') throw new Error('sem formato'); };
+  window.BarcodeDetector = function (o) { FORM = o.formats; if (window.DET === 'quebra' || (window.DET && window.DET.soBarras && FORM.length > 3)) throw new Error('sem formato'); };
   BarcodeDetector.prototype.detect = () => { const r = Array.isArray(window.DET) ? window.DET.shift() : null;
     return r === 'falha' ? Promise.reject(new Error('falhou')) : Promise.resolve(r || []); };
   const L = ['3211', '2221', '2122', '1411', '1132', '1231', '1114', '1312', '1213', '3112'].map((x) => x.split('').map(Number));
@@ -123,6 +123,10 @@ async def main():
               r.push(T.decodificaEAN(ean13('5901234123457')));
               DET = []; return r; }""")
             check(r[0] == "0036000291452", f"o leitor do navegador ({r[0]})")
+            # 1.153.0: o navegador que recusa algum dos códigos novos fica só com os de barras
+            f = await pg.evaluate("""async () => { DET = Object.assign([[{rawValue: '036000291452'}]], {soBarras: true});
+              const r = [await ECO_T.lerCodigoFoto(await blob(ean13('4006381333931'))), FORM]; DET = []; return r; }""")
+            check(f == ["0036000291452", ["ean_13", "ean_8", "upc_a"]], f"sem os formatos novos ({f})")
             check(r[1] == r[2] == r[3] == "4006381333931", f"o leitor próprio, quando o do navegador não lê ({r[1:4]})")
             check(r[4] is None and r[5] is None and r[6] == "5901234123457", f"as listras sem código, a imagem que não abre e outro código ({r[4:]})")
             ea = await pg.evaluate("[ECO_T.eanDe([{rawValue: '036000291452'}]), ECO_T.eanDe([{rawValue: '12'}, {}]), ECO_T.eanDe(null), ECO_T.eanValido('123')]")

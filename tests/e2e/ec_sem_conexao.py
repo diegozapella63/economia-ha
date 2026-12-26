@@ -9,7 +9,7 @@ import asyncio
 from playwright.async_api import async_playwright
 
 from api_falsa import abrir_addon
-from base_e2e import abre_acoes, abrir_mais, check, fecha_janela, novo_item, png_codigo, resumo
+from base_e2e import abre_acoes, abrir_fontes, abrir_mais, check, fecha_janela, novo_item, png_codigo, resumo
 
 FRASES = {"cai": ("Sem conexão com o Home Assistant.", "Tente de novo."), "pagina": ("O EconomIA não respondeu.", "Espere um pouco e tente de novo."),
           "sessao": ("A sessão do Home Assistant expirou. Recarregue a página.", "")}
@@ -111,7 +111,8 @@ async def main():
 
             # ----- Configurações -----
             await abrir_mais(pg, "integracoes")
-            for k, nome in (("sh", "Shopee"), ("al", "AliExpress"), ("g", "Google"), ("b", "Brave"), ("ml", "Mercado Livre"), ("i", "Instagram")):
+            await abrir_fontes(pg)
+            for k, nome in (("sh", "Shopee"), ("al", "AliExpress"), ("sp", "SerpApi"), ("g", "Google"), ("b", "Brave"), ("ml", "Mercado Livre"), ("i", "Instagram")):
                 await ve(f"Testar o {nome}", clica(f"#{k}Testar"), f"#{k}St", CURTA if modo != "erro" else "Sem resposta.")
 
             async def shopee():

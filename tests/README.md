@@ -74,8 +74,8 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
 - `test_sites_e_dados.py`: páginas das lojas sem IA, busca do site com robots.txt, Shopee (assinatura), versões, uso da
   IA, exportar (JSON e planilha, as lojas que não contam), categoria das lojas.
 - `test_lojas_online.py`: o robots.txt e a busca direta nas lojas VTEX achadas, sitemap, busca do site, página de
-  ofertas, Shopee (busca e erros), o site das lojas pelo Brave e pela IA, o teste de cada loja e a ordem dos scripts
-  (uma fonte que quebra não para as outras).
+  ofertas, Shopee (busca e erros), o site das lojas pelo Brave e pela IA, o teste de cada loja, a ordem dos scripts
+  (uma fonte que quebra não para as outras) e a busca com todas as lojas online desmarcadas (1.153.0).
 - `test_sondagem.py`: o teste de preço de cada loja passo a passo (VTEX, sitemap, outro produto, página de ofertas,
   Instagram, folheto, marketplaces), as rodadas (Encontrar lojas e Testar agora) e o resultado posto em cada loja.
 - `test_mercadolivre.py`: autorização, renovação, revogação, limite por hora, 429, cache (até 8000), erros e o filtro.
@@ -115,6 +115,10 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
   nenhum texto de exceção na tela (vai para o Registro) e nenhuma função definida duas vezes no servidor.
 - `test_pessoas_cor.py` (1.139.0): o `pessoas_cor.py` (o mesmo nos outros apps): o `pessoas` do CronologIA, lido de novo
   quando o arquivo muda, e a pessoa achada pelo nome.
+- `test_visto.py` (1.153.0): o dia de cada preço, as lojas que não respondem há duas buscas ou mais e o que tira cada uma da conta.
+- `test_reclame.py` (1.153.0): a empresa certa no Reclame Aqui (pelo site, pelo nome, nenhuma na dúvida), a nota guardada por 30
+  dias, os erros do SerpApi, a rota e a ferramenta do CorrerIA.
+- `test_gs1.py` (1.153.0): o `gs1.js` (igual no InventarIA), pelo `gs1.test.mjs` no Node.
 
 ## Visuais
 
@@ -124,9 +128,15 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
 - `e2e/ec_codigo.py`: código de barras por foto (deitada, em pé, de ponta-cabeça, borrada, com ruído, pequena, EAN-8,
   UPC-A) e por número, loja, Open Food Facts, balança, número errado, item com o código.
 - `e2e/ec_integracoes.py`: Mercado Livre em Mais › Configurações › Integrações, do salvar ao apagar.
+- `e2e/ec_fontes.py` (1.153.0): o Mais fontes de preço: fechado no começo, uma linha por serviço com o estado, as ligadas no alto, a
+  busca das Configurações, o que resta do mês nos Gráficos e sem conexão, em 390, 320 e 1280 px.
+- `e2e/ec_visto.py` (1.153.0): o «visto em 21/12» em cada tela com preço e o «Sem resposta desde 20/12» nas Lojas.
+- `e2e/ec_reclame.py` (1.153.0): a janela da loja no Comparar preço, com a nota do Reclame Aqui, sem achar, com erro e sem a chave.
+- `e2e/ec_ml_serpapi.py` (1.153.0): o Mercado Livre pelo SerpApi, do Buscar ofertas ao Agora e às Lojas, sem a IA.
 - `e2e/ec_integracoes_chaves.py`: Shopee, Google, Brave e Instagram em Mais › Configurações › Integrações (salvar,
   testar, apagar, chave que nunca volta para a página), Usar IA e a escolha das IAs.
-- `e2e/ec_lojas.py`: Mais › Lojas: abas, procurar, só sem fonte, inativas, clube, loja sem localização.
+- `e2e/ec_lojas.py`: Mais › Lojas: abas, procurar, só sem fonte, inativas, clube, loja sem localização e, da 1.153.0, todas as
+  lojas online desmarcadas, da busca às Ofertas.
 - `e2e/ec_lojas_acoes.py`: Encontrar lojas, Testar agora, Como foi testado, adicionar e ignorar loja.
 - `e2e/ec_aliexpress.py`: AliExpress Afiliados em Integrações (assinatura errada e certa, o exemplo, o App Secret só como ••••, marcado em Online com o Preço pela API, desmarcado, Apagar, 320 px).
 - `e2e/ec_beneficios_todas.py`: Mais › Lojas › Benefícios de todas: uma loja por rede, também as online, o andamento, o Parar e as procuradas há pouco de fora.
@@ -208,6 +218,6 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
 - `e2e/ec_casa_escolhas.py`: a Casa e as escolhas em botões, com o ícone de cada uma, e o respiro dos cartões.
 - `e2e/ec_nomes.py`: nomes com emoji ou noutro alfabeto: o corte por letra inteira e dois itens diferentes na lista.
 - `e2e/ec_busca_nada.py`: a busca que não acha nada, com o Limpar, em cada tela; os Combustíveis sem resposta; o Exportar.
-- `e2e/ec_janelas.py`: as 18 janelas em quatro larguras: o título, os 18 px dos quatro lados, as escolhas e o contraste.
+- `e2e/ec_janelas.py`: as janelas do app em quatro larguras: o título, os 18 px dos quatro lados, as escolhas e o contraste.
 
 `python3 tools/montar_pagina.py --conferir` (também no GitHub) garante que a página do add-on foi montada da fonte.

@@ -140,7 +140,7 @@ class Ferramentas(Cenario):
         self.assertEqual(nomes, ["lista", "indicadores", "cotas", "agora", "preco", "escolher_marca", "avaliar_produto", "historico_precos", "preco_bom", "cep", "combustivel", "carrinho", "ofertas", "promocoes", "roteiro", "cupons", "por_na_lista", "por_acabando", "tirar_da_lista", "comprei", "reposicao", "repor", "repor_dias", "reposto", "ler_arquivo",
                                  "mudar_item", "nova_lista", "guardar_cupom", "lojas", "mudar_loja", "buscar_agora",
                                  "opcoes", "mudar_opcoes", "esconder_oferta", "nunca_mostrar", "clube", "desconto_loja", "escolher_loja", "apagar_cupom",
-                                 "tirar_da_reposicao", "editar_lista", "fazer_backup"])
+                                 "tirar_da_reposicao", "editar_lista", "fazer_backup", "reclame_aqui"])
         self.assertEqual(set(nomes), set(S.FERR_IMPL))
         for f in S.FERRAMENTAS_CORRERIA:
             self.assertRegex(f["nome"], r"^[a-z0-9_]{1,40}$")
@@ -352,11 +352,42 @@ class Ferramentas(Cenario):
         self.assertEqual(self.usa("mudar_loja", loja="giassi", acompanhar=True), "Giassi já é acompanhada.")
         self.assertEqual(self.usa("lojas", categoria="farmacias"), "Nenhuma loja desse tipo na última busca.")
         for args, erro in ((dict(loja="nada", acompanhar=True), "Não achei a loja"), (dict(loja="giassi"), 'Falta "acompanhar"'), (dict(loja=" ", acompanhar=True), 'Falta "loja"'), (dict(loja="a", acompanhar=False), "Mais de uma loja"),
-                           (dict(loja="amazon", acompanhar=True), "não volta por aqui")):
+                           (dict(loja="bistek", acompanhar=True), "não volta por aqui")):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
                 self.usa("mudar_loja", **args)
         self.ofertas({"categorias": []})
         self.assertEqual(self.usa("lojas"), "Nenhuma loja: a primeira busca do app é que acha as lojas perto do CEP. Comece uma com economia_buscar_agora.")
+
+    def test_a_loja_online_sai_e_volta_para_as_marcadas(self):
+        """1.153.0: deixada pela CorrerIA, a loja online ficava marcada em Mais › Lojas › Online, e a busca seguia nela."""
+        S, bairro = self.S, OFERTAS["categorias"][0]
+        self.ofertas({"categorias": [bairro, categoria("online", [("onli-mercado-livre", "Mercado Livre", None), ("onli-amazon", "Amazon", None)])]})
+        marcadas = lambda: S.ler_config()["online"]["marketplaces"]  # noqa: E731
+        self.assertEqual(self.usa("mudar_loja", loja="amazon", acompanhar=True), "Amazon: acompanhada de novo; as ofertas e os preços dela voltam.")
+        self.assertEqual((marcadas(), S.ler_config()["lojas"]), (["mercadolivre", "amazon"], {"ignorar": [], "manter": []}))
+        self.usa("mudar_loja", loja="amazon", acompanhar=False)
+        self.usa("mudar_loja", loja="mercado livre", acompanhar=False)
+        self.assertEqual((marcadas(), S.mkts_online(S.ler_config())), ([], []))
+        velho = {"online": {"marketplaces": ["mercadolivre", "amazon"], "assinaturas": ["prime"]}}
+        S.aplicar_diario(velho, S.DIARIO[-1])
+        self.assertEqual(velho["online"], {"marketplaces": ["amazon"], "assinaturas": ["prime"]}, "a página aberta com a revisão velha junta a mudança")
+        # nenhuma marcada: as Lojas dizem o porquê; a última busca não trouxe nenhuma, e ela volta pelo nome
+        self.assertEqual(self.usa("lojas").splitlines()[-1], S.SEM_LOJA_ONLINE)
+        self.assertNotIn(S.SEM_LOJA_ONLINE, self.usa("lojas", categoria="mercados"))
+        self.ofertas({"categorias": [bairro]})
+        self.assertEqual(self.usa("lojas", categoria="online"), S.SEM_LOJA_ONLINE)
+        self.assertEqual(self.usa("mudar_loja", loja="Amazon", acompanhar=False), "Amazon já está inativa.")
+        self.assertEqual(self.usa("mudar_loja", loja="Amazon", acompanhar=True), "Amazon: acompanhada de novo; os preços dela vêm na próxima busca.")
+        self.assertEqual((marcadas(), S.ler_config()["lojas"]["ignorar"]), (["amazon"], ["onli-mercado-livre"]))
+        # a mesma loja com o outro nome sai junto das escondidas; o mercado dentro do iFood, não
+        self.prepara(online={"marketplaces": []}, lojas={"ignorar": ["onli-magazine-luiza", "onli-ifood-mercado-lume", "angeloni"]})
+        self.usa("mudar_loja", loja="Magalu", acompanhar=True)
+        self.usa("mudar_loja", loja="iFood", acompanhar=True)
+        self.assertEqual((marcadas(), S.ler_config()["lojas"]["ignorar"]), (["magalu", "ifood"], ["onli-ifood-mercado-lume", "angeloni"]))
+        self.prepara(categorias=["mercados"])
+        self.ofertas({"categorias": [bairro]})
+        with self.assertRaisesRegex(S.ErroFerramenta, 'Não achei a loja "Amazon"'):
+            self.usa("mudar_loja", loja="Amazon", acompanhar=True)  # com o Online desligado, só as do bairro
 
     def test_1_64_o_que_so_a_tela_fazia(self):
         """1.64.0: a auditoria da tela contra as ferramentas: opções, esconder, nunca mostrar, clube, escolher a loja,

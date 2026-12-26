@@ -8,10 +8,11 @@ Sua lista de compras comparada nas farmácias, mercados e pet shops perto de cas
 - Sua escolha em cada item e similares mais em conta
 - Roteiro de compras em até 4 paradas, com rota no Maps
 - Lojas perto de casa pelo mapa, cada uma com o teste de onde sai o preço
-- Primeiro o que não gasta IA: site dos mercados, busca e páginas de produto, Shopee Afiliados e folhetos do Kimbino, Portafolhetos, Seus Folhetos e Catálogos Ofertas
+- Primeiro o que não gasta IA: site dos mercados, busca e páginas de produto, Shopee, AliExpress, SerpApi e folhetos do Kimbino, Portafolhetos, Seus Folhetos e Catálogos Ofertas
 - Ofertas e cupons das lojas perto do seu CEP
 - Encartes dos sites e do Instagram dos mercados lidos com IA
 - iFood, Rappi, Mercado Livre e Amazon, com frete e assinaturas, e os mercados da região que entregam
+- A nota da loja no Reclame Aqui, antes de comprar pela internet
 - Preço de clube e cupons do app por print
 - Itens da lista por foto, print ou mensagem do WhatsApp
 - Falar: diga os itens e a IA separa cada um

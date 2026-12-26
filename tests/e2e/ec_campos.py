@@ -8,7 +8,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, fecha_janela, novo_item, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_fontes, abrir_mais, check, fecha_janela, novo_item, pagina, resumo
 
 CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados"], "ia": {"fotos": "ai_task.claude"}, "lista": [{"produto": "Leite integral"}]}
 
@@ -59,6 +59,7 @@ async def main():
             await pg.wait_for_timeout(500)
             w = await pg.evaluate(LARG, "#iaTestar")
             check(w and abs(w[0][0] - w[0][1]) <= 2, f"Verificar de novo na largura do cartão (no quadro da IA, 1.37.0) ({w})")
+            await abrir_fontes(pg, "shopee")  # 1.153.0: numa linha do Mais fontes de preço
             par = await pg.evaluate(LARG, "#shSalvar, #shTestar")
             check(len(par) == 2 and par[0][0] == par[1][0] and abs(par[0][0] * 2 + 8 - par[0][1]) <= 3, f"Salvar e testar e Testar dividem a linha ({par})")
             await pg.locator("#iaTestar").scroll_into_view_if_needed()
@@ -78,8 +79,9 @@ async def main():
             await pg.wait_for_timeout(1200)
             await abrir_mais(pg, "integracoes", computador=True)
             await pg.wait_for_timeout(500)
+            await abrir_fontes(pg, "shopee")
             w = await pg.evaluate(LARG, "#iaTestar, #shSalvar, #shTestar")
-            check(w and all(x == 280 for x, _ in w), f"no computador, 280 px ({w})")
+            check(len(w) == 3 and all(x == 280 for x, _ in w), f"no computador, 280 px ({w})")
             await b.close()
 
 

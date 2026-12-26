@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, abrir_mais, categoria, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, abrir_fontes, abrir_mais, categoria, check, espera, pagina, resumo
 
 LUGAR = {(-23.509, -46.65): (1400, 300), (-23.5, -46.664): (2100, 420), (-23.518, -46.65): (3000, 600)}
 OFERTAS = {"versao": 2, "gerado_em": "2026-11-02T10:00:00-03:00", "categorias": [
@@ -87,6 +87,7 @@ async def main():
             cmp = t(await pg.text_content('[data-cmpdet="of1"]'))
             check("Mercado Cedro: economiza R$ 4,00, mas são 3,2 km a mais (ida e volta)." in cmp, f"na oferta, o que economiza e os km a mais ({cmp})")
             await abrir_mais(pg, "integracoes")
+            await abrir_fontes(pg, "google")
             passos = [t(x) for x in await pg.locator("#gComo ol.passos li").all_text_contents()]
             check(len(passos) == 4 and any("Ative também a Routes API e inclua na restrição da chave" in x for x in passos), f"o passo da Routes API ({passos})")
             check(not await pg.evaluate("document.getElementById('gComo').open"), "com a chave, os passos fechados")
@@ -107,6 +108,7 @@ async def main():
             ced = t(await pg.locator("#rotRes .parada", has_text="Mercado Cedro").locator(".sub").inner_text())
             check(ced.startswith("2,0 km · "), f"a distância em linha reta ({ced})")
             await abrir_mais(pg, "integracoes")
+            await abrir_fontes(pg, "google")
             st = await pg.text_content("#gRotasSt")
             check(await pg.locator("#gRotasSt").is_visible() and "Routes API" in st, f"a recusa no cartão do Google Places ({st})")
             check(not pg.erros, f"sem erros na página {pg.erros}")

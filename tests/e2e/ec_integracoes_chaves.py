@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_fontes, abrir_mais, check, espera, pagina, resumo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
 # 1.121.0: os Últimos pedidos: o de antes (a nota), o de depois (nenhum), o resumo (como o .uso-ult do CorrerIA), a seta e
@@ -86,6 +86,7 @@ async def main():
             await pg.goto(app.url)
             await pg.wait_for_timeout(1200)
             await abrir_mais(pg, "integracoes")
+            await abrir_fontes(pg)
             await st(pg, "shSt", "Desligada")
             check(await pg.text_content("#gSt") == "Desligada: as lojas vêm só do OpenStreetMap." and await pg.text_content("#bSt") == "Desligado.", "começa tudo desligado")
             # ----- Shopee -----
@@ -106,7 +107,7 @@ async def main():
             await pg.fill("#gKey", "chave-errada")
             await pg.click("#gSalvar")
             t = await st(pg, "gSt", "recusou")
-            check(t == "O Google recusou a chave. Confira em Mais › Configurações › Integrações.", f"chave errada ({t})")
+            check(t == "O Google recusou a chave. Confira em Mais › Configurações › Integrações › Mais fontes de preço.", f"chave errada ({t})")
             await pg.fill("#gKey", "chave-google")
             await pg.click("#gSalvar")
             t = await st(pg, "gSt", "Pronta")
@@ -132,18 +133,19 @@ async def main():
             check(await pg.input_value("#spKey") == "••••••••••••••••" and await pg.locator("#spKeyOk").is_visible() and await pg.locator("#spOpts").is_visible(),
                   "SerpApi: chave só como •••• e opções visíveis")
             await pg.click("#spShopping")
-            await st(pg, "spSt", "Amazon")
+            await st(pg, "spSt", "Ligado: Amazon e Mercado Livre.")
             await pg.click("#spShopping")
-            await st(pg, "spSt", "Amazon e Google Shopping")
+            await st(pg, "spSt", "Ligado: Amazon, Google Shopping e Mercado Livre.")
             await pg.fill("#iKey", "EAAG-chave-instagram")
             await pg.click("#iSalvar")
             t = await st(pg, "iSt", "Pronta")
             check(t == "Pronta: conta @casa. Consigo ler os posts das contas comerciais das lojas. A chave não vence.", f"Instagram pronto ({t})")
-            await pg.locator('#v-mais section[aria-labelledby="h-shopee"]').screenshot(path=SHOTS + "/ecic-shopee.png")
+            await pg.locator('#v-mais [data-fonte="shopee"]').screenshot(path=SHOTS + "/ecic-shopee.png")
             # recarregar: tudo ligado, nenhuma chave volta para a página
             await pg.reload()
             await pg.wait_for_timeout(1000)
             await abrir_mais(pg, "integracoes")
+            await abrir_fontes(pg)
             await st(pg, "iSt", "Ligado")
             check(await pg.text_content("#shSt") == "Ligada. Os preços da Shopee vêm direto da Shopee.", "Shopee ligada")
             check(await pg.text_content("#gSt") == "Ligada: as lojas vêm do OpenStreetMap e do Google Maps.", "Google ligado")

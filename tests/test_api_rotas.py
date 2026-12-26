@@ -118,7 +118,7 @@ class Estado(Rotas):
     def test_estado_com_o_usuario_do_ingress(self):
         st, d = self.pede("GET", "/api/estado", cab={"X-Remote-User-Display-Name": "Davi"})
         self.assertEqual(d["usuario"], "Davi")
-        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "procurados", "precos_dia", "correria", "atalho", "carrinho", "amados", "dados"})
+        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "procurados", "precos_dia", "correria", "atalho", "carrinho", "amados", "dados", "sem_resposta", "reclame_aqui", "pela_api"})
         self.assertEqual(d["dados"], {}, "nada a contar do arquivo dos dados")
         self.assertIsNone(self.pede("GET", "/api/estado")[1]["usuario"])
 
@@ -415,14 +415,25 @@ class Integracoes(Rotas):
         S = self.S
         self.assertEqual(self.pede("PUT", "/api/integracoes", {"serpapi": {"key": " "}}), (400, {"erro": "Falta a chave do SerpApi."}))
         st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"key": " chave 123 "}})
-        self.assertEqual(S.segredos()["serpapi"], {"key": "chave123", "amazon": True, "shopping": True})
+        self.assertEqual(S.segredos()["serpapi"], {"key": "chave123", "amazon": True, "shopping": True, "ml": True})
         self.assertNotIn("chave123", json.dumps(d), "a chave nunca volta para a página")
         self.pede("PUT", "/api/integracoes", {"serpapi": {"amazon": False}})
-        self.assertEqual(S.segredos()["serpapi"], {"key": "chave123", "amazon": False, "shopping": True}, "sem a chave no pedido, vale a guardada")
+        self.assertEqual(S.segredos()["serpapi"], {"key": "chave123", "amazon": False, "shopping": True, "ml": True}, "sem a chave no pedido, vale a guardada")
         S.gravar_json(S.SERPAPI_CACHE, {"leite": {}})
         self.pede("PUT", "/api/integracoes", {"serpapi": None})
         self.assertNotIn("serpapi", S.segredos())
         self.assertIsNone(S.ler_json(S.SERPAPI_CACHE), "sem a chave, os preços guardados dele saem")
+
+    def test_reclame_aqui(self):
+        """1.153.0 (EC-R46): a nota da loja da internet que o Comparar preço pede; o resto, no test_reclame.py."""
+        S, rota = self.S, "/api/reclame-aqui"
+        self.assertEqual(self.pede("POST", rota, bruto=b""), (400, {"erro": "O pedido veio vazio."}))
+        self.assertEqual(self.pede("POST", rota, {"loja": " "}), (400, {"erro": "Mande a loja."}))
+        self.assertEqual(self.pede("POST", rota, {"loja": "Loja Lume"}),
+                         (200, {"ok": False, "msg": "Falta a chave do SerpApi em Mais › Configurações › Integrações › Mais fontes de preço."}))
+        with mock.patch.object(S, "reclame_aqui", lambda nome, link: {"empresa": {"nome": nome, "link": link}, "em": "2026-12-21T10:00:00-03:00"}):
+            self.assertEqual(self.pede("POST", rota, {"loja": "Loja Lume", "link": "https://lojalume.com.br/x"}),
+                             (200, {"empresa": {"nome": "Loja Lume", "link": "https://lojalume.com.br/x"}, "em": "2026-12-21T10:00:00-03:00", "ok": True}))
 
     def test_google_brave_e_instagram(self):
         S = self.S

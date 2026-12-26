@@ -1,7 +1,7 @@
 # EconomIA 1.151.0 (o dono: "Levar aos 7", o Salvar sempre à vista): os botões de baixo de toda janela que tem Salvar, Adicionar,
 # Pronto ou outro, em 390, 320 e 1280 px (o tests/pe.py, igual nos 8 apps), cada uma aberta pelo botão dela. E o aviso (o toast)
 # de um botão da janela, que nunca cobre os botões de baixo; e o celular deitado, onde eles voltam para o fim do texto. Tudo
-# inventado (Mercado Solaris, Farmácia Lar); a janela da marca e a da avaliação respondem com um servidor de mentira.
+# inventado (Mercado Solaris, Farmácia Lar); as janelas da marca, da avaliação e do Reclame Aqui respondem com um servidor de mentira.
 import json
 import sys
 
@@ -14,10 +14,16 @@ CFG = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "farmacias"], "ia": 
        "listas": [{"id": "semana", "nome": "Semanal", "padrao": True}, {"id": "mes", "nome": "Mensal"}, {"id": "festa", "nome": "Festa do Davi"}],
        "lista": [{"produto": n, "listas": ["semana"]} for n in ("Arroz 5 kg", "Café 500 g", "Leite integral", "Detergente", "Pão de forma", "Sabão em pó", "Azeite", "Vinho tinto")],
        "reposicao": [{"id": "aaaa1", "nome": "Filtro de água", "cada": 6, "unidade": "mes", "desde": "2099-01-01"}]}
-OFERTAS = {"versao": 2, "gerado_em": "2026-12-20T10:00:00-03:00", "categorias": [categoria("mercados", [("merc-solaris", "Mercado Solaris", 0.5), ("merc-lume", "Mercado Lume", 1.2)]),
+OFERTAS = {"versao": 2, "gerado_em": "2026-12-20T10:00:00-03:00", "categorias": [categoria("mercados", [("merc-solaris", "Mercado Solaris", 0.5), ("merc-lume", "Mercado Lume", 1.2)],
+                                                                                            ofertas=[{"id": "o-cafe", "rede": "merc-solaris", "produto": "Café Solar 500 g", "preco_oferta": 21.9, "preco_normal": 26.9, "tipo": "promo", "tags": []}]),
                                                                                   categoria("farmacias", [("farm-lar", "Farmácia Lar", 0.8)])],
            "lista": [{"produto": "Arroz 5 kg", "precos": {"merc-solaris": 24.9, "merc-lume": 26.5}}]}
 LINK = "https://exemplo.test/"
+# 1.153.0: a loja da internet do Comparar preço, com a nota do Reclame Aqui
+COMPARADO = {"o-cafe": {"em": "2026-12-20T13:00:00+00:00", "produto": "Café Solar 500 g", "preco": 21.9,
+                        "precos": [{"loja": "Loja Lume", "preco": 17.9, "equivale": 17.9, "online": True, "fonte": "https://www.lojalume.com.br/cafe/p"}]}}
+RECLAME = {"ok": True, "em": "2026-12-20T13:00:00+00:00", "empresa": {"nome": "Loja Lume", "link": "https://www.reclameaqui.com.br/empresa/loja-lume/", "site": "lojalume.com.br",
+                                                                      "reputacao": "Ótima", "nota": 8.4, "resolve": 90.2, "reclamacoes": 1234}}
 FOTO = png_codigo(ean13("789100010001"))
 AVALIACAO = {"produto": "Arroz 5 kg", "estado": "pronto", "em": "2026-12-20T10:00:00", "media": 4.6, "total": 1560,
              "fontes": [{"site": f"Loja {n}", "nota": 4.5, "avaliacoes": 300, "link": LINK} for n in ("Um", "Dois", "Três")],
@@ -98,10 +104,23 @@ def compra(pg):
     abre("roteiro", "[data-comprar]")(pg)
 
 
+def reclame(pg):
+    tela(pg, "ofertas")
+    toca(pg, '#deals [data-act="reclame"]')
+    pg.wait_for_selector("#jnCorpo .av-media")
+
+
+def antes(S):
+    S.gravar_json(S.OFERTAS, OFERTAS)
+    S.gravar_json(S.COMPARACOES, COMPARADO)
+    S.grava_segredos({"serpapi": {"key": "chave-serpapi"}})
+
+
 def depois(pg):
     """O que as janelas da marca, da avaliação e do Falar pedem lá fora, com resposta de mentira."""
     pg.route("**/api/marcas**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(MARCAS)))
     pg.route("**/api/avaliar**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(AVALIACAO)))
+    pg.route("**/api/reclame-aqui", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(RECLAME)))
     pg.evaluate("() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); }")
     pg.wait_for_function("() => document.querySelectorAll('#wish [data-buscaitem]').length && !document.getElementById('falarBtn').hidden")
 
@@ -126,6 +145,7 @@ JANELAS = [
     ("Ordem do Relatório", abre("relatorio", "#relOrdem")),
     ("Quanto pagou", quanto_pagou),
     ("Comprar agora", compra),
+    ("Loja no Reclame Aqui", reclame),
 ]
 
 # o aviso de um botão da janela não cobre os botões de baixo nem o título dela
@@ -172,7 +192,7 @@ def main():
     ha.tarefa_ia("ai_task.casa", "Casa")
     ha.estados["stt.casa"] = estado("stt.casa", "unknown", friendly_name="Casa")
     ha.pipelines = {"pipelines": [{"id": "p1", "name": "Casa", "stt_engine": "stt.casa", "stt_language": "pt-BR"}], "preferred_pipeline": "p1"}
-    with App(CFG, buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, OFERTAS), ha=ha) as app:
+    with App(CFG, buscar=False, antes=antes, ha=ha) as app:
         regua = Pe(app.url, JANELAS, janela=".jn-corpo", pe=".jn-acoes", pronto=".tabbar:visible, #lado:visible", antes=depois, espera=350)
         erros = regua.medir()
         for (nome, largura), r in regua.vistos.items():

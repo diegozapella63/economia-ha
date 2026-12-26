@@ -45,6 +45,11 @@ TELA = """() => { const vis = (el) => !!el && el.getClientRects().length > 0;
     linha: vis(document.querySelector('.cab .sync')), banner: vis(document.getElementById('banner')), pe: vis(document.getElementById('maisPe')),
     menu: vis(document.getElementById('maisMenu')), hist: (history.state && history.state.tela) || '',
     guardado: (JSON.parse(localStorage.getItem('ofertas-bairro:ui') || '{}').maisTela) || ''}; }"""
+# aberto em Sobre, a página diz pelo console a entrada do histórico: o evaluate e o wait_for_function do Playwright contam como um
+# toque para o navegador (o userGesture) e, antes de o servidor responder, faziam a entrada entrar
+ABRIU = """(() => { let foi = false; const diz = () => { const t = document.getElementById('screenTitle');
+    if (!foi && t && t.textContent === 'Sobre'){ foi = true; console.log('abriu em Sobre: ' + ((history.state && history.state.tela) || 'sem entrada')); } };
+  new MutationObserver(diz).observe(document, {childList: true, subtree: true, characterData: true}); })()"""
 ARRASTA = """(dx) => { const el = document.querySelector('#por-que .sb-txt'), r = el.getBoundingClientRect();
   const x = innerWidth / 2 - dx / 2, y = r.top + r.height / 2, t0 = new Touch({identifier: 1, target: el, clientX: x, clientY: y});
   el.dispatchEvent(new TouchEvent('touchstart', {touches: [t0], changedTouches: [t0], bubbles: true}));
@@ -209,10 +214,12 @@ async def main():
                     await espera(pg, "() => document.getElementById('screenTitle').textContent === 'Sobre'")
                     check((await tela(pg))["hist"] == "sobre", f"{tag}: recarregado, abre em Sobre")
                     outra = await pg.context.new_page()
-                    await outra.goto(app.url)
-                    await espera(outra, "() => document.getElementById('screenTitle').textContent === 'Sobre'")
+                    await outra.add_init_script(ABRIU)
+                    async with outra.expect_console_message(lambda m: m.text.startswith("abriu em Sobre: ")) as nota:
+                        await outra.goto(app.url)
                     # 1.126.0: aberto sem um toque, a entrada da tela vai no primeiro toque (o Chrome pula a posta sem toque)
-                    check(not await outra.evaluate("() => !!(history.state && history.state.tela)"), f"{tag}: aberto de novo, a entrada espera o toque")
+                    nota = (await nota.value).text
+                    check(nota == "abriu em Sobre: sem entrada", f"{tag}: aberto de novo, a entrada espera o toque ({nota})")
                     await outra.click("#screenTitle")
                     await espera(outra, "() => history.state && history.state.tela === 'sobre'")
                     await outra.go_back()

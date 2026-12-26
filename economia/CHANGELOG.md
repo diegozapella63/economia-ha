@@ -1,5 +1,34 @@
 # Mudanças
 
+## 1.153.0
+
+- **Mais fontes de preço**: em **Mais › Configurações › Integrações**, a Shopee, o AliExpress, o SerpApi, o Google Places, o Brave
+  Search e o Instagram ficam num cartão só, fechado. Toque num nome para ver como ligar. As que você usa ficam no alto.
+- **Preços do Mercado Livre**: agora pelo SerpApi, sem IA e só de produtos novos. Com a chave, dá para ligar e desligar no
+  **SerpApi**, junto da Amazon e do Google Shopping. O cadastro de desenvolvedor do Mercado Livre saiu para quem não usa.
+- **Reclame Aqui**: no **Comparar preço** de uma oferta, toque numa loja da internet para ver a nota dela, quantas reclamações tem e
+  quanto resolve. Precisa da chave do SerpApi.
+- **De quando é o preço**: o que não veio na última busca diz o dia, como «visto em 21/12».
+- **Loja que parou de responder**: em **Mais › Lojas**, ela mostra «Sem resposta desde 20/12».
+- **Código de barras**: a câmera e a foto leem também o código novo das embalagens, o QR Code e o quadradinho.
+- **Lojas online**: com a chave ligada, a loja diz **Preço pela API**, e o **Testar agora** testa por ela. Antes, sem a IA, a Amazon
+  dizia que não tinha de onde tirar o preço.
+- **Frete**: o grátis só acima de um valor, como R$ 79, aparece como «+ frete». Antes, os R$ 79 entravam como o preço do frete.
+- **Limite do SerpApi**: quando as buscas do mês acabam no meio, os preços de antes dos outros itens continuam na lista.
+- **Chaves**: se a chave do Brave, do Google ou do Instagram não foi guardada, o app avisa. Antes, dizia que estava guardada.
+- **Nenhuma loja online marcada**: com todas desmarcadas em **Mais › Lojas › Online**, o app não procura em nenhuma. Antes,
+  seguia no Mercado Livre e na Amazon. A loja marcada de novo volta com os preços.
+- **Cupom do Agora**: sem economia para somar, diz o motivo, como quando só uma loja tem o preço. Antes, pedia para buscar de novo.
+- **Preço pago, pelo CorrerIA**: diga o total do item, o preço de um só ou o do quilo. O histórico de preços guarda o de um, e o
+  gasto, o total. Antes, o total de 3 leites entrava no histórico como o preço de um.
+- **Roteiro, pelo CorrerIA e pela Conversa**: o total de cada loja é só do que falta comprar. O que você comprou hoje fica fora.
+- **Lista do Home Assistant**: marcar um item como concluído lá recomeça a **Reposição** dele e avisa o InventarIA, como o
+  **Comprei hoje**. Reabriu o item no mesmo dia? A Reposição volta a contar de onde estava.
+- **Foto da nota, pelo CorrerIA**: a leitura não falha mais com os preços escritos com vírgula.
+- **Lista vazia**: a frase diz o que fazer, como «Nada em Compra semanal. Adicione o que falta comprar.».
+- **Definir como padrão**: no celular estreito, o botão fica do tamanho dos outros.
+- **Item da lista baixou de preço**: a opção tem o ícone da etiqueta de preço.
+
 ## 1.152.0
 
 - **Comprar agora**: no **Roteiro**, cada parada abre a lista daquela loja numa tela só. Toque na linha para marcar: ela desce para

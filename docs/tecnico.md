@@ -11,6 +11,8 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | `pagos.json` | o Quanto pagou? da tela (1.152.0) e a ferramenta `comprei` do CorrerIA (1.61.0) | o preço pago de cada compra: `{produto: [[AAAA-MM-DD, preço, loja]]}`, as últimas 40 de cada (`anotar_pago`, `pagos_de`); fora do `config.json`, que a página regrava; vai no backup; o `historico_precos` diz «Você pagou» |
 | `baixou.json` | o aviso Item da lista baixou de preço (1.152.0) | o que já foi avisado: `{produto: {preco, visto, voltou?}}`; vai no backup, para a mesma coisa não avisar duas vezes |
 | `precos_dia.json` | a busca de ofertas (1.58.0) | o menor preço de cada item da lista em cada dia: `{produto: {nome, dias: {AAAA-MM-DD: [preço, loja]}}}`, até 400 dias e 600 itens (`anotar_precos`, chamado pelo `gravar_json` do `ofertas.json`); vai no backup; a ferramenta `historico_precos` do CorrerIA lê; 1.60.0: vai para a página no `precos_dia` do `api/estado` (`precos_da_tela`: só os itens da lista com dois dias ou mais, os últimos 120), que desenha o `blocoHistorico` no cartão do item |
+| `mudas.json` | a busca de ofertas (1.153.0) | as lojas que não responderam nas últimas buscas: `{nome: {desde, vezes, em}}` (`anota_mudas`); fora do backup, sai no Começar do zero |
+| `reclame_aqui.json` | o Comparar preço (1.153.0) | a nota de cada loja no Reclame Aqui por 30 dias: `{site ou nome: {hora, em, empresa}}`, até 200 (`reclame_aqui`); fora do backup, sai no Começar do zero |
 
 Sem `ofertas.json`, o painel mostra as lojas e os preços de um exemplo embutido, com o aviso no alto. A lista é sempre a da
 casa: a do exemplo só aparece fora do Home Assistant (1.144.0).
@@ -77,6 +79,7 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | GET | `/api/exportar/ofertas.json` | O `ofertas.json` da última busca. |
 | GET | `/api/uso-ia` | `{hoje, semana, mes: {chamadas, erros, cota, tokens, imagens, segundos, tipos, ias}, dias: [{dia, chamadas, erros, cota}], ultimas: [...]}`. Também vai em `/api/estado` como `uso_ia`. |
 | GET | `/api/saude` | Verificação simples. |
+| POST | `/api/reclame-aqui` | 1.153.0: `{loja, link}` → `{ok, empresa: {nome, link, site, reputacao, nota, resolve, reclamacoes} ou null, em}`; `{ok: false, msg}` sem a chave do SerpApi ou com o erro dele. |
 
 ### Busca direta nas lojas
 
@@ -114,11 +117,13 @@ Candidatas (`lojas_folheto`): as lojas físicas acompanhadas (fora de `lojas.ign
 
 ### AliExpress Afiliados (1.40.0)
 
-A chamada do SDK oficial (IOP): `POST https://api-sg.aliexpress.com/sync?app_key=…&method=aliexpress.affiliate.product.query&format=json&v=2.0&sign_method=md5&timestamp={ms}&sign=…`, com a consulta no corpo (`keywords`, `page_no`, `page_size`, `target_currency=BRL`, `target_language=PT`, `ship_to_country=BR`). `sign` = MD5 em maiúsculas de `Secret + nome1valor1nome2valor2… (todos os parâmetros, do endereço e do corpo, em ordem) + Secret` (`aliexpress_assina`). Erro do portão: `{"error_response": {code, msg, sub_msg}}` (`ALIEXPRESS_ERROS`: App Key, assinatura, limite, sem acesso); da consulta: `aliexpress_affiliate_product_query_response.resp_result.resp_code` (405 = nada achado; outro que não 200 = recusou). Produtos em `result.products.product[]`: preço `target_sale_price` só em `BRL` (`aliexpress_preco`), avaliação `evaluate_rate` ≥ 90%, o nome com as palavras do item (`combina`), link `product_detail_url` (não o de afiliado). `busca_aliexpress` roda depois da Shopee, com `online` nas categorias e `aliexpress` em `online.marketplaces` (`aliexpress_ligado`); com as chaves, `mkts_online` tira o AliExpress da IA. `relatorio.aliexpress` conta os preços achados; na página, `pelaApi(nome)` põe o **Preço pela API** (Shopee e AliExpress). Salvar as chaves põe `aliexpress` em `online.marketplaces`. `OFERTAS_ALIEXPRESS_API` troca o endereço nos testes.
+A chamada do SDK oficial (IOP): `POST https://api-sg.aliexpress.com/sync?app_key=…&method=aliexpress.affiliate.product.query&format=json&v=2.0&sign_method=md5&timestamp={ms}&sign=…`, com a consulta no corpo (`keywords`, `page_no`, `page_size`, `target_currency=BRL`, `target_language=PT`, `ship_to_country=BR`). `sign` = MD5 em maiúsculas de `Secret + nome1valor1nome2valor2… (todos os parâmetros, do endereço e do corpo, em ordem) + Secret` (`aliexpress_assina`). Erro do portão: `{"error_response": {code, msg, sub_msg}}` (`ALIEXPRESS_ERROS`: App Key, assinatura, limite, sem acesso); da consulta: `aliexpress_affiliate_product_query_response.resp_result.resp_code` (405 = nada achado; outro que não 200 = recusou). Produtos em `result.products.product[]`: preço `target_sale_price` só em `BRL` (`aliexpress_preco`), avaliação `evaluate_rate` ≥ 90%, o nome com as palavras do item (`combina`), link `product_detail_url` (não o de afiliado). `busca_aliexpress` roda depois da Shopee, com `online` nas categorias e `aliexpress` em `online.marketplaces` (`aliexpress_ligado`); com as chaves, `mkts_online` tira o AliExpress da IA. `relatorio.aliexpress` conta os preços achados; na página, `pelaApi(nome)` põe o **Preço pela API** (Shopee, AliExpress e, pelo SerpApi, Amazon e Mercado Livre; desde a 1.153.0, pela chave ligada: o `pela_api` do `/api/estado`). Salvar as chaves põe `aliexpress` em `online.marketplaces`. `OFERTAS_ALIEXPRESS_API` troca o endereço nos testes.
 
-### SerpApi: Amazon Brasil e Google Shopping Brasil
+### SerpApi: Amazon Brasil, Google Shopping Brasil e Mercado Livre
 
-Chave e opções (`amazon`, `shopping`) ficam em `segredos.json` sob `serpapi`. Cache de 12 h em `serpapi_cache.json` (`SERPAPI_TTL`, até `SERPAPI_MAX_CACHE` = 300 itens + `_conta` com a cota mensal). `testar_serpapi` chama `GET /account` (`SERPAPI_CONTA`, 0 buscas gastas) e guarda `usadas`, `restam`, `mes` e `renova`. `busca_serpapi_shopping` (`engine=google_shopping`, `google_domain=google.com.br`, `gl=br`, `hl=pt`) busca preços para os marketplaces ativos e para lojas físicas acompanhadas que ainda não vieram do site (`_fisicas_shopping`), rodando antes das APIs diretas para que estas prevaleçam. `busca_serpapi_amazon` (`engine=amazon`, `amazon_domain=amazon.com.br`, `language=pt_BR`, `delivery_zip` pelo CEP) roda quando `serpapi_amazon_ligada(cfg)` está ativa, usa frete `0` para itens Prime com assinatura `prime`, extrai link direto `/dp/<ASIN>/` e tira a Amazon da IA (`mkts_online`). `OFERTAS_SERPAPI` e `OFERTAS_SERPAPI_CONTA` trocam os endereços nos testes.
+Chave e opções (`amazon`, `shopping`, `ml`) ficam em `segredos.json` sob `serpapi`. Cache de 12 h em `serpapi_cache.json` (`SERPAPI_TTL`, até `SERPAPI_MAX_CACHE` = 300 itens + `_conta` com a cota mensal). `testar_serpapi` chama `GET /account` (`SERPAPI_CONTA`, 0 buscas gastas) e guarda `usadas`, `restam`, `mes` e `renova`. `busca_serpapi_shopping` (`engine=google_shopping`, `google_domain=google.com.br`, `gl=br`, `hl=pt`) busca preços para os marketplaces ativos e para lojas físicas acompanhadas que ainda não vieram do site (`_fisicas_shopping`), rodando antes das APIs diretas para que estas prevaleçam. `busca_serpapi_amazon` (`engine=amazon`, `amazon_domain=amazon.com.br`, `language=pt_BR`, `delivery_zip` pelo CEP) roda quando `serpapi_amazon_ligada(cfg)` está ativa, usa frete `0` para itens Prime com assinatura `prime`, extrai link direto `/dp/<ASIN>/` e tira a Amazon da IA (`mkts_online`). `OFERTAS_SERPAPI` e `OFERTAS_SERPAPI_CONTA` trocam os endereços nos testes.
+
+1.153.0, o **Mercado Livre** (`busca_serpapi_ml`, `engine=mercado_libre`, `filters=ITEM_CONDITION:2230284`: só produto novo): roda com `serpapi_ml_ligado(cfg)` (a chave, a opção `ml` e o `mercadolivre` em `online.marketplaces`) e tira o Mercado Livre da IA. Sem a opção guardada, `serpapi_ml_opcao` liga só com a Amazon e o Google Shopping ligados. A propaganda (`/mclics/`, `click1.`) fica de fora, e o link sai sem o rastro do «#» (`_link_ml`). A Amazon e o Mercado Livre usam o mesmo `_busca_serpapi_loja`. O `_frete_serpapi` lê o grátis com condição («em pedidos acima de R$ 79») como `carrinho`. Quando o limite acaba no meio, `_serpapi_parou` anota os itens que faltavam como sem resposta, e o `_o_que_fica` guarda o preço de antes deles, também o do Google Shopping. O **Testar agora** das duas lojas pergunta ao SerpApi (`SERPAPI_LOJAS`), 1 busca do plano, guardada por 12 horas.
 
 ### Preços online e de quando são
 
@@ -146,7 +151,7 @@ Com `config.usar_ia` em `false`, nenhuma chamada de IA sai: `/api/buscar`, `/api
 
 ### Ofertas: lojas que aparecem e o Destaque
 
-`acompanha(id)` na página: além de `lojas.ignorar`/`manter` e do raio, na aba Online o marketplace fora de `online.marketplaces` (`mktDe(nome)`) e os mercados da região com `online.mercados_entrega` desligado não contam. Ligar uma dessas lojas em Mais › Lojas (`setAcompanha`) liga também o marketplace na busca ou os mercados da região; desligar tira o marketplace da busca. Os botões de loja (`pintaFiltros`) mostram só as lojas com oferta para mostrar (`comOferta`; as escondidas não contam), e somem com menos de 2. As escondidas (`escondida(o)`: perfil, `perfil.nunca` e `ocultas`) ficam fora de `#deals`, no fim, em `#dealsInat` (`<details class="inativas">` **Escondidas (N)**, recolhido; aberto só até sair do app, em `OCULTAS_ABERTO`), com as mesmas ações (`acaoOferta`); os cupons vencidos (`valido_ate` antes de hoje), em `#ticketsInat` (**Vencidos (N)**, `VENCIDOS_ABERTO`). É a regra dos apps da família: inativos no fim, recolhidos, com o nome e a contagem, como as **Inativas (N)** de Mais › Lojas. O **Destaque para você** é um botão: volta o filtro para Todas e rola até a linha (`li[data-oferta]`), que pisca (`.achada`).
+`acompanha(id)` na página: além de `lojas.ignorar`/`manter` e do raio, na aba Online o marketplace fora de `online.marketplaces` (`mktDe(nome)`) e os mercados da região com `online.mercados_entrega` desligado não contam. Ligar uma dessas lojas em Mais › Lojas (`setAcompanha`) liga também o marketplace na busca ou os mercados da região; desligar tira o marketplace da busca. 1.153.0: o `marcaMkt(id, on)` faz isso na linha da loja, na caixa `data-mkt` e nas Integrações (`marcaNasLojas`), e, ao marcar, tira as linhas `onli-…` da loja de `lojas.ignorar` (ficava escondida). Os botões de loja (`pintaFiltros`) mostram só as lojas com oferta para mostrar (`comOferta`; as escondidas não contam), e somem com menos de 2. As escondidas (`escondida(o)`: perfil, `perfil.nunca` e `ocultas`) ficam fora de `#deals`, no fim, em `#dealsInat` (`<details class="inativas">` **Escondidas (N)**, recolhido; aberto só até sair do app, em `OCULTAS_ABERTO`), com as mesmas ações (`acaoOferta`); os cupons vencidos (`valido_ate` antes de hoje), em `#ticketsInat` (**Vencidos (N)**, `VENCIDOS_ABERTO`). É a regra dos apps da família: inativos no fim, recolhidos, com o nome e a contagem, como as **Inativas (N)** de Mais › Lojas. O **Destaque para você** é um botão: volta o filtro para Todas e rola até a linha (`li[data-oferta]`), que pisca (`.achada`).
 
 ### CorrerIA (o WhatsApp e qualquer IA com MCP)
 
@@ -226,7 +231,7 @@ No outro sentido, usa `todo.add_item` para itens novos do painel e para os que d
 O servidor só aceita conexões do ingress (`172.30.32.2`). Para testar fora do HA:
 `OFERTAS_ALLOW_ALL=1 OFERTAS_DATA=/tmp/ofertas python3 economia/app/server.py`
 
-- 1.58.0 e 1.59.0: `historico_precos` (o `precos_dia.json`), `lojas`, `mudar_loja` (o diário `loja`: `{rede, ativa, manter}`) e `buscar_agora` (o `buscar` ou o `buscar_itens` numa thread, com a mesma trava do `POST /api/buscar`).
+- 1.58.0 e 1.59.0: `historico_precos` (o `precos_dia.json`), `lojas`, `mudar_loja` (o diário `loja`: `{rede, ativa, manter}`; 1.153.0: com `mkt`, a loja online sai de `online.marketplaces` e volta, também a que a última busca não trouxe) e `buscar_agora` (o `buscar` ou o `buscar_itens` numa thread, com a mesma trava do `POST /api/buscar`).
 
 ## config.json
 
@@ -287,7 +292,7 @@ O servidor só aceita conexões do ingress (`172.30.32.2`). Para testar fora do 
 - Loja com preço de clube: `precos[rede] = {"preco": 18.49, "clube": 16.99}`. O painel e a exportação usam `clube` só para as redes em `config.clubes`.
 - `config.ia.busca` pode ser uma tarefa de IA (`ai_task.*`, chamada com `ai_task.generate_data`) ou um assistente de conversa (`conversation.*`, chamado com `conversation.process`); a leitura de fotos sempre usa tarefa de IA (`config.ia.fotos`).
 - Categoria `online`: ofertas têm também `frete`, `prazo_dias`, `vendedor`, `oficial`, `importado` e `unidades`; na `lista`, o preço de um marketplace é um objeto `{"preco", "frete", "prazo_dias", "obs"}`. O painel compara `preco + frete` com o preço das lojas.
-- `config.online`: `{"marketplaces": ["mercadolivre", "amazon"], "assinaturas": ["prime", "melimais"]}`.
+- `config.online`: `{"marketplaces": ["mercadolivre", "amazon"], "assinaturas": ["prime", "melimais"]}`. Sem o `marketplaces` (quem não escolheu), valem o Mercado Livre e a Amazon; 1.153.0: a lista vazia é nenhuma (`mkts_marcados`). Só com o Online ligado, nada marcado e os mercados que entregam desligados (`sem_onde_buscar`), a busca para com o `SEM_LOJA_ONLINE`; na página, o `erroVale` tira esse erro quando a pessoa marca uma.
 
 ### Etiquetas (`tags`) usadas pelo perfil
 
@@ -398,7 +403,7 @@ Onde é usado:
 - **Listas prontas** (`opcoes.listas`, desligado de começo): `listas: [{id, nome, icone?, comprados}]` (até 20), `lista[].listas: [id]` e `roteiro.listas: [id]` (1.23.0: uma só, no `.seg` `#rotListas`; 1.25.1: sem Todas, `listaRoteiro()`: a guardada, senão a lista aberta, senão a primeira), no config.json. A lista aberta é do aparelho (`ui.listaAtual`). `naListaAtual(it)` filtra a Minha lista e o cupom (`oportunidades`, e `calculaRoteiro(true)` para o roteiro do cupom); o Roteiro usa `roteiro.listas`. `entraNaLista` põe o item novo na lista aberta. Apagar uma lista tira o id dos itens e do roteiro.
 - **Nenhuma** (1.17.0): com as listas ligadas não há "Todas". `ui.listaAtual = ''` é Nenhuma, os itens sem `listas`; `naLista(it, id)` vale para os dois (`''` ou `NENHUMA` = sem lista). No roteiro, `roteiro.listas` aceita `NENHUMA` (`'_nenhuma'`, que nunca é o id de uma lista: os ids têm o sufixo `-xxxx`); vazio = todas (as listas e Nenhuma), e o toque nunca deixa vazio. O Limpar lista, em Nenhuma, tira só os itens dela.
 - **Sempre numa lista** (1.27.0): `temNenhuma()` (algum item sem `listas`); `listaAtual()` é a guardada, ou Nenhuma ('') enquanto `temNenhuma()`, ou a primeira lista; a barra e o `idsRoteiro()` só mostram Nenhuma com item; `podePor()` (listas desligadas, ou uma lista no `listaDoAdd()`; 1.108.0: sem lista nenhuma, o `abreAdd` não abre o Novo item e o aviso diz o `porBloqueado()`: Crie uma lista / Abra uma lista); `entraNaLista` devolve `null` sem lista aberta e a Conversa e o Adicionar à lista da IA avisam. O Mover não tem mais Nenhuma como destino; o tirar desta lista, sem outra lista, manda o item para o histórico. Os itens não têm mais os botões das listas (`linhaListas` saiu). No servidor, o `economia_por_na_lista` do CorrerIA pede `lista` (o nome; com uma lista só, ela) e, sem lista nenhuma, diz para criar uma no app; o item que já existe entra na lista pedida (diário `{tipo: "lista", produto, lista}`); o `economia_lista` diz em qual lista está cada item.
-- **Lista fixa** (1.26.0): `listas[].comprados` são os `norm(produto)` marcados nesta rodada (até 300). O Comprei hoje, com uma lista aberta, grava a data em `compras` e marca o item; `comprado(it, id)` e `paraComprar(it)` (a lista aberta sem os comprados) alimentam o cupom (`oportunidades`) e o `itensDoRoteiro`. `pintaComprados` mostra **Comprados (n)** (`#wishComprados`, `<details class="inativas">`, aberto em `COMPRADOS_ABERTO` só até sair) com Desmarcar (`data-descomprar`); **Começar de novo** (`data-lrecomecar`) zera os `comprados`. Numa lista não há Limpar lista.
+- **Lista fixa** (1.26.0): `listas[].comprados` são os `norm(produto)` marcados nesta rodada (até 300). O Comprei hoje, com uma lista aberta, grava a data em `compras` e marca o item; `comprado(it, id)` e `paraComprar(it)` (a lista aberta sem os comprados) alimentam o cupom (`oportunidades`; 1.153.0: sem economia para somar, o `cupomSemValor` diz o motivo) e o `itensDoRoteiro`. `pintaComprados` mostra **Comprados (n)** (`#wishComprados`, `<details class="inativas">`, aberto em `COMPRADOS_ABERTO` só até sair) com Desmarcar (`data-descomprar`); **Começar de novo** (`data-lrecomecar`) zera os `comprados`. Numa lista não há Limpar lista.
 - **Ícone** (1.26.0): `listas[].icone`, um dos 12 de `ICONES_LISTA` (o resto é descartado ao ler); `rotuloLista(id)` põe o ícone na frente do nome nos botões (a barra, o item, o Roteiro e o Mover para); as mensagens ficam só com o nome. No formulário (Criar ou Editar, `LISTA_ED.icone`), um toque escolhe e um segundo tira.
 - **Mover itens** (1.17.0): `LISTA_ED = {mover: de, alvo, sel}` e `pintaMover`; os destinos são as outras listas e, de uma lista, Nenhuma (`alvosMover`). Mover tira o id `de` do item e põe o `alvo` (Nenhuma: só tira).
 
@@ -420,7 +425,7 @@ Na página, `SUG_FONTES.itens` junta o histórico (`ordemHist`, sem o que já es
 
 ## Código de barras
 
-- **Leitura na página:** `lerCodigoFoto` usa o `BarcodeDetector` do navegador quando existe. Sem ele, `decodificaEAN`:
+- **Leitura na página:** `lerCodigoFoto` usa o `BarcodeDetector` do navegador quando existe, com os formatos do `gs1.js` (1.153.0; igual no InventarIA): o EAN, o UPC-A, o GS1-128, o QR Code e o DataMatrix. `gs1.melhor` tira o EAN de tudo o que o leitor achou na imagem, e o QR Code de propaganda fica de fora; o campo dos números aceita também o texto ou o endereço do código (`gs1.ler`). Sem ele, `decodificaEAN`:
   - **Linhas:** a foto em 1100, 640 e 2200 px no lado maior, com 16 linhas deitadas e 16 em pé (média de 3 pixels), nos dois sentidos.
   - **Barras:** limiar local (meio entre o mínimo e o máximo numa janela de 1/14 da linha), depois as larguras das corridas.
   - **Leitura:** em `eanCorridas`, guarda de 3 com zona clara antes, 6 dígitos L/G (a paridade dá o 1º dígito), guarda central de 5, 6 dígitos R, guarda final. O EAN-8 tem 4 dígitos de cada lado.
@@ -629,8 +634,8 @@ Como no GerencIA e no InventarIA, Mais é um menu (`#maisMenu`, `.menu-list` com
   o aparelho guarda uma cópia em `ofertas-bairro:ui` só para o script do `<head>`. `CORES` é a paleta da família (12, na
   ordem do CronologIA); `corDaPaleta` troca os nomes de antes (`CORES_VELHAS`: amarelo › ouro, roxo › lilás, magenta ›
   rosa, cinza › grafite); `data-cor` vai sempre no `<html>` (o Verde também).
-- **Integrações**: CorrerIA › IA (com o Para falar) › Uso da IA › Shopee, Google, Brave, Mercado
-  Livre, Instagram e a Lista do Home Assistant › Sensores.
+- **Integrações**: CorrerIA › IA (com o Para falar) › Uso da IA › Mais fontes de preço (1.153.0) e a Lista do Home Assistant ›
+  Sensores.
 - **Conversa**: no celular, `abreChat` põe uma entrada `{chat: true}` no histórico; o Voltar do celular (`popstate`)
   fecha só a Conversa; fechada de outro jeito, `fechaChat(depois)` desfaz a entrada e roda `depois` (o Abrir de uma
   tela) quando o histórico voltou.
@@ -1174,7 +1179,7 @@ fora do mais barato e da economia; `fora_do_comum` usa `qtd_ok` (o `numero` arre
 
 O `buscar_itens` grava em `/data/procurados.json` (`PROCURADOS`, 60 itens) o que `_procurou` anotou na `busca_direta`,
 na `busca_shopee` e na `busca_aliexpress` (achou, nada, falhou) e o estado da IA no online (ok, falhou, desligada,
-sem_online). Com a IA a caminho, ele junta antes o que os sites acharam e põe "online" na mensagem do item, que continua
+sem_online e, da 1.153.0, `pela_api`, com todas as marcadas pela API, e `nenhuma`, sem loja marcada). Com a IA a caminho, ele junta antes o que os sites acharam e põe "online" na mensagem do item, que continua
 "buscando" (a página recarrega nessa hora e mostra «Buscando online…»).
 
 ### O Avaliar (1.111.0)
@@ -1702,3 +1707,31 @@ Testes novos: `test_ofertas_da_lista`, `test_backup_sozinho`, `test_novidades`, 
 
 Testes novos: `test_quanto_pagou`, `test_cores_do_tema`, `ec_quanto_pagou`, `ec_compra` e `ec_manda_lista`; o `ec_pe` mede as duas
 janelas novas.
+
+## 1.153.0, o Mais fontes de preço, o dia de cada preço e o Reclame Aqui
+
+- **Mais fontes de preço** (`#h-fontes`): as sete integrações de preço num cartão só, uma linha para cada (`.agrupar.fonte`, com o
+  `data-fonte`), e os mesmos campos de antes dentro (`.fonte-c`). O cartão tem o `data-inicio-fechado`: a chave dele no
+  `economia.fechadas` quer dizer que a pessoa abriu. `pintaFontes` escreve o estado ao lado do nome (`FONTE_CHAVE`, `fonteLigada`;
+  «Com erro» com a chave recusada; nada enquanto a leitura não vem). `ordenaFontes` põe as ligadas no alto só ao ler as chaves e com
+  todas as linhas fechadas, para nada mudar de lugar debaixo do dedo. Na busca das Configurações, `buscaFontes` abre o cartão só com
+  as linhas achadas (`FONTE_ACHADA`, e a classe `buscando`), e a única achada já vem aberta. A linha do Mercado Livre
+  (`data-fonte="ml"`) só aparece com o `ml.app_id` guardado.
+- **Salvar as chaves** do Brave, do Google e do Instagram passa pelo `gravaChave`, que confere a resposta do servidor. O aviso da
+  leitura sem conexão, com o Tentar de novo, fica no alto do cartão (`#fontesSt`).
+- **Preço pela API**, nas Lojas: `pela_api()` diz os marketplaces com a chave e a opção ligadas (vai no `/api/estado`), e a chave que
+  entrou ou saiu agora vale pelo `INTEG`. `comoPreco` lê o teste de preço guardado com o que está ligado agora: o que veio da IA ou da
+  API passa a vir de quem está ligada, ou de lugar nenhum.
+- **O dia de cada preço** (EC-R44): `vistoEm` (na página) e `vistos_antes` (no servidor) comparam o `vistos` do preço com a última
+  busca, a de todos ou a só do item, com 1 hora de folga para a que passa da meia-noite. `anota_mudas`, no fim de cada busca, conta as
+  lojas perguntadas que não responderam por nenhum item; com mais de uma loja e nenhuma resposta de lugar nenhum, foi a internet da
+  casa, e não conta. `sem_resposta` diz as com duas seguidas ou mais, e `voltou_a_responder` tira a que o teste de preço achou.
+- **Reclame Aqui** (EC-R46): `reclame_aqui(nome, link)` procura no SerpApi (`engine=reclameaqui`, `tab=companies`) primeiro pelo
+  site da loja, depois pelo nome. `_dominio_da_loja` só confia no link quando é da própria loja (`SITES_DE_OUTROS`), e
+  `_empresa_certa` pede o mesmo site ou o nome igual sem outra empresa parecida. Na página, o `comparar_precos` marca as lojas da
+  internet (`online`), e o toque chama o `abreReclame`.
+- **Ferramentas do CorrerIA**: `reclame_aqui` (só com a chave do SerpApi, no `recursos`); a `lista` diz «visto em 21/12», e a
+  `lojas`, «sem resposta desde 20/12».
+
+Testes novos: `test_visto`, `test_reclame`, `test_gs1` (com o `gs1.test.mjs`), `ec_fontes`, `ec_visto`, `ec_ml_serpapi` e `ec_reclame`.
+O `abrir_fontes` do `base_e2e.py` abre o cartão e as linhas pedidas.

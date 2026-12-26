@@ -70,7 +70,7 @@ async def main():
             check(await pg.text_content("#toast") == "Farmácia Bem Estar: veja em Como foi testado.", "o resumo do teste")
             await espera(pg, "() => /Tem Instagram/.test(document.getElementById('lojasCats').textContent)")
             det = (await linha(pg, "Farmácia Bem Estar")).locator("details.fonte-det")
-            check(await det.get_attribute("open") is not None and "Tem Instagram (@bemestar_farma): ligue o Instagram em Mais › Configurações › Integrações" in await det.inner_text(),
+            check(await det.get_attribute("open") is not None and "Tem Instagram (@bemestar_farma): ligue o Instagram em Mais › Configurações › Integrações › Mais fontes de preço" in await det.inner_text(),
                   "Como foi testado abre sozinho, com o passo do Instagram")
             await pg.locator("#mp-lojas").screenshot(path=SHOTS + "/ecla-testar.png")
             # ----- Adicionar loja que não apareceu (1.127.0: pela janela Nova loja, pelo + / Adicionar / F2) -----

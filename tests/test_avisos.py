@@ -124,6 +124,7 @@ class Prazos(Base):
         self.assertEqual(S.lojas_dos_beneficios(cfg, of, 30, AGORA), ["Mercado Perto Exemplo", "Mercado Longe Exemplo", "Mercado Livre", "Amazon"],
                          "da mais perto; a procurada há 10 dias fica, a de 40 dias volta; a longe não é acompanhada; os marketplaces")
         self.assertEqual(S.lojas_dos_beneficios(dict(cfg, categorias=["mercados"]), of, 60, AGORA), ["Mercado Perto Exemplo"])
+        self.assertEqual(S.lojas_dos_beneficios(dict(cfg, online={"marketplaces": []}), of, 60, AGORA), ["Mercado Perto Exemplo"], "1.153.0: todas as lojas online desmarcadas")
         muitas = ofertas(*[(f"m{i}", f"Mercado {i:02d}", i / 100) for i in range(30)])
         self.assertEqual(len(S.lojas_dos_beneficios(cfg, muitas, 30, AGORA)), S.BEN_LOTE)
 

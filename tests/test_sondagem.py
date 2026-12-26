@@ -184,7 +184,7 @@ class Instagram(Base):
     def test_erro_do_instagram(self):
         self.lojas.rotas["/graph/99"] = lambda p: (400, {"error": {"code": 190}})
         st = self.prova("Boi", {"social": "https://www.instagram.com/boi/"}, cat="mercados")
-        self.assertIn("✗ Instagram @boi: A chave do Instagram venceu ou foi cancelada. Gere outra e cole em Mais › Configurações › Integrações..", st["passos"])
+        self.assertIn("✗ Instagram @boi: A chave do Instagram venceu ou foi cancelada. Gere outra e cole em Mais › Configurações › Integrações › Mais fontes de preço..", st["passos"])
 
     def test_instagram_cadastrado_a_mao(self):
         self.posts = [{"id": "1", "media_type": "IMAGE", "caption": "Promoção", "media_url": self.b + "/x.jpg", "timestamp": self.quando(1)}]
@@ -250,7 +250,7 @@ class Marketplace(Base):
         S.MKT_SITES["aliexpress"] = self.b + "/aliexpress-site"
         self.sem_api("aliexpress-site")
         st = S.testa_marketplace(self.config(), "aliexpress", "AliExpress", {})
-        self.assertEqual(st["passos"][0], "O AliExpress tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações.")
+        self.assertEqual(st["passos"][0], "O AliExpress tem API de afiliados, que dá preço sem IA: ligue em Mais › Configurações › Integrações › Mais fontes de preço.")
         S.grava_segredos({"aliexpress": {"app_key": "1", "secret": "s"}})
         self.lojas.rotas["/aliexpress"] = lambda p: {"aliexpress_affiliate_product_query_response": {"resp_result": {"resp_code": 200, "result": {"products": {"product": [
             {"product_title": "Garrafa Térmica Inox 1 L", "target_sale_price": "39.90", "target_sale_price_currency": "BRL"}]}}}}}
@@ -274,7 +274,8 @@ class Marketplace(Base):
         self.assertEqual(S.testa_marketplace(self.config(), "magalu", "Magalu", {})["como"], "ia")
         S.MKT_SITES["amazon"] = "http://127.0.0.1:9"
         st = S.testa_marketplace(self.config(), "amazon", "Amazon", {})
-        self.assertTrue(st["passos"][0].startswith("✗ O site 127.0.0.1:9 não respondeu"), st["passos"])
+        self.assertIn("O SerpApi traz os preços da Amazon sem IA", st["passos"][0], "1.153.0: sem a chave, diz por onde dá")
+        self.assertTrue(st["passos"][1].startswith("✗ O site 127.0.0.1:9 não respondeu"), st["passos"])
 
 
 class Rodadas(Base):

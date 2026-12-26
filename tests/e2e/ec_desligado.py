@@ -11,7 +11,7 @@ from base_e2e import CEP, SHOTS, App, HAFalso, abrir_mais, check, espera, novo_i
 
 BOV = "Açougue/Bovinos"
 TODAS = ["Lojas perto de casa.", "Site das lojas sem site.", "Site da loja.", "Busca do site.", "Páginas de produto.",
-         "Página de ofertas do site.", "Shopee.", "Folheto da semana.", "Instagram das lojas.", "Busca na web com IA.",
+         "Página de ofertas do site.", "Amazon, Google Shopping e Mercado Livre.", "Shopee e AliExpress.", "Folheto da semana.", "Instagram das lojas.", "Busca na web com IA.",
          "Encarte do site.", "Itens sem preço."]
 
 
@@ -87,7 +87,7 @@ async def main():
             t = (await esq.inner_text()) if await esq.count() == 1 else ""
             check("Adicionada por você" in t and "encarte" not in t and "próxima busca" not in t, f"sem IA: a loja não promete o encarte ({t!r})")
             check(await etapas(pg) == ["Lojas perto de casa.", "Site das lojas sem site.", "Site da loja.", "Busca do site.", "Páginas de produto.",
-                                       "Página de ofertas do site.", "Shopee.", "Folhetos já lidos."], f"sem IA: só as etapas sem IA ({await etapas(pg)})")
+                                       "Página de ofertas do site.", "Amazon, Google Shopping e Mercado Livre.", "Shopee e AliExpress.", "Folhetos já lidos."], f"sem IA: só as etapas sem IA ({await etapas(pg)})")
             await mais(pg, "integracoes")
             await pg.click("#usarIA")
             await pg.wait_for_timeout(600)
@@ -100,7 +100,7 @@ async def main():
                 await pg.click(sw)
                 await pg.wait_for_timeout(400)
             await mais(pg, "lojas")
-            check(await etapas(pg) == ["Lojas perto de casa.", "Site das lojas sem site.", "Shopee.", "Busca na web com IA.", "Encarte do site."],
+            check(await etapas(pg) == ["Lojas perto de casa.", "Site das lojas sem site.", "Amazon, Google Shopping e Mercado Livre.", "Shopee e AliExpress.", "Busca na web com IA.", "Encarte do site."],
                   f"sem busca direta, folhetos e itens sem preço: as etapas somem ({await etapas(pg)})")
             await pg.locator('#v-mais section[aria-labelledby="h-como"]').screenshot(path=SHOTS + "/ecdl-etapas.png")
             await mais(pg, "integracoes")

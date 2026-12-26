@@ -1,14 +1,14 @@
 # 1.108.0, o Agora: o Vamos começar só na instalação nova de verdade (o dono: "Eu já uso faz tempo já e do nada apareceu esse preenche perfil"), o
 # Buscar ofertas logo depois do cupom e antes das Oportunidades, com 18 px em volta (o dono: "Buscar ofertas acima do
 # oportunidades"), e o Ofertas para você fechando junto com o cartão das Oportunidades (o dono: "Ofertas para você deve
-# retrair junto com oportunidades"). As casas são inventadas.
+# retrair junto com oportunidades"). 1.153.0: o que o cupom diz sem economia para somar. As casas são inventadas.
 import asyncio
 import datetime
 import zoneinfo
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, check, pagina, resumo
+from base_e2e import CEP, App, check, espera, pagina, resumo, shot
 
 HOJE = datetime.datetime.now(zoneinfo.ZoneInfo("America/Sao_Paulo")).date()
 DIA = lambda n: (HOJE + datetime.timedelta(days=n)).isoformat()  # noqa: E731
@@ -30,9 +30,50 @@ VALOR = """(texto) => { if (!document.getElementById('larga')) { const s = docum
   e.textContent = diz[0]; e.style.setProperty('--letras', diz[1]); return [...diz, l, px]; }"""
 OFERTAS = "() => [...document.querySelectorAll('#heroChips *')].filter((e) => !e.children.length && /Ofertas para você/.test(e.textContent)).map((e) => e.getClientRects().length > 0)"
 
+# 1.153.0: sem economia para somar, o cupom diz o que houve. O «Toque em Buscar…» saía também depois da busca, com um preço só em cada item
+CAFE, SABAO = "Café Sol 500 g", "Sabão Coral"
+SEM_BUSCA = "Toque em Buscar para descobrir quanto dá para economizar na sua lista"
+CUPOM = [
+    ("um preço em cada item", {CAFE: {"merc-solaris": 19.9}, SABAO: {"merc-lume": 8.9}}, [], "Nenhum item da sua lista tem preço em mais de uma loja"),
+    ("um preço e um parecido", {CAFE: {"merc-solaris": 19.9, "merc-lume": 25.9}}, [], "Nenhum item da sua lista tem preço em mais de uma loja"),
+    ("nenhum preço", {}, [CAFE, SABAO], "Nenhum item da sua lista tem preço nas lojas que você acompanha"),
+    ("o mesmo preço nas duas", {CAFE: {"merc-solaris": 19.9, "merc-lume": 19.9}}, [SABAO], "Os itens da sua lista custam o mesmo nas lojas"),
+    ("economia", {CAFE: {"merc-solaris": 19.9, "merc-lume": 22.9}}, [], ""),
+]
+
+
+def ofertas(precos, sem):
+    redes = [("merc-solaris", "Mercado Solaris", 0.4), ("merc-lume", "Mercado Lume", 0.9)]
+    return {"versao": 2, "gerado_em": DIA(0) + "T09:00:00-03:00", "relatorio": {"sem_preco": sem}, "lista": [{"produto": n, "precos": v} for n, v in precos.items()], "categorias": [
+        {"id": "mercados", "nome": "Mercados", "singular": "Mercado", "redes": [{"id": i, "nome": n} for i, n, _ in redes],
+         "lojas": [{"rede": i, "distancia_km": km, "fontes": ["Mapa"]} for i, _, km in redes], "cupons": [], "ofertas": []}]}
+
+
+async def cupom(p):
+    with App(dict(BASE, categorias=["mercados"], lista=[{"produto": CAFE}, {"produto": SABAO}]), buscar=False) as app:
+        for largura, escuro in ((390, True), (320, False), (1280, False)):
+            b, pg = await pagina(p, largura, 844, escuro=escuro, toque=largura < 1000)
+            app.S.gravar_json(app.S.OFERTAS, {})
+            await pg.goto(app.url)
+            await espera(pg, "() => document.querySelectorAll('#wish li.item').length === 2")
+            check(await pg.inner_text("#heroSub") == SEM_BUSCA, f"[{largura}] sem busca, o convite ({await pg.inner_text('#heroSub')})")
+            for nome, precos, sem, frase in CUPOM:
+                app.S.gravar_json(app.S.PARECIDOS, {app.S.norm(CAFE): ["Mercado Lume"]} if "parecido" in nome else {})
+                app.S.gravar_json(app.S.OFERTAS, ofertas(precos, sem))
+                await pg.reload()
+                await espera(pg, "() => document.querySelectorAll('#wish li.item').length === 2 && document.getElementById('banner').hidden")
+                m = await pg.evaluate("() => { const s = document.getElementById('heroSub'); return [s.hidden ? '' : s.textContent, document.getElementById('heroValor').textContent, s.scrollWidth <= s.clientWidth, document.documentElement.scrollWidth <= innerWidth]; }")
+                check(m == [frase, "EconomIA" if frase else "R$\xa03,00", True, True], f"[{largura}] {nome}: o cupom diz o que houve ({m})")
+                if nome == "nenhum preço":  # a frase mais comprida
+                    await espera(pg, "() => document.querySelector('.recibo').getAnimations().every((a) => a.playState === 'finished')")
+                    await shot(pg, f"cupom-{largura}")
+            check(not pg.erros, f"[{largura}] sem erros na página {pg.erros}")
+            await b.close()
+
 
 async def main():
     async with async_playwright() as p:
+        await cupom(p)
         for nome, (extra, mostra) in CASAS.items():
             with App(dict(BASE, **extra), buscar=False) as app:
                 b, pg = await pagina(p)

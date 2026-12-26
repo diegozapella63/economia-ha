@@ -425,7 +425,7 @@ class Integracoes(Servidor):
             self.assertNotIn(segredo, tudo)
             self.assertNotIn(segredo, self.ha.tudo_que_chegou(), "nem para o Home Assistant")
         st, d = self.pede("POST", "/api/integracoes/testar", bruto=b"[]")
-        self.assertEqual(d, {"ok": False, "msg": "Falta o App ID e a senha da Shopee em Mais › Configurações › Integrações."}, "sem serviço: a Shopee")
+        self.assertEqual(d, {"ok": False, "msg": "Falta o App ID e a senha da Shopee em Mais › Configurações › Integrações › Mais fontes de preço."}, "sem serviço: a Shopee")
         for corpo in ({"google": None}, {"brave": None}, {"instagram": None}):
             self.pede("PUT", "/api/integracoes", corpo)
         st, d = self.pede("GET", "/api/integracoes")

@@ -163,6 +163,17 @@ async def abrir_mais(pg, onde, computador=False):
         await pg.click("#aba-" + onde)
 
 
+async def abrir_fontes(pg, *quais):
+    """1.153.0: em Integrações, abre o Mais fontes de preço, que nasce fechado, e as linhas pedidas ("shopee", "ali", "serp",
+    "google", "brave", "ml" e "insta"); sem nenhuma, todas as que estão à vista."""
+    if await pg.get_attribute("#h-fontes", "aria-expanded") == "false":
+        await pg.click("#h-fontes")
+    for f in quais or ("shopee", "ali", "serp", "google", "brave", "ml", "insta"):
+        b = pg.locator(f'#fontes [data-fonte="{f}"] > .agrupar-l')
+        if await b.is_visible() and await b.get_attribute("aria-expanded") == "false":
+            await b.click()
+
+
 NOVO_ABERTO = "() => { const i = document.querySelector('#jnCorpo #novoItem'); return !!(i && i.getClientRects().length); }"
 
 
