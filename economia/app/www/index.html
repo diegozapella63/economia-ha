@@ -482,6 +482,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 /* 1.153.0 (EC-R46): a loja da internet é um botão, com o escudo: o toque mostra a nota do Reclame Aqui */
 .cmp button.i-chip{width:100%;border:0;background:none;font:inherit}
 .cmp button.i-chip svg{width:14px;height:14px;flex:none;align-self:center;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+li.deal > .cmp{width:0;min-width:100%}  /* 1.153.0: o nome comprido de uma loja não alarga a oferta (o desconto ia para cima do preço) */
 .cmp .i-others li{background:var(--surface)}
 .cmp .i-others li.barato{border-color:var(--accent-text)}
 .cmp .i-others li.barato b{color:var(--accent-text)}
@@ -669,7 +670,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 .i-aparte{grid-column:1/-1;margin:4px 0 0}
 .i-aparte-por{font-style:italic}
 .i-visto{flex:none;font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap}  /* 1.153.0: o dia do preço que não veio na última busca */
-.parada .i-visto{display:block}
+.parada .i-visto,.rel-lista .i-visto{display:block}
 .i-procurado{grid-column:1/-1;margin:0}
 .i-proc .i-foot{margin:0}  /* 1.129.0: o «Em 2 mercados · preços de…» dentro do Procurado em */
 /* 1.110.0: o Escolher a marca (a janela do Buscar item de um item sem marca): a foto, o nome, a loja e o preço numa linha que
@@ -739,7 +740,7 @@ a.i-link:active{filter:brightness(.96)}
 .i-abrir{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--accent-text);white-space:nowrap}
 .i-abrir svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .i-others li{padding:0}
-.i-others a.i-chip{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}  /* 1.144.0: sem lugar, o «c/ frete» desce, e o nome da loja fica inteiro */
+.i-others :is(a,button).i-chip{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}  /* 1.144.0: sem lugar, o «c/ frete» desce, e o nome da loja fica inteiro */
 .i-chip .ic-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .i-chip b,.i-chip small{flex:none;white-space:nowrap}
 .i-chip small{font-size:12px}
@@ -3250,7 +3251,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   <div class="cam" id="codCamUI" role="dialog" aria-modal="true" aria-label="Foto do código de barras" hidden>
     <video id="codVideo" playsinline muted autoplay></video>
     <div class="cam-guia" aria-hidden="true"></div>
-    <p class="cam-dica" id="codCamDica">Aponte para o código da embalagem, de perto e reto.</p>
+    <p class="cam-dica" id="codCamDica">Aponte para o código de barras, de perto e reto.</p>
     <div class="cam-barra">
       <button type="button" class="cam-x" id="codCamX" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <button type="button" class="cam-disparo" id="codCamFoto" aria-label="Tirar a foto"></button>
@@ -8916,7 +8917,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + '<svg class="det-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Histórico de preços · ' + esc(contraMedia(ult[1], media)) + '</summary>'
       + '<div class="i-tam">' + graf
       + '<p class="hist-datas num"><span>' + dm(d[0][0]) + '</span><span>' + dm(ult[0]) + '</span></p>'
-      + '<p class="i-sub num">Hoje <b>' + brl.format(ult[1]) + '</b>' + (ult[2] ? ' (' + esc(ult[2]) + ')' : '') + ' · média <b>' + brl.format(media) + '</b> em ' + d.length + ' dias</p>'
+      + '<p class="i-sub num">' + (ult[0] === hojeSP() ? 'Hoje' : 'Em ' + dm(ult[0])) + ' <b>' + brl.format(ult[1]) + '</b>' + (ult[2] ? ' (' + esc(ult[2]) + ')' : '') + ' · média <b>' + brl.format(media) + '</b> em ' + d.length + ' dias</p>'
       + '<p class="i-sub num">Menor <b>' + brl.format(min) + '</b> em ' + dm(d[iMin][0]) + (d[iMin][2] ? ' (' + esc(d[iMin][2]) + ')' : '') + ' · maior <b>' + brl.format(max) + '</b> em ' + dm(d[iMax][0]) + '</p>'
       + '</div></details>';
   }
@@ -9865,7 +9866,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       + '<h2 class="rel-tit">Relatório</h2><p class="rel-meta">' + n + (n === 1 ? ' item' : ' itens') + ' na lista · ' + d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + '</p></div></header>';
     var nums = arr(GR.resumo).length ? '<div class="g-nums">' + GR.resumo.map(function(x){ return '<div class="fact g-num s-' + esc(x.sinal) + '"><span class="fact-ic" aria-hidden="true">' + icGr(x.ic) + '</span><span class="k">' + esc(x.nome) + '</span><b class="v">' + esc(x.valor) + '</b>' + (x.sub ? '<span class="s">' + esc(x.sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '';
     var lista = it && n ? '<section class="panel" aria-labelledby="rel-h-itens"><div class="sec-head"><h2 id="rel-h-itens"><span class="h-ic" aria-hidden="true">' + icGr('lista') + '</span>Itens</h2></div><ul class="rel-lista">'
-      + GR.itens.map(function(x){ return '<li><span>' + esc(x.produto) + '</span><span class="m">' + esc(x.loja || '—') + '</span><b>' + (x.preco != null ? brl.format(x.preco) : 'sem preço') + '</b></li>'; }).join('') + '</ul></section>' : '';
+      + GR.itens.map(function(x){ return '<li><span>' + esc(x.produto) + '</span><span class="m">' + esc(x.loja || '—') + (x.visto ? '<small class="i-visto">visto em ' + dataBR(x.visto) + '</small>' : '') + '</span><b>' + (x.preco != null ? brl.format(x.preco) : 'sem preço') + '</b></li>'; }).join('') + '</ul></section>' : '';
     var marca = '<footer class="rel-marca"><span class="rel-raio" aria-hidden="true">' + svgSobre('zap') + '</span><b>Correr<span>IA</span> Code</b><small>desenvolvimento de softwares</small></footer>';
     var tem = cartoesDaTela('relatorio'), vao = cartoesAMostrar('relatorio', estado).filter(function(id){ return tem[id]; }).map(function(id){ return id === 'numeros' ? nums : id === 'itens' ? lista : tem[id]; })
       .concat(GR.blocos.filter(function(b){ return CARTOES.relatorio.indexOf(b.id) < 0; }));
@@ -10756,7 +10757,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       try { var pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){ /* toca sozinho */ }
       $('codCamUI').setAttribute('aria-label', chat ? 'Tirar foto' : 'Foto do código de barras');
       $('codCamUI').classList.toggle('livre', chat);
-      $('codCamDica').textContent = chat ? 'Enquadre e toque no botão.' : 'Aponte para o código da embalagem, de perto e reto.';
+      $('codCamDica').textContent = chat ? 'Enquadre e toque no botão.' : 'Aponte para o código ' + (leitorDeCodigos() ? 'da embalagem' : 'de barras') + ', de perto e reto.';
       $('codCamGal').hidden = chat; $('codCamPronto').hidden = true; CAM.n = 0; CAM.antes = modo === 'cupom' ? cupFotos.length : CHAT.arqs.length;
       $('codCamUI').hidden = false; document.body.classList.add('com-cam');
       try { history.pushState(Object.assign({}, history.state || {}, {cam:true}), ''); } catch(e){ /* ok */ }
@@ -11242,7 +11243,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function abreCompra(id){
     var l = listaDaCompra(), chave = id + '|' + l, g = comprasComecadas()[chave] || {itens:[], ok:[], nome:''}, faltam = {}, ja = {}, agora = {}, itens = [];
     estado.lista.forEach(function(it){ if ((!l || emLista(it, l)) && faltaComprar(it, l)) faltam[norm(it.produto)] = it; });
-    var daqui = arr(ROT && ROT.pl.lojas[id]).map(function(z){ return {k:norm(z.x.it.produto), n:z.x.it.produto, q:z.x.n || 1, v:z.y.v, d:dicaParada(z, id)}; });
+    var daqui = arr(ROT && ROT.pl.lojas[id]).map(function(z){ return {k:norm(z.x.it.produto), n:z.x.it.produto, q:z.x.n || 1, v:z.y.v, d:dicaParada(z, id), s:vistoEm(z.x.it.produto, id)}; });
     // e os sem preço aqui, que a loja pode ter: os do tipo dela (um remédio não aparece no mercado)
     if (daqui.length) daqui = daqui.concat(ROT.pl.fora.concat(ROT.sem).filter(function(x){ return noSetor(setorDe(x.it.produto))(id); }).map(function(x){ return {k:norm(x.it.produto), n:x.it.produto, q:qtdDe(x.it), v:0, d:''}; }));
     daqui.forEach(function(x){ agora[x.k] = x; });
@@ -11258,7 +11259,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function linhaCompra(x){
     return '<button type="button" class="cp-l" role="checkbox" aria-checked="' + (COMPRA.ok.indexOf(x.k) >= 0) + '" data-cp="' + esc(x.k) + '"><span class="sel-marca" aria-hidden="true">' + CHECK + '</span>'
-      + '<span class="cp-t"><b>' + esc(x.n) + '</b>' + (x.q > 1 ? '<small class="num">' + x.q + (x.v ? ' × ' + brl.format(x.v) : ' unidades') + '</small>' : '') + (x.d ? '<small class="r-dica">' + esc(x.d) + '</small>' : '') + '</span>'
+      + '<span class="cp-t"><b>' + esc(x.n) + '</b>' + (x.q > 1 ? '<small class="num">' + x.q + (x.v ? ' × ' + brl.format(x.v) : ' unidades') + '</small>' : '') + (x.d ? '<small class="r-dica">' + esc(x.d) + '</small>' : '') + (x.s ? '<small class="i-visto">' + esc(x.s) + '</small>' : '') + '</span>'
       + '<span class="cp-v num' + (x.v ? '' : ' sem') + '">' + (x.v ? brl.format(x.v * x.q) : 'sem preço') + '</span></button>';
   }
   function cliqueCompra(e){
@@ -11350,6 +11351,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
      paradas recomendadas do Roteiro, também com ele no Acabando), com o preço e o total; sem preço nenhum, a lista corrida. No
      celular, o compartilhar do aparelho; sem ele (ou no computador), copia */
   function temParaMandar(id){ return estado.lista.some(function(it){ return (!listasOn() || emLista(it, id)) && faltaComprar(it, id); }); }
+  // 1.153.0: o frete que só se vê no carrinho, como no Roteiro
+  function maisFrete(its){ return its.some(function(z){ return z.y.carrinho; }) ? ' + frete' : ''; }
   function textoDaLista(){
     var c = calculaRoteiro(true, true), pl = c.rec && c.rec.pl, aberta = listaAtual(), porNet = {};
     var nome = 'Lista de compras' + (listaObj(aberta) ? ': ' + nomeLista(aberta) : ''), item = function(x){ return '- ' + (x.n > 1 ? x.n + ' × ' : '') + x.it.produto; };
@@ -11360,11 +11363,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var sem = pl.fora.concat(c.semPreco);
     return [nome].concat(grupos.map(function(g){
       var soma = g.its.reduce(function(s, z){ return s + z.y.v * (z.x.n || 1); }, 0);
-      return g.nome + (grupos.length > 1 ? ': ' + brl.format(soma) : '') + '\n' + g.its.map(function(z){
-        var e = z.x.it.escolha, obs = [z.y.clube ? 'clube' : '', z.x.auto ? z.y.obs : e && e.sim && e.rede === z.y.id ? 'similar: ' + e.obs : ''].filter(Boolean).join(', ');
-        return item(z.x) + ': ' + brl.format(z.y.v * (z.x.n || 1)) + (obs ? ' (' + obs + ')' : '');
+      return g.nome + (grupos.length > 1 ? ': ' + brl.format(soma) + maisFrete(g.its) : '') + '\n' + g.its.map(function(z){
+        var e = z.x.it.escolha, obs = [z.y.clube ? 'clube' : '', z.y.carrinho ? '' : z.y.frete ? 'com frete' : '', vistoEm(z.x.it.produto, z.y.id), z.x.auto ? z.y.obs : e && e.sim && e.rede === z.y.id ? 'similar: ' + e.obs : ''].filter(Boolean).join(', ');
+        return item(z.x) + ': ' + brl.format(z.y.v * (z.x.n || 1)) + maisFrete([z]) + (obs ? ' (' + obs + ')' : '');
       }).join('\n');
-    }), sem.length ? [(pl.fora.length ? 'Sem preço nestas lojas' : 'Sem preço') + '\n' + sem.map(item).join('\n')] : [], ['Total: ' + brl.format(pl.total)]).join('\n\n').replace(/\u00a0/g, ' ');
+    }), sem.length ? [(pl.fora.length ? 'Sem preço nestas lojas' : 'Sem preço') + '\n' + sem.map(item).join('\n')] : [], ['Total: ' + brl.format(pl.total) + maisFrete(pl.online)]).join('\n\n').replace(/\u00a0/g, ' ');
   }
   function mandaLista(){
     var t = textoDaLista(), copiar = function(){ copiaTexto(t, 'Lista copiada'); };
@@ -12499,7 +12502,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           + (l.instagram ? '<a class="linkbtn" href="' + esc(l.instagram) + '" target="_blank" rel="noopener">Encarte do Instagram' + (l.instagram_ate ? ' até ' + dataBR(l.instagram_ate) : '') + '</a>' : '') + '</span>'
           + (c.id === 'online' && regional(l.rede) ? entregaHtml(l) : '')
           + (l.encarte_auto ? '<span class="r-l">Encarte lido do site ' + esc(host(l.site)) + '</span>' : '') + (l.folheto ? '<span class="r-l">Folheto da semana' + (l.folheto_ate ? ' até ' + dataBR(l.folheto_ate) : '') + '</span>' : '')
-          + '<span class="r-preco">' + (fonteFalta(l) ? fonteHtml(l, c.id, c, 'falta') : on && chipMuda(G[l.rede].nome) || (l.preco_fonte ? '' : web ? fonteOnline(G[l.rede].nome) : avisoSemPreco(c, l))) + '</span>'
+          + '<span class="r-preco">' + (on && chipMuda(G[l.rede].nome) || (fonteFalta(l) ? fonteHtml(l, c.id, c, 'falta') : l.preco_fonte ? '' : web ? fonteOnline(G[l.rede].nome) : avisoSemPreco(c, l))) + '</span>'
           + beneficiosHtml(c, l) + fonteDet(l, c.id, c)
           + (mi >= 0 ? '<span class="r-l">Adicionada por você</span>' : '') + botoesLoja(c, l, c.id, mi) + '</span>'
           + (siteAberto === l.rede ? '<form class="site-form" novalidate data-site-form="' + esc(l.rede) + '" data-cat="' + c.id + '"><input class="field" type="url" inputmode="url" value="' + esc(siteDe(l)) + '" placeholder="Site, página de ofertas ou @ do Instagram" aria-label="Site de ofertas de ' + esc(G[l.rede].nome) + '"><button class="btn" type="submit">Salvar</button><button type="button" class="ghost big" data-site-fecha="1">Cancelar</button></form>' : '')
@@ -12524,7 +12527,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
           if ((SO_SEM_FONTE && !sf) || (TERMO_LOJA && !temTudo(norm(m.nome), TERMO_LOJA))) return;
           (on ? mktOn : mktOff).push('<li class="row has-track' + (on ? '' : ' out') + '"><label class="track"><input type="checkbox" data-mkt="' + m.id + '"' + (on ? ' checked' : '') + '><span class="r-name">' + esc(m.nome) + '</span></label><span class="r-val num"></span>'
             + '<span class="r-sub">' + (on ? '<span>Entrega no seu CEP</span>' : '') + chipSite(MKT_SITE[m.id], m.nome) + '<span class="src">App</span>'
-            + '<span class="r-preco">' + (fonteFalta(l) ? fonteHtml(l, 'online', null, 'falta') : on && chipMuda(m.nome) || (f ? '' : fonteOnline(m.nome))) + '</span>' + beneficiosHtml(null, l) + fonteDet(l, 'online') + botoesLoja(null, l, 'online') + '</span></li>');
+            + '<span class="r-preco">' + (on && chipMuda(m.nome) || (fonteFalta(l) ? fonteHtml(l, 'online', null, 'falta') : f ? '' : fonteOnline(m.nome))) + '</span>' + beneficiosHtml(null, l) + fonteDet(l, 'online') + botoesLoja(null, l, 'online') + '</span></li>');
         });
       }
       if (SO_SEM_FONTE || TERMO_LOJA){  // só as sem fonte de preço (as adicionadas à mão ainda não foram testadas) e/ou só o nome procurado
@@ -13215,9 +13218,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
       .then(function(x){
         if (!x.ok){ st(x.j.erro || 'Não consegui salvar. Tente de novo.', false); return; }
-        var n = {}; n[nome] = Object.assign({}, (INTEG || {})[nome], {tem_chave:true}); INTEG = Object.assign({}, INTEG, n);
+        var n = {}; n[nome] = Object.assign({}, (INTEG || {})[nome], {tem_chave:true, recusada:''}); INTEG = Object.assign({}, INTEG, n);
         guardado(campo, true); $(apagar).hidden = false; testa();
       }).catch(function(){ st(semHA(true), false); });
+  }
+  // 1.153.0: o teste de uma chave (o do Salvar e testar). A recusada fica no servidor: o «Com erro» continua ao reabrir o app
+  function testou(nome, st, j){
+    if (INTEG && INTEG[nome]){ var n = {}; n[nome] = Object.assign({}, INTEG[nome], {recusada:j.recusada || ''}); INTEG = Object.assign({}, INTEG, n); }
+    st(j.msg || 'Sem resposta.', !!j.ok);
   }
   // ----- Shopee Afiliados: o App ID aparece; a senha fica só no Home Assistant -----
   function shSt(msg, ok){ fonteSt('shSt', msg, ok); }
@@ -13292,11 +13300,15 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       : 'Ligado. Para os preços, marque ' + juntaE(spFora) + ' em Mais › Lojas › Online.';
     spSt(spMsg, sp.tem_chave && spVem.length ? true : null);
     pintaCota('spCota', sp.tem_chave && sp.cota && sp.cota.mes ? {usadas:sp.cota.usadas || 0, limite:sp.cota.mes, restam:sp.cota.restam} : null, 'buscas');
+    // 1.153.0: a recusada no último teste, até passar em outro ou mudar
+    [['shopee', shSt], ['aliexpress', alSt], ['serpapi', spSt], ['google', gSt], ['brave', bSt], ['instagram', iSt], ['ml', mlSt]].forEach(function(x){
+      var r = (INTEG[x[0]] || {}).recusada; if (r) x[1](r, false);
+    });
   }
   function testaShopee(){
     shSt('Testando com a Shopee…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'shopee'})})
-      .then(function(r){ return r.json(); }).then(function(j){ shSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ shSt(semHA(true), false); });
+      .then(function(r){ return r.json(); }).then(function(j){ testou('shopee', shSt, j); }).catch(function(){ shSt(semHA(true), false); });
   }
   $('shSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -13321,7 +13333,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function testaAli(){
     alSt('Testando com o AliExpress…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'aliexpress'})})
-      .then(function(r){ return r.json(); }).then(function(j){ alSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ alSt(semHA(true), false); });
+      .then(function(r){ return r.json(); }).then(function(j){ testou('aliexpress', alSt, j); }).catch(function(){ alSt(semHA(true), false); });
   }
   $('alSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -13458,7 +13470,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function testaBrave(){
     bSt('Testando com o Brave…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'brave'})})
-      .then(function(r){ return r.json(); }).then(function(j){ bSt(j.msg || 'Sem resposta.', !!j.ok); if (j.cota){ pintaCota('bCota', j.cota, 'buscas'); if (INTEG){ INTEG.brave = Object.assign({}, INTEG.brave || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } }).catch(function(){ bSt(semHA(true), false); });
+      .then(function(r){ return r.json(); }).then(function(j){ testou('brave', bSt, j); if (j.cota){ pintaCota('bCota', j.cota, 'buscas'); if (INTEG){ INTEG.brave = Object.assign({}, INTEG.brave || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } }).catch(function(){ bSt(semHA(true), false); });
   }
   $('bSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -13486,7 +13498,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function testaMl(){
     mlSt('Testando com o Mercado Livre…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'ml'})})
-      .then(function(r){ return r.json(); }).then(function(j){ mlSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ mlSt(semHA(true), false); });
+      .then(function(r){ return r.json(); }).then(function(j){ testou('ml', mlSt, j); }).catch(function(){ mlSt(semHA(true), false); });
   }
   $('mlSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -13523,7 +13535,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function testaInsta(){
     iSt('Testando com o Instagram…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'instagram'})})
-      .then(function(r){ return r.json(); }).then(function(j){ iSt(j.msg || 'Sem resposta.', !!j.ok); }).catch(function(){ iSt(semHA(true), false); });
+      .then(function(r){ return r.json(); }).then(function(j){ testou('instagram', iSt, j); }).catch(function(){ iSt(semHA(true), false); });
   }
   $('iSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }
@@ -13541,7 +13553,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function testaGoogle(){
     gSt('Testando com o Google…');
     fetch('api/integracoes/testar', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({servico:'google'})})
-      .then(function(r){ return r.json(); }).then(function(j){ gSt(j.msg || 'Sem resposta.', !!j.ok); if (j.cota){ pintaCota('gCota', j.cota, 'pedidos'); if (INTEG){ INTEG.google = Object.assign({}, INTEG.google || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } carregaRotas(); }).catch(function(){ gSt(semHA(true), false); });
+      .then(function(r){ return r.json(); }).then(function(j){ testou('google', gSt, j); if (j.cota){ pintaCota('gCota', j.cota, 'pedidos'); if (INTEG){ INTEG.google = Object.assign({}, INTEG.google || {tem_chave:true}, {tem_chave:true, cota:j.cota}); pintaCotasInteg(); } } carregaRotas(); }).catch(function(){ gSt(semHA(true), false); });
   }
   $('gSalvar').addEventListener('click', function(){
     if (MODO !== 'addon'){ toast('Só no Home Assistant'); return; }

@@ -78,6 +78,8 @@ A lista fica em `tools/iguais.py` e as regras, em **Arquivos iguais** e **Os app
   (ou de ninguém) para serviço externo, cabeçalho ou URL.
 - **Chaves e senhas** (Shopee, AliExpress, SerpApi, Google, Brave, Instagram, Mercado Livre) ficam só em `/data/segredos.json` (modo 600) e
   **nunca voltam para a página** (a API devolve só "tem chave"). Ninguém pede chave pelo chat: o usuário cola no app.
+- **Toda resposta da rede é lida pelo `_le(r, limite)`** (1.153.0), nunca com o `r.read` direto: a que chega cortada no meio conta como a
+  conexão que caiu. Uma API que para no meio passa pelo `_api_parou`, para os preços de antes dos outros itens ficarem.
 - **Não contornar bloqueios**: nada de burlar verificação de robô (captcha, Cloudflare, "playwright-bot-bypass"),
   nada de fingir ser o usuário, nada de usar login ou chave que a loja não abriu para nós. Respeitar o `robots.txt`
   (`robots_permite`) e o `Content-Signal: ai-input=no`. Site bloqueado fica de fora e o app diz por quê.

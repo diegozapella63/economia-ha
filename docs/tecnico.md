@@ -13,6 +13,7 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | `precos_dia.json` | a busca de ofertas (1.58.0) | o menor preço de cada item da lista em cada dia: `{produto: {nome, dias: {AAAA-MM-DD: [preço, loja]}}}`, até 400 dias e 600 itens (`anotar_precos`, chamado pelo `gravar_json` do `ofertas.json`); vai no backup; a ferramenta `historico_precos` do CorrerIA lê; 1.60.0: vai para a página no `precos_dia` do `api/estado` (`precos_da_tela`: só os itens da lista com dois dias ou mais, os últimos 120), que desenha o `blocoHistorico` no cartão do item |
 | `mudas.json` | a busca de ofertas (1.153.0) | as lojas que não responderam nas últimas buscas: `{nome: {desde, vezes, em}}` (`anota_mudas`); fora do backup, sai no Começar do zero |
 | `reclame_aqui.json` | o Comparar preço (1.153.0) | a nota de cada loja no Reclame Aqui por 30 dias: `{site ou nome: {hora, em, empresa}}`, até 200 (`reclame_aqui`); fora do backup, sai no Começar do zero |
+| `chaves_recusadas.json` | o Testar das Integrações e a busca (1.153.0) | a chave que o serviço recusou: `{serviço: {de, msg}}`, com a marca da chave (16 letras do sha256), nunca a chave; outra chave guardada já não conta (`recusa_da_chave`); fora do backup |
 
 Sem `ofertas.json`, o painel mostra as lojas e os preços de um exemplo embutido, com o aviso no alto. A lista é sempre a da
 casa: a do exemplo só aparece fora do Home Assistant (1.144.0).

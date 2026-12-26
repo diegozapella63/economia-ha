@@ -1404,7 +1404,7 @@ def ha_api(metodo, caminho, corpo=None, timeout=30):
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            texto = r.read().decode("utf-8")
+            texto = _le(r).decode("utf-8")
         _HA_FALHOU["motivo"] = None
         return json.loads(texto) if texto else None
     except urllib.error.HTTPError as e:
@@ -1681,7 +1681,7 @@ def opcao_ia_migrar():
     try:
         req = urllib.request.Request(raiz + "/addons/self/info", headers={"Authorization": "Bearer " + token})
         with urllib.request.urlopen(req, timeout=10) as r:
-            velha = str(((json.loads(r.read().decode("utf-8")).get("data") or {}).get("options") or {}).get("ai_task_entity") or "").strip()
+            velha = str(((json.loads(_le(r).decode("utf-8")).get("data") or {}).get("options") or {}).get("ai_task_entity") or "").strip()
     except (OSError, ValueError, AttributeError) as e:
         log(f"opção antiga da IA: não consegui ler ({e}); fica para a próxima vez que o app abrir")
         return
@@ -2400,9 +2400,9 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
     )
     try:
         with urllib.request.urlopen(req, timeout=900) as r:
-            resp = json.loads(r.read().decode("utf-8") or "{}")
+            resp = json.loads(_le(r).decode("utf-8") or "{}")
     except urllib.error.HTTPError as e:
-        corpo_erro = e.read().decode("utf-8", "ignore")[:300]
+        corpo_erro = _le(e).decode("utf-8", "ignore")[:300]
         if e.code in (400, 404) and ("not found" in corpo_erro.lower() or "ai_task" in corpo_erro.lower()):
             raise ErroBusca("O Home Assistant não tem nenhuma IA. Adicione uma IA, como o Google Gemini ou o OpenAI, em "
                             "Configurações › Dispositivos e serviços. Depois, escolha a IA em Mais › Configurações › Integrações.") from e
@@ -3166,12 +3166,21 @@ def _abridor_internet(cookies=None):
 _abridor_dados = _abridor_internet()
 
 
+def _le(r, limite=None):
+    """O corpo de uma resposta da rede. 1.153.0: a que chega cortada no meio (o http.client.IncompleteRead, que não é um OSError) conta
+    como a conexão que caiu. Uma do SerpApi, assim, parava a busca inteira e tirava os preços de antes."""
+    try:
+        return r.read() if limite is None else r.read(limite)
+    except http.client.HTTPException as e:
+        raise OSError(f"resposta cortada: {e}") from e
+
+
 def baixar(url, limite, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": ACEITA, "Accept-Language": "pt-BR,pt;q=0.9"})
     try:
         with _abridor_dados.open(req, timeout=timeout) as r:
             tipo = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            dado = r.read(limite + 1)
+            dado = _le(r, limite + 1)
     except OSError:
         _conta_fonte(False)
         raise
@@ -3767,7 +3776,7 @@ def http_json(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": "application/json", "Accept-Language": "pt-BR,pt;q=0.9"})
     try:
         with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
-            d = r.read(4_000_000)
+            d = _le(r, 4_000_000)
     except OSError:
         _conta_fonte(False)  # 1.109.0: a loja que não respondeu não vira «não achei»
         raise
@@ -4761,7 +4770,7 @@ def _ean_inventario(ean):
         )
         try:
             with _SEM_PROXY.open(req, timeout=8) as r:
-                d = json.loads(r.read(200_000).decode("utf-8", "replace") or "{}")
+                d = json.loads(_le(r, 200_000).decode("utf-8", "replace") or "{}")
         except (urllib.error.HTTPError, OSError, ValueError):
             continue
         if isinstance(d, dict) and d.get("ok"):
@@ -4804,7 +4813,7 @@ def produto_por_ean(ean, cfg):
             req = urllib.request.Request(f"{str(base_url).rstrip('/')}/api/v2/product/{ean}.json?fields=product_name,product_name_pt,brands,quantity",
                                          headers={"User-Agent": "EconomIA (Home Assistant; +https://github.com/diegozapella63/economia-ha)", "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=8) as r:
-                d = json.loads(r.read(500_000).decode("utf-8") or "{}")
+                d = json.loads(_le(r, 500_000).decode("utf-8") or "{}")
         except Exception:  # noqa: BLE001
             continue
         p = d.get("product") if isinstance(d, dict) and d.get("status") == 1 else None
@@ -5012,7 +5021,7 @@ def http_post_json(url, corpo, timeout=20):
         "User-Agent": NAVEGADOR, "Accept": "application/json", "Content-Type": "application/json", "Accept-Language": "pt-BR,pt;q=0.9"})
     try:
         with _abridor_dados.open(req, timeout=timeout) as r:  # o site da loja: só a internet
-            d = r.read(4_000_000)
+            d = _le(r, 4_000_000)
     except OSError:
         _conta_fonte(False)
         raise
@@ -5162,24 +5171,24 @@ DESISTE = 3  # a conta dos erros seguidos: a espera estourada vale 2; outro erro
 MUDAS_FILE = os.path.join(DATA, "mudas.json")
 MUDAS_VEZES = 2
 MUDAS_DIAS = 30  # a que ninguém mais pergunta (a loja que saiu) sai da conta
-_nova_consulta = {"falta": False}  # uma busca que ainda não foi anotada
+_nova_consulta = {"falta": False, "rede": False}  # uma busca que ainda não foi anotada; e se uma das APIs respondeu nela
 
 
 def zera_consulta():
     RESPOSTAS.update(ok=0, falhou=0)
     CONSULTA.clear()
     MUDAS.clear()
-    _nova_consulta["falta"] = True
+    _nova_consulta.update(falta=True, rede=False)
 
 
 def anota_mudas():
     """No fim de cada busca: conta a que não respondeu por nenhum item e tira a que respondeu. Com mais de uma loja perguntada e
-    nenhuma resposta de lugar nenhum, foi a internet da casa: não conta."""
+    nenhum pedido de agora respondido, foi a internet da casa: não conta (a loja que «respondeu» do que estava guardado não prova nada)."""
     if not _nova_consulta["falta"]:
         return
     _nova_consulta["falta"] = False
     lojas, falou = {l for _, l in CONSULTA}, {l for (_, l), v in CONSULTA.items() if v}
-    if not falou and not RESPOSTAS["ok"] and len(lojas) > 1:
+    if len(lojas) > 1 and not RESPOSTAS["ok"] and not _nova_consulta["rede"] and (RESPOSTAS["falhou"] or not falou):
         return
     antes, hoje = ler_json(MUDAS_FILE, {}) or {}, hoje_br()
     limite = (datetime.strptime(hoje, "%Y-%m-%d") - timedelta(days=MUDAS_DIAS)).date().isoformat()
@@ -5203,8 +5212,12 @@ def voltou_a_responder(testes):
 
 
 def sem_resposta():
-    """{nome normalizado da loja: o dia desde quando ela não responde}, a partir da segunda busca seguida."""
-    return {l: v["desde"] for l, v in (ler_json(MUDAS_FILE, {}) or {}).items() if v.get("vezes", 0) >= MUDAS_VEZES}
+    """{nome normalizado da loja: o dia desde quando ela não responde}, a partir da segunda busca seguida. Sem a do marketplace que não
+    vem mais pela API (a chave tirada ou a opção desligada) nem tem a busca do site: quem procura nela é a IA, que não passa por
+    esta conta."""
+    fora = {norm(MARKETPLACES[m]) for m in ("shopee", "aliexpress", "amazon", "mercadolivre") if m not in pela_api()}
+    fora -= {norm(m.get("nome") or "") for m in (ler_json(LOJAS_SITE, {}) or {}).values() if isinstance(m, dict) and m.get("busca")}
+    return {l: v["desde"] for l, v in (ler_json(MUDAS_FILE, {}) or {}).items() if v.get("vezes", 0) >= MUDAS_VEZES and l not in fora}
 
 
 def _consultou(item, loja, respondeu):
@@ -5725,10 +5738,10 @@ def ml_pede(caminho, dados=None, token=None):
     req = urllib.request.Request(ML_API + caminho, data=corpo, headers=h, method="POST" if corpo is not None else "GET")
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            return json.loads(r.read(2_000_000).decode("utf-8") or "null")
+            return json.loads(_le(r, 2_000_000).decode("utf-8") or "null")
     except urllib.error.HTTPError as e:
         try:
-            j = json.loads(e.read(20000).decode("utf-8") or "{}")
+            j = json.loads(_le(e, 20000).decode("utf-8") or "{}")
         except Exception:  # noqa: BLE001
             j = {}
         motivo = str((j or {}).get("error") or "")
@@ -5924,6 +5937,40 @@ def segredos():
     return d if isinstance(d, dict) else {}
 
 
+# 1.153.0: a chave que o serviço recusou no último teste ou numa busca. Fica a frase e a marca de qual chave era,
+# nunca a chave: com outra chave guardada, a recusa não vale mais.
+RECUSADAS = os.path.join(DATA, "chaves_recusadas.json")
+CHAVE_RECUSADA = re.compile(r"recusou (a chave|o App ID|a assinatura|o pedido)|não reconheceu|venceu ou foi cancelada|congelada|não tem acesso")
+SERVICOS = {"serpapi": "O SerpApi", "shopee": "A Shopee", "aliexpress": "O AliExpress"}
+
+
+def _marca_da_chave(serv):
+    s = segredos().get(serv)
+    partes = [str(s.get(k) or "") for k in ("key", "token", "app_id", "app_key", "secret")] if isinstance(s, dict) else []
+    return hashlib.sha256("|".join(partes).encode("utf-8")).hexdigest()[:16] if any(partes) else ""
+
+
+def recusa_da_chave(serv):
+    """{"recusada": a frase} da chave guardada que o serviço recusou; {} nas outras."""
+    r = (ler_json(RECUSADAS, {}) or {}).get(serv)
+    return {"recusada": str(r.get("msg") or "")} if isinstance(r, dict) and r.get("de") and r["de"] == _marca_da_chave(serv) else {}
+
+
+def anota_recusa(serv, teste):
+    """O resultado {ok, msg} de um teste. A falha que não é da chave (a rede, a consulta) não muda nada."""
+    msg = str(teste.get("msg") or "")
+    recusou = not teste.get("ok") and CHAVE_RECUSADA.search(msg)
+    if not recusou and not teste.get("ok") and not msg.startswith(("A chave vale", "A chave funciona")):
+        return
+    with _trava_do_arquivo(RECUSADAS):
+        d = ler_json(RECUSADAS, {}) or {}
+        novo = {k: v for k, v in d.items() if k != serv}
+        if recusou:
+            novo[serv] = {"de": _marca_da_chave(serv), "msg": msg}
+        if novo != d:
+            gravar_json(RECUSADAS, novo)
+
+
 def grava_segredos(d):
     gravar_json(SEGREDOS, d, modo=0o600)
 
@@ -5957,10 +6004,11 @@ def shopee_consulta(query):
         "Authorization": f"SHA256 Credential={app}, Timestamp={ts}, Signature={assinatura}"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            d = json.loads(r.read(4_000_000).decode("utf-8") or "{}")
+            d = json.loads(_le(r, 4_000_000).decode("utf-8") or "{}")
+        _nova_consulta["rede"] = True
     except urllib.error.HTTPError as e:
         try:
-            d = json.loads(e.read(200_000).decode("utf-8") or "{}")
+            d = json.loads(_le(e, 200_000).decode("utf-8") or "{}")
         except (ValueError, OSError):
             raise ErroShopee(com_motivo(SHOPEE_MUDA, f"erro {e.code}")) from e
     except (urllib.error.URLError, OSError, ValueError) as e:
@@ -6002,14 +6050,12 @@ def busca_shopee(cfg, itens=None):
         return []
     BUSCA["etapa"] = "preços na Shopee"
     lista_bruta, n = [], 0
-    for nome in nomes:
+    for i, nome in enumerate(nomes):
         try:
             nodes = shopee_produtos(nome)
         except ErroShopee as e:
-            log(f"shopee '{nome}': {e}")
-            _procurou(nome, "Shopee", "falhou")
-            if not str(e).startswith("A Shopee recusou a consulta"):
-                break  # chave errada, sem acesso ou limite: as outras consultas também vão falhar
+            if _api_parou(e, nomes, i, "Shopee", "shopee"):
+                break
             continue
         cands = []
         bate = casa_lista(nome, [str(x.get("productName") or "").strip() for x in nodes], traduzir=False) if nodes else []
@@ -6026,6 +6072,7 @@ def busca_shopee(cfg, itens=None):
             ent, _ = montar_item(nome, {"Shopee": cands}, frete="carrinho")
             lista_bruta.append(ent)
     log(f"shopee: {n} de {len(nomes)} item(ns) com preço")
+    _api_veio("shopee", n)
     if not lista_bruta:
         return []
     cat, parcial = normalizar("online", {"lojas": [], "cupons": [], "ofertas": [], "lista": lista_bruta, "_via": "api"},
@@ -6084,7 +6131,8 @@ def aliexpress_consulta(metodo, consulta):
                                  method="POST", headers={"Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "EconomIA"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            d = json.loads(r.read(4_000_000).decode("utf-8") or "{}")
+            d = json.loads(_le(r, 4_000_000).decode("utf-8") or "{}")
+        _nova_consulta["rede"] = True
     except urllib.error.HTTPError as e:
         raise ErroAliExpress(com_motivo(ALIEXPRESS_MUDO, f"erro {e.code}")) from e
     except (urllib.error.URLError, OSError, ValueError) as e:
@@ -6152,14 +6200,12 @@ def busca_aliexpress(cfg, itens=None):
         return []
     BUSCA["etapa"] = "preços no AliExpress"
     lista_bruta, n = [], 0
-    for nome in nomes:
+    for i, nome in enumerate(nomes):
         try:
             ps = aliexpress_produtos(nome)
         except ErroAliExpress as e:
-            log(f"aliexpress '{nome}': {e}")
-            _procurou(nome, "AliExpress", "falhou")
-            if not str(e).startswith("O AliExpress recusou a consulta"):
-                break  # chave errada, sem acesso ou limite: as outras consultas também vão falhar
+            if _api_parou(e, nomes, i, "AliExpress", "aliexpress"):
+                break
             continue
         cands = []
         for x in ps:
@@ -6174,6 +6220,7 @@ def busca_aliexpress(cfg, itens=None):
             ent, _ = montar_item(nome, {"AliExpress": cands}, frete="carrinho")
             lista_bruta.append(ent)
     log(f"aliexpress: {n} de {len(nomes)} item(ns) com preço")
+    _api_veio("aliexpress", n)
     if not lista_bruta:
         return []
     cat, parcial = normalizar("online", {"lojas": [], "cupons": [], "ofertas": [], "lista": lista_bruta, "_via": "api"},
@@ -6248,7 +6295,8 @@ def serpapi_estado():
     s = serpapi_conf()
     tem = bool(str(s.get("key") or "").strip())
     cota = (ler_json(SERPAPI_CACHE, {}) or {}).get("_conta") if tem else None
-    out = {"tem_chave": tem, "amazon": s.get("amazon") is not False, "shopping": s.get("shopping") is not False, "ml": serpapi_ml_opcao(s)}
+    out = {"tem_chave": tem, "amazon": s.get("amazon") is not False, "shopping": s.get("shopping") is not False, "ml": serpapi_ml_opcao(s),
+           **recusa_da_chave("serpapi")}
     if isinstance(cota, dict) and cota.get("mes"):
         out["cota"] = cota
     return out
@@ -6287,7 +6335,8 @@ def serpapi_pede(url, params):
                                  headers={"Accept": "application/json", "User-Agent": "EconomIA"})
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
-            d = json.loads(r.read(4_000_000).decode("utf-8") or "{}")
+            d = json.loads(_le(r, 4_000_000).decode("utf-8") or "{}")
+        _nova_consulta["rede"] = True
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise ErroSerpApi("O SerpApi recusou a chave. Confira em serpapi.com.") from e
@@ -6325,9 +6374,8 @@ def serpapi_conta():
     renova = data_ok(d.get("plan_renewal_date"))
     cota = {"usadas": usadas, "restam": restam, "mes": mes, "renova": renova}
     if mes:
-        cache = ler_json(SERPAPI_CACHE, {}) or {}
-        cache["_conta"] = cota
-        gravar_json(SERPAPI_CACHE, cache)
+        with _trava_do_arquivo(SERPAPI_CACHE):
+            gravar_json(SERPAPI_CACHE, dict(ler_json(SERPAPI_CACHE, {}) or {}, _conta=cota))
     return cota
 
 
@@ -6340,13 +6388,22 @@ def serpapi_busca(params, cache_key=None):
     if cache_key and isinstance(cache.get(cache_key), dict) and agora_ts - float(cache[cache_key].get("em") or 0) < SERPAPI_TTL:
         return cache[cache_key].get("dados") or {}
     d = serpapi_pede(SERPAPI_API, dict(params, api_key=chave))
+    # 1.153.0: a nota da loja e o Testar agora perguntam no meio de uma busca: o que a outra guardou enquanto esta esperava fica
+    with _trava_do_arquivo(SERPAPI_CACHE):
+        _serpapi_guarda(cache_key, d)
+    return d
+
+
+def _serpapi_guarda(cache_key, d):
+    """A resposta de uma consulta e a conta do mês (chame com a trava do arquivo)."""
+    cache = ler_json(SERPAPI_CACHE, {}) or {}
     conta = cache.get("_conta") if isinstance(cache.get("_conta"), dict) else None
     if conta and conta.get("mes"):
         conta["usadas"] = int(conta.get("usadas") or 0) + 1
         if conta.get("restam") is not None:
             conta["restam"] = max(0, int(conta["restam"]) - 1)
     if cache_key:
-        cache[cache_key] = {"em": int(agora_ts), "dados": d}
+        cache[cache_key] = {"em": int(time.time()), "dados": d}
         itens_c = [(k, v) for k, v in cache.items() if k != "_conta"]
         if len(itens_c) > SERPAPI_MAX_CACHE:
             itens_c = sorted(itens_c, key=lambda kv: float((kv[1] or {}).get("em") or 0))[-SERPAPI_MAX_CACHE:]
@@ -6356,11 +6413,11 @@ def serpapi_busca(params, cache_key=None):
         gravar_json(SERPAPI_CACHE, cache)
     elif conta:
         gravar_json(SERPAPI_CACHE, cache)
-    return d
 
 
-FRETE_GRATIS = ("frete gratis", "entrega gratis", "free delivery", "free shipping")
+FRETE_GRATIS = ("frete gratis", "entrega gratis", "envio gratis", "frete gratuito", "entrega gratuita", "envio gratuito", "free delivery", "free shipping")
 FRETE_CONDICAO = ("acima de", "a partir de r ", "pedidos de", "compras de", "primeira compra", "primeiro pedido", "devolu", "retir", " on ", " over ")
+FRETE_MINIMO = re.compile(r"(acima de|a partir de|over|(?:pedidos|compras) de)\s*r\$\s*[\d.,]+")  # este R$ é o da compra mínima, não o do frete
 
 
 def _frete_serpapi(entrega, prime=False, tem_prime=False, gratis=FRETE_GRATIS):
@@ -6372,7 +6429,7 @@ def _frete_serpapi(entrega, prime=False, tem_prime=False, gratis=FRETE_GRATIS):
     n = norm(txt)
     if any(k in n for k in gratis):
         return "carrinho" if any(c in f"{n} " for c in FRETE_CONDICAO) else 0
-    m = re.search(r"r\$\s*([\d.,]+)", txt.lower())
+    m = re.search(r"r\$\s*([\d.,]+)", FRETE_MINIMO.sub(" ", txt.lower()))
     if m and numero(m.group(1)):
         return numero(m.group(1))
     return "carrinho"
@@ -6386,15 +6443,22 @@ def serpapi_amazon_produtos(termo, cep=None):
     return [x for x in (d.get("organic_results") or []) if isinstance(x, dict)]
 
 
-def _serpapi_parou(e, nomes, i, fonte):
+def _api_parou(e, nomes, i, fonte, serv="serpapi"):
     """O erro na consulta do item i: anota que a fonte não respondeu por ele e diz se a busca para aqui (a chave recusada, o
     limite acabado, sem resposta). 1.153.0: parando, os itens que faltavam também ficam sem resposta: o preço de antes deles
     continua (a busca com a IA apagava, como se a loja tivesse respondido que não tem)."""
-    log(f"serpapi {fonte} '{nomes[i]}': {e}")
-    para = not str(e).startswith("O SerpApi recusou a consulta")
+    log(f"{serv} {'' if fonte == SERVICOS[serv][2:] else fonte + ' '}'{nomes[i]}': {e}")
+    anota_recusa(serv, {"ok": False, "msg": str(e)})
+    para = not str(e).startswith(SERVICOS[serv] + " recusou a consulta")
     for n in nomes[i:] if para else nomes[i:i + 1]:
         _procurou(n, fonte, "falhou")
     return para
+
+
+def _api_veio(serv, n):
+    """Veio preço: a chave que um teste de antes deu como recusada voltou a valer."""
+    if n:
+        anota_recusa(serv, {"ok": True})
 
 
 def _busca_serpapi_loja(cfg, nomes, loja, achados):
@@ -6405,7 +6469,7 @@ def _busca_serpapi_loja(cfg, nomes, loja, achados):
         try:
             vieram = list(achados(cfg, nome))
         except ErroSerpApi as e:
-            if _serpapi_parou(e, nomes, i, loja):
+            if _api_parou(e, nomes, i, loja):
                 break
             continue
         cands = []
@@ -6422,6 +6486,7 @@ def _busca_serpapi_loja(cfg, nomes, loja, achados):
             lista_bruta.append(ent)
             ofertas_brutas += ofs
     log(f"serpapi {loja}: {n} de {len(nomes)} item(ns) com preço")
+    _api_veio("serpapi", n)
     if not lista_bruta:
         return []
     cat, parcial = normalizar("online", {"lojas": [], "cupons": [], "ofertas": ofertas_brutas, "lista": lista_bruta, "_via": "api"},
@@ -6550,7 +6615,7 @@ def busca_serpapi_shopping(cfg, cats, itens=None, ja=None):
         try:
             ps = serpapi_shopping_produtos(nome)
         except ErroSerpApi as e:
-            if _serpapi_parou(e, nomes, i, "Google Shopping"):
+            if _api_parou(e, nomes, i, "Google Shopping"):
                 break
             continue
         grupos = {}  # cat_id -> {loja: [cands]}
@@ -6589,6 +6654,7 @@ def busca_serpapi_shopping(cfg, cats, itens=None, ja=None):
                 lb.append(ent)
                 ob += ofs
     log(f"serpapi shopping: {n} de {len(nomes)} item(ns) com preço")
+    _api_veio("serpapi", n)
     out = []
     cfg_l = dict(cfg, lista=[{"produto": x} for x in nomes])
     for cid, (lb, ob) in por_cat.items():
@@ -6665,12 +6731,14 @@ def _taxa(v):
     return 0 if v == 0 and not isinstance(v, bool) else numero(v)
 
 
-def reclame_aqui(nome, link=None):
-    """A nota da loja: {"empresa": {nome, link, site, reputacao, nota, resolve, reclamacoes} ou None, "em"}. Erro: ErroSerpApi."""
+def reclame_aqui(nome, link=None, site=None):
+    """A nota da loja: {"empresa": {nome, link, site, reputacao, nota, resolve, reclamacoes} ou None, "em"}. site: o que a pessoa disse,
+    que vale mesmo sem o nome da loja nele; o do link de um preço, só quando é dela (_dominio_da_loja). Erro: ErroSerpApi."""
     if not serpapi_chave():
         raise ErroSerpApi("Falta a chave do SerpApi em Mais › Configurações › Integrações › Mais fontes de preço.")
     nome = nome_da_loja(nome)[:80]
-    site = _dominio_da_loja(nome, link)
+    dito = dominio_de(site)
+    site = _dominio_da_loja(nome) or (dito if dito not in SITES_DE_OUTROS else "") or _dominio_da_loja(nome, link)
     chave = site or norm(nome)
     g = (ler_json(RECLAME_AQUI, {}) or {}).get(chave)
     if isinstance(g, dict) and time.time() - float(g.get("hora") or 0) < RECLAME_TTL:
@@ -6816,7 +6884,7 @@ def pagina_resp(url, timeout=20):
     """(texto, código HTTP, endereço final depois dos redirecionamentos, cabeçalhos)."""
     req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": ACEITA, "Accept-Language": "pt-BR,pt;q=0.9"})
     with _abridor.open(req, timeout=timeout) as r:
-        dado = r.read(4 * 1024 * 1024 + 1)
+        dado = _le(r, 4 * 1024 * 1024 + 1)
         return dado.decode("utf-8", "ignore"), getattr(r, "status", 200), r.geturl(), r.headers
 
 
@@ -7088,7 +7156,7 @@ def cep_endereco(cep, rede=True):
     j = None
     try:
         with _abridor_dados.open(req, timeout=10) as r:
-            j = json.loads(r.read(200_000).decode("utf-8") or "null")
+            j = json.loads(_le(r, 200_000).decode("utf-8") or "null")
     except urllib.error.HTTPError as e:
         e.close()
         if e.code not in (400, 404):
@@ -7506,10 +7574,10 @@ def graph_get(caminho, params, token, timeout=25):
     req = urllib.request.Request(f"{GRAPH}/{caminho.lstrip('/')}?{q}", headers={"Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read(6_000_000).decode("utf-8") or "{}")
+            return json.loads(_le(r, 6_000_000).decode("utf-8") or "{}")
     except urllib.error.HTTPError as e:
         try:
-            err = json.loads(e.read(100_000).decode("utf-8") or "{}").get("error") or {}
+            err = json.loads(_le(e, 100_000).decode("utf-8") or "{}").get("error") or {}
         except (ValueError, OSError):
             err = {}
         c, msg = err.get("code"), str(err.get("message") or "")
@@ -8549,7 +8617,7 @@ def osm_lojas(lat, lon, raio_m, cats, tipos=None):
     req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(), method="POST",
                                  headers={"User-Agent": "EconomIA (add-on do Home Assistant)", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
-        d = json.loads(r.read(8_000_000).decode("utf-8") or "{}")
+        d = json.loads(_le(r, 8_000_000).decode("utf-8") or "{}")
     out = []
     for e in d.get("elements") or []:
         t = e.get("tags") or {}
@@ -8586,11 +8654,11 @@ def google_lojas(lat, lon, raio_m, cats, chave):
             "X-Goog-FieldMask": "places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.location,places.businessStatus,places.websiteUri,places.primaryType"})
         try:
             with urllib.request.urlopen(req, timeout=25) as r:
-                d = json.loads(r.read(4_000_000).decode("utf-8") or "{}")
+                d = json.loads(_le(r, 4_000_000).decode("utf-8") or "{}")
             cota_contar("google")
         except urllib.error.HTTPError as e:
             try:
-                msg = (json.loads(e.read(100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
+                msg = (json.loads(_le(e, 100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
             except (ValueError, OSError):
                 msg = None
             raise ErroBusca(com_motivo(GOOGLE_MUDO if e.code >= 500 else "O Google recusou a chave. Confira em Mais › Configurações › Integrações › Mais fontes de preço.",
@@ -8632,12 +8700,12 @@ def google_post(url, corpo, chave, campos, timeout=25):
         "Content-Type": "application/json", "X-Goog-Api-Key": chave, "X-Goog-FieldMask": campos})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            d = json.loads(r.read(4_000_000).decode("utf-8") or "{}")
+            d = json.loads(_le(r, 4_000_000).decode("utf-8") or "{}")
         cota_contar("google")
         return d
     except urllib.error.HTTPError as e:
         try:
-            msg = (json.loads(e.read(100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
+            msg = (json.loads(_le(e, 100_000).decode("utf-8") or "{}").get("error") or {}).get("message")
         except (ValueError, OSError):
             msg = None
         raise ErroBusca(com_motivo(GOOGLE_MUDO if e.code >= 500 else "O Google recusou o pedido. Veja o motivo no Registro do app.", f"{e.code}: {msg or ''}")) from e
@@ -8689,7 +8757,7 @@ def google_site(nome, lat, lon, chave):
         "Content-Type": "application/json", "X-Goog-Api-Key": chave,
         "X-Goog-FieldMask": "places.id,places.displayName,places.location,places.websiteUri"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        d = json.loads(r.read(2_000_000).decode("utf-8") or "{}")
+        d = json.loads(_le(r, 2_000_000).decode("utf-8") or "{}")
     cota_contar("google")
     for pl in d.get("places") or []:
         loc = pl.get("location") or {}
@@ -9651,13 +9719,19 @@ BAIXOU_PCT, BAIXOU_DIAS, BAIXOU_DE_NOVO = 5, 3, 7
 BAIXOU_AVISO = ("economia-precos", "Preços que baixaram", "/agora")  # o grupo, o canal e a tela que o toque abre
 
 
+def _mais_barato_de_agora(i):
+    """1.153.0: o mais barato de um item (do dados_lista) entre os preços da última busca, sem os à parte; None sem nenhum."""
+    return next((p for p in i.get("precos") or [] if not p.get("a_parte") and not p.get("visto")), None)
+
+
 def abaixo_da_media(cfg, of=None):
     """([{produto, loja, preco, pct}] dos itens para comprar abaixo da média, a maior diferença primeiro; {os nomes, sem acento, dos
-    que têm preço e não estão}). Sem o que foi comprado hoje e sem o comprado nas listas prontas."""
+    que têm preço e não estão}). Sem o que foi comprado hoje e sem o comprado nas listas prontas. 1.153.0: só com os preços da última
+    busca: o da loja que não respondeu é de antes, e não baixou."""
     hist, falta, hoje = ler_json(PRECOS_DIA, {}) or {}, nomes_para_comprar(cfg), hoje_br()
     baixos, normais = [], set()
     for i in dados_lista(cfg, of)[0]:
-        k, mb = norm(i["produto"]), i["mais_barato"]
+        k, mb = norm(i["produto"]), _mais_barato_de_agora(i)
         r = _resumo_precos(hist[k]) if mb and isinstance(hist, dict) and isinstance(hist.get(k), dict) else None
         if not r or k not in falta or hoje in i["compras"]:
             continue
@@ -9759,7 +9833,7 @@ def brave_busca(q, chave, n=10):
                                  headers={"Accept": "application/json", "X-Subscription-Token": chave})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            d = json.loads(r.read(3_000_000).decode("utf-8") or "{}")
+            d = json.loads(_le(r, 3_000_000).decode("utf-8") or "{}")
             lim, rem = _brave_cota_cab(r.headers)
         cota_contar("brave", limite=lim, restam=rem)
     except urllib.error.HTTPError as e:
@@ -10155,7 +10229,7 @@ def _routes_post(url, corpo, chave, campos):
         "Content-Type": "application/json", "X-Goog-Api-Key": chave, "X-Goog-FieldMask": campos})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            d = json.loads(r.read(5_000_000).decode("utf-8") or "null")
+            d = json.loads(_le(r, 5_000_000).decode("utf-8") or "null")
         cota_contar("google")
         return d
     except urllib.error.HTTPError as e:
@@ -11317,7 +11391,7 @@ def foto_marca(fid, grande=False):
         req = urllib.request.Request(url, headers={"User-Agent": NAVEGADOR, "Accept": "image/webp,image/png,image/jpeg,*/*;q=0.8"})
         try:
             with _abridor_dados.open(req, timeout=10) as r:  # fora da conta das lojas que responderam (não é a busca)
-                d = r.read(FOTO_MARCA_BYTES + 1)
+                d = _le(r, FOTO_MARCA_BYTES + 1)
         except (OSError, ValueError) as e:
             log(f"foto da marca: {e}")
             continue
@@ -11408,10 +11482,10 @@ def marcar_gosto(body, cfg=None):
                                               "Content-Type": "application/json"})
         try:
             with _SEM_PROXY.open(req, timeout=6) as r:
-                d = json.loads(r.read(100_000).decode("utf-8") or "null")
+                d = json.loads(_le(r, 100_000).decode("utf-8") or "null")
         except urllib.error.HTTPError as e:
             try:
-                d = json.loads(e.read(10_000).decode("utf-8") or "null")
+                d = json.loads(_le(e, 10_000).decode("utf-8") or "null")
             except (OSError, ValueError):
                 d = None
             e.close()
@@ -11908,6 +11982,7 @@ def dados_lista(cfg=None, of=None):
     precos = precos_da_lista(cfg, of)
     socios = set(cfg.get("clubes") or [])
     amados = amados_da_lista(cfg, of)  # 1.105.0: o amado de cada item (o nome, o porquê e o preço dele)
+    velhos = {norm(i.get("produto")): vistos_antes(i, of.get("gerado_em")) for i in (of or {}).get("lista") or [] if isinstance(i, dict)}  # 1.153.0
     # 1.110.2 (a simulação): o preço que a tela põe à parte (sem tamanho, o kit) não entra no mais barato nem na economia
     aparte = {norm(i.get("produto")): i["a_parte"] for i in (of or {}).get("lista") or [] if isinstance(i, dict) and isinstance(i.get("a_parte"), dict)}
     itens = []
@@ -11916,10 +11991,10 @@ def dados_lista(cfg=None, of=None):
         if not prod:
             continue
         compras = sorted(d for d in ((it.get("compras") or []) if isinstance(it, dict) else []) if data_ok(d))
-        ap = aparte.get(norm(prod)) or {}
+        ap, antes = aparte.get(norm(prod)) or {}, velhos.get(norm(prod)) or {}
         ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_loja(cfg, r, v, r in socios, info[r]["nome"]),
                       **({"desconto": desconto_pct(cfg, r, info[r]["nome"])} if desconto_pct(cfg, r, info[r]["nome"]) else {}),
-                      **({"a_parte": ap[r]} if ap.get(r) else {})}
+                      **({"a_parte": ap[r]} if ap.get(r) else {}), **({"visto": antes[r]} if antes.get(r) else {})}
                      for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_loja(cfg, r, v, r in socios, info[r]["nome"])),
                     key=lambda x: x["preco"])
         ritmo = None
@@ -11938,6 +12013,11 @@ def dados_lista(cfg=None, of=None):
                              **({"loja": ond["loja"], "preco": ond["preco"]} if ond else {})}
         itens.append(item)
     return itens, of.get("gerado_em")
+
+
+def visto_txt(p, antes=", "):
+    """1.153.0: «, visto em 21/12» do preço que não veio na última busca; "" no de agora."""
+    return f'{antes}visto em {br_data(p["visto"])[:5]}' if p.get("visto") else ""
 
 
 def br_data(iso):
@@ -12046,7 +12126,8 @@ def contexto_chat(tela, cfg=None, of=None):
     linhas = [f"Hoje é {DIAS_SEMANA[datetime.strptime(hoje, '%Y-%m-%d').weekday()]}, {br_data(hoje)}.",
               f"Tela aberta no app: {TELAS_CHAT.get(tela, TELAS_CHAT['lista'])}."]
     if data_ok(str(gerado or "")[:10]):
-        linhas.append(f"Preços da última busca, de {br_data(gerado[:10])}.")
+        velho = any(p.get("visto") for i in itens for p in i["precos"])
+        linhas.append(f"Preços da última busca, de {br_data(gerado[:10])}" + ("; os com «visto em» são de antes dela" if velho else "") + ".")
     casa, _, restr, interesses = descreve_casa(cfg)
     linhas.append("Casa: " + casa + (f"; restrições: {', '.join(restr)}" if restr else "")
                   + (f"; interesses: {', '.join(interesses)}" if interesses else "") + ".")
@@ -12085,8 +12166,8 @@ def contexto_chat(tela, cfg=None, of=None):
                 em = [prontas[x] for x in (cru.get("listas") or []) if x in prontas] if isinstance(cru, dict) else []
                 partes.append("em " + " e ".join(em) if em else "sem lista")
             if i["mais_barato"]:
-                outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}' for p in i["precos"][1:6])
-                partes.append(f'mais barato no {i["mais_barato"]["loja"]} por {br_preco(i["mais_barato"]["preco"])}'
+                outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}{visto_txt(p, " ")}' for p in i["precos"][1:6])
+                partes.append(f'mais barato no {i["mais_barato"]["loja"]} por {br_preco(i["mais_barato"]["preco"])}{visto_txt(i["mais_barato"])}'
                               + (f" (também {outros})" if outros else ""))
             else:
                 partes.append("sem preço na última busca")
@@ -13168,7 +13249,7 @@ def consumiveis_inventario():
                                      headers={"Authorization": "Bearer " + str(j["chave"]), "X-App": "EconomIA", "Accept": "application/json"})
         try:
             with _SEM_PROXY.open(req, timeout=6) as r:
-                d = json.loads(r.read(1_000_000).decode("utf-8") or "null")
+                d = json.loads(_le(r, 1_000_000).decode("utf-8") or "null")
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return {"itens": [], "aviso": "Atualize o InventarIA (1.81.0 ou mais novo)."}
@@ -13372,7 +13453,7 @@ def _inventario_compra(acao, corpo):
                                      headers={"Authorization": "Bearer " + str(j["chave"]), "X-App": "EconomIA", "Content-Type": "application/json"})
         try:
             with _SEM_PROXY.open(req, timeout=6) as r:
-                d = json.loads(r.read(100_000).decode("utf-8") or "null")
+                d = json.loads(_le(r, 100_000).decode("utf-8") or "null")
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return {"ok": False, "aviso": ""}  # não é um consumível de lá (ou o InventarIA é de antes da 1.87.0): nada a fazer
@@ -13414,7 +13495,7 @@ def foto_inventario(iid):
                                      headers={"Authorization": "Bearer " + str(j["chave"]), "X-App": "EconomIA", "Accept": "image/jpeg"})
         try:
             with _SEM_PROXY.open(req, timeout=6) as r:
-                d = r.read(FOTO_REP_MAX + 1)
+                d = _le(r, FOTO_REP_MAX + 1)
         except urllib.error.HTTPError as e:
             e.close()
             if e.code == 404:  # o consumível ficou sem foto (ou saiu)
@@ -13916,9 +13997,6 @@ def _ferr_lista(a, cfg, of):
     bases = _bases_da_lista(of)
     if not itens:
         return "A lista de compras está vazia."
-    info = redes_acompanhadas(cfg, of)[0]  # 1.153.0: o mais barato que não veio na última busca diz o dia em que foi visto
-    velhos = {(norm(i.get("produto")), norm(info[r]["nome"])): d for i in of.get("lista") or [] if isinstance(i, dict)
-              for r, d in vistos_antes(i, gerado).items() if r in info}
     linhas = [f"Lista de compras ({len(itens)} itens)." + (f" Preços da última busca, de {br_data(gerado[:10])}." if data_ok(str(gerado or "")[:10]) else "")]
     # 1.27.0: com as listas prontas ligadas, em qual lista está cada item (1.132.0: sempre há uma lista padrão)
     prontas = {x["id"]: str(x["nome"]) for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")} \
@@ -13937,9 +14015,8 @@ def _ferr_lista(a, cfg, of):
             # 1.114.0: os outros sem o mais barato e sem os à parte (antes, o à parte mais barato aparecia como outro), e o tamanho
             # de sempre com o preço por quilo, litro ou unidade
             mb, tam = i["mais_barato"], bases.get(norm(i["produto"]))
-            outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}' for p in [p for p in i["precos"] if p is not mb and not p.get("a_parte")][:2])
-            velho = velhos.get((norm(i["produto"]), norm(mb["loja"])))
-            partes.append(f'mais barato no {mb["loja"]}, {br_preco(mb["preco"])}' + (f", visto em {br_data(velho)[:5]}" if velho else "") + (f" ({outros})" if outros else "")
+            outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}{visto_txt(p, " ")}' for p in [p for p in i["precos"] if p is not mb and not p.get("a_parte")][:2])
+            partes.append(f'mais barato no {mb["loja"]}, {br_preco(mb["preco"])}{visto_txt(mb)}' + (f" ({outros})" if outros else "")
                           + (f", {tam_txt(tam)}" if tam else "") + (f" ({por_medida_txt(mb['preco'], tam)})" if por_medida_txt(mb["preco"], tam) else ""))
         else:
             partes.append("sem preço na última busca")
@@ -14259,9 +14336,11 @@ PRECOS_ITENS_MAX = 600
 
 
 def anotar_precos(cfg=None, of=None, hoje=None):
-    """O menor preço de hoje de cada item da lista entra no histórico (o do dia fica com o menor visto no dia)."""
-    hoje = hoje or hoje_br()
-    itens, _ = dados_lista(cfg, of)
+    """O menor preço de hoje de cada item da lista entra no histórico (o do dia fica com o menor visto no dia). 1.153.0: só o
+    preço visto hoje: o da loja que não respondeu e o do item que não foi buscado são de outro dia."""
+    quando, hoje = (f"{hoje}T12:00:00-03:00", hoje) if hoje else (agora(), hoje_br())
+    of = dict((ler_json(OFERTAS, {}) or {}) if of is None else of, gerado_em=quando)
+    itens = [dict(i, mais_barato=_mais_barato_de_agora(i), precos=[p for p in i["precos"] if not p.get("visto")]) for i in dados_lista(cfg, of)[0]]
     with _trava_do_arquivo(PRECOS_DIA):  # a revisão completa: ler, mudar e gravar de uma vez só
         return _anotar_precos(itens, hoje)
 
@@ -14748,7 +14827,7 @@ def dados_graficos(cfg=None, of=None, hoje=None):
     na_lista = {norm(i["produto"]) for i in itens}
     hora = sum(1 for r in itens_reposicao(cfg) if repor_proxima(r) <= hoje and norm(r["nome"]) not in na_lista)
     vez = sum(1 for r in itens_reposicao(cfg) if repor_no_agora(r, hoje))  # 1.144.0: os do Para repor do Agora, para o Relatório
-    lista = [{"produto": i["produto"], **({"loja": i["mais_barato"]["loja"], "preco": i["mais_barato"]["preco"]} if i.get("mais_barato") else {})}
+    lista = [{"produto": i["produto"], **({k: i["mais_barato"][k] for k in ("loja", "preco", "visto") if i["mais_barato"].get(k)} if i.get("mais_barato") else {})}
              for i in itens]
     pagos, precos = ler_json(PAGOS, {}) or {}, ler_json(PRECOS_DIA, {}) or {}
     comb = (ler_json(COMB_MES, {}) or {}) if postos_on(cfg) else None
@@ -14801,7 +14880,10 @@ def _ferr_cotas(a, cfg, of):
     """Cotas das APIs gratuitas configuradas no EconomIA (sem segredos)."""
     apis = []
     if serpapi_chave():
-        c = serpapi_conta(forcar=False)
+        try:
+            c = serpapi_conta()
+        except ErroSerpApi:  # sem resposta agora: a última conta guardada
+            c = serpapi_estado().get("cota")
         if isinstance(c, dict) and c.get("mes"):
             apis.append({"nome": "SerpApi", "periodo": "mes", "usadas": c.get("usadas", 0), "limite": c["mes"], "restam": c.get("restam", 0), "real": True})
         else:
@@ -14985,7 +15067,11 @@ def _ferr_roteiro(a, cfg, of):
                   + (f"; {todos - n} já {'comprado' if todos - n == 1 else 'comprados'} fora da conta" if n < todos else "")
                   + "; com a quantidade; o clube só onde é sócia"
                   + (f"; com o desconto fixo de {', '.join(descontos)}" if descontos else "") + "):")
+    falta, nas = nomes_para_comprar(cfg), {info[r]["nome"] for r in lojas}
+    velho = any(p.get("visto") and p["loja"] in nas for i in dados_lista(cfg, of)[0] if norm(i["produto"]) in falta for p in i["precos"])
     linhas += [f'- {info[r]["nome"]}: {t["itens"]} {"item" if t["itens"] == 1 else "itens"}, {br_preco(t["total"])}' + (f' ({n - t["itens"]} sem preço nela)' if n > t["itens"] else "") for r, t in ordem[:15]]
+    if velho:  # 1.153.0
+        linhas.append("Alguns preços são de antes da última busca: o dia de cada um está em economia_lista.")
     # 1.117.0: de carro, pelo Routes do Google (a mesma chave do Places): a ida de cada loja e a melhor ordem das de menor total
     rl = rotas_lojas(cfg, of)
     if rl:
@@ -15219,7 +15305,7 @@ def _agora_detalhe(i):
     """A linha de baixo de um item da lista no agora: «2 unidades · R$ 4,99 · Mercado» (só o que há)."""
     partes = [f'{i["quantidade"]} unidades'] if i.get("quantidade", 1) > 1 else []
     if i.get("mais_barato"):
-        partes.append(f'{br_preco(i["mais_barato"]["preco"])} · {i["mais_barato"]["loja"]}')
+        partes.append(f'{br_preco(i["mais_barato"]["preco"])} · {i["mais_barato"]["loja"]}{visto_txt(i["mais_barato"], " · ")}')
     return " · ".join(partes)
 
 
@@ -15613,7 +15699,7 @@ def osm_postos(lat, lon, raio_m):
     req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(), method="POST",
                                  headers={"User-Agent": "EconomIA (add-on do Home Assistant)", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
-        d = json.loads(r.read(8_000_000).decode("utf-8") or "{}")
+        d = json.loads(_le(r, 8_000_000).decode("utf-8") or "{}")
     out = []
     for e in d.get("elements") or []:
         t = e.get("tags") or {}
@@ -15725,7 +15811,7 @@ def _ferr_reclame(a, cfg, of):
     if len(norm(nome)) < 2:
         raise ErroFerramenta("Mande o nome da loja.")
     try:
-        r = reclame_aqui(nome, a.get("site") or _link_da_loja(nome, cfg, of))
+        r = reclame_aqui(nome, _link_da_loja(nome, cfg, of), a.get("site"))
     except ErroSerpApi as e:
         raise ErroFerramenta(str(e)) from e
     e = r["empresa"]
@@ -16639,14 +16725,14 @@ class Painel(BaseHTTPRequestHandler):
             ig = segredos().get("instagram") or {}
             ml = ml_conf()
             gc, bc = (cota_ler("google") if google_chave() else None), (cota_ler("brave") if brave_chave() else None)
-            self._json(200, {"shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
-                             "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret"))},
-                             "serpapi": serpapi_estado(), "google": dict({"tem_chave": bool(google_chave())}, **({"cota": gc} if gc else {})),
-                             "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario")},
-                             "brave": dict({"tem_chave": bool(brave_chave())}, **({"cota": bc} if bc else {})),
+            self._json(200, {"shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret")), **recusa_da_chave("shopee")},
+                             "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret")), **recusa_da_chave("aliexpress")},
+                             "serpapi": serpapi_estado(), "google": dict({"tem_chave": bool(google_chave())}, **({"cota": gc} if gc else {}), **recusa_da_chave("google")),
+                             "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario"), **recusa_da_chave("instagram")},
+                             "brave": dict({"tem_chave": bool(brave_chave())}, **({"cota": bc} if bc else {}), **recusa_da_chave("brave")),
                              "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config()),
                              "ml": {"app_id": str(ml.get("app_id") or ""), "tem_senha": bool(ml.get("secret")), "url_retorno": str(ml.get("url_retorno") or ""),
-                                    "conectado": ml_ligado(), "autorizar": ml_autorizar_url(ml), "erro": _ml["erro"]}})
+                                    "conectado": ml_ligado(), "autorizar": ml_autorizar_url(ml), "erro": _ml["erro"], **recusa_da_chave("ml")}})
         elif rota == "/api/gostos":  # 1.105.0: os amados e os odiados, lidos do InventarIA agora
             cfg_g = ler_config()
             self._json(200, dict(gostos_casa(cfg_g, esperar=True), ligados=gostos_ligados(cfg_g)))  # 1.110.0: o amar e o odiar ligados
@@ -17019,10 +17105,12 @@ class Painel(BaseHTTPRequestHandler):
             serv = self._corpo_pequeno(10000).get("servico")
             if serv == "sentido":  # 1.116.0: o Pelo CorrerIA (1.121.0: a chave própria, «gemini», saiu)
                 return self._json(200, testar_sentido())
-            return self._json(200, testar_google() if serv == "google" else testar_instagram() if serv == "instagram"
-                              else testar_brave() if serv == "brave" else testar_ml() if serv == "ml"
-                              else testar_serpapi() if serv == "serpapi"
-                              else testar_aliexpress() if serv == "aliexpress" else testar_shopee())
+            testes = {"google": testar_google, "instagram": testar_instagram, "brave": testar_brave, "ml": testar_ml, "serpapi": testar_serpapi,
+                      "aliexpress": testar_aliexpress, "shopee": testar_shopee}
+            serv = serv if isinstance(serv, str) and serv in testes else "shopee"
+            r = testes[serv]()
+            anota_recusa(serv, r)
+            return self._json(200, dict(r, **recusa_da_chave(serv)))
         if urllib.parse.urlsplit(self.path).path == "/api/integracoes/ml/conectar":
             dado = self._corpo()
             if dado is None:

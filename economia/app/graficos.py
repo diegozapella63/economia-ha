@@ -934,7 +934,9 @@ def gerar_pdf(d, cor="#8BD45F", itens=False, quando="", tinta=None, cartoes=REL_
             if y > FIM:
                 y = folha()
             doc.texto(M + 4, y, pdf.cortar(i.get("produto", ""), W_ * 0.5, 9), 9, False, PDF_TXT)
-            doc.texto(M + W_ * 0.55, y, pdf.cortar(i.get("loja") or "—", W_ * 0.3, 9), 9, False, PDF_MUT)
+            v = str(i.get("visto") or "")  # 1.153.0: o dia do preço que não veio na última busca
+            v = f" · visto em {v[8:10]}/{v[5:7]}" if v else ""
+            doc.texto(M + W_ * 0.55, y, pdf.cortar(i.get("loja") or "—", W_ * 0.34 - pdf.largura(v, 9), 9) + v, 9, False, PDF_MUT)
             doc.texto(DIR - 4, y, reto(brl(i["preco"])) if num(i.get("preco")) else "sem preço", 9, False, PDF_TXT, "direita")
         return y + 35  # o próximo cartão, a 22 do fim da última linha (a letra dele fica 13 embaixo do alto)
 

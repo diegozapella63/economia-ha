@@ -182,5 +182,31 @@ async def main():
                 await b.close()
 
 
+async def nome_comprido():
+    """O nome comprido de uma loja da internet não alarga a oferta: o selo do desconto ia para cima do preço, e o cartão passava da tela."""
+    nomes = ["Mercado Livre", "Supermercado Boa Vista", "Distribuidora Boa Vista Alimentos"]
+    cfg = {"cep": CEP, "raio_km": 5, "categorias": ["mercados", "online"], "lista": [], "usar_ia": False}
+    comparado = {"o-cafe": dict(COMPARADO["o-cafe"], precos=[{"loja": n, "preco": 17.9 + i, "equivale": 17.9 + i, "online": True, "carrinho": True, "quantidade": 1.0, "unidade": "kg",
+                                                              "fonte": f"https://www.loja{i}.com.br/cafe"} for i, n in enumerate(nomes)])}
+
+    def poe(S):
+        antes(S)
+        S.gravar_json(S.COMPARACOES, comparado)
+    with App(cfg, buscar=False, preparar=prepara, antes=poe, servicos=True) as app:
+        async with async_playwright() as p:
+            for largura in (320, 390, 1280):
+                b, pg = await abre_ofertas(app, p, largura, False)
+                m = await pg.evaluate("""() => { const li = document.querySelector('#deals li.deal'), r = (e) => e.getBoundingClientRect(), L = r(li);
+                  const p = document.createRange(); p.selectNodeContents(li.querySelector('.por')); const preco = p.getBoundingClientRect(), selo = r(li.querySelector('.off'));
+                  return {sobre: !(selo.left >= preco.right || selo.top >= preco.bottom || preco.top >= selo.bottom), fora: [...li.querySelectorAll('*')].filter((e) => r(e).width && r(e).right > L.right + 1).length,
+                          cortado: [...li.querySelectorAll('.i-others .i-chip')].filter((e) => e.scrollWidth > e.clientWidth + 1).length, n: li.querySelectorAll('.i-others .i-chip').length}; }""")
+                check(m == {"sobre": False, "fora": 0, "cortado": 0, "n": 3} and await pg.evaluate(FORA) == [], f"{largura} px, nome comprido: o selo não cobre o preço, e tudo cabe ({m})")
+                await pg.evaluate("() => document.querySelector('#deals .cmp').scrollIntoView({block: 'center'})")
+                await pg.wait_for_timeout(200)
+                await shot(pg, f"ra-comprido-{largura}")
+                await b.close()
+
+
 asyncio.run(main())
+asyncio.run(nome_comprido())
 resumo()

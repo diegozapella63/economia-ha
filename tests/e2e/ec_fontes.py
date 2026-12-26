@@ -201,7 +201,8 @@ async def sem_ler(app, pg):
     await pg.unroute("**/api/integracoes")
     await pg.click('#fontesSt + .row-form [data-tenta="integ"]')
     await espera(pg, "() => document.getElementById('fontesSt').hidden")
-    check((await pg.evaluate(LINHAS))[0][:2] == ["Brave Search", "· Ligado"] and await pg.locator("#fontesSt + .row-form").count() == 0, "o Tentar de novo lê, e o aviso sai")
+    # a chave errada do Brave, de antes, segue com erro depois de recarregar (dizia «Ligado» de novo)
+    check((await pg.evaluate(LINHAS))[0][:2] == ["Brave Search", "· Com erro"] and await pg.locator("#fontesSt + .row-form").count() == 0, "o Tentar de novo lê, e o aviso sai")
 
 
 async def main():

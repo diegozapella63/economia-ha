@@ -155,6 +155,14 @@ class Correria(Base):
                          "https://www.reclameaqui.com.br/empresa/loja-lume/")
         self.assertIn("Ótima, nota 8,4 de 10, 1 reclamação. ", S.usar_ferramenta("reclame_aqui", {"loja": "Loja Sol"}))
         self.assertIn("Ótima, resolve 90,2%", S.usar_ferramenta("reclame_aqui", {"loja": "Loja Lua", "site": "lojalua.com.br"}))
+        # o site que a pessoa diz vale mesmo sem o nome da loja nele: a nota é a dele, não a da outra de nome igual
+        self.achadas.update({"cbstore.com.br": [empresa("Casa Aurora", "cbstore.com.br", reputation="Ruim", reputation_status="bad")],
+                             "Casa Aurora": [empresa("Casa Aurora", "casaaurora.com.br")]})
+        self.assertIn("Casa Aurora (cbstore.com.br) no Reclame Aqui: Ruim", S.usar_ferramenta("reclame_aqui", {"loja": "Casa Aurora", "site": "https://www.cbstore.com.br/x"}))
+        self.assertIn("Casa Aurora (casaaurora.com.br) no Reclame Aqui: Ótima", S.usar_ferramenta("reclame_aqui", {"loja": "Casa Aurora", "site": "https://www.google.com.br/x"}))
+        # o marketplace é achado pelo nome, também com outro endereço dito
+        self.achadas["magazineluiza.com.br"] = [empresa("Magazine Luiza", "magazineluiza.com.br")]
+        self.assertIn("Magazine Luiza (magazineluiza.com.br) no Reclame Aqui", S.usar_ferramenta("reclame_aqui", {"loja": "Magalu", "site": "https://www.magalu.com"}))
         self.assertEqual(S.usar_ferramenta("reclame_aqui", {"loja": "Loja Nenhuma"}), "Não achei a loja Loja Nenhuma no Reclame Aqui com certeza de que é ela.")
         with self.assertRaisesRegex(S.ErroFerramenta, "nome da loja"):
             S.usar_ferramenta("reclame_aqui", {"loja": " "})

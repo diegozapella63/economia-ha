@@ -122,6 +122,22 @@ async def main():
             check(m == "\n".join(["Lista de compras", "", f"- {CAFE}", f"- 6 × {LEITE}", f"- {QUEIJO}", f"- {VITA}", f"- {CAPS}", f"- 2 × {PAO}"]), f"sem preço: a lista corrida ({m!r})")
             await b.close()
 
+        # 1.153.0: o preço de outro dia diz o dia, e o frete que só se vê no carrinho aparece no item, na loja e no total
+        novas = [dict(x) for x in OFERTAS["lista"]]
+        novas[0]["vistos"] = {"merc-solaris": {"em": "2026-10-30T12:00:00-03:00", "via": "site"}, "merc-lume": {"em": OFERTAS["gerado_em"], "via": "site"}}
+        novas[4]["precos"] = {"onli-amazon": {"preco": 14.9, "frete": None}}
+        with App(config(lista=[LISTA[0], LISTA[4]]), buscar=False, antes=lambda S: S.gravar_json(S.OFERTAS, dict(OFERTAS, lista=novas))) as app:
+            b, pg = await pagina(p, largura=390, escuro=False)
+            await pg.add_init_script(FALSOS)
+            await pg.goto(app.url)
+            await espera(pg, "() => document.getElementById('mandarLista').getClientRects().length > 0")
+            await pg.click("#mandarLista")
+            await espera(pg, "() => MANDADO.length === 1")
+            m = (await pg.evaluate("() => MANDADO"))[0][1]
+            check(m == f"Lista de compras\n\nMercado Solaris: R$ 18,90\n- {CAFE}: R$ 18,90 (visto em 30/10)\n\nAmazon (online): R$ 14,90 + frete\n- {CAPS}: R$ 14,90 + frete\n\nTotal: R$ 33,80 + frete",
+                  f"o dia do preço e o frete do carrinho ({m!r})")
+            await b.close()
+
         # com as listas ligadas: nas ações do cartão Listas, com o nome da lista aberta; e, ao trocar de lista no computador, o
         # Para comprar da barra lateral acompanha (1.152.0)
         cfg = config(opcoes={"listas": True}, listas=[{"id": "semanal", "nome": "Semanal", "padrao": True}, {"id": "mensal", "nome": "Mensal"}, {"id": "festa", "nome": "Festa"}],

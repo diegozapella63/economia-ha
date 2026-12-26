@@ -247,6 +247,19 @@ class Shopee(Base):
         consultas = [p[3] for p in self.lojas.pedidos_de("/shopee")]
         self.assertTrue(any("Areia" in c for c in consultas))
         self.assertFalse(any("Depois do limite" in c for c in consultas), "limite (10030): para as consultas seguintes")
+        # 1.153.0: os que não foram perguntados também ficam sem resposta: o preço de antes deles continua
+        self.assertEqual([S._mudo(n, "Shopee") for n in nomes], [False, True, True, True])
+
+    def test_a_chave_recusada_na_busca(self):
+        S = self.S
+        S.grava_segredos({"shopee": {"app_id": "18300000001", "secret": "segredo"}})
+        cfg = self.config(categorias=["online"], lista=[{"produto": "Ração Golden 10 kg"}], online={"marketplaces": ["mercadolivre", "amazon", "shopee"]})
+        self.lojas.rotas["/shopee"] = lambda p: {"errors": [{"message": "x", "extensions": {"code": "10020"}}]}
+        self.assertEqual(S.busca_shopee(cfg), [])
+        self.assertEqual(S.recusa_da_chave("shopee"), {"recusada": S.SHOPEE_ERROS[10020]})
+        self.lojas.rotas["/shopee"] = self.shopee
+        self.assertEqual(len(S.busca_shopee(cfg)), 1)
+        self.assertEqual(S.recusa_da_chave("shopee"), {}, "trouxe preço: a chave vale")
 
     def test_erros_de_conexao_e_codigo_desconhecido(self):
         S = self.S
@@ -350,6 +363,7 @@ class AliExpress(Base):
         consultas = [p[3] for p in self.lojas.pedidos_de("/aliexpress")]
         self.assertTrue(any("Fone" in c for c in consultas))
         self.assertFalse(any("Depois+do+limite" in c or "Depois do limite" in c for c in consultas), "limite: para as consultas seguintes")
+        self.assertEqual([S._mudo(n, "AliExpress") for n in nomes], [False, True, True, True], "1.153.0: também os que não foram perguntados")
         self.assertFalse(any("segredo-ali" in str(p) for p in self.lojas.pedidos), "o App Secret não sai, só a assinatura")
 
     def test_erros_e_respostas_estranhas(self):

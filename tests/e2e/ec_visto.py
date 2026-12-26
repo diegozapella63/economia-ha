@@ -6,7 +6,7 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, App, abrir_mais, categoria, check, espera, pagina, resumo, shot
+from base_e2e import CEP, App, abrir_mais, categoria, check, espera, fecha_janela, pagina, resumo, shot
 
 BUSCA = "2026-12-22T13:00:00+00:00"
 D20, D21 = "2026-12-20T13:00:00+00:00", "2026-12-21T13:00:00+00:00"
@@ -36,6 +36,7 @@ def muda(vezes, desde="2026-12-20"):
 
 def antes(S):
     S.gravar_json(S.OFERTAS, OFERTAS)
+    S.grava_segredos({"serpapi": {"key": "k"}, "shopee": {"app_id": "1", "secret": "s"}})  # o preço dos marketplaces vem pela API
     S.gravar_json(S.MUDAS_FILE, {"mercado lume": muda(3), "mercado aurora": muda(1), "mercado brisa": muda(4), "amazon": muda(2, "2026-12-19"), "shopee": muda(2)})
 
 
@@ -106,6 +107,25 @@ async def main():
                 check(await pg.evaluate(FORA, "#rotRes") == [], f"{largura} px: nada passa da tela no Roteiro")
                 await pg.evaluate("() => document.querySelector('#rotRes .paradas').scrollIntoView({block: 'center'})")
                 await shot(pg, f"visto-roteiro-{largura}")
+                # o Comprar agora de uma parada
+                for loja, tem in (("merc-aurora", {"Sabão em pó Flor 1 kg": ["visto em 20/12"]}), ("merc-solaris", {"Leite integral 1 L": []}), ("merc-lume", {"Café Solar 500 g": ["visto em 21/12"]})):
+                    if not await pg.locator(f'[data-comprar="{loja}"]').count():
+                        continue
+                    await pg.click(f'[data-comprar="{loja}"]')
+                    await espera(pg, "() => document.querySelector('#cpLista .cp-l')")
+                    ls = await pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('#cpLista .cp-l')].map((l) => [l.querySelector('.cp-t b').textContent, [...l.querySelectorAll('.i-visto')].map((x) => x.textContent)]))")
+                    check(all(ls.get(n) == d for n, d in tem.items()) and await pg.evaluate(FORA, "#janela .janela") == [], f"{largura} px: no Comprar agora de {loja}, o dia embaixo do nome ({ls})")
+                    await shot(pg, f"visto-comprar-{loja}-{largura}")
+                    await fecha_janela(pg)
+                # os itens no Relatório: o mais barato de cada um (o do sabão veio na última busca)
+                await abrir_mais(pg, "relatorio", largura >= 1000)
+                if not await pg.is_checked("#relItens"):
+                    await pg.locator("#relItens").evaluate("(x) => x.click()")
+                await espera(pg, "() => document.querySelectorAll('#relCorpo .rel-lista li').length === 3")
+                rel = await pg.evaluate("() => [...document.querySelectorAll('#relCorpo .rel-lista li')].map((l) => [...l.querySelectorAll('.i-visto')].map((x) => x.textContent))")
+                check(sorted(map(tuple, rel)) == [(), (), ("visto em 21/12",)] and await pg.evaluate(FORA, "#relCorpo") == [], f"{largura} px: no Relatório, o dia embaixo da loja ({rel})")
+                await pg.evaluate("() => document.querySelector('#relCorpo .rel-lista').scrollIntoView({block: 'center'})")
+                await shot(pg, f"visto-relatorio-{largura}")
                 # Mais › Lojas
                 await abrir_mais(pg, "lojas", largura >= 1000)
                 await espera(pg, "() => document.querySelectorAll('#lojasCats li.row').length > 2")

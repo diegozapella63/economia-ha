@@ -35,7 +35,7 @@ A busca começa pelo que não gasta IA (os sites das lojas, os folhetos e a Shop
 
 - **Cupom de economia** saindo da impressora, no alto do Agora: quanto dá para economizar na sua lista e os itens que mais economizam, além das oportunidades do dia.
 - **Agora**: uma lista única para farmácias, mercados, pet shops e online, com um ícone por item e o ritmo de compra de cada um ("deve acabar em 6 dias"). O **Histórico** põe de volta, com um toque, o que já esteve na lista.
-- **Código de barras**: foto ou números do código, também o QR Code novo das embalagens (GS1), e o produto entra na lista; o mesmo produto é achado nas lojas mesmo com outro nome.
+- **Código de barras**: foto ou números do código, no Android também o QR Code novo das embalagens (GS1), e o produto entra na lista; o mesmo produto é achado nas lojas mesmo com outro nome.
 - **Sugestões ao digitar**: o nome do item sugere o que já esteve na lista e os nomes que as lojas usam, sem marca e sem tamanho.
 - **Listas prontas** (opcional): Compra semanal, Compra mensal…, cada uma com o seu ícone, fixas para usar em toda compra (o que já foi comprado fica marcado até Começar de novo), com a tela e o Roteiro na lista escolhida; quantidade e lista resumida.
 - **"Quis dizer…?"**: corrige o nome escrito errado pelas palavras dos produtos das lojas.

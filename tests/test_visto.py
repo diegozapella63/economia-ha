@@ -62,6 +62,40 @@ class SemResposta(Cenario):
             self.assertEqual(self.busca(dia), {}, "nenhuma respondeu: foi a internet")
         self.assertIsNone(self.S.ler_json(self.S.MUDAS_FILE))
 
+    def test_a_internet_fora_com_respostas_guardadas(self):
+        """A Amazon «responde» do que ficou guardado de manhã: não prova que a internet da casa está de pé."""
+        S = self.S
+
+        def anota(dia, rede=False):
+            S.zera_consulta()
+            for loja, ok in (("Giassi", False), ("Angeloni", False), ("Amazon", True)):
+                S._consultou("Café", loja, ok)
+            S._conta_fonte(False)
+            if rede:  # uma consulta de verdade ao SerpApi, respondida agora
+                S.serpapi_pede(S.SERPAPI_API, {"engine": "amazon", "k": "café"})
+            S.hoje_br = lambda: dia
+            S.anota_mudas()
+            return S.sem_resposta()
+        self.lojas.rotas["/serpapi"] = lambda p: {"organic_results": []}
+        for dia in ("2026-12-20", "2026-12-21"):
+            self.assertEqual(anota(dia), {})
+        self.assertIsNone(S.ler_json(S.MUDAS_FILE))
+        anota("2026-12-22", rede=True)
+        self.assertEqual(anota("2026-12-23", rede=True), {"giassi": "2026-12-22", "angeloni": "2026-12-22"}, "a internet está de pé: são as lojas")
+
+    def test_o_marketplace_que_saiu_da_api(self):
+        """Sem a chave ou com a opção desligada, quem procura na Amazon é a IA: o aviso de antes não fica 30 dias."""
+        S = self.S
+        S.gravar_json(S.MUDAS_FILE, {n: {"desde": "2026-12-20", "vezes": 2, "em": "2026-12-21"} for n in ("amazon", "giassi")})
+        self.assertEqual(S.sem_resposta(), {"giassi": "2026-12-20"})
+        S.grava_segredos({"serpapi": {"key": "k"}})
+        self.assertEqual(S.sem_resposta(), {"amazon": "2026-12-20", "giassi": "2026-12-20"})
+        S.grava_segredos({"serpapi": {"key": "k", "amazon": False}})
+        self.assertEqual(S.sem_resposta(), {"giassi": "2026-12-20"})
+        # com a busca do site dela, o app continua perguntando: o aviso fica
+        S.gravar_json(S.LOJAS_SITE, {"https://www.amazon.com.br": {"nome": "Amazon", "marketplace": True, "busca": "/s?k={q}"}})
+        self.assertEqual(S.sem_resposta(), {"amazon": "2026-12-20", "giassi": "2026-12-20"})
+
     def test_uma_loja_so(self):
         """Só uma loja perguntada: não há com quem comparar, e o que se sabe é que ela não respondeu."""
         S = self.S
@@ -120,6 +154,7 @@ class SemResposta(Cenario):
         S = self.S
         mudas = {"giassi": {"desde": "2026-12-20", "vezes": 2, "em": "2026-12-21"}, "amazon": {"desde": "2026-12-20", "vezes": 2, "em": "2026-12-21"}}
         S.gravar_json(S.MUDAS_FILE, mudas)
+        S.grava_segredos({"serpapi": {"key": "k"}})
         S.voltou_a_responder({"Giassi": {"como": "ia", "exemplo": None}, "Amazon": {"como": "nenhum", "exemplo": None}, "Mercado Lume": {"como": "site", "exemplo": "Café por R$ 9,90"}})
         self.assertEqual(S.ler_json(S.MUDAS_FILE), mudas, "a IA e o que não achou não provam nada")
         S.voltou_a_responder({"Giassi": {"como": "site", "exemplo": "Café por R$ 19,90"}})
@@ -153,7 +188,7 @@ class Visto(Cenario):
         t = S.usar_ferramenta("lista", {}, "Claude")
         self.assertIn("mais barato no Mercado Solaris, R$ 18,00, visto em 21/12 (Mercado Lume R$ 21,00)", t)
         self.ofertas(self.of(solaris="2026-12-23T01:30:00+00:00", lume="2026-12-21T12:00:00+00:00"))
-        self.assertNotIn("visto em", S.usar_ferramenta("lista", {}, "Claude"), "só o do preço que ela diz")
+        self.assertIn("mais barato no Mercado Solaris, R$ 18,00 (Mercado Lume R$ 21,00 visto em 21/12)", S.usar_ferramenta("lista", {}, "Claude"))
         self.assertNotIn("sem resposta", S.usar_ferramenta("lojas", {}, "Claude"))
         S.gravar_json(S.MUDAS_FILE, {"mercado lume": {"desde": "2026-12-20", "vezes": 2, "em": "2026-12-22"}, "mercado solaris": {"desde": "2026-12-22", "vezes": 1, "em": "2026-12-22"}})
         t = S.usar_ferramenta("lojas", {}, "Claude")
@@ -163,6 +198,38 @@ class Visto(Cenario):
         t = S.usar_ferramenta("lojas", {}, "Claude")
         self.assertIn("Inativas (1):\n- Mercado Lume", t)
         self.assertNotIn("sem resposta", t, "a inativa ninguém pergunta")
+
+    def test_em_todo_lugar_que_mostra_a_lista(self):
+        S = self.S
+        cfg = self.config(correria={"ligado": True}, categorias=["mercados"], lista=[{"produto": "Café Pilão 500 g"}])
+        velho = self.of(solaris="2026-12-21T12:00:00+00:00", lume="2026-12-23T01:30:00+00:00")
+        novo = self.of(solaris="2026-12-23T01:30:00+00:00", lume="2026-12-23T01:30:00+00:00")
+        for of, tem in ((velho, True), (novo, False)):
+            self.ofertas(of)
+            t = {"o agora do CorrerIA": S.usar_ferramenta("agora", {}, "Claude"), "o roteiro": S.usar_ferramenta("roteiro", {}, "Claude"),
+                 "a Conversa": S.contexto_chat("lista", cfg, of), "o Exportar": S.exportar("json")[0].decode("utf-8")}
+            acha = {"o agora do CorrerIA": "R$ 18,00 · Mercado Solaris · visto em 21/12", "o roteiro": "Alguns preços são de antes da última busca",
+                    "a Conversa": "R$ 18,00, visto em 21/12", "o Exportar": '"visto": "2026-12-21"'}
+            self.assertEqual({k: acha[k] in t[k] for k in t}, dict.fromkeys(t, tem))
+            self.assertEqual("; os com «visto em» são de antes dela." in t["a Conversa"], tem)
+            self.assertEqual(S.dados_graficos(cfg, of)["lista"], [{"produto": "Café Pilão 500 g", "loja": "Mercado Solaris", "preco": 18.0, **({"visto": "2026-12-21"} if tem else {})}])
+
+    def test_o_historico_e_o_aviso_so_com_o_preco_do_dia(self):
+        """O Giassi não respondeu e o preço dele ficou: não é o preço de hoje, não puxa a média e não «baixou»."""
+        S = self.S
+        cfg = self.config(categorias=["mercados"], lista=[{"produto": "Café Pilão 500 g"}])
+        S.gravar_json(S.PRECOS_DIA, {"cafe pilao 500 g": {"nome": "Café Pilão 500 g", "dias": {f"2026-12-{d}": [21.0, "Mercado Lume"] for d in (18, 19, 20)}}})
+        of = self.of(solaris="2026-12-21T12:00:00+00:00", lume="2026-12-23T01:30:00+00:00")
+        of["lista"][0]["precos"]["solaris"] = 10.0
+        S.hoje_br = lambda: "2026-12-22"
+        self.assertEqual(S.abaixo_da_media(cfg, of), ([], {"cafe pilao 500 g"}), "o de agora é o do Lume, na média")
+        self.assertTrue(S.anotar_precos(cfg, of, "2026-12-22"))
+        self.assertEqual(S.ler_json(S.PRECOS_DIA)["cafe pilao 500 g"]["dias"]["2026-12-22"], [21.0, "Mercado Lume"])
+        self.assertFalse(S.anotar_precos(cfg, of, "2026-12-24"), "nada foi visto no dia 24")
+        of["lista"][0]["vistos"]["solaris"]["em"] = "2026-12-23T01:30:00+00:00"
+        self.assertEqual([(x["loja"], x["preco"]) for x in S.abaixo_da_media(cfg, of)[0]], [("Mercado Solaris", 10.0)], "respondeu agora: baixou")
+        self.assertTrue(S.anotar_precos(cfg, of, "2026-12-22"))
+        self.assertEqual(S.ler_json(S.PRECOS_DIA)["cafe pilao 500 g"]["dias"]["2026-12-22"][:2], [10.0, "Mercado Solaris"])
 
     def test_a_loja_que_so_tem_outro_tamanho_tambem_tem_o_dia(self):
         S = self.S

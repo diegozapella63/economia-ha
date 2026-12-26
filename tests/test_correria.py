@@ -1263,9 +1263,9 @@ class Ferramentas(Cenario):
             self.usa("guardar_cupom", loja="Giassi", beneficio="  ")
         # as cotas: o SerpApi com e sem a conta do mês
         with unittest.mock.patch.object(S, "serpapi_chave", return_value="chave-de-exemplo"), \
-                unittest.mock.patch.object(S, "serpapi_conta", return_value={"mes": 250, "usadas": 10, "restam": 240}):
+                unittest.mock.patch.object(S, "serpapi_conta", autospec=True, return_value={"mes": 250, "usadas": 10, "restam": 240}):
             self.assertEqual(json.loads(S._ferr_cotas({}, {}, {}))["apis"][0], {"nome": "SerpApi", "periodo": "mes", "usadas": 10, "limite": 250, "restam": 240, "real": True})
-        with unittest.mock.patch.object(S, "serpapi_chave", return_value="chave-de-exemplo"), unittest.mock.patch.object(S, "serpapi_conta", return_value=None):
+        with unittest.mock.patch.object(S, "serpapi_chave", return_value="chave-de-exemplo"), unittest.mock.patch.object(S, "serpapi_conta", autospec=True, return_value=None):
             self.assertIsNone(json.loads(S._ferr_cotas({}, {}, {}))["apis"][0]["limite"])
         # o que vem torto do arquivo das ofertas fica de fora
         self.assertEqual(S._parecidos_na_lista("  ", [(0, "Arroz")]), [])

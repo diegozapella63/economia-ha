@@ -1,6 +1,8 @@
 """SerpApi (Amazon Brasil, Google Shopping Brasil e Mercado Livre): busca de preços pela API, cota mensal, cache e rotas."""
+import http.client
 import time
 import json
+import re
 import unittest
 
 from apoio import Cenario, categoria
@@ -22,6 +24,14 @@ class SerpApiTestes(Cenario):
         for t in (["Frete grátis em pedidos acima de R$ 79"], ["Entrega GRÁTIS: sáb., 27 de dez. em compras a partir de R$ 79"],
                   "Frete grátis na sua primeira compra", "FREE delivery Fri, Jan 2 on $35 of items shipped by Amazon"):
             self.assertEqual(S._frete_serpapi(t), "carrinho", t)
+        # e sem a palavra frete, o R$ também é o da compra mínima
+        for t in ("Grátis em pedidos acima de R$ 79", "Grátis a partir de R$ 199", "Entrega gratuita em pedidos acima de R$ 79"):
+            self.assertEqual(S._frete_serpapi(t), "carrinho", t)
+        self.assertEqual(S._frete_serpapi("Entrega gratuita"), 0)
+        # o frete dito ao lado da condição continua sendo o frete
+        for t, v in (("Frete R$ 12,90 ou grátis acima de R$ 79", 12.9), ("Entrega por R$ 9,90. Devolução em até 30 dias", 9.9),
+                     ("Frete R$ 12,90. Retire hoje na loja", 12.9), ("Em compras de R$ 100, frete de R$ 7,50", 7.5)):
+            self.assertEqual(S._frete_serpapi(t), v, t)
         self.assertEqual(S._frete_serpapi("Frete R$ 12,90"), 12.9)
         self.assertEqual(S._frete_serpapi("Entrega em 3 dias"), "carrinho")
         self.assertEqual(S._loja_shopping("Amazon.com.br"), "Amazon")
@@ -188,6 +198,33 @@ class SerpApiTestes(Cenario):
         lj.rotas["/serpapi"] = lambda p: {"error": "Erro pontual"}
         self.assertEqual(S.busca_serpapi_amazon(cfg), [])
         self.assertEqual(S.busca_serpapi_shopping(cfg, ["online"]), [])
+
+    def test_a_chave_recusada_no_meio_de_uma_busca(self):
+        """Conta como a recusada no Testar agora; o preço que veio na busca seguinte tira."""
+        S, lj = self.S, self.lojas
+        S.grava_segredos({"serpapi": {"key": "k"}})
+        cfg = {"categorias": ["online"], "online": {"marketplaces": ["amazon"]}, "lista": [{"produto": CAFE}]}
+        lj.rotas["/serpapi"] = lambda p: {"error": "Invalid API key. Your API key should be here: https://exemplo"}
+        self.assertEqual(S.busca_serpapi_amazon(cfg), [])
+        self.assertEqual(S.serpapi_estado()["recusada"], "O SerpApi recusou a chave. Confira em serpapi.com.")
+        lj.rotas["/serpapi"] = lambda p: {"error": "Your account has run out of searches."}
+        S.busca_serpapi_amazon(cfg)
+        self.assertIn("recusada", S.serpapi_estado(), "acabar o limite não diz nada da chave")
+        lj.rotas["/serpapi"] = lambda p: {"organic_results": [{"asin": "B012345678", "title": "Café Pilão Tradicional 500g", "extracted_price": 21.0, "rating": 4.8}]}
+        self.assertEqual(len(S.busca_serpapi_amazon(cfg)), 1)
+        self.assertNotIn("recusada", S.serpapi_estado())
+
+    def test_as_cotas_com_a_chave_do_serpapi(self):
+        """O economia_cotas do CorrerIA quebrava com a chave do SerpApi guardada."""
+        S, lj = self.S, self.lojas
+        S.grava_segredos({"serpapi": {"key": "k"}})
+        cotas = lambda: {x["nome"]: (x["usadas"], x["limite"], x["restam"]) for x in json.loads(S.usar_ferramenta("cotas", {}))["apis"]}
+        lj.rotas["/serpapi/account"] = lambda p: (500, {"erro": 1})
+        self.assertEqual(cotas(), {"SerpApi": (None, None, None)})
+        lj.rotas["/serpapi/account"] = lambda p: {"searches_per_month": 250, "this_month_usage": 3, "total_searches_left": 247}
+        self.assertEqual(cotas(), {"SerpApi": (3, 250, 247)})
+        lj.rotas["/serpapi/account"] = lambda p: (500, {"erro": 1})
+        self.assertEqual(cotas(), {"SerpApi": (3, 250, 247)}, "sem resposta agora, a última conta")
 
     def test_cotas_brave_e_google(self):
         S, lj = self.S, self.lojas
@@ -434,6 +471,50 @@ class LimiteAcabaNoMeio(Cenario):
         self.assertTrue(S._mudo("Leite Tirol 1 L", "Mercado Livre"))
         self.assertFalse(S._mudo(CAFE, "Mercado Livre"), "o café foi respondido")
 
+    def test_a_resposta_cortada_no_meio(self):
+        """A conexão cai com metade da resposta: conta como a loja que não respondeu, e a busca segue. Antes, o erro parava o
+        Mercado Livre, jogava fora o preço que já tinha vindo e tirava o de antes dos outros."""
+        S = self.S
+        S.buscar()
+        antes, abre = self.precos(), S.urllib.request.urlopen
+
+        class Cortada:
+            __enter__ = lambda r: r
+            __exit__ = lambda r, *a: False
+
+            def read(r, n=None):
+                raise http.client.IncompleteRead(b'{"organic_results"')
+        S.urllib.request.urlopen = lambda req, **k: Cortada() if "engine=mercado_libre" in req.full_url and "Leite" in req.full_url else abre(req, **k)
+        self.addCleanup(setattr, S.urllib.request, "urlopen", abre)
+        S.gravar_json(S.SERPAPI_CACHE, {})
+        S.buscar()
+        self.assertEqual((S.BUSCA["erro"], self.precos()), (None, antes))
+        self.assertTrue(S._mudo("Leite Tirol 1 L", "Mercado Livre"))
+        self.assertFalse(S._mudo(CAFE, "Mercado Livre"), "o café foi respondido")
+        with self.assertRaisesRegex(OSError, "resposta cortada"):
+            S._le(Cortada(), 10)
+
+    def test_toda_leitura_da_rede_passa_pelo_le(self):
+        with open(self.S.__file__, encoding="utf-8") as f:
+            fonte = f.read()
+        corpo = fonte[fonte.index("def _le("):fonte.index("def baixar(")]
+        diretas = [x for x in re.findall(r"(?<![\w.])(?:r|e|resp|res)\.read\([^\n]*", fonte.replace(corpo, ""))]
+        self.assertEqual(diretas, [], "a resposta cortada no meio só conta como a conexão que caiu pelo _le")
+
+    def test_duas_consultas_ao_mesmo_tempo(self):
+        """A nota de uma loja pedida no meio de uma busca: o que a busca guardou enquanto isso continua guardado e na conta do mês."""
+        S = self.S
+        S.gravar_json(S.SERPAPI_CACHE, {"_conta": {"mes": 250, "usadas": 10, "restam": 240}})
+
+        def serp(p):
+            if p.query["engine"][0] == "reclameaqui":
+                S.serpapi_busca({"engine": "amazon", "k": "Café"}, "amz|cafe")
+            return {"organic_results": []}
+        self.lojas.rotas["/serpapi"] = serp
+        S.serpapi_busca({"engine": "reclameaqui", "q": "Loja Lume"}, "ra|loja lume")
+        d = S.ler_json(S.SERPAPI_CACHE)
+        self.assertEqual((set(d), d["_conta"]["usadas"], d["_conta"]["restam"]), ({"_conta", "amz|cafe", "ra|loja lume"}, 12, 238))
+
     def test_a_loja_que_respondeu_que_nao_tem_sai(self):
         S = self.S
         S.buscar()
@@ -472,6 +553,33 @@ class SerpApiRotas(Servidor):
         self.assertFalse(self.pede("GET", "/api/integracoes")[1]["serpapi"]["ml"])
         st, d = self.pede("PUT", "/api/integracoes", {"serpapi": {"amazon": True}})
         self.assertEqual((d["serpapi"]["amazon"], d["serpapi"]["ml"]), (True, False))
+
+    def test_a_chave_recusada_continua_com_erro(self):
+        """O «Com erro» das Integrações vale também ao reabrir o app e ao mexer nas opções, até a chave passar ou mudar."""
+        S, lj = self.S, self.lojas
+        recusa, frase = {"error": "Invalid API key. Your API key should be here: https://exemplo"}, "O SerpApi recusou a chave. Confira em serpapi.com."
+        conta = {"searches_per_month": 250, "this_month_usage": 3, "total_searches_left": 247}
+        testa, le = lambda: self.pede("POST", "/api/integracoes/testar", {"servico": "serpapi"})[1], lambda: self.pede("GET", "/api/integracoes")[1]["serpapi"].get("recusada")
+        self.pede("PUT", "/api/integracoes", {"serpapi": {"key": "chave-errada"}})
+        self.assertIsNone(le())
+        lj.rotas["/serpapi/account"] = lambda p: recusa
+        self.assertEqual((testa()["recusada"], le()), (frase, frase))
+        self.assertNotIn("chave-errada", str(S.ler_json(S.RECUSADAS)))
+        self.assertEqual(self.pede("PUT", "/api/integracoes", {"serpapi": {"ml": False}})[1]["serpapi"]["recusada"], frase, "mexer na opção não é outra chave")
+        lj.rotas["/serpapi/account"] = lambda p: (500, {"erro": 1})
+        self.assertNotIn("recusou a chave", testa()["msg"])
+        self.assertEqual(le(), frase, "sem resposta não quer dizer que passou")
+        self.pede("PUT", "/api/integracoes", {"serpapi": {"key": "outra-chave"}})
+        self.assertIsNone(le(), "outra chave: ninguém recusou")
+        lj.rotas["/serpapi/account"] = lambda p: recusa
+        self.assertEqual(testa()["recusada"], frase)
+        lj.rotas["/serpapi/account"] = lambda p: dict(conta, total_searches_left=0)
+        self.assertNotIn("recusada", testa(), "a chave vale, só acabaram as buscas")
+        lj.rotas["/serpapi/account"] = lambda p: recusa
+        testa()
+        lj.rotas["/serpapi/account"] = lambda p: conta
+        self.assertNotIn("recusada", testa())
+        self.assertIsNone(le())
 
     def test_rotas_http_integracoes(self):
         S, lj = self.S, self.lojas

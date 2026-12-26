@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from playwright.async_api import async_playwright
 
-from base_e2e import CEP, SHOTS, App, HAFalso, abrir_fontes, abrir_mais, check, espera, pagina, resumo
+from base_e2e import CEP, SHOTS, App, HAFalso, abrir_fontes, abrir_mais, check, espera, pagina, resumo, salvo
 
 HOJE = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
 # 1.121.0: os Últimos pedidos: o de antes (a nota), o de depois (nenhum), o resumo (como o .uso-ult do CorrerIA), a seta e
@@ -126,6 +126,19 @@ async def main():
             await pg.click("#spSalvar")
             t = await st(pg, "spSt", "recusou")
             check("recusou a chave" in t and "erro" in await pg.get_attribute("#spSt", "class"), f"SerpApi chave errada ({t})")
+            # a recusada continua com erro ao mexer numa opção e ao reabrir o app (dizia «Ligado» de novo)
+            sp = """() => [document.getElementById('spSt').textContent, document.querySelector('[data-fonte="serp"] .agrupar-val').textContent]"""
+            await pg.click("#spShopping")
+            await espera(pg, "() => !document.getElementById('spShopping').checked && /recusou a chave/.test(document.getElementById('spSt').textContent)")
+            await pg.click("#spShopping")
+            await salvo(app, lambda c: (app.S.ler_json(app.pasta + "/segredos.json") or {}).get("serpapi", {}).get("shopping") is True)
+            check(await pg.evaluate(sp) == ["O SerpApi recusou a chave. Confira em serpapi.com.", "· Com erro"], f"mexer na opção não apaga o erro ({await pg.evaluate(sp)})")
+            await pg.reload()
+            await pg.wait_for_timeout(600)
+            await abrir_mais(pg, "integracoes")
+            await abrir_fontes(pg)
+            await st(pg, "spSt", "recusou")
+            check(await pg.evaluate(sp) == ["O SerpApi recusou a chave. Confira em serpapi.com.", "· Com erro"], f"reabrir o app também não ({await pg.evaluate(sp)})")
             await pg.fill("#spKey", "chave-serpapi")
             await pg.click("#spSalvar")
             t = await st(pg, "spSt", "Pronta")

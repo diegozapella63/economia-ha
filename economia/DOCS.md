@@ -254,7 +254,7 @@ Aceita mais de um produto? Escreva com "ou": "Coxinha da asa ou asinha" busca os
 
 ### Código de barras
 
-Toque no botão **Código de barras**, na janela Novo item (o **+**), e em **Tirar foto**: a câmera abre aqui dentro, em tela cheia, e lê o código sozinha quando ele entra no quadro (ou toque no botão do meio para tirar a foto). Também dá para digitar os números que ficam embaixo dele. A câmera só abre com o Home Assistant num endereço com https (como o do Home Assistant Cloud) ou no app do celular; sem isso, o app explica e abre a escolha da foto. O app lê também o código novo das embalagens, o QR Code e o quadradinho (DataMatrix) da GS1; o QR Code de propaganda, ao lado do código, não atrapalha. O EconomIA procura o produto nas lojas com busca no site e, se não achar, no Open Food Facts. Confira o nome e toque em **Pôr na lista**. O item fica com o código, o que ajuda a achar exatamente o mesmo produto nas lojas, mesmo com outro nome. Código de balança ou da própria loja (os que começam com 2) só vale naquela loja.
+Toque no botão **Código de barras**, na janela Novo item (o **+**), e em **Tirar foto**: a câmera abre aqui dentro, em tela cheia, e lê o código sozinha quando ele entra no quadro (ou toque no botão do meio para tirar a foto). Também dá para digitar os números que ficam embaixo dele. A câmera só abre com o Home Assistant num endereço com https (como o do Home Assistant Cloud) ou no app do celular; sem isso, o app explica e abre a escolha da foto. No celular Android, o app lê também o código novo das embalagens, o QR Code e o quadradinho (DataMatrix) da GS1; no iPhone, use o código de barras ou digite os números. O QR Code de propaganda, ao lado do código, não atrapalha. O EconomIA procura o produto nas lojas com busca no site e, se não achar, no Open Food Facts. Confira o nome e toque em **Pôr na lista**. O item fica com o código, o que ajuda a achar exatamente o mesmo produto nas lojas, mesmo com outro nome. Código de balança ou da própria loja (os que começam com 2) só vale naquela loja.
 
 ### Sugestões ao digitar
 
@@ -314,7 +314,7 @@ Toda loja que você acompanha e que não tem preço pelo site, como Komprão e A
 
 O EconomIA já procura os preços sem nada disto. Quem quer mais preços e mais lojas liga um destes serviços em **Mais › Configurações › Integrações › Mais fontes de preço**, cada um com uma chave sua: **Shopee**, **AliExpress**, **SerpApi**, **Google Places**, **Brave Search** e **Instagram**.
 
-O cartão começa fechado. Aberto, cada serviço é uma linha, com **Ligado**, **Desligado** ou **Com erro** ao lado do nome. **Com erro** quer dizer que a chave guardada foi recusada. Toque na linha para ver onde fica a chave e colar aqui. Os serviços ligados ficam no alto, e o **Procurar** das Configurações acha cada um pelo nome.
+O cartão começa fechado. Aberto, cada serviço é uma linha, com **Ligado**, **Desligado** ou **Com erro** ao lado do nome. **Com erro** quer dizer que a chave guardada foi recusada ou, no Mercado Livre, que falta autorizar. Toque na linha para ver onde fica a chave e colar aqui. Os serviços ligados ficam no alto, e o **Procurar** das Configurações acha cada um pelo nome.
 
 ## Instagram (opcional)
 
@@ -493,7 +493,7 @@ A memória fica na pasta share do Home Assistant (`share/familia/memoria_ia.json
 
 ## Histórico de preços
 
-A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). No **Agora**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Exportar e no Backup. O preço que você pagou entra pelo **Quanto pagou?**, no aviso do **Comprei hoje**, ou pelo CorrerIA, ao anotar uma compra (diga quanto pagou, no total ou em cada unidade, e onde, ou mande a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
+A cada busca, o app guarda o menor preço de cada item da lista, um por dia (desde a versão 1.58.0). No **Agora**, o item com dois dias ou mais ganha o bloco **Histórico de preços**: fechado, diz o preço de hoje contra a média; aberto, mostra o gráfico, o menor, o maior e a média. Com menos de uma semana de preços, o app avisa que ainda é cedo para dizer se é promoção de verdade. O histórico entra no Backup; no Exportar, não. O preço que você pagou entra pelo **Quanto pagou?**, no aviso do **Comprei hoje**, ou pelo CorrerIA, ao anotar uma compra (diga quanto pagou, no total ou em cada unidade, e onde, ou mande a foto da nota): o app guarda e o histórico passa a dizer o que você pagou. A foto da nota ou do cupom de compra, mandada na conversa do CorrerIA, é lida pela IA (a loja, o dia, o total e o preço de cada item; o CPF e o nome ficam de fora) e nada é anotado antes do seu Sim.
 
 ## Gráficos
 
