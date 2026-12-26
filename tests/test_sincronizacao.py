@@ -612,6 +612,20 @@ class SincronizarAReposicao(BaseSincronizar):
             self.passa(segundo, "needs_action")
             self.assertEqual((self.desde(), self.ao_inventario()[1:]), ({"Leite": antes}, [("desfazer", {"nome": "Leite", "dura_ate": "2026-10-06"})]))
 
+    def test_sem_duracao_a_validade_volta(self):
+        """1.153.4: lá, a compra tira a validade da embalagem antiga: o Desfazer vai também com o Dura até vazio."""
+        S = self.S
+        self.inv.consumiveis = [{"nome": "Creme de mãos"}]
+        self.passa(self.creme, "completed")
+        self.passa(self.creme, "needs_action")
+        volta = ("desfazer", {"nome": "Creme de mãos", "dura_ate": ""})
+        self.assertEqual((self.compras(), self.ao_inventario(), S.SYNC["erro"]), ([], [("comprado", {"nome": "Creme de mãos"}), volta], None))
+        # o de antes recusa o vazio, e o de agora diz que não havia nada para devolver: nenhum dos dois é «não respondeu»
+        for status, resposta in ((400, None), (409, None), (200, {"ok": False, "aviso": "Ficou como estava."})):
+            del self.inv.pedidos[:]
+            self.inv.status, self.inv.resposta = status, resposta
+            self.assertEqual((S.inventario_desfazer("Creme de mãos", ""), len(self.inv.pedidos)), ({"ok": False, "aviso": ""}, 1), status)
+
     def test_o_arquivo_da_1_152_0(self):
         """A 1.152.0 guardava só o dia: o item concluído antes de atualizar e reaberto depois desfaz a compra, como antes."""
         S = self.S

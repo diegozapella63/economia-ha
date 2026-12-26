@@ -1,5 +1,5 @@
 name: EconomIA
-version: "1.153.3"
+version: "1.153.4"
 image: ghcr.io/diegozapella63/economia
 slug: ofertas_do_bairro
 description: Sua lista de compras comparada nas farmácias, mercados e pet shops perto de casa e online, com melhor tamanho, roteiro e leitura por IA.

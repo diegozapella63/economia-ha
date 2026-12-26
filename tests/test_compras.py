@@ -208,6 +208,7 @@ class InventarioFalso:
         dono = self
         self.pedidos, self.consumiveis, self.status = [], consumiveis, 200
         self.extra = {}  # 1.105.0: o que mais vai na resposta (os gostos e os odiados)
+        self.resposta = {"id": "con-001", "dura_ate": "2027-05-02"}  # a do comprado e a do desfazer
 
         class H(BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -229,7 +230,7 @@ class InventarioFalso:
                 dono.pedidos.append({"caminho": self.path, "corpo": corpo, "chave": self.headers.get("Authorization")})
                 if dono.status != 200:
                     return self._manda(dono.status, {"error": "x"})
-                self._manda(200, {"id": "con-001", "dura_ate": "2027-05-02"})
+                self._manda(200, dono.resposta)
 
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), H)
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
@@ -348,7 +349,8 @@ class ComprasPelaAPI(Servidor):
         # 1.153.0: e o Desfazer dele
         st, r = self.pedir("POST", "/api/reposicao/desfeito", {"nome": "Creme de mãos", "dura_ate": "2026-08-20"}, chave="")
         self.assertEqual((st, r["ok"]), (200, False))
-        for ruim in ({"nome": "", "dura_ate": "2026-08-20"}, {"nome": "Creme de mãos"}, {"nome": "Creme de mãos", "dura_ate": "20/08"}, ["x"]):
+        self.assertEqual(self.pedir("POST", "/api/reposicao/desfeito", {"nome": "Creme de mãos", "dura_ate": ""}, chave="")[0], 200, "1.153.4: vazio, não tinha duração")
+        for ruim in ({"nome": "", "dura_ate": "2026-08-20"}, {"nome": "Creme de mãos"}, {"nome": "Creme de mãos", "dura_ate": None}, {"nome": "Creme de mãos", "dura_ate": 0}, {"nome": "Creme de mãos", "dura_ate": "20/08"}, ["x"]):
             self.assertEqual(self.pedir("POST", "/api/reposicao/desfeito", ruim, chave="")[0], 400)
         self.assertTrue(os.path.exists(self.S.INTEGRACAO_ARQ), "o servidor grava o arquivo ao subir")
 

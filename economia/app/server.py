@@ -1475,7 +1475,8 @@ def _comprou_la(cfg, produto, cons, hoje):
 
 def _reabriu_la(cfg, estado, k, hoje):
     """1.153.0: o contrário do _comprou_la, quando a compra veio de lá e é de hoje. Devolve (se era; o item da Reposição que voltou a
-    contar de antes, ou None; o consumível e o Dura até de antes, ou None)."""
+    contar de antes, ou None; o consumível e o Dura até de antes, ou None). 1.153.4: vazio, o consumível não tinha duração, e lá a
+    validade da embalagem volta."""
     la = estado["de_la"].pop(k, None)
     la = la if isinstance(la, dict) else {"dia": la}  # a 1.152.0 guardava só o dia
     if la.get("dia") != hoje:
@@ -1489,7 +1490,7 @@ def _reabriu_la(cfg, estado, k, hoje):
     r = next((x for x in itens_reposicao(cfg) if la.get("rep") and x.get("id") == la["rep"] and x["desde"] == hoje), None)
     if r:
         r["desde"] = la["desde"]
-    return True, r, (la["con"], la["dura_ate"]) if la.get("con") and la["dura_ate"] else None
+    return True, r, (la["con"], la["dura_ate"]) if la.get("con") else None
 
 
 def _sincronizar_lista():
@@ -13451,8 +13452,8 @@ def inventario_comprado(nome, dias=None):
 
 def inventario_desfazer(nome, dura_ate):
     """1.153.0: a compra desfeita no mesmo dia (o Desfazer da tela ou o item reaberto na lista do Home Assistant): POST
-    /api/integracao/consumiveis/desfazer {nome, dura_ate}, o Dura até de antes da compra. O InventarIA sem essa rota responde 404,
-    e lá o Dura até segue contando de hoje."""
+    /api/integracao/consumiveis/desfazer {nome, dura_ate}, o Dura até de antes da compra (1.153.4: vazio, se não tinha; o InventarIA
+    de antes da 1.226.0 recusa esse). O InventarIA sem essa rota responde 404, e lá o Dura até segue contando de hoje."""
     return _inventario_compra("desfazer", {"nome": nome, "dura_ate": dura_ate})
 
 
@@ -13469,11 +13470,13 @@ def _inventario_compra(acao, corpo):
             with _SEM_PROXY.open(req, timeout=6) as r:
                 d = json.loads(_le(r, 100_000).decode("utf-8") or "null")
         except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return {"ok": False, "aviso": ""}  # não é um consumível de lá (ou o InventarIA é de antes da 1.87.0): nada a fazer
+            if e.code in (400, 404, 409):
+                return {"ok": False, "aviso": ""}  # respondeu: não é um consumível de lá, ou o InventarIA é de uma versão de antes
             continue
         except (OSError, ValueError):
             continue
+        if isinstance(d, dict) and d.get("ok") is False:  # 1.153.4: o desfazer sem nada para devolver
+            return {"ok": False, "aviso": ""}
         ate = d.get("dura_ate") if isinstance(d, dict) else ""
         return {"ok": True, "dura_ate": ate if isinstance(ate, str) and data_ok(ate) else ""}
     return {"ok": False, "aviso": "O InventarIA não respondeu."}
@@ -17272,8 +17275,8 @@ class Painel(BaseHTTPRequestHandler):
                 return None
             dado = dado if isinstance(dado, dict) else {}
             nome, ate = " ".join(str(dado.get("nome") or "").split())[:120], dado.get("dura_ate")
-            if len(norm(nome)) < 2 or not isinstance(ate, str) or not data_ok(ate):
-                return self._json(400, {"erro": "Mande nome e dura_ate (AAAA-MM-DD)."})
+            if len(norm(nome)) < 2 or ate != "" and not (isinstance(ate, str) and data_ok(ate)):
+                return self._json(400, {"erro": "Mande nome e dura_ate (AAAA-MM-DD, ou vazio)."})
             return self._json(200, inventario_desfazer(nome, ate))
         if rota == "/api/limpar-preco":  # 1.130.3: limpa os preços e o que foi pesquisado de um item
             dado = self._corpo()

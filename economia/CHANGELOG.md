@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.153.4
+
+- **Desfazer a compra**: num consumível do InventarIA sem duração, a validade da embalagem antiga também volta. Precisa do
+  InventarIA 1.226.0.
+
 ## 1.153.3
 
 - **Lojas**: quando a internet cai no meio da resposta de uma loja, a tela diz que ela ficou sem resposta, e o preço de antes

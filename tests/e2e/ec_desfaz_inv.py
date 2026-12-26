@@ -62,13 +62,13 @@ async def main():
                 await salvo(app, lambda c: c["reposicao"][0]["desde"] == dia(-60))
                 check(app.config_salva()["reposicao"][0]["desde"] == dia(-60), f"{w}: a Reposição daqui também volta")
 
-                # sem um Dura até de antes, não há o que devolver; e o Desfazer dela não repete o da outra
+                # sem um Dura até de antes, vai vazio (1.153.4: lá, a validade volta); e o Desfazer dela não repete o da outra
                 mandados.clear()
                 await compra("Café Solar 500 g")
                 await pg.click("#selDesfazer")
-                await ate(lambda: len(mandados) == 1)
+                await ate(lambda: len(mandados) == 2)
                 await pg.wait_for_timeout(700)
-                check(mandados == [("comprado", {"nome": "Café Solar"})], f"{w}: sem o Dura até, só o aviso da compra ({mandados})")
+                check(mandados == [("comprado", {"nome": "Café Solar"}), ("desfeito", {"nome": "Café Solar", "dura_ate": ""})], f"{w}: sem o Dura até, vai vazio ({mandados})")
                 check(not pg.erros, f"{w}: sem erros na página ({pg.erros})")
                 await b.close()
 
