@@ -38,7 +38,7 @@ class Compras(Cenario):
         self.S.publicar_integracao()
         arq = self.S.INTEGRACAO_ARQ
         a = json.loads(_ler(arq))
-        self.assertEqual(sorted(a), ["app", "chave", "compras", "compras_de", "gravado_em", "ip_url", "nome", "url", "versao"])
+        self.assertEqual(sorted(a), ["app", "chave", "compras", "compras_de", "gravado_em", "ip_url", "nome", "nota", "url", "versao"])
         self.assertEqual((a["app"], a["nome"], a["compras"], a["versao"], a["compras_de"]),
                          ("economia", "EconomIA", "/api/integracao/compras", self.S.VERSAO, ["InventarIA"]))
         self.assertGreaterEqual(len(a["chave"]), 32)
@@ -458,3 +458,125 @@ class ComprasPelaAPI(Servidor):
         liga()
         self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Reposição › Remédios do CronologIA"))
         self.assertFalse(os.path.exists(self.S.INTEGRACAO_ARQ))
+
+
+class NotaFiscal(Cenario):
+    """1.158.0 (a ideia EC-N01): a nota fiscal lida no InventarIA marca a lista daqui, com o preço pago."""
+
+    def setUp(self):
+        super().setUp()
+        self.S.hoje_br = lambda: HOJE
+
+    def casa(self, *nomes, **mais):
+        self.config(**{"lista": [{"produto": n, "compras": []} for n in nomes], "repor": {"inventario": True}, **mais})
+
+    def ver(self, *linhas, **mais):
+        r = self.S.compras_fazer({"acao": "nota_ver", "data": HOJE, "itens": [x if isinstance(x, dict) else {"nome": x} for x in linhas], **mais})
+        nome = lambda n: linhas[n]["nome"] if isinstance(linhas[n], dict) else linhas[n]  # noqa: E731
+        return {c["produto"]: [nome(n) for n in c["linhas"]] for c in r["certos"]}, {nome(d["linha"]): d["opcoes"] for d in r["duvidas"]}
+
+    def item(self, nome):
+        return next(i for i in self.S.ler_config()["lista"] if self.S.nome_item(i) == nome)
+
+    def test_o_que_casa_com_certeza(self):
+        self.casa("Leite", "Leite integral", "Arroz 5 kg", "Bananas", "Pão", "Queijo", "Açúcar", "Coxinha da asa ou asinha", "Creme de leite")
+        certos, duvidas = self.ver("LEITE INTEGRAL AURORA 1L", "ARROZ LUME T1 5KG", {"nome": "BANANA PRATA", "un": "KG"}, "PAO FRANCES", "PAO DE QUEIJO LUME 400G",
+                                   "Leite Condensado Lume 395g", "ACUCAR REFINADO LUME 1KG", "ACUCAR CRISTAL AURORA 1KG", "ASINHA FGO CONG 1KG", "SACOLA PLASTICA", "", "x")
+        self.assertEqual(certos, {"Leite integral": ["LEITE INTEGRAL AURORA 1L"], "Arroz 5 kg": ["ARROZ LUME T1 5KG"], "Bananas": ["BANANA PRATA"], "Pão": ["PAO FRANCES"],
+                                  "Açúcar": ["ACUCAR REFINADO LUME 1KG", "ACUCAR CRISTAL AURORA 1KG"], "Coxinha da asa ou asinha": ["ASINHA FGO CONG 1KG"]},
+                         "o Leite integral, que diz mais que o Leite; o pão de queijo não é o Pão nem o Queijo")
+        self.assertEqual(duvidas, {})
+
+    def test_o_que_a_pessoa_escolhe(self):
+        self.casa("Leite", "Sabão em pó", "Arroz 5 kg", "Creme de leite", "Café Lume tradicional", "Café Lume forte", "Detergente neutro", "Pão")
+        certos, duvidas = self.ver("SAB PO LUME 800G", "LTE DESN AURORA 1L", "CR LEITE AURORA 200G", "ARROZ LUME 1KG", "CAFE LUME 500G", "PO DESCOLORANTE", "MACA GALA")
+        self.assertEqual(certos, {})
+        self.assertEqual(duvidas, {"SAB PO LUME 800G": ["Sabão em pó"], "LTE DESN AURORA 1L": ["Leite"], "CR LEITE AURORA 200G": ["Creme de leite", "Leite"],
+                                   "ARROZ LUME 1KG": ["Arroz 5 kg"], "CAFE LUME 500G": ["Café Lume forte", "Café Lume tradicional"]},
+                         "abreviado, de outro tamanho ou com menos palavras: pergunta")
+        self.casa("Leite")
+        self.assertEqual(self.ver("LEITE AURORA 1L", "LTE DESN AURORA 1L"), ({"Leite": ["LEITE AURORA 1L"]}, {}), "o Leite já está certo: a abreviada não pergunta")
+        self.casa("Leite", "leite 1 L")
+        self.assertEqual(self.ver("LEITE AURORA 1L"), ({}, {"LEITE AURORA 1L": ["Leite", "leite 1 L"]}), "dois que dizem o mesmo: pergunta")
+
+    def test_o_nome_da_nota_e_o_completo(self):
+        self.casa("Detergente neutro")
+        self.assertEqual(self.ver({"nome": "Detergente Neutro Lume 500 ml", "original": "DET NEUT LUME"})[0], {"Detergente neutro": ["Detergente Neutro Lume 500 ml"]})
+        self.S.vocab()["marcas"].add("aurora")
+        self.addCleanup(self.S.vocab()["marcas"].discard, "aurora")
+        self.assertEqual(self.ver("Aurora Detergente Neutro")[0], {"Detergente neutro": ["Aurora Detergente Neutro"]}, "a marca na frente")
+        for itens in (None, [], [{"nome": ""}, "x"], "Leite"):
+            with self.assertRaisesRegex(self.S.ErroFerramenta, "Mande os itens da nota"):
+                self.S.compras_fazer({"acao": "nota_ver", "itens": itens})
+
+    def comprei(self, *itens, **mais):
+        return self.S.compras_fazer({"acao": "nota_comprei", "data": HOJE, "loja": "SUPERMERCADO SOLARIS LTDA", "total": 60.5,
+                                     "itens": [{"produto": p, "valor": v, "qtd": q} for p, v, q in itens], **mais})
+
+    def test_marca_com_o_preco_e_desfaz(self):
+        S = self.S
+        self.casa(lista=[{"produto": "Leite", "compras": ["2026-10-20"], "listas": ["sem", "men"]}, {"produto": "Café", "compras": [], "listas": ["sem"]}, "Pão"],
+                  opcoes={"listas": True}, listas=[{"id": "sem", "nome": "Semanal", "padrao": True}, {"id": "men", "nome": "Mensal", "comprados": ["leite"]}],
+                  reposicao=[{"id": "r1", "nome": "Café", "cada": 1, "unidade": "mes", "desde": "2026-10-01"}])
+        antes, rev = S.ler_config(), S.ler_config()["rev"]
+        with unittest.mock.patch.object(S, "inventario_comprado") as avisou, unittest.mock.patch.object(S, "_sincronizar_logo") as ha:
+            r = self.comprei(("Leite", 9.98, 2), ("Leite", 6.02, 1), ("Café", "21,90", 1), ("Pão", 5.32, 0.532), ("Arroz", 30, 1))
+            self.assertEqual((r["marcados"], avisou.called, ha.called), (["Leite", "Café", "Pão"], False, False), "o Arroz não está na lista; o InventarIA já sabe")
+        cfg = S.ler_config()
+        self.assertEqual(cfg["rev"], rev + 1, "uma gravação só")
+        self.assertEqual([self.item(n)["compras"] for n in ("Leite", "Café", "Pão")], [["2026-10-20", HOJE], [HOJE], [HOJE]])
+        self.assertEqual([sorted(l.get("comprados") or []) for l in cfg["listas"]], [["cafe", "leite"], ["leite"]])
+        self.assertEqual(cfg["reposicao"][0]["desde"], HOJE, "a Reposição recomeça")
+        self.assertEqual([S.pagos_de(n)[-1][:2] for n in ("Leite", "Café", "Pão")], [[HOJE, 5.33], [HOJE, 21.9], [HOJE, 10.0]], "o preço de um, e o do quilo")
+        self.assertEqual([(e["fonte"], e["total"]) for e in S.gastos_ler(HOJE)["dias"][HOJE]], [("nota", 60.5)], "o total da nota, uma vez")
+        self.assertEqual(self.ver("LEITE AURORA 1L", "CAFE LUME 500G"), ({}, {}), "a mesma nota de novo: nada a marcar")
+        self.assertEqual(S.compras_fazer({"acao": "nota_desfazer", "id": r["id"]})["ok"], True)
+        cfg = S.ler_config()
+        self.assertEqual([self.item(n)["compras"] for n in ("Leite", "Café", "Pão")], [["2026-10-20"], [], []])
+        self.assertEqual([sorted(l.get("comprados") or []) for l in cfg["listas"]], [[], ["leite"]], "o que a Mensal já tinha fica")
+        self.assertEqual((cfg["reposicao"][0]["desde"], [S.pagos_de(n) for n in ("Leite", "Café", "Pão")]), ("2026-10-01", [[], [], []]))
+        self.assertFalse(S.gastos_ler(HOJE)["dias"].get(HOJE))
+        self.assertEqual(len(antes["lista"]), len(cfg["lista"]))
+        with self.assertRaisesRegex(S.ErroFerramenta, "não dá mais para desfazer"):
+            S.compras_fazer({"acao": "nota_desfazer", "id": r["id"]})
+
+    def test_a_nota_de_outro_dia(self):
+        S = self.S
+        self.casa(lista=[{"produto": "Leite", "compras": ["2026-10-30"], "listas": ["sem"]}, {"produto": "Café", "compras": [], "listas": ["sem"]}], opcoes={"listas": True},
+                  listas=[{"id": "sem", "nome": "Semanal"}], reposicao=[{"id": "r1", "nome": "Leite", "cada": 1, "unidade": "semana", "desde": "2026-10-30"}],
+                  sync={"ativo": True, "entidade": "todo.casa"})
+        with unittest.mock.patch.object(S, "_sincronizar_logo") as ha:
+            r = self.comprei(("Leite", 5, 1), ("Café", 0, 0), data="2026-10-25", total=None)
+            self.assertTrue(ha.called)
+        cfg = S.ler_config()
+        self.assertEqual((cfg["listas"][0]["comprados"], cfg["reposicao"][0]["desde"]), (["cafe"], "2026-10-30"), "o Leite foi comprado depois da nota: segue como está")
+        self.assertEqual((self.item("Leite")["compras"], S.pagos_de("Leite"), S.pagos_de("Café")), (["2026-10-25", "2026-10-30"], [["2026-10-25", 5.0, "SUPERMERCADO SOLARIS LTDA"]], []))
+        diario = S.DIARIO[-2:]
+        pagina = {"lista": [{"produto": "Leite", "compras": []}, {"produto": "Café", "compras": [], "listas": ["sem"]}], "opcoes": {"listas": True}, "listas": [{"id": "sem", "nome": "Semanal"}]}
+        for d in diario:
+            S.aplicar_diario(pagina, d)
+        self.assertEqual((pagina["listas"][0]["comprados"], pagina["lista"][1]["compras"]), (["cafe"], ["2026-10-25"]), "a página aberta junta a compra de outro dia")
+        S.compras_fazer({"acao": "nota_desfazer", "id": r["id"]})
+        S.aplicar_diario(pagina, S.DIARIO[-1])
+        self.assertEqual((pagina["listas"][0]["comprados"], pagina["lista"][1]["compras"]), ([], []))
+        self.assertEqual(S._nota_dia({"data": "2026-12-25"}), HOJE, "um dia que não chegou é hoje")
+
+    def test_a_loja_com_o_nome_das_ofertas(self):
+        S, of = self.S, {"categorias": [{"id": "mercados", "redes": [{"id": "lume", "nome": "Lume"}, {"id": "lumec", "nome": "Lume Center"}]}]}
+        self.assertEqual([S._loja_da_nota(n, {}, of) for n in ("SUPERMERCADO LUME LTDA", "LUME CENTER S/A", "Mercado  da Ana", None)], ["Lume", "Lume Center", "Mercado da Ana", ""])
+
+    def test_o_que_nao_da(self):
+        S = self.S
+        self.casa("Leite")
+        with self.assertRaisesRegex(S.ErroFerramenta, "não estão mais na lista"):
+            self.comprei(("Arroz", 5, 1))
+        with self.assertRaisesRegex(S.ErroFerramenta, "acao vale"):
+            S.compras_fazer({"acao": "nota_ver", "nome": "Leite", "itens": [{"nome": "Leite"}]}, "CronologIA")
+        ids = []
+        with unittest.mock.patch.object(S, "guardar_versao", side_effect=OSError("cheio")):
+            for _ in range(31):
+                ids.append(self.comprei(("Leite", 5, 1))["id"])
+        with self.assertRaisesRegex(S.ErroFerramenta, "não dá mais"):
+            S.compras_fazer({"acao": "nota_desfazer", "id": ids[0]})
+        S.PAGO_FEITOS.clear()
+        self.assertTrue(S.compras_fazer({"acao": "nota_desfazer", "id": ids[-1]})["ok"], "sem o preço para desfazer, a compra volta")

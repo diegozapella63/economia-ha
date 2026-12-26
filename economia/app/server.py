@@ -1291,7 +1291,7 @@ def aplicar_diario(cfg, d):
         renomear_item(cfg, d["produto"], d["para"])
         return
     if d["tipo"] == "reabriu":  # 1.152.0: reaberto na lista do Home Assistant
-        reabre_item(cfg, d["produto"], d.get("data"))
+        reabre_item(cfg, d["produto"], d.get("data"), d.get("listas"))
         return
     lista = cfg.setdefault("lista", [])
     k = norm(d["produto"])
@@ -1318,7 +1318,7 @@ def aplicar_diario(cfg, d):
     if d["tipo"] == "compra" and d.get("data"):
         if d["data"] not in item.setdefault("compras", []):
             item["compras"].append(d["data"])
-        if d["data"] == hoje_br():
+        if d["data"] == hoje_br() or d.get("marca"):  # 1.158.0: marca, a compra de uma nota fiscal de outro dia
             marca_comprado(cfg, d["produto"])
     if d["tipo"] == "campos":  # 1.51.0: a quantidade e o setor mudados pela CorrerIA
         _aplicar_campos(item, d["campos"])
@@ -14344,6 +14344,7 @@ def publicar_integracao(cfg=None):
         url, ip_url = correria_endereco()
         corpo = {"app": "economia", "nome": "EconomIA", "versao": VERSAO, "gravado_em": agora(),
                  "url": url, "ip_url": ip_url, "chave": integracao_chave(), "compras": "/api/integracao/compras", "compras_de": de,
+                 **({"nota": True} if "InventarIA" in de else {}),  # 1.158.0: o InventarIA pode mandar a nota fiscal (nota_ver)
                  **({"sair": "/api/integracao/sair"} if sair else {})}
         os.makedirs(SHARE, exist_ok=True)
         tmp = INTEGRACAO_ARQ + ".tmp"
@@ -14573,6 +14574,216 @@ def compras_varios(acao, nomes, app):
     return {"versao": VERSAO, **({"postos": feitos, "novos": novos} if por else {"tirados": feitos}), "lista": str(pad["nome"]) if pad else ""}
 
 
+# ---------- 1.158.0 (a ideia aprovada EC-N01, A nota fiscal marca a lista e o preço pago; o dono: "EconomIA / tá liberado as
+# ideias, pode fazer"): o InventarIA manda as linhas da Nota fiscal que ele leu. nota_ver só lê: diz o que da lista está na nota
+# com certeza e o que a pessoa precisa escolher. nota_comprei anota a compra, o preço de cada um e o total da nota, e
+# recomeça a Reposição. nota_desfazer volta tudo. Nada volta para o InventarIA: a nota já cuidou dos consumíveis de lá ----------
+NOTA_ITENS = 200
+NOTA_OPCOES = 4  # os itens da lista oferecidos em cada linha em dúvida
+NOTA_FEITAS = {}  # {id: o que cada nota mudou}, as 30 últimas, até o app reiniciar
+_nota_trava = threading.Lock()
+
+
+def _abreviada(p, w):
+    """A palavra p da nota é a palavra w do item inteira, cortada («deterg», «cr») ou só com algumas letras, na ordem («lte»)?"""
+    if p == w or len(p) == 2 and w.startswith(p):
+        return True
+    if not 3 <= len(p) < len(w) or p[0] != w[0]:
+        return False
+    letras = iter(w)
+    return all(c in letras for c in p)
+
+
+def _tem_abreviado(item, nome):
+    """Cada palavra do item está na linha da nota, inteira ou abreviada, e a primeira dele, entre as duas primeiras dela
+    («SAB PO OMO 800G» no «Sabão em pó»)."""
+    ws, ps = [_singular(w) for w in palavras_busca(item)], [_singular(p) for p in palavras_busca(nome)]
+    if not ws or not any(_abreviada(p, ws[0]) for p in ps[:2]):
+        return False
+    for w in ws:
+        p = next((p for p in ps if _abreviada(p, w)), None)
+        if p is None:
+            return False
+        ps.remove(p)
+    return True
+
+
+def _nota_casa(item, linhas):
+    """De cada linha da nota ([(nomes, unidade)]): 2, é este item da lista, com certeza; 1, pode ser; 0, não é. A certeza é a regra
+    do Buscar item (ofertas_do_item) com o tipo do item no começo da linha, como a nota escreve."""
+    ofertas = [{"produto": n, "l": l, **({"unidade": un} if un else {})} for l, (nomes, un) in enumerate(linhas) for n in nomes]
+    mesmas, outras = ofertas_do_item(item, ofertas)
+    tipos = {_singular(palavras_busca(a)[0]) for a in alternativas(item) if palavras_busca(a)}
+    marcas, notas = vocab()["marcas"], [0] * len(linhas)
+    for o in mesmas:
+        ps = [_singular(p) for p in palavras_busca(o["produto"])]
+        while ps and ps[0] in marcas and ps[0] not in tipos:
+            ps.pop(0)
+        notas[o["l"]] = max(notas[o["l"]], 2 if ps and ps[0] in tipos else 1)
+    for o in outras:  # o mesmo produto, em outro tamanho
+        notas[o["l"]] = max(notas[o["l"]], 1)
+    for o in ofertas:
+        if notas[o["l"]]:
+            continue
+        a, b = set(_chave_parecida(o["produto"])), _chave_parecida(item)
+        # a nota diz menos que o item («CAFE LUME» no «Café Lume tradicional») ou abrevia
+        menos = a and b and b[0] in a and a < set(b)
+        curta = _tem_abreviado(item, o["produto"]) and not set(b) <= a  # sem abreviar nada, a regra já disse que é outro produto
+        notas[o["l"]] = 1 if menos or curta else 0
+    return notas
+
+
+def _nota_dia(dado):
+    """O dia da nota; sem ele ou no futuro (o relógio de quem mandou), hoje."""
+    data = str(dado.get("data") or "")
+    return data if data_ok(data) and data <= hoje_br() else hoje_br()
+
+
+def nota_ver(dado, app="InventarIA"):
+    """{data, itens: [{nome, original?, un?}]} → {certos: [{produto, linhas: [n]}], duvidas: [{linha: n, opcoes: [produto]}]}. O que já
+    tem compra e preço nesse dia (a mesma nota outra vez) fica de fora."""
+    cfg, data = ler_config(), _nota_dia(dado)
+    linhas = []
+    for x in (dado.get("itens") if isinstance(dado.get("itens"), list) else [])[:NOTA_ITENS]:
+        x = x if isinstance(x, dict) else {}
+        nomes = [n for n in dict.fromkeys(" ".join(str(x.get(c) or "").split())[:200] for c in ("nome", "original")) if len(norm(n)) >= 2]
+        linhas.append((nomes, "kg" if norm(x.get("un")) == "kg" else ""))
+    if not any(nomes for nomes, _ in linhas):
+        raise ErroFerramenta("Mande os itens da nota, de 1 a 200.")
+    por_linha = [[] for _ in linhas]  # [(nota, palavras do item, produto)]
+    for i in cfg.get("lista") or []:
+        n = nome_item(i)
+        if not n or isinstance(i, dict) and data in (i.get("compras") or []) and any(p[0] == data for p in pagos_de(n)):
+            continue
+        for l, nota in enumerate(_nota_casa(n, linhas)):
+            if nota:
+                por_linha[l].append((nota, len(palavras_busca(n)), n))
+    certos, duvidas = {}, []
+    for l, achados in enumerate(por_linha):
+        sim = [(q, n) for nota, q, n in achados if nota == 2]
+        # «Leite» e «Leite integral» na lista: a linha é do que diz mais
+        mais = [n for q, n in sim if q == max(x for x, _ in sim)]
+        if len(mais) == 1:
+            certos.setdefault(mais[0], []).append(l)
+        elif achados:
+            duvidas.append({"linha": l, "opcoes": mais or [n for _, _, n in sorted(achados, key=lambda x: (-x[1], norm(x[2])))]})
+    # a que mais parece já está certa por outra linha: não pergunta
+    out = [{"linha": d["linha"], "opcoes": [n for n in d["opcoes"] if n not in certos][:NOTA_OPCOES]} for d in duvidas if d["opcoes"][0] not in certos]
+    return {"versao": VERSAO, "certos": [{"produto": n, "linhas": ls} for n, ls in certos.items()], "duvidas": out}
+
+
+def _loja_da_nota(emitente, cfg, of):
+    """A loja da nota com o nome das ofertas, para o Quanto pagou e o Gasto por loja falarem da mesma: «SUPERMERCADO LUME LTDA» é o
+    Lume. Uma que o app não conhece fica como está na nota."""
+    k = f" {norm(emitente)} "
+    nomes = [i["nome"] for i in redes_acompanhadas(cfg, of)[0].values() if len(norm(i["nome"])) >= 3 and f" {norm(i['nome'])} " in k]
+    return max(nomes, key=len) if nomes else " ".join(str(emitente or "").split())[:60]
+
+
+def _compra_da_nota(cfg, i, data):
+    """Anota no item i da lista a compra do dia da nota. Devolve (o que o Desfazer desfaz, a mudança para o diário). Uma nota de antes
+    da última compra só guarda o dia: não marca a lista de agora nem recomeça a Reposição."""
+    lista = cfg["lista"]
+    if not isinstance(lista[i], dict):
+        lista[i] = {"produto": nome_item(lista[i]), "compras": []}
+    item, nome = lista[i], nome_item(lista[i])
+    compras = item.setdefault("compras", [])
+    nova, atual = data not in compras, not any(data_ok(c) and c > data for c in compras)
+    if nova:
+        compras.append(data)
+        compras.sort()
+    sem = [l for l in cfg.get("listas") or [] if isinstance(l, dict) and norm(nome) not in _comprados_da(l)]
+    marcou = atual and marca_comprado(cfg, nome)
+    feito = {"produto": nome, "nova": nova, "listas": [l["id"] for l in sem if norm(nome) in _comprados_da(l)]}
+    mud = {"tipo": "compra", "produto": nome, "data": data, "marca": marcou}
+    r = _repor_do_nome(cfg, itens_reposicao(cfg), nome)
+    if r and atual and r["desde"] < data:
+        r["id"] = r.get("id") or "r" + secrets.token_hex(4)
+        feito.update(rep=r["id"], desde=r["desde"])
+        r["desde"] = data
+        mud["repor"] = dict(r)
+    return feito, mud if nova or marcou or feito.get("rep") else None
+
+
+def _nota_gravar(cfg, mudancas, app, texto_log):
+    try:
+        guardar_versao("auto")
+    except OSError as e:
+        log(f"versão anterior: {e}")
+    _no_diario(mudancas, gravar_config(cfg, por=app)["rev"])
+    log(f"{app}: {texto_log}")
+
+
+def nota_comprei(dado, app="InventarIA"):
+    """{data, loja, total, itens: [{produto, valor, qtd}]} → {marcados: [produto], id}. produto: o nome do item na lista; valor, o
+    total da linha. O mesmo item em duas linhas soma."""
+    data, of, juntos = _nota_dia(dado), ler_json(OFERTAS, {}) or {}, {}
+    for x in (dado.get("itens") if isinstance(dado.get("itens"), list) else [])[:NOTA_ITENS]:
+        k = norm(x.get("produto")) if isinstance(x, dict) else ""
+        if k:
+            j = juntos.setdefault(k, [0.0, 0.0])
+            j[0] += _valor_pago(x.get("valor")) or 0
+            j[1] += _quantidade_paga(x.get("qtd")) or 1
+    feitos, mudancas, pagos = [], [], []
+    with _cfg_trava:
+        cfg = ler_config()
+        for i, it in enumerate(cfg.get("lista") or []):
+            j = juntos.pop(norm(nome_item(it)), None)
+            if j is None:
+                continue
+            feito, mud = _compra_da_nota(cfg, i, data)
+            feitos.append(feito)
+            mudancas += [mud] if mud else []
+            if j[0]:
+                pagos.append({"produto": feito["produto"], "preco": max(0.01, round(j[0] / j[1], 2))})
+        if not feitos:
+            raise ErroFerramenta("Estes itens não estão mais na lista do EconomIA.")
+        if mudancas:
+            _nota_gravar(cfg, mudancas, app, f"nota fiscal, {len(feitos)} na lista")
+    pago = None
+    if pagos:
+        soma = round(sum(_valor_pago(x.get("valor")) or 0 for x in dado["itens"] if isinstance(x, dict)), 2)
+        pago = pago_guardar({"data": data, "loja": _loja_da_nota(dado.get("loja"), cfg, of), "itens": pagos,
+                             "total": _valor_pago(dado.get("total")) or soma}, fonte="nota")["id"]
+    k = secrets.token_hex(8)
+    with _nota_trava:
+        NOTA_FEITAS[k] = {"data": data, "itens": feitos, "pago": pago}
+        for velho in list(NOTA_FEITAS)[:-30]:
+            del NOTA_FEITAS[velho]
+    if mudancas and sync_ligado(cfg):
+        _sincronizar_logo()
+    return {"versao": VERSAO, "marcados": [f["produto"] for f in feitos], "id": k}
+
+
+def nota_desfazer(dado, app="InventarIA"):
+    """O contrário do nota_comprei: {id}. O que mudou depois fica."""
+    with _nota_trava:
+        f = NOTA_FEITAS.pop(str(dado.get("id") or ""), None)
+    if not f:
+        raise ErroFerramenta("Esta compra não dá mais para desfazer aqui. Desfaça na lista do EconomIA.")
+    with _cfg_trava:
+        cfg, mudancas = ler_config(), []
+        for x in f["itens"]:
+            dia = f["data"] if x["nova"] else None
+            mudou = reabre_item(cfg, x["produto"], dia, x["listas"])
+            r = next((r for r in itens_reposicao(cfg) if x.get("rep") and r.get("id") == x["rep"] and r["desde"] == f["data"]), None)
+            if r:
+                r["desde"] = x["desde"]
+            if mudou or r:
+                mudancas.append({"tipo": "reabriu", "produto": x["produto"], "data": dia, "listas": x["listas"], **({"repor": dict(r)} if r else {})})
+        if mudancas:
+            _nota_gravar(cfg, mudancas, app, f"nota fiscal desfeita, {len(mudancas)} na lista")
+    if f["pago"]:
+        try:
+            pago_desfazer(f["pago"])
+        except ErroBusca as e:  # guardado há muitas compras: o preço fica
+            log(f"nota fiscal: {e}")
+    return {"versao": VERSAO, "ok": True}
+
+
+NOTA_ACOES = {"nota_ver": nota_ver, "nota_comprei": nota_comprei, "nota_desfazer": nota_desfazer}
+
+
 def compras_fazer(dado, app="InventarIA"):
     """O Pôr na lista, o Tirar da lista, o Repor e o Tirar da Reposição da ficha do consumível e do remédio: as mesmas regras
     das ferramentas (`_ferr_por`, `_ferr_tirar`, `_ferr_repor`, `_ferr_tirar_rep`), com a revisão nova e o diário, para a
@@ -14582,6 +14793,8 @@ def compras_fazer(dado, app="InventarIA"):
         return compras_na_lista(dado.get("nomes"))
     if acao in ("saber_varios", "lista_varios", "tirar_varios"):
         return compras_varios(acao, dado.get("nomes"), app)
+    if acao in NOTA_ACOES and app == "InventarIA":
+        return NOTA_ACOES[acao](dado, app)
     nome = _texto_arg(dado, "nome")
     if acao not in ("lista", "repor", "tirar_lista", "tirar_repor"):
         raise ErroFerramenta("acao vale lista, repor, tirar_lista ou tirar_repor.")
@@ -15343,12 +15556,12 @@ def marca_comprado(cfg, produto):
     return mudou
 
 
-def reabre_item(cfg, produto, data=None):
+def reabre_item(cfg, produto, data=None, listas=None):
     """1.152.0: o contrário do marca_comprado: o item volta a faltar nas listas prontas e, com a `data`, a compra desse dia sai.
-    Devolve se algo mudou."""
+    1.158.0: `listas`, só nestas (os ids). Devolve se algo mudou."""
     k, mudou = norm(produto), False
     for l in cfg.get("listas") or []:
-        if isinstance(l, dict) and k in _comprados_da(l):
+        if isinstance(l, dict) and k in _comprados_da(l) and (listas is None or l.get("id") in listas):
             _volta_a_faltar(l, k)
             mudou = True
     for i in cfg.get("lista") or []:
@@ -15496,8 +15709,9 @@ def _valor_pago(v):
     return n if n and n < 1000000 else None
 
 
-def pago_guardar(d):
-    """O preço pago de uma compra já anotada: {data, loja, itens: [{produto, preco?, qtd?}], total?} → {ok, id}."""
+def pago_guardar(d, fonte="compra"):
+    """O preço pago de uma compra já anotada: {data, loja, itens: [{produto, preco?, qtd?}], total?} → {ok, id}. fonte: a do total
+    no registro de gastos («nota», o total de uma nota fiscal)."""
     hoje = hoje_br()
     data = min(str(d.get("data") or hoje), hoje)  # o relógio do aparelho um pouco na frente, à meia-noite: vale o dia daqui
     loja = " ".join(str(d.get("loja") or "").split())[:60]
@@ -15511,7 +15725,7 @@ def pago_guardar(d):
         raise ErroBusca("Escreva quanto pagou, em reais.")
     # o gasto antes dos preços: sem o arquivo, ele começa dos preços pagos, e a compra contaria duas vezes
     if total:
-        gasto, saem = _gasto_registrar(data, loja, total, "compra")
+        gasto, saem = _gasto_registrar(data, loja, total, fonte)
     else:
         gasto, saem = _gasto_registrar(data, loja, round(itens[0][1] * itens[0][2], 2), "item", itens[0][0])
     feito = {"data": data, "gasto": gasto, "saem": saem, "pagos": [(norm(nome), *anotar_pago(nome, data, v, loja)) for nome, v, _ in itens if v]}

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.158.0
+
+- **A nota fiscal marca a lista**: no InventarIA 1.228.0 ou mais novo, depois do **Adicionar** da **Nota fiscal**, os itens da lista que estão na nota aparecem para marcar de uma vez. O preço de cada um entra no **Quanto pagou** e no **Histórico de preços**, com a loja e o dia da nota, e a **Reposição** recomeça. Precisa de **Consumíveis do InventarIA** ligado em **Mais › Configurações › Opções › Reposição**.
+- **Lista da Alexa**: em **Mais › Configurações › Integrações › Lista do Home Assistant**, o **Como usar a lista da Alexa** traz os passos. O que alguém pedir à Alexa entra na lista da casa.
+
 ## 1.157.0
 
 - **De graça na Farmácia Popular**: o remédio da sua lista ou da **Reposição** que o programa do governo dá ganha a etiqueta **De graça**.

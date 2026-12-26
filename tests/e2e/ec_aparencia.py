@@ -210,6 +210,20 @@ async def main():
             check(sync["ativo"] and sync["entidade"] == "todo.compras", "sincronizando com Compras")
             check("Conferida" in await pg.text_content("#syncInfo"), "mostra quando conferiu")
             await pg.locator('#v-mais section[aria-labelledby="h-ha"]').screenshot(path=SHOTS + "/ecap-lista-ha.png")
+            # 1.158.0: os passos da lista da Alexa, fechados de início
+            check(not await pg.evaluate("document.getElementById('alexaComo').open"), "Como usar a lista da Alexa: fechado de início")
+            await pg.click("#alexaComo > summary")
+            passos = await pg.locator("#alexaComo ol.passos li").all_inner_texts()
+            check(len(passos) == 4 and "aplicativo autenticador" in passos[0] and "Alexa Devices" in passos[1] and "Sincronizar com" in passos[2], f"os quatro passos ({passos})")
+            for w in (320, 390, 1280):
+                await pg.set_viewport_size({"width": w, "height": 844})
+                await pg.wait_for_timeout(250)
+                sobra = await pg.evaluate("""() => { const s = document.getElementById('h-ha').closest('section'), R = s.getBoundingClientRect().right;
+                  return [...s.querySelectorAll('#alexaComo, #alexaComo *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > R + 1).map((e) => e.tagName); }""")
+                check(sobra == [], f"{w} px: os passos cabem no cartão ({sobra})")
+                await pg.locator('#v-mais section[aria-labelledby="h-ha"]').screenshot(path=SHOTS + f"/ecap-alexa-{w}.png")
+            await pg.set_viewport_size({"width": 390, "height": 844})
+            await pg.click("#alexaComo > summary")
             await pg.click("#syncNovos")
             await pg.wait_for_timeout(500)
             check(app.config_salva()["sync"]["enviar_novos"] is False, "Itens novos daqui vão para lá: desligado")

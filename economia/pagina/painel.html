@@ -3063,6 +3063,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div><h3 class="set-t">Sincronizar com</h3><p class="sec-meta" id="syncInfo"></p></div>
         <select class="field" id="syncEnt" aria-label="Lista do Home Assistant"></select>
       </div>
+      <!-- 1.158.0 (a ideia aprovada EC-N02, Pedir à Alexa e cair na lista da casa): a integração Alexa Devices traz as listas dela como listas de tarefas -->
+      <details class="ml-como" id="alexaComo"><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Como usar a lista da Alexa</summary>
+        <ol class="passos">
+          <li>No site da Amazon, na sua conta, ligue a <b>verificação em duas etapas</b> com um aplicativo autenticador. O código por SMS não serve.</li>
+          <li>No Home Assistant, em <b>Configurações › Dispositivos e serviços › Adicionar integração</b>, escolha <b><a class="site" href="https://www.home-assistant.io/integrations/alexa_devices/" target="_blank" rel="noopener noreferrer">Alexa Devices</a></b>. Entre com o e-mail, a senha e o código do aplicativo.</li>
+          <li>Volte aqui e escolha a lista de compras da Alexa em <b>Sincronizar com</b>.</li>
+          <li>Peça: «Alexa, põe leite na lista de compras». O leite entra na lista da casa.</li>
+        </ol>
+      </details>
       <div class="set-row">
         <div><h3 class="set-t"><label for="syncNovos">Itens novos daqui vão para lá</label></h3></div>
         <input type="checkbox" class="switch" role="switch" id="syncNovos">
