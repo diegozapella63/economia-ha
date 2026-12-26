@@ -467,7 +467,7 @@ li.deal > .off{grid-column:2;justify-self:start}
 .cmp > ul{margin-top:8px}
 .cmp.caro > .cmp-t{color:var(--deal)}
 .cmp.ok > .cmp-t{color:var(--accent-text)}
-.cmp .i-chip{display:flex;align-items:baseline;justify-content:center;gap:5px;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}
+.cmp .i-chip{display:flex;align-items:baseline;justify-content:center;gap:5px;width:100%;padding:6px 9px;color:inherit;text-decoration:none;min-width:0}
 /* 1.153.0 (EC-R46): a loja da internet é um botão, com o escudo: o toque mostra a nota do Reclame Aqui */
 .cmp button.i-chip{width:100%;border:0;background:none;font:inherit}
 .cmp button.i-chip svg{width:14px;height:14px;flex:none;align-self:center;fill:none;stroke:var(--accent-text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -976,6 +976,7 @@ html.selecionando #listaBarra{display:none}
 .sim-list .esc-btn{margin:0 8px 0 4px}
 li.escolhida{border-color:var(--accent-text) !important}
 .i-esc-nota{font-size:13px;color:var(--muted)}
+.d-txt .i-esc-nota{margin-top:4px}
 
 .i-det > summary + div{border-top:0;padding-top:4px}
 .testando{color:var(--muted);font-size:14px}
@@ -2739,6 +2740,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <select class="field" id="repFonte" aria-label="Escolher de outro app" hidden></select></div>
         <div class="prazo jn-campo dobravel" data-campo="cada"><div class="jn-tit" id="repCadaTit" role="button" tabindex="-1" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>A cada<span class="fl-val" id="repCadaVal"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
           <div class="rep-cada"><input class="field num" id="repCada" type="text" inputmode="numeric" maxlength="3" value="30" aria-required="true" autocomplete="off" aria-label="A cada quanto"><div class="seg escolhas" id="repUnEsc" role="group" aria-label="Dias, semanas ou meses"></div><input type="hidden" id="repUn" value="dia"></div></div>
+        <div class="marca-corpo" id="repGratis" hidden></div>
         <div class="row-form jn-acoes"><button type="button" class="ghost big perigo so-ic" id="repApagar" aria-label="Apagar" title="Apagar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button><button type="button" class="ghost big outro" id="repOutro" hidden>Adicionar e abrir outro</button><button class="btn" type="submit" id="repSalvar">Adicionar</button></div>
       </form></div>
     </div>
@@ -3955,6 +3957,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           if (junto){ juntaCom(j.config); tudo(); }  // o servidor juntou o que chegou do Home Assistant ou do CorrerIA
           else BASE.rev = estado.rev = Number(j && j.config && j.config.rev) || estado.rev;
           if (IMPORTA){ IMPORTA = false; pintaDados({}); tudo(); }
+          if (j && j.de_graca && JSON.stringify(j.de_graca) !== JSON.stringify(FP.itens)){ FP.itens = j.de_graca; pintaLista(); }  // 1.157.0: o item que entrou agora
           return {como:junto ? 'junto' : 'ok'};
         });
         // o Home Assistant sem o app (reiniciando) ou o disco cheio: a mudança espera; o que ele recusa, não
@@ -4589,7 +4592,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }
     return '<li class="deal' + (oc ? ' muted' : '') + '" data-oferta="' + esc(id) + '">'
       + '<div class="d-txt"><p class="d-prod">' + esc(o.produto) + '</p>' + why
-      + '<p class="d-meta"><span>' + esc(G[o.rede].nome) + '</span>' + selo + cond + rec + (oc ? fonteLink(o.fonte) : '') + '</p></div>'
+      + '<p class="d-meta"><span>' + esc(G[o.rede].nome) + '</span>' + selo + cond + rec + (oc ? fonteLink(o.fonte) : '') + '</p>' + (oc ? '' : linhaGratis(o.produto, true)) + '</div>'
       + '<div class="price num' + (o.preco_normal ? '' : ' so-preco') + '"><span class="de">' + (o.preco_normal ? ROT_PRECO[tipo] + ' <s>' + brl.format(o.preco_normal) + '</s>' : o.encarte || tipo === 'encarte' ? 'Encarte' : 'Preço atual') + '</span><span class="por">' + brl.format(o.preco_oferta) + un + '</span>' + (o.tamanho && Number(o.tamanho.quantidade) > 0 && !o.unidade ? '<span class="de">' + porUn(o.preco_oferta, Number(o.tamanho.quantidade), o.tamanho) + '</span>' : o.unidades > 1 ? '<span class="de">' + brl.format(o.preco_oferta / o.unidades) + ' cada</span>' : '') + '</div>'
       + (o.preco_normal ? '<span class="off num">−' + pct(o) + '%</span>' : '')
       + '<div class="d-acts" data-sc-grade>' + acao + '</div>' + (resto ? '<div class="d-acts d-resto" data-sc-grade>' + resto + '</div>' : '') + menu + (oc ? '' : blocoComparar(o, id) + blocoPrecoBom(id)) + '</li>';
@@ -4887,6 +4890,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<a class="' + cls + '" href="' + esc(l.url) + '" target="_blank" rel="noopener"' + (mais || '') + '>' + dentro + '</a>';
   }
   var ICO_ABRIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  var IC_REMEDIO = '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC_PICK.farmacias + '</svg>', IC_LEVAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M8 13h7M8 17h5"/></svg>';
   function setaLink(l){ return '<span class="i-abrir">' + (l.achado ? 'Abrir' : 'Procurar') + ' <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>'; }
   // 1.153.0 (EC-R44: «a pessoa precisa saber que o preço é de ontem»): o preço que não veio na última busca diz o dia em que foi
   // visto. A última é a de todos (gerado_em) ou a só do item (o preço mais novo dele); a que passa da meia-noite é uma só: 1 hora de
@@ -5791,7 +5795,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         var buscando = itBuscando(x.it.produto), erroB = itErro(x.it.produto), sug = ((D.relatorio || {}).sugestoes || {})[x.it.produto];
         return '<li class="item wait" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + fotoItemHtml(x.it.produto) + '</div>'
           + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
-          + blocoAmado(x, [])
+          + linhaGratis(x.it.produto) + blocoAmado(x, [])
           // 1.103.0 (o dono: "buscar item deve ficar ao lado do comprei e a quantidade acima"; do Quis dizer: "nao entendi, feio
           // demais assim"): o quadro só com o aviso e a sugestão numa linha dela; embaixo, as ações retraídas
           + '<div class="i-best"><span class="lbl">Sem preço</span>'
@@ -5818,7 +5822,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       var limpaBtn = '<button type="button" class="i-limpa-preco" data-limpar-preco="' + x.i + '" aria-label="Limpar preços de ' + esc(x.it.produto) + '" title="Limpar preços"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
       return '<li class="item" data-k="' + esc(norm(x.it.produto)) + '"><div class="i-head"' + fechaRes(x, resumida) + '>' + iconeItem(x.it.produto, G[best.id].cat) + '<p class="i-prod">' + esc(x.it.produto) + '</p>' + fotoItemHtml(x.it.produto) + '</div>'
         + (x.r.txt ? '<p class="rhythm' + (soon ? ' soon' : '') + '">' + esc(x.r.txt) + '</p>' : '')
-        + blocoAmado(x, p)
+        + linhaGratis(x.it.produto) + blocoAmado(x, p)
         + (x.it.escolha && !es ? '<p class="i-esc-nota">Sua escolha (' + esc(G[x.it.escolha.rede] ? G[x.it.escolha.rede].nome : 'a loja') + ') não veio na última busca. <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>' : '')
         + (es ? caixaEscolha(x, es, best, dc, limpaBtn) : dc
           ? '<div class="i-best-wrap">' + abreLink(linkCompra(dc.id, x.it.produto + ' ' + dc.como, dc.link), 'i-best i-link', '<span class="lbl">Melhor compra</span><span class="por num">' + brl.format(dc.porUn) + '<span class="un">por ' + esc(dc.un) + '</span></span><span class="i-store">' + esc(dc.como) + ' por ' + brl.format(dc.total) + ' · ' + esc(G[dc.id].nome) + ' <span class="chip">' + esc(G[dc.id].singular) + '</span>' + vistoHtml(x.it.produto, dc.id) + '</span>' + setaLink(linkCompra(dc.id, '', dc.link)), cmpAttr(x.it.produto, dc.como, G[dc.id].nome, dc.total, dc.Q, dc.b)) + limpaBtn + '</div>'
@@ -5969,7 +5973,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function linhaResumida(x, p, soon){
     var r = p.length ? precoResumido(x, p) : null, k = norm(x.it.produto);
     return '<li class="item mini" data-k="' + esc(k) + '"><button type="button" class="i-mini" data-abrir="' + esc(k) + '" aria-expanded="false">' + iconeItem(x.it.produto, p.length ? G[p[0].id].cat : null)
-      + '<span class="i-prod">' + esc(x.it.produto) + '</span>' + (AMADOS[x.it.produto] ? '<span class="i-mini-amado" title="Vocês amam">' + ICO_AMADO + '</span>' : '') + (soon ? '<span class="soon-dot" title="' + esc(x.r.txt || '') + '"></span>' : '')
+      + '<span class="i-prod">' + esc(x.it.produto) + chipGratis(gratisDe(x.it.produto)) + '</span>' + (AMADOS[x.it.produto] ? '<span class="i-mini-amado" title="Vocês amam">' + ICO_AMADO + '</span>' : '') + (soon ? '<span class="soon-dot" title="' + esc(x.r.txt || '') + '"></span>' : '')
       + (r ? '<span class="i-mini-v num"><b>' + brl.format(r.v) + '</b><small>' + esc(r.onde) + '</small>' + vistoHtml(x.it.produto, r.id) + '</span>'
         : '<span class="i-mini-v sem"><b>' + (itBuscando(x.it.produto) ? itBuscaTxt(x.it.produto) : 'Sem preço') + '</b></span>') + '</button></li>';
   }
@@ -5991,7 +5995,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var k = norm(x.it.produto), on = !!SELL.sel[k], p = precosDe(x.it.produto), r = p.length ? precoResumido(x, p) : null;
     return '<li class="item mini sel' + (on ? ' on' : '') + '" data-k="' + esc(k) + '"><button type="button" class="i-mini" data-selit="' + esc(k) + '" aria-pressed="' + on + '">'
       + '<span class="sel-marca" aria-hidden="true">' + CHECK + '</span>' + iconeItem(x.it.produto, p.length ? G[p[0].id].cat : null)
-      + '<span class="i-prod">' + esc(x.it.produto) + (qtdDe(x.it) > 1 ? ' · ' + qtdDe(x.it) : '') + '</span>'
+      + '<span class="i-prod">' + esc(x.it.produto) + (qtdDe(x.it) > 1 ? ' · ' + qtdDe(x.it) : '') + chipGratis(gratisDe(x.it.produto)) + '</span>'
       + (r ? '<span class="i-mini-v num"><b>' + brl.format(r.v) + '</b><small>' + esc(r.onde) + '</small>' + vistoHtml(x.it.produto, r.id) + '</span>' : '') + '</button></li>';
   }
   function selMarcados(){
@@ -8767,7 +8771,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function linhaCompra(x){
     return '<button type="button" class="cp-l" role="checkbox" aria-checked="' + (COMPRA.ok.indexOf(x.k) >= 0) + '" data-cp="' + esc(x.k) + '"><span class="sel-marca" aria-hidden="true">' + CHECK + '</span>'
-      + '<span class="cp-t"><b>' + esc(x.n) + '</b>' + (x.q > 1 ? '<small class="num">' + x.q + (x.v ? ' × ' + brl.format(x.v) : ' unidades') + '</small>' : '') + (x.d ? '<small class="r-dica">' + esc(x.d) + '</small>' : '') + (x.s ? '<small class="i-visto">' + esc(x.s) + '</small>' : '') + '</span>'
+      + '<span class="cp-t"><b>' + esc(x.n) + chipGratis(gratisDe(x.n)) + '</b>' + (x.q > 1 ? '<small class="num">' + x.q + (x.v ? ' × ' + brl.format(x.v) : ' unidades') + '</small>' : '') + (x.d ? '<small class="r-dica">' + esc(x.d) + '</small>' : '') + (x.s ? '<small class="i-visto">' + esc(x.s) + '</small>' : '') + '</span>'
       + '<span class="cp-v num' + (x.v ? '' : ' sem') + '">' + (x.v ? brl.format(x.v * x.q) : 'sem preço') + '</span></button>';
   }
   function cliqueCompra(e){
@@ -9143,7 +9147,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('repAgoraN').textContent = vez.length + (vez.length > 1 ? ' itens' : ' item');
     // 1.134.0: a linha diz quando (Venceu em, Hora de repor, Repor amanhã, Repor em) e, do InventarIA, tem a foto
     $('repAgoraLista').innerHTML = vez.map(function(r){
-      return '<li class="rep-vez">' + repAgoraLinha('', repFotoDe(r, fotos), r.nome, repAgoraTxt(r))
+      return '<li class="rep-vez">' + repAgoraLinha('', repFotoDe(r, fotos), r.nome, repAgoraTxt(r)) + linhaGratis(r.nome)
         + '<div class="row-form">' + botaoPorSel('data-rep-por="' + r.id + '"', naListaSel(r.nome))
         + '<button type="button" class="ghost big" data-rep-tenho="' + r.id + '"><svg class="b-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Já tenho</button></div></li>';
     }).join('');
@@ -9361,13 +9365,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       return '<li class="hist-row rep-sel' + (on ? ' on' : '') + '"><button type="button" class="rep-selb" data-selrep="' + r.id + '" aria-pressed="' + on + '">'
         + '<span class="sel-marca" aria-hidden="true">' + CHECK + '</span>'
         + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-foto="' + esc(ft) + '">' : '')
-        + '<span class="hist-add"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b><small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></span></button></li>';
+        + '<span class="hist-add"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + chipGratis(gratisDe(r.nome)) + '</b><small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></span></button></li>';
     };
     var linha = function(r){
       if (sel) return linhaSelRep(r);
       var ft = repFotoDe(r, fotos);  // 1.109.0: a foto do consumível, quando há
       return '<li class="hist-row">' + (ft ? '<img class="rep-foto" src="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" alt="" width="56" height="56" loading="lazy" decoding="async" data-ver-foto="api/reposicao/foto?id=' + encodeURIComponent(ft) + '" data-ver-tit="' + esc(r.nome) + '" data-foto="' + esc(ft) + '">' : '')
-        + '<button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + '</b>'
+        + '<button type="button" class="hist-add" data-rep="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '"><b>' + esc(r.nome) + (r.origem ? '<span class="rep-de">' + REP_APP[r.origem] + '</span>' : '') + chipGratis(gratisDe(r.nome)) + '</b>'
         + '<small>' + repCadaTxt(r) + ' · ' + repQuando(r) + '</small></button>' + repBotoes(r) + '</li>';
     };
     var cartao = function(id, nome, n, corpo, k){
@@ -9536,6 +9540,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('repSalvar').innerHTML = bIc(r ? 'check' : 'plus') + (r ? 'Salvar' : 'Adicionar');
     $('repApagar').hidden = !r;
     $('repOutro').hidden = !!r;  // 1.105.0: só na nova
+    var g = r && gratisDe(r.nome);
+    $('repGratis').hidden = !g; $('repGratis').innerHTML = g ? htmlGratis(g, 'ghost big') : '';
     pintaReposicao(); pintaCada();
   }
   // 1.67.0 (o PADROES.md: "Nova <coisa> no fim da lista"): a Nova reposição e o toque num item abrem o formulário na janela
@@ -9907,6 +9913,27 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   var AMADOS = {};  // 1.105.0: {produto: {nome, porque?, redes}}, os amados do InventarIA (o servidor diz quais lojas têm o amado)
   var ICO_AMADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.8 1.2 5.4 3.1 1.6-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>';
   // o coração com o porquê e, com preço, a conta do amado contra o mais barato do item (os preços do mesmo tamanho)
+  // 1.157.0 (EC-N03, a ideia De graça na Farmácia Popular): o que está na lista oficial do programa (o farmacia_popular.py: pelo código
+  // de barras ou pelo nome com a dose). A etiqueta vai no item, na Reposição e na oferta; a janela diz o que levar
+  var FP = {itens:{}, ofertas:{}};
+  function guardaGratis(fp){ FP = fp && fp.itens ? fp : {itens:{}, ofertas:{}}; }
+  function gratisDe(nome){ return FP.itens[norm(nome)] || null; }
+  function chipGratis(g){ return g ? ' <span class="chip selo" title="Na Farmácia Popular">De graça</span>' : ''; }
+  function linhaGratis(nome, oferta){
+    return !(oferta ? FP.ofertas[nome] : gratisDe(nome)) ? '' : '<p class="i-esc-nota">' + chipGratis(1).trim() + ' na Farmácia Popular. <button type="button" class="link" data-gratis="' + esc(nome) + '"' + (oferta ? ' data-of="1"' : '') + '>O que levar</button></p>';
+  }
+  function htmlGratis(g, cls){
+    return '<div class="jn-campo"><span class="jn-tit">' + IC_REMEDIO + 'De graça na Farmácia Popular</span><p class="av-prod"><b>' + esc(g.nome) + '</b><small>Para ' + esc(g.para) + ' · lista de ' + esc(FP.lista) + '</small></p>'
+      + '<p class="hint">' + (g.codigo ? 'Este produto está na lista do programa.' : 'O programa tem este remédio nesta dose. Pergunte na farmácia quais marcas saem de graça.') + '</p></div>'
+      + '<div class="jn-campo"><span class="jn-tit">' + IC_LEVAR + 'O que levar</span><ol class="passos"><li>Documento com foto e CPF.</li><li>Receita médica na validade, do SUS ou particular.</li></ol></div>'
+      + '<div class="row-form">' + abreLink({url:FP.farmacias}, cls + ' ic-btn', ICO_ABRIR + 'Ver farmácias do programa') + '</div>';
+  }
+  function abreGratis(nome, oferta){
+    var g = oferta ? FP.ofertas[nome] : gratisDe(nome); if (!g) return;
+    abreJanela(nome, '', '<div class="marca-corpo">' + htmlGratis(g, 'btn') + '</div>');
+    $('jnIc').innerHTML = IC_REMEDIO;
+  }
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-gratis]'); if (b) abreGratis(b.dataset.gratis, !!b.dataset.of); });
   function blocoAmado(x, p){
     var am = AMADOS[x.it.produto];
     if (!am) return '';
@@ -12732,7 +12759,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function recarrega(comp, calado){  // calado (1.144.0): só os amados e os odiados do InventarIA, que chegaram depois
     fetch('api/estado', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(api){
       if (api.uso_ia){ USO = api.uso_ia; pintaUso(); }
-      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; RECLAME_ON = !!api.reclame_aqui; SEM_RESPOSTA = api.sem_resposta || {}; PELA_API = arr(api.pela_api);
+      COMP = api.comparacoes || {}; CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; guardaGratis(api.farmacia_popular); RECLAME_ON = !!api.reclame_aqui; SEM_RESPOSTA = api.sem_resposta || {}; PELA_API = arr(api.pela_api);
       if (api.ofertas && api.ofertas.categorias){ D = api.ofertas; exemplo = false; indexa(); pintaSync(); tudo(); carregaRotas(); if (!comp && !calado && !arr((api.busca || {}).avisos).length) toastSozinho('Ofertas atualizadas'); }
       else if (comp) pintaDeals();
       if (calado) pintaLista();
@@ -12977,7 +13004,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         function(){ clearTimeout(limite); if (estado || vez !== CARGA_VEZ) return; telaCarga('caiu'); CARGA_T = setTimeout(carrega, 5000); });
   }
   function chegou(api){
-      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; CORRERIA_ST = api.correria || null; RECLAME_ON = !!api.reclame_aqui; SEM_RESPOSTA = api.sem_resposta || {}; PELA_API = arr(api.pela_api);
+      MODO = 'addon'; usuario = api.usuario || null; COMP = api.comparacoes || {}; LOJAS_CARRINHO = arr(api.carrinho); CLUBES_BEN = api.clubes || {}; BUSCAS_SITE = api.buscas || {}; SIM_SALVOS = api.similares || {}; PARECIDOS = api.parecidos || {}; PROCURADOS = api.procurados || {}; PRECOS_DIA = api.precos_dia || {}; AMADOS = api.amados || {}; guardaGratis(api.farmacia_popular); CORRERIA_ST = api.correria || null; RECLAME_ON = !!api.reclame_aqui; SEM_RESPOSTA = api.sem_resposta || {}; PELA_API = arr(api.pela_api);
       pintaAtalho(api.atalho);
       // 1.144.0: sem uma busca ainda, as ofertas do Exemplo são só para ver; a casa nova começa vazia (o Exemplo virava a lista dela no 1º Salvar)
       D = api.ofertas && api.ofertas.categorias ? api.ofertas : EX; exemplo = D === EX; indexa();

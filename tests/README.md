@@ -120,6 +120,8 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
   dias, os erros do SerpApi, a rota e a ferramenta do CorrerIA.
 - `test_site_novo.py` (1.156.0): desde quando o site de uma loja existe (o registro de mentira do `apoio.py`, `lojas.sites`), o que é
   novo, as poucas perguntas por vez, a recusa do registro e o menor preço sem o site novo na lista, na Conversa e nas ferramentas.
+- `test_farmacia_popular.py` (1.157.0): a lista oficial de dentro do app, o que casa e o que não casa pelo código e pelo nome com a dose, o
+  que a página, a Conversa e as ferramentas recebem, e o `tools/farmacia_popular.py` com um texto de mentira.
 - `test_gs1.py` (1.153.0): o `gs1.js` (igual no InventarIA), pelo `gs1.test.mjs` no Node.
 
 ## Visuais
@@ -136,6 +138,8 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
 - `e2e/ec_visto.py` (1.153.0): o «visto em 21/12» em cada tela com preço e o «Sem resposta desde 20/12» nas Lojas.
 - `e2e/ec_reclame.py` (1.153.0): a janela da loja no Comparar preço, com a nota do Reclame Aqui, sem achar, com erro e sem a chave.
 - `e2e/ec_site_novo.py` (1.156.0): o Site novo no Agora, nas Ofertas, no Comparar preço e na janela da loja, em 390, 320 e 1280 px.
+- `e2e/ec_farmacia_popular.py` (1.157.0): o De graça no Agora, no Para repor, na Reposição e nas Ofertas, e a janela com o que levar, em
+  390, 320 e 1280 px.
 - `e2e/ec_ml_serpapi.py` (1.153.0): o Mercado Livre pelo SerpApi, do Buscar ofertas ao Agora e às Lojas, sem a IA.
 - `e2e/ec_integracoes_chaves.py`: Shopee, Google, Brave e Instagram em Mais › Configurações › Integrações (salvar,
   testar, apagar, chave que nunca volta para a página), Usar IA e a escolha das IAs.

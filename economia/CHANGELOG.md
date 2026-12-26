@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.157.0
+
+- **De graça na Farmácia Popular**: o remédio da sua lista ou da **Reposição** que o programa do governo dá ganha a etiqueta **De graça**.
+  Toque em **O que levar** para ver os documentos, para que o remédio serve e o caminho para achar uma farmácia do programa.
+- O app reconhece pelo código de barras do item ou pelo nome com a dose, como «Losartana 50 mg». Sem a dose no nome, a etiqueta não aparece.
+- **Nas Ofertas e pelo CorrerIA**: a oferta de um remédio que sai de graça também diz isso, e dá para perguntar na Conversa.
+
 ## 1.156.0
 
 - **Site novo**: a oferta de uma loja da internet com o site de menos de 6 meses ganha essa etiqueta em vermelho, nas **Ofertas**, no

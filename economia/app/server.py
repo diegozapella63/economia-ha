@@ -101,6 +101,7 @@ import administra
 import anp
 import avisos
 import central_ia
+import farmacia_popular
 import pessoas_cor
 import graficos
 import memoria_ia
@@ -12382,6 +12383,43 @@ def dados_lista(cfg=None, of=None):
     return itens, of.get("gerado_em")
 
 
+# ---------- De graça na Farmácia Popular (1.157.0, EC-N03) ----------
+# O que a casa compra e o programa do Ministério da Saúde dá: a conta é do farmacia_popular.py (a lista oficial vai dentro do app, sem
+# rede e sem IA). O do pet shop fica fora: o remédio de bicho pode ter o mesmo nome e a mesma dose.
+
+
+def de_graca_da_casa(cfg):
+    """{nome normalizado: {"nome", "para", "codigo"}} dos itens da lista e da Reposição que estão na lista oficial. O código de barras do
+    item decide; sem ele, o nome com a dose."""
+    lista = [i for i in cfg.get("lista") or [] if nome_item(i)]
+    codigos = {norm(nome_item(i)): i.get("ean") for i in [*(cfg.get("historico") or []), *lista] if isinstance(i, dict) and i.get("ean")}
+    pet = {norm(nome_item(i)) for i in lista if isinstance(i, dict) and i.get("setor") == "petshop"}
+    out = {}
+    for nome in dict.fromkeys([nome_item(i) for i in lista] + [r["nome"] for r in itens_reposicao(cfg)]):
+        g = None if norm(nome) in pet else farmacia_popular.confere(nome[:200], str(codigos.get(norm(nome)) or ""))
+        if g:
+            out[norm(nome)] = g
+    return out
+
+
+def de_graca_ofertas(of):
+    """O mesmo das ofertas, pelo nome delas: {produto: {...}}."""
+    nomes = {str(o.get("produto") or "")[:200] for c in (of or {}).get("categorias") or [] if isinstance(c, dict) and c.get("id") != "petshops"
+             for o in c.get("ofertas") or [] if isinstance(o, dict)}
+    return {n: g for n in nomes if (g := farmacia_popular.confere(n))}
+
+
+def de_graca_tela(cfg, of):
+    """O que a página recebe: o mês da lista, a busca oficial das farmácias e o que está nela."""
+    return {"lista": farmacia_popular.mes_da_lista(), "farmacias": farmacia_popular.FARMACIAS, "itens": de_graca_da_casa(cfg), "ofertas": de_graca_ofertas(of)}
+
+
+def de_graca_txt(g):
+    """Para a Conversa e o CorrerIA: «de graça na Farmácia Popular…»; "" fora da lista."""
+    return (f'de graça na Farmácia Popular pela lista de {farmacia_popular.mes_da_lista()} (para {g["para"]}; levar documento com foto e CPF e a '
+            "receita médica na validade" + ("" if g["codigo"] else "; achado pelo nome e pela dose, confirmar na farmácia") + ")") if g else ""
+
+
 def visto_txt(p, antes=", "):
     """1.153.0: «, visto em 21/12» do preço que não veio na última busca; "" no de agora."""
     return f'{antes}visto em {br_data(p["visto"])[:5]}' if p.get("visto") else ""
@@ -12535,6 +12573,7 @@ def contexto_chat(tela, cfg=None, of=None):
         linhas.append("Vocês amam: " + "; ".join(a["nome"] + (f' ({a["porque"]})' if a.get("porque") else "") for a in g["amados"][:30]) + ".")
     if g["odiados"]:
         linhas.append("Nunca sugira (odiados): " + "; ".join(("a marca " if o["tipo"] == "marca" else "") + o["nome"] for o in g["odiados"][:30]) + ".")
+    gratis = de_graca_da_casa(cfg)  # 1.157.0
     if itens:
         linhas.append(f"\nLista de compras ({len(itens)} itens):")
         for i in itens[:MAX_ITENS_CHAT]:
@@ -12551,6 +12590,8 @@ def contexto_chat(tela, cfg=None, of=None):
                 partes.append("sem preço na última busca")
             if sites_novos_txt(i):  # 1.156.0
                 partes.append(sites_novos_txt(i))
+            if gratis.get(norm(i["produto"])):
+                partes.append(de_graca_txt(gratis[norm(i["produto"])]))
             if i.get("amado"):  # 1.105.0
                 a = i["amado"]
                 partes.append(f'vocês amam {a["nome"]}' + (f' ({a["porque"]})' if a.get("porque") else "")
@@ -14704,7 +14745,7 @@ def _prazo(item):
 def _ferr_lista(a, cfg, of):
     itens, gerado = dados_lista(cfg, of)
     crus = {norm(nome_item(i)): i for i in cfg.get("lista") or [] if nome_item(i)}
-    bases = _bases_da_lista(of)
+    bases, gratis = _bases_da_lista(of), de_graca_da_casa(cfg)
     if not itens:
         return "A lista de compras está vazia."
     linhas = [f"Lista de compras ({len(itens)} itens)." + (f" Preços da última busca, de {br_data(gerado[:10])}." if data_ok(str(gerado or "")[:10]) else "")]
@@ -14732,6 +14773,8 @@ def _ferr_lista(a, cfg, of):
             partes.append("sem preço na última busca")
         if sites_novos_txt(i):  # 1.156.0
             partes.append(sites_novos_txt(i))
+        if gratis.get(norm(i["produto"])):  # 1.157.0
+            partes.append(de_graca_txt(gratis[norm(i["produto"])]))
         if i["compras"]:
             n = len(i["compras"])
             partes.append(("comprado 1 vez" if n == 1 else f"comprado {n} vezes") + f', a última em {br_data(i["compras"][-1])}'
@@ -14806,7 +14849,8 @@ def _linha_oferta(o):
         t += f', frete {br_preco(o["frete"])}' if o["frete"] else ", frete grátis"
     if data_ok(o.get("valido_ate")):
         t += f', até {br_data(o["valido_ate"])}'
-    return t + site_novo_txt(o) + f' [{CATS_CORRERIA.get(o["_cat"], o["_cat"])}]'
+    g = de_graca_txt(farmacia_popular.confere(o["produto"][:200]) if o["_cat"] != "petshops" else None)  # 1.157.0
+    return t + site_novo_txt(o) + (f", {g}" if g else "") + f' [{CATS_CORRERIA.get(o["_cat"], o["_cat"])}]'
 
 
 # ---------- 1.114.0 (o dono, na rodada de melhorias: «pode fazer o 1, 2, 3, 4, 5, 6»; o 2, a IA do EconomIA) ----------
@@ -14991,12 +15035,15 @@ def _ferr_preco(a, cfg, of):
     except ErroFerramenta:
         itens = []
     dl = {norm(i["produto"]): i for i in dados_lista(cfg, of)[0]} if itens else {}
+    gratis = de_graca_da_casa(cfg)
     for item in itens:
         dados = dl.get(norm(nome_item(item)))
         if dados and dados["precos"]:
             linhas.append(_linha_precos(dados, of))
         else:
             linhas.append(f"{nome_item(item)} está na lista, mas ficou sem preço na última busca.")
+        if gratis.get(norm(nome_item(item))):  # 1.157.0
+            linhas.append(f"{nome_item(item)}: {de_graca_txt(gratis[norm(nome_item(item))])}.")
     # 1.114.0: as ofertas pela regra do Buscar item (antes, as letras dentro do nome: «ovo» no «Ovomaltine»); sem tamanho na
     # pergunta, o do item da lista («arroz» com o «Arroz 5 kg» na lista: as de 1 kg vão para o outro tamanho)
     alvo, t_item = prod, tamanho_nome(nome_item(itens[0])) if len(itens) == 1 else None
@@ -16076,9 +16123,11 @@ def _ferr_reposicao(a, cfg, of):
     vez = [r for r in itens if repor_no_agora(r, hoje)]
     falta = sum(1 for r in vez if norm(r["nome"]) not in na)
     linhas = [f"Reposição ({len(itens)} {'item' if len(itens) == 1 else 'itens'}; {falta} para repor)."] if itens else ["A Reposição está vazia."]
+    gratis = de_graca_da_casa(cfg)  # 1.157.0
     for r in itens:
         de = {"cronologia": " (remédio do CronologIA)", "inventario": " (consumível do InventarIA)"}.get(r.get("origem"), "")
-        linhas.append(f'- {r["nome"]}{de}: {_repor_cada(r)}; ' + _repor_situacao(r, hoje, na))
+        g = de_graca_txt(gratis.get(norm(r["nome"])))
+        linhas.append(f'- {r["nome"]}{de}: {_repor_cada(r)}; ' + _repor_situacao(r, hoje, na) + (f"; {g}" if g else ""))
     fora = na | _nomes_das_vezes(vez)
     inv = [c for c in consumiveis_acabando(cfg, cons) if norm(c["nome"]) not in fora]
     if inv:
@@ -17434,6 +17483,7 @@ class Painel(BaseHTTPRequestHandler):
                 "ofertas": of_e,
                 "amados": amados_da_lista(cfg_e, of_e, gostos),
                 "comparacoes": comparacoes_da_tela(),  # 1.156.0: com o dia nos preços de um site novo
+                "farmacia_popular": de_graca_tela(cfg_e, of_e),  # 1.157.0: o que sai de graça lá
                 "carrinho": sorted(v["nome"] for v in todas_diretas().values() if v.get("nome")),  # 1.104.0: as lojas com o Simular carrinho
                 "usuario":self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or None,
                 "busca": BUSCA,
@@ -17663,7 +17713,7 @@ class Painel(BaseHTTPRequestHandler):
                 threading.Thread(target=publica_sensor_uso, daemon=True).start()
             elif sensores_ligados(novo) and postos_on(novo) != postos_on(atual):  # 1.124.0: o sensor da gasolina, na hora
                 threading.Thread(target=publica_sensores_lista, kwargs={"forcar": True}, daemon=True).start()
-            self._json(200, {"ok": True, "config": novo, "mesclado": mesclado})
+            self._json(200, {"ok": True, "config": novo, "mesclado": mesclado, "de_graca": de_graca_da_casa(novo)})  # 1.157.0: o item novo já com a etiqueta
         elif rota == "/api/integracoes":
             dado = self._corpo()
             if dado is None:

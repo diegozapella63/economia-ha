@@ -68,6 +68,18 @@ Em **Mais › Reposição** fica o que você compra de tempos em tempos: o filtr
 
 Mudou algo na janela de um item da Reposição e fechou sem salvar (o X, o Cancelar, fora da janela, o Esc ou o Voltar do celular)? O app pergunta **Salvar as mudanças?**: **Descartar** fecha sem salvar e **Salvar** salva. Tocar fora da pergunta continua editando; o Voltar de novo fecha sem salvar.
 
+## De graça na Farmácia Popular
+
+A Farmácia Popular é o programa do Ministério da Saúde que dá remédios de graça em farmácias credenciadas. O remédio da sua casa que está na lista do programa ganha a etiqueta **De graça**: no item do **Agora**, no **Para repor**, na **Reposição** e na oferta. Não precisa ligar nada.
+
+- **O que levar**: toque em **O que levar** ou, na Reposição, no item. A janela mostra o remédio como está na lista, para que ele serve, o mês da lista e o que apresentar na farmácia: documento com foto e CPF, e a receita médica na validade, do SUS ou particular.
+- **Ver farmácias do programa**: abre a busca do Ministério da Saúde.
+- **Pelo código de barras**: o item que você pôs pelo código de barras é conferido por ele. Se aquele código não está na lista, não há etiqueta, mesmo que outra marca saia de graça.
+- **Pelo nome com a dose**: sem o código, o nome precisa ter o remédio e a dose, como «Losartana 50 mg» ou «Metformina 850 mg». «Losartana» sozinha fica sem etiqueta: há doses fora do programa. A combinação de dois remédios também, a não ser que esteja na lista. A farmácia diz quais marcas saem de graça.
+- **O setor pet shop** fica de fora.
+
+A lista vem dentro do app e muda com as atualizações dele: a janela mostra o mês. O programa também tem fraldas geriátricas e absorventes, com outras regras, que o app não confere. Nada da sua lista sai da casa para essa conferência.
+
 ## Falar
 
 O microfone fica no alto da tela, à direita (e no botão **Falar** da janela Novo item), e abre a janela **Falar** (no computador, pequena, até 440 px de largura, no meio). Fale os itens, por exemplo "leite integral, 2 pacotes de café 500 g e detergente"; o Home Assistant transcreve com a fala para texto escolhida em **Mais › Configurações › Integrações › Falar › Fala para texto** (um assistente de voz do Home Assistant ou uma entidade de fala para texto; no padrão, a do assistente de voz preferido, em **Configurações › Assistentes de voz**; com o Home Assistant Cloud já vem pronta) e a IA de "Para ler fotos" separa os itens para você conferir e adicionar, com o que foi ouvido no alto. Toque em **Pronto** (ou no círculo) quando terminar: a janela fecha e os itens aparecem na janela Novo item para conferir. Gravando, o Voltar do celular só para de gravar; o X fecha sem enviar. Até 2 minutos de cada vez.
@@ -564,6 +576,8 @@ Também dá para ver e mudar as **opções** (o CEP, que pelo CorrerIA só se tr
 **De quando é o preço e a loja no Reclame Aqui** (1.153.0): o `economia_lista` diz o dia do preço que não veio na última busca, e o `economia_lojas`, desde quando uma loja não responde. O `economia_reclame_aqui` traz a nota, a reputação e as reclamações de uma loja, pelo nome ou pelo site, com a chave do SerpApi.
 
 **Site novo** (1.156.0): o `economia_site_da_loja` diz desde quando o site de uma loja existe, pelo nome ou pelo endereço, sem chave nenhuma. No `economia_lista`, no `economia_preco` e no `economia_ofertas`, o preço de um site com menos de 6 meses vem marcado e fora do mais barato; o `economia_promocoes` e o `binary_sensor.economia_oferta` não trazem essas ofertas.
+
+**De graça na Farmácia Popular** (1.157.0): o `economia_lista`, o `economia_preco`, o `economia_reposicao` e o `economia_ofertas` dizem quando um remédio está na lista do programa, para que ele serve e o que levar.
 
 **Avaliar** (1.111.0): o `economia_avaliar_produto` faz o Avaliar da tela pela conversa (com `comparar_com`, contra o item de agora); some com o **Usar IA** desligado.
 

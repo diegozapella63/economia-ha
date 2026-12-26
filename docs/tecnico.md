@@ -45,8 +45,8 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | Método | Rota | O que faz |
 | --- | --- | --- |
 | GET | `/` | Página do painel. |
-| GET | `/api/estado` | `{config, ofertas, usuario}`. `usuario` vem do cabeçalho `X-Remote-User-Display-Name` do ingress. |
-| PUT | `/api/config` | Grava `config.json`. Com a `rev` velha, 409 com o `config` de agora, e a página junta as duas mudanças (1.144.0, `juntaTres`); com o arquivo que não abriu, 503. |
+| GET | `/api/estado` | `{config, ofertas, usuario}`. 1.157.0: `farmacia_popular`: `{lista: "outubro de 2026", farmacias: o link da busca oficial, itens: {nome normalizado: {nome, para, codigo}}, ofertas: {produto: {...}}}`. `usuario` vem do cabeçalho `X-Remote-User-Display-Name` do ingress. |
+| PUT | `/api/config` | Grava `config.json`. 1.157.0: devolve também o `de_graca`, os `itens` da Farmácia Popular já com o que entrou. Com a `rev` velha, 409 com o `config` de agora, e a página junta as duas mudanças (1.144.0, `juntaTres`); com o arquivo que não abriu, 503. |
 | GET | `/api/reposicao/fontes` | Reposição: de cada app (`cronologia`, `inventario`), `{tem, ligado, itens: [{nome, detalhe}], aviso}`. Os itens só com a chave do app ligada (`config.repor`). |
 | POST | `/api/reposicao/comprado` | `{nome, dias?, em?, k?}`: o Comprei hoje avisa o InventarIA (o consumível com esse nome volta a contar de hoje; com `dias`, 1 a 3650, a duração muda). `{ok, dura_ate?, aviso?}`; só com `repor.inventario` ligado. 1.153.9: `em`, o dia da compra, e `k`, o nome do aviso, um para cada (`mandaInv`, a fila da página). |
 | POST | `/api/reposicao/desfeito` | `{nome, dura_ate, em?, k?}`: o Desfazer do Comprei hoje. O consumível do InventarIA volta ao Dura até de antes (1.153.0, `inventario_desfazer`). `{ok, dura_ate?, aviso?}`. |
@@ -1771,3 +1771,23 @@ O `abrir_fontes` do `base_e2e.py` abre o cartão e as linhas pedidas.
 - **Fora da tela**: o `economia_promocoes` e o `binary_sensor.economia_oferta` não trazem essas ofertas, porque lá não há a etiqueta.
 
 Testes: `test_site_novo`, `ec_site_novo` e `ec_reclame`.
+
+## 1.157.0, De graça na Farmácia Popular
+
+- **A lista** é a do Ministério da Saúde, em PDF, com o produto, a indicação e o código de barras de cada um. A de outubro de 2026
+  (atualizada em 16/10/2026) está em `economia/app/farmacia_popular.json`: o mês e, por remédio, o nome, para que serve e os códigos. Dos 657
+  códigos do PDF, 656 entraram; o 5000456095373 tem o dígito final errado na própria lista, e a câmera nunca o leria.
+- **Trocar a lista**: baixe a mais nova na página do programa (`www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular`, a pasta do ano) e
+  rode `python3 -I tools/farmacia_popular.py lista.pdf` (precisa do `pdftotext`). Ele só grava quando entendeu a tabela inteira, e diz quantos
+  códigos entraram e saíram. Uma indicação nova para o programa com o nome dela, para conferir e pôr em `INDICACOES`.
+- **A conferência** (`farmacia_popular.confere(nome, codigo)`): com o código de barras, ele decide. Sem ele, o nome precisa ter todos os
+  princípios ativos e exatamente as mesmas doses (`_doses`: mg, mcg e g na mesma conta, «250/25 mg», a vírgula e o ponto). Não casam: a
+  concentração que não dá para comparar («20 mg/2 ml», «0,5%»), outro sal (`_SAL`), outro princípio ativo junto (`_OUTRO`, pelo fim do nome), a
+  insulina que não é a humana, o manipulado e o de bicho (`_FORA`).
+- **Onde aparece**: `de_graca_da_casa(cfg)` confere os itens da lista e da Reposição (o código da lista ou do Histórico vale para o item da
+  Reposição com o mesmo nome; o setor pet shop fica fora), e `de_graca_ofertas(of)`, as ofertas pelo nome. Na página, `FP`, `chipGratis` (as
+  linhas curtas: a lista resumida, o Selecionar, a Reposição e a compra no mercado), `linhaGratis` (o cartão, o Para repor e a oferta, com o
+  O que levar) e `htmlGratis` (a janela e o Editar reposição). Na Conversa e no CorrerIA, `de_graca_txt`.
+- **Sem chave nas Opções**: é uma informação calculada no app, sem rede, sem IA e sem aviso no celular, como o «visto em» e o Site novo.
+
+Testes: `test_farmacia_popular` e `ec_farmacia_popular`.

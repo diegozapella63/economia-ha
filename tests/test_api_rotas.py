@@ -118,7 +118,7 @@ class Estado(Rotas):
     def test_estado_com_o_usuario_do_ingress(self):
         st, d = self.pede("GET", "/api/estado", cab={"X-Remote-User-Display-Name": "Davi"})
         self.assertEqual(d["usuario"], "Davi")
-        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "procurados", "precos_dia", "correria", "atalho", "carrinho", "amados", "dados", "sem_resposta", "reclame_aqui", "pela_api"})
+        self.assertEqual(set(d), {"config", "ofertas", "comparacoes", "usuario", "busca", "sync", "uso_ia", "clubes", "buscas", "similares", "parecidos", "procurados", "precos_dia", "correria", "atalho", "carrinho", "amados", "dados", "sem_resposta", "farmacia_popular", "reclame_aqui", "pela_api"})
         self.assertEqual(d["dados"], {}, "nada a contar do arquivo dos dados")
         self.assertIsNone(self.pede("GET", "/api/estado")[1]["usuario"])
 
