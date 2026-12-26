@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.153.9
+
+- **Comprei hoje** e **Desfazer** sem conexão: chegam ao InventarIA quando a conexão volta, com o dia certo da compra. Antes, o InventarIA nunca ficava sabendo.
+- **Consumíveis juntados no InventarIA**: a ficha do que ficou diz na hora se o produto está na lista. Antes, o **Pôr na lista** podia pôr o produto duas vezes.
+- **Adicionar pelo CorrerIA** sem conexão: a janela fica aberta, com o que você escreveu, para tentar de novo. Antes, a janela fechava sem salvar e sem avisar, ou ficava em branco.
+
 ## 1.153.8
 
 - **Compras do histórico**: elas não se perdem mais ao trocar um item por um similar ou por outra marca, ao mudar o nome dele na lista do Home Assistant, nem ao desfazer o **Tirar da lista** do InventarIA ou do CronologIA.

@@ -32,16 +32,20 @@ async def main():
             for w in (390, 1280):
                 app.api("PUT", "/api/config", {**app.api("GET", "/api/estado")["config"], **CASA})
                 b, pg = await pagina(p, w, 900 if w > 1000 else 844, toque=w < 1000, abertos=True)
-                mandados = []
+                mandados, ks = [], []
+
+                def anota(rota, r):  # 1.153.9: com o dia da compra (em) e o nome do aviso (k), um para cada
+                    corpo = json.loads(r.request.post_data)
+                    ks.append(corpo.pop("k"))
+                    mandados.append((rota, corpo))
 
                 async def comprado(r):
-                    corpo = json.loads(r.request.post_data)
                     await asyncio.sleep(0.8)  # o InventarIA demora: o Desfazer espera a vez dele
-                    mandados.append(("comprado", corpo))
+                    anota("comprado", r)
                     await r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "dura_ate": dia(180)}))
 
                 async def desfeito(r):
-                    mandados.append(("desfeito", json.loads(r.request.post_data)))
+                    anota("desfeito", r)
                     await r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "dura_ate": dia(-1)}))
                 await pg.route("**/api/reposicao/comprado", comprado)
                 await pg.route("**/api/reposicao/desfeito", desfeito)
@@ -57,7 +61,7 @@ async def main():
                 await compra("Filtro de água")
                 await pg.click("#selDesfazer")
                 await ate(lambda: len(mandados) == 2)
-                check(mandados == [("comprado", {"nome": "Filtro de água"}), ("desfeito", {"nome": "Filtro de água", "dura_ate": dia(-1)})],
+                check(mandados == [("comprado", {"nome": "Filtro de água", "em": dia(0)}), ("desfeito", {"nome": "Filtro de água", "dura_ate": dia(-1), "em": dia(0)})],
                       f"{w}: a compra e, depois dela, o Dura até de antes ({mandados})")
                 await salvo(app, lambda c: c["reposicao"][0]["desde"] == dia(-60))
                 check(app.config_salva()["reposicao"][0]["desde"] == dia(-60), f"{w}: a Reposição daqui também volta")
@@ -68,7 +72,8 @@ async def main():
                 await pg.click("#selDesfazer")
                 await ate(lambda: len(mandados) == 2)
                 await pg.wait_for_timeout(700)
-                check(mandados == [("comprado", {"nome": "Café Solar"}), ("desfeito", {"nome": "Café Solar", "dura_ate": ""})], f"{w}: sem o Dura até, vai vazio ({mandados})")
+                check(mandados == [("comprado", {"nome": "Café Solar", "em": dia(0)}), ("desfeito", {"nome": "Café Solar", "dura_ate": "", "em": dia(0)})], f"{w}: sem o Dura até, vai vazio ({mandados})")
+                check(len(set(ks)) == 4 and all(8 <= len(k) <= 40 for k in ks), f"{w}: um nome para cada aviso ({ks})")
                 check(not pg.erros, f"{w}: sem erros na página ({pg.erros})")
                 await b.close()
 

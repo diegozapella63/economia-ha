@@ -253,7 +253,7 @@ async def dura(app, pg, w):
     await pg.wait_for_timeout(500)
     rep = app.config_salva()["reposicao"][0]
     check((rep["cada"], rep["unidade"], rep["desde"]) == (10, "semana", dia(0)), f"{w}: o A cada vira 10 semanas, a contar de hoje ({rep})")
-    check(pg.mandados[-1] == {"nome": "Filtro de água", "dias": 70}, f"{w}: e o InventarIA fica sabendo: 70 dias ({pg.mandados})")
+    check({k: v for k, v in pg.mandados[-1].items() if k != "k"} == {"nome": "Filtro de água", "dias": 70, "em": dia(0)}, f"{w}: e o InventarIA fica sabendo: 70 dias ({pg.mandados})")
 
 
 async def janela_da_lista(app, pg, w):

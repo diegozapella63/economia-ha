@@ -8083,9 +8083,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       entraNaLista(nome, '', Number(li.querySelector('.qtd b').textContent)); novos++;
     });
     if (!novos){ $('fotoMsg').className = 'hint err'; $('fotoMsg').textContent = 'Marque pelo menos um item.'; return; }
-    abreFoto(false);
-    $('addMsg').className = 'hint ok'; $('addMsg').textContent = (novos > 1 ? novos + ' itens entraram' : '1 item entrou') + ' na lista. Os preços aparecem depois da próxima busca.';
-    addPronto(false, $('addMsg').textContent); pintaOfertasTela();
+    var entraram = (novos > 1 ? novos + ' itens entraram' : '1 item entrou') + ' na lista. Os preços aparecem depois da próxima busca.';
+    addPronto(false, entraram, function(){ abreFoto(false); $('addMsg').className = 'hint ok'; $('addMsg').textContent = entraram; }); pintaOfertasTela();
   });
 
   $('addForm').addEventListener('submit', function(e){
@@ -8096,23 +8095,33 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!podePor()){ msg.className = 'hint err'; msg.textContent = porBloqueado(); return; }
     var jaTem = estado.lista.filter(function(i){ return norm(i.produto) === norm(nome); })[0];
     if (jaTem && alvo && !emLista(jaTem, alvo)){  // já está em outra lista ou em Nenhuma: entra na lista escolhida
-      jaTem.listas = arr(jaTem.listas).concat([alvo]); $('novoItem').value = ''; sugFechar();
-      msg.className = 'hint ok'; msg.textContent = '"' + jaTem.produto + '" entrou em ' + nomeLista(alvo) + '.';
-      addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado a ' + nomeLista(alvo)); return;
+      jaTem.listas = arr(jaTem.listas).concat([alvo]);
+      addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : 'Adicionado a ' + nomeLista(alvo), function(){
+        $('novoItem').value = ''; sugFechar();
+        msg.className = 'hint ok'; msg.textContent = '"' + jaTem.produto + '" entrou em ' + nomeLista(alvo) + '.';
+      });
+      return;
     }
     if (jaTem){ msg.className = 'hint err'; msg.textContent = listasOn() && arr(jaTem.listas).length ? 'Esse produto já está em ' + jaTem.listas.map(nomeLista).join(', ') + '.' : 'Esse produto já está na lista.'; return; }
-    var voltou = entraNaLista(nome, $('novoSetor').value); $('novoItem').value = ''; poeSetorAdd(''); sugFechar();
-    msg.className = 'hint ok'; msg.textContent = '"' + nome + '" ' + (voltou ? 'voltou para a lista, com as compras de antes.' : 'entrou na lista.'); pintaHist();
-    var gravou = addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : voltou ? '"' + nome + '" voltou para a lista' : alvo ? 'Adicionado a ' + nomeLista(alvo) : 'Adicionado à lista');
+    var voltou = entraNaLista(nome, $('novoSetor').value);
+    var gravou = addPronto(outro, outro ? 'Adicionado. Pode adicionar o próximo.' : voltou ? '"' + nome + '" voltou para a lista' : alvo ? 'Adicionado a ' + nomeLista(alvo) : 'Adicionado à lista', function(){
+      $('novoItem').value = ''; poeSetorAdd(''); sugFechar();
+      msg.className = 'hint ok'; msg.textContent = '"' + nome + '" ' + (voltou ? 'voltou para a lista, com as compras de antes.' : 'entrou na lista.'); pintaHist();
+    });
     pintaOfertasTela();
     // o «Quis dizer…?» depois do aviso do salvo (com a janela fechada, ele vem no mesmo lugar e não pode ser coberto)
     if (!voltou) gravou.then(function(){ perguntaCorrecao(nome); });
   });
   // 1.108.0: o Adicionar (e o Pôr na lista do código e o Adicionar à lista da foto) fecha a janela Novo item antes de gravar; o
   // Adicionar e abrir outro deixa a janela aberta, limpa (o aviso por cima dela). No CorrerIA, o novoGravou avisa o salvo
-  function addPronto(outro, aviso){
-    if (outro){ OUTRO_AVISO = true; pintaCamposAdd(); if (JN) JN.foto = fotoJn(); }
-    else if (JN && JN.add){ JN.foto = null; fechaJanela(); }
+  // limpa: tira da janela o que já entrou
+  function addPronto(outro, aviso, limpa){
+    if (outro) OUTRO_AVISO = true;
+    aoGravar(function(){
+      limpa();
+      if (outro){ pintaCamposAdd(); if (JN) JN.foto = fotoJn(); }
+      else if (JN && JN.add){ JN.foto = null; fechaJanela(); }
+    });
     var p = salvar(aviso); pintaLista();
     return Promise.resolve(p);
   }
@@ -8291,9 +8300,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     else if (entraNaLista(nome, $('novoSetor').value) === null){ codMsg(porBloqueado(), 'err'); return; }
     else estado.lista[estado.lista.length - 1].ean = ean;
     // o código só é usado pela busca direta nas lojas (Mais › Configurações › Opções)
-    $('addMsg').className = 'hint ok'; $('addMsg').textContent = igual ? 'O código ficou guardado em "' + igual.produto + '".' : '"' + nome + '" entrou na lista com o código de barras' + (estado.opcoes.lojas_diretas ? ': com ele, o mesmo produto é achado nas lojas com busca no site.' : '.');
-    $('codNum').value = ''; $('codRes').hidden = true; codMsg(''); abreCod(false);
-    pintaHist(); addPronto(false, $('addMsg').textContent); pintaOfertasTela();  // 1.108.0: a janela fecha; o aviso diz tudo
+    var entrou = igual ? 'O código ficou guardado em "' + igual.produto + '".' : '"' + nome + '" entrou na lista com o código de barras' + (estado.opcoes.lojas_diretas ? ': com ele, o mesmo produto é achado nas lojas com busca no site.' : '.');
+    addPronto(false, entrou, function(){  // 1.108.0: a janela fecha; o aviso diz tudo
+      $('addMsg').className = 'hint ok'; $('addMsg').textContent = entrou;
+      $('codNum').value = ''; $('codRes').hidden = true; codMsg(''); abreCod(false); pintaHist();
+    }); pintaOfertasTela();
   });
   function eanValido(e){
     if (!/^(\d{8}|\d{13}|\d{14})$/.test(e)) return false;
@@ -9017,14 +9028,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     REP_F_PEDINDO = true;
     fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); })
       .then(function(j){ REP_F_PEDINDO = false; REP_F_T = Date.now(); REP_F = j && typeof j === 'object' ? j : {}; pintaLista(); pintaRepOpcoes(); })
-      .catch(function(){ REP_F_PEDINDO = false; REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); });
+      .catch(function(){ REP_F_PEDINDO = false; REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); })
+      .then(mandaInv);  // 1.153.9: o que esperava a conexão, só depois desta leitura: a resposta dela, de antes da compra, ficava por cima
   }
   // ao voltar para o app e a cada 10 minutos: o dia de hoje (1.46.0) e, 1.153.6, o que mudou nos outros apps. O consumível comprado
   // no InventarIA ficava no Acabando até a página abrir de novo
   function repVoltou(){
     if (document.hidden) return;
     pintaReposicao();
-    if (MODO !== 'addon' || !REP_F || REP_F_PEDINDO || !(estado.repor.inventario || estado.repor.cronologia) || Date.now() - REP_F_T < 60000) return;
+    if (MODO !== 'addon' || !REP_F || REP_F_PEDINDO || !(estado.repor.inventario || estado.repor.cronologia) || Date.now() - REP_F_T < 60000 || invNaFila().length) return;
     REP_F_PEDINDO = true;
     fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){
       REP_F_PEDINDO = false; REP_F_T = Date.now();
@@ -9359,27 +9371,49 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var u = d !== 365 && [[30, 'mes'], [7, 'semana'], [1, 'dia']].filter(function(x){ return d % x[0] === 0 && d / x[0] <= 365; })[0];
     return u ? [d / u[0], u[1]] : [Math.round(d / 30), 'mes'];
   }
-  function repAvisaInventario(nome, dias){
-    if (MODO !== 'addon' || !nome) return Promise.resolve();
-    var corpo = {nome:nome}; if (dias) corpo.dias = dias;
-    return fetch('api/reposicao/comprado', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)}).then(function(r){ return r.json(); })
-      .then(function(j){  // 1.133.0: a data nova de lá tira o consumível do Acabando no InventarIA sem esperar a próxima leitura
-        if (j && j.aviso && REP_COMP && REP_COMP.con === nome){ REP_COMP.aviso = j.aviso; repComprouTxt(); }  // 1.153.6: ela vai depois
-        if (!j || !j.dura_ate || !REP_F || !REP_F.inventario) return;
-        arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(nome)) c.dura_ate = j.dura_ate; });
-        pintaReposicao();
-      }).catch(function(){});
+  /* 1.153.9 (achado com os apps ligados entre si: o Comprei hoje e o Desfazer tocados sem conexão nunca chegavam ao InventarIA): o
+     aviso fica numa fila deste aparelho até o EconomIA responder, e vai na ordem, com o dia da compra (em). O k é o nome dele: o que
+     chegou e ficou sem resposta vai de novo, e o servidor não o atende duas vezes */
+  var KEY_INV = 'ofertas-bairro:inventario-por-avisar', INV_MEM = null, INV_VAI = false, invT = null;
+  function invNaFila(){ return INV_MEM || arr(lerLocal(KEY_INV)); }
+  function guardaInv(l){ INV_MEM = gravarLocal(KEY_INV, l) ? null : l; }  // sem o armazenamento, até fechar a página
+  function avisaInv(rota, corpo){
+    corpo.k = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    guardaInv(invNaFila().concat([{rota:rota, corpo:corpo}]));
+    mandaInv();
   }
-  // 1.153.0: o Desfazer da compra: lá, o consumível volta a contar de onde estava. Vai depois do aviso da compra, que pode demorar
-  function repDesfazInventario(x){
-    x.foi.then(function(){
-      return fetch('api/reposicao/desfeito', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:x.nome, dura_ate:x.dura_ate})});
-    }).then(function(r){ return r.json(); }).then(function(j){
-      if (!j || !(j.ok || j.aviso) || !REP_F || !REP_F.inventario) return;  // com o aviso, ele vai depois (1.153.6)
-      arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(x.nome)){ if (x.dura_ate) c.dura_ate = x.dura_ate; else delete c.dura_ate; } });
-      pintaReposicao();
-    }).catch(function(){});
+  function mandaInv(){
+    var x = invNaFila()[0];
+    if (!x || INV_VAI || MODO !== 'addon') return;
+    var c = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if (c) c.abort(); }, 30000);
+    INV_VAI = true; clearTimeout(invT);
+    fetch('api/reposicao/' + x.rota, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(x.corpo), signal:c ? c.signal : undefined})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok && !(j && j.erro)) throw new Error('sem o app'); return j || {}; }); })
+      .then(function(j){
+        guardaInv(invNaFila().filter(function(y){ return y.corpo.k !== x.corpo.k; }));
+        inventarioDisse(x, j);
+        return true;
+      }).catch(function(){}).then(function(foi){
+        clearTimeout(t); INV_VAI = false;
+        if (foi) mandaInv(); else invT = setTimeout(mandaInv, 5000);
+      });
   }
+  window.addEventListener('online', mandaInv);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) mandaInv(); });
+  // o Dura até novo (1.133.0) ou, no Desfazer, o de antes, sem esperar a próxima leitura. Com o aviso, ele vai depois (1.153.6)
+  function inventarioDisse(x, j){
+    var volta = x.rota === 'desfeito', ate = volta ? x.corpo.dura_ate : j.dura_ate;
+    if (!volta && j.aviso && REP_COMP && REP_COMP.con === x.corpo.nome){ REP_COMP.aviso = j.aviso; repComprouTxt(); }
+    if (!REP_F || !REP_F.inventario || !(volta ? j.ok || j.aviso : ate)) return;
+    arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(x.corpo.nome)){ if (ate) c.dura_ate = ate; else delete c.dura_ate; } });
+    pintaReposicao();
+  }
+  function repAvisaInventario(nome, dias, em){
+    if (MODO !== 'addon' || !nome) return;
+    avisaInv('comprado', dias ? {nome:nome, dias:dias, em:em} : {nome:nome, em:em});
+  }
+  // 1.153.0: o Desfazer da compra: lá, o consumível volta a contar de onde estava. Na fila, vai depois do aviso da compra
+  function repDesfazInventario(x){ avisaInv('desfeito', x); }
   // 1.153.7: o item da Reposição do que foi comprado: o de nome igual ou o parecido, nunca o de outro consumível do InventarIA (a
   // compra do Shampoo Kids recomeçava a do Shampoo). A mesma escolha do _repor_do_nome do servidor. 1.153.8: o que só se parece com o
   // consumível não leva os parecidos dele (o Sabonete Dove recomeçava o Sabonete líquido)
@@ -9398,11 +9432,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!rep && !con){ REP_COMP = null; pintaRepComprou(); return; }
     if (rep) rep.desde = hojeSP();
     if (con){
-      var antes = con.dura_ate, foi = repAvisaInventario(con.nome, 0);
-      if (MODO === 'addon') INV_ANTES.push({nome:con.nome, dura_ate:antes || '', foi:foi});  // para o Desfazer; 1.153.4: vazio, não tinha duração
+      if (MODO === 'addon') INV_ANTES.push({nome:con.nome, dura_ate:con.dura_ate || '', em:hojeSP()});  // para o Desfazer; 1.153.4: vazio, não tinha duração
+      repAvisaInventario(con.nome, 0, hojeSP());
     }
     var d = !rep && con ? Math.round(Number(con.dias)) || 0 : 0, c = d > 0 ? repDeDias(d) : null;
-    REP_COMP = {produto:produto, rep:rep ? rep.id : null, con:con ? con.nome : null, n:rep ? rep.cada : c ? c[0] : 0, un:rep ? rep.unidade : c ? c[1] : 'dia'};
+    REP_COMP = {produto:produto, em:hojeSP(), rep:rep ? rep.id : null, con:con ? con.nome : null, n:rep ? rep.cada : c ? c[0] : 0, un:rep ? rep.unidade : c ? c[1] : 'dia'};
     PRAZOS.repComprouOp.aberto = false;
     pintaRepComprou();
   }
@@ -9424,11 +9458,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var rep = c.rep ? repDe(c.rep) : null;
     if (!rep){
       if (estado.reposicao.length >= 200){ toast('A Reposição chegou a 200 itens.'); return; }
-      rep = {id:'r' + Math.random().toString(36).slice(2, 10), nome:c.con || c.produto, cada:n, unidade:un, desde:hojeSP()};
+      rep = {id:'r' + Math.random().toString(36).slice(2, 10), nome:c.con || c.produto, cada:n, unidade:un, desde:c.em};  // 1.153.9: o dia da compra, também respondendo noutro dia
       if (c.con) rep.origem = 'inventario';
       estado.reposicao.push(rep);
-    } else { rep.cada = n; rep.unidade = un; rep.desde = hojeSP(); }
-    if (c.con) repAvisaInventario(c.con, dias);
+    } else { rep.cada = n; rep.unidade = un; rep.desde = c.em; }
+    if (c.con) repAvisaInventario(c.con, dias, c.em);
     REP_COMP = null;
     salvar('"' + rep.nome + '" volta ' + repQuando(rep).replace(/<[^>]+>/g, ''));
     pintaRepComprou(); pintaReposicao();
@@ -9582,15 +9616,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (fi) r.foto = String(fi.foto); else if (r.origem !== 'inventario') delete r.foto;
     var novo = !REP_EDIT;
     if (outro && JN){
-      var cada = $('repCada').value;
-      repEditar(null); REP_ORIGEM = '';
-      $('repCada').value = cada; poeRepUn(un); pintaCada();
-      JN.foto = fotoJn();
-      OUTRO_AVISO = true;
+      repOutro(un);
       salvar('Adicionado. Pode adicionar o próximo.');
       return;
     }
-    fechaJanela();
+    aoGravar(fechaJanela);
     salvar(novo ? '"' + nome + '" volta ' + repQuando(r).replace(/<[^>]+>/g, '') : 'Salvo');
   });
   // 1.143.0: os vários da Nova reposição de uma vez (os que já estão na reposição ficam de fora, com o aviso)
@@ -9612,16 +9642,21 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var msg = novos.length === 1 ? '"' + novos[0].nome + '" volta ' + repQuando(novos[0]).replace(/<[^>]+>/g, '') : novos.length + ' itens adicionados';
     if (repetidos.length) msg += ' (' + repetidos.length + (repetidos.length === 1 ? ' já estava' : ' já estavam') + ' na reposição)';
     if (outro && JN){
-      var cada = $('repCada').value;
-      repEditar(null); REP_ORIGEM = '';
-      $('repCada').value = cada; poeRepUn(un); pintaCada();
-      JN.foto = fotoJn();
-      OUTRO_AVISO = true;
+      repOutro(un);
       salvar(msg + '. Pode adicionar o próximo.');
       return;
     }
-    fechaJanela();
+    aoGravar(fechaJanela);
     salvar(msg);
+  }
+  function repOutro(un){  // a janela limpa para o próximo, com o A cada de antes
+    OUTRO_AVISO = true;
+    aoGravar(function(){
+      var cada = $('repCada').value;
+      repEditar(null); REP_ORIGEM = '';
+      $('repCada').value = cada; poeRepUn(un); pintaCada();
+      if (JN) JN.foto = fotoJn();
+    });
   }
   $('repLista').addEventListener('error', function(e){
     var im = e.target;
@@ -11385,10 +11420,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   var NOVO_ABRE = {item:abreItemJn, reposicao:abreRepJn};
   function avisaNovo(o){ if (window.parent !== window) window.parent.postMessage(o, location.origin); }
-  function fimNovo(ev, nomes){
+  /* 1.153.9 (achado com os apps ligados entre si: sem conexão, o item se perdia calado, e o Adicionar e abrir outro deixava a janela em
+     branco, presa sobre o CorrerIA): nessa janela, o que limpa ou fecha espera gravar (aoGravar). Sem gravar, ela fica com o que a
+     pessoa escreveu e com o aviso, como nos outros apps; fechada no meio, vai o erro 'salvar', e o CorrerIA avisa */
+  function aoGravar(fn){ if (NOVO) NOVO.aoGravar = fn; else fn(); }
+  if (NOVO) ['click', 'submit'].forEach(function(ev){  // gravando, o segundo toque não vale; o X, sim
+    $('jnCorpo').addEventListener(ev, function(e){ if (GRAVANDO){ e.stopPropagation(); e.preventDefault(); } }, true);
+  });
+  function fimNovo(ev, nomes, erro){
     if (NOVO.fim) return;
     NOVO.fim = true;
     var o = {novo:ev, tipo:NOVO.tipo};
+    if (erro) o.erro = erro;
     if (nomes) o.nome = nomes.length === 1 ? nomes[0] : nomes.length + ' itens';
     avisaNovo(o);
     fechaJanela();
@@ -11397,12 +11440,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!NOVO_ABRE.hasOwnProperty(NOVO.tipo)){ NOVO.fim = true; avisaNovo({novo:'fechou', tipo:NOVO.tipo, erro:'tipo'}); return; }
     NOVO.novos = NOVO_ABRE[NOVO.tipo]();
     var depois = JN.aoFechar;
-    // fechou sem nada novo: o X, o Cancelar, o Descartar, o Esc; a Nova reposição fecha antes de gravar e avisa no novoGravou
-    JN.aoFechar = function(){ depois(); if (!novosNaoVistos().length) fimNovo('fechou'); };
+    // fechou sem nada novo: o X, o Cancelar, o Descartar, o Esc; com algo ainda gravando, quem avisa é o novoGravou,
+    // e em 3 s sem resposta vai o erro: a janela em branco não fica por cima do CorrerIA
+    JN.aoFechar = function(){
+      depois();
+      if (!novosNaoVistos().length) fimNovo('fechou');
+      else setTimeout(function(){ fimNovo('fechou', null, 'salvar'); }, 3000);
+    };
     avisaNovo({novo:'pronto', tipo:NOVO.tipo});
   }
-  // depois de cada gravação (o salvar): o que entrou desde que a janela abriu foi salvo; sem gravar e com a janela já
-  // fechada (a Nova reposição), fecha sem salvar
+  // depois de cada gravação (o salvar): o que entrou desde que a janela abriu foi salvo; sem gravar, nada entrou
   // 1.105.0: o que entrou e ainda não foi avisado (o Adicionar e abrir outro avisa o adicionado e deixa a janela aberta)
   function novosNaoVistos(){
     var v = NOVO.vistos || (NOVO.vistos = {});
@@ -11411,19 +11458,27 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function novoGravou(ok){
     var outro = OUTRO_AVISO; OUTRO_AVISO = false;
     if (!NOVO || !NOVO.novos || NOVO.fim) return;
+    var gravado = NOVO.aoGravar; NOVO.aoGravar = null;
+    if (!ok){
+      estado = copia(BASE); $('addMsg').textContent = ''; tudo();
+      if (!JN) fimNovo('fechou', null, 'salvar');
+      return;
+    }
+    if (gravado) gravado();
     var n = novosNaoVistos();
-    if (ok && n.length && outro && JN){
+    if (n.length && outro && JN){
       n.forEach(function(x){ NOVO.vistos[x] = true; });
       avisaNovo({novo:'adicionado', tipo:NOVO.tipo, nome:n.length === 1 ? n[0] : n.length + ' itens'});
       return;
     }
-    if (ok && n.length) fimNovo('salvo', n);
+    if (n.length) fimNovo('salvo', n);
     else if (!JN) fimNovo('fechou');
   }
   window.addEventListener('message', function(e){
     if (!NOVO || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.novo !== 'fechar') return;
     if (sairAberto()){ $('sairJn').hidden = true; JN.foto = null; fechaJanela(); }
     else if (JN) pedeFechar();
+    else if (NOVO.novos) fimNovo('fechou', null, 'salvar');  // fechada, e a gravação sem resposta
   });
   var fmtDataAs = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
   function dataAs(iso){ var p = {}; fmtDataAs.formatToParts(new Date(iso)).forEach(function(x){ p[x.type] = x.value; }); return p.day + '/' + p.month + '/' + p.year + ' às ' + p.hour + ':' + p.minute; }

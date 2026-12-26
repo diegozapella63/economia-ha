@@ -14,6 +14,7 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | `mudas.json` | a busca de ofertas (1.153.0) | as lojas que não responderam nas últimas buscas: `{nome: {desde, vezes, em}}` (`anota_mudas`); fora do backup, sai no Começar do zero |
 | `reclame_aqui.json` | o Comparar preço (1.153.0) | a nota de cada loja no Reclame Aqui por 30 dias: `{site ou nome: {hora, em, empresa}}`, até 200 (`reclame_aqui`); fora do backup, sai no Começar do zero |
 | `inventario-lido.json`, `inventario-fila.json` | o InventarIA (1.153.6) | a última resposta dele (`{dia, lido}`) e a compra ou o Desfazer que espera ele voltar (`[{acao, corpo, antes}]`), por até 7 dias; fora do backup, saem no Começar do zero e ao desligar **Consumíveis do InventarIA** |
+| `inventario-feitos.json` | os avisos da página ao InventarIA (1.153.9) | `{k: a resposta}` dos últimos 200 já atendidos: o que a página manda outra vez, por não ter ouvido a resposta, não vai de novo; sai com os dois de cima |
 | `chaves_recusadas.json` | o Testar das Integrações e a busca (1.153.0) | a chave que o serviço recusou: `{serviço: {de, msg}}`, com a marca da chave (16 letras do sha256), nunca a chave; outra chave guardada já não conta (`recusa_da_chave`); fora do backup |
 
 Sem `ofertas.json`, o painel mostra as lojas e os preços de um exemplo embutido, com o aviso no alto. A lista é sempre a da
@@ -46,8 +47,8 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | GET | `/api/estado` | `{config, ofertas, usuario}`. `usuario` vem do cabeçalho `X-Remote-User-Display-Name` do ingress. |
 | PUT | `/api/config` | Grava `config.json`. Com a `rev` velha, 409 com o `config` de agora, e a página junta as duas mudanças (1.144.0, `juntaTres`); com o arquivo que não abriu, 503. |
 | GET | `/api/reposicao/fontes` | Reposição: de cada app (`cronologia`, `inventario`), `{tem, ligado, itens: [{nome, detalhe}], aviso}`. Os itens só com a chave do app ligada (`config.repor`). |
-| POST | `/api/reposicao/comprado` | `{nome, dias?}`: o Comprei hoje avisa o InventarIA (o consumível com esse nome volta a contar de hoje; com `dias`, 1 a 3650, a duração muda). `{ok, dura_ate?, aviso?}`; só com `repor.inventario` ligado. |
-| POST | `/api/reposicao/desfeito` | `{nome, dura_ate}`: o Desfazer do Comprei hoje. O consumível do InventarIA volta ao Dura até de antes (1.153.0, `inventario_desfazer`). `{ok, dura_ate?, aviso?}`. |
+| POST | `/api/reposicao/comprado` | `{nome, dias?, em?, k?}`: o Comprei hoje avisa o InventarIA (o consumível com esse nome volta a contar de hoje; com `dias`, 1 a 3650, a duração muda). `{ok, dura_ate?, aviso?}`; só com `repor.inventario` ligado. 1.153.9: `em`, o dia da compra, e `k`, o nome do aviso, um para cada (`mandaInv`, a fila da página). |
+| POST | `/api/reposicao/desfeito` | `{nome, dura_ate, em?, k?}`: o Desfazer do Comprei hoje. O consumível do InventarIA volta ao Dura até de antes (1.153.0, `inventario_desfazer`). `{ok, dura_ate?, aviso?}`. |
 | GET, POST | `/api/integracao/compras` | Para o InventarIA e, 1.151.0, o CronologIA (fora do ingress, com a chave de `share/economia/integracao.json`; quem pede vem no `X-App`, sem ele é o InventarIA, e cada um só vale com a chave dele ligada: `repor.inventario`, `repor.cronologia`): `?nome=` → `{na_lista, vezes, ultima, compras, reposicao}`; `POST {nome, acao: lista, tirar_lista, repor ou tirar_repor, dias?}` faz e devolve o mesmo com `texto`; 401 `{erro}` com a opção a ligar. |
 | POST | `/api/ofertas/da-lista` | `{itens: [nomes]}` (até 500) → `{da_lista: {id da oferta: [itens]}}`: quais ofertas vivas são um item da lista (1.151.0, `ofertas_na_lista`). |
 | GET | `/api/novidades` | `{versoes: [{versao, itens}]}`: o que o `CHANGELOG.md` diz da versão que está rodando e das cinco de antes (1.151.0, `novidades.py`). |
@@ -833,7 +834,8 @@ cadastro do próprio app num quadro).
   escolhida, de início a do Agora; o Adicionar fecha a janela antes de gravar, o `addPronto`) e `abreRepJn` (o `abreRep(null)`). Os avisos (`avisaNovo`, só ao `window.parent` e com a origem
   `location.origin`): `pronto` depois de abrir; `salvo` com o `nome` (o `novoGravou`, chamado pelo `salvar` depois de
   gravar: o que entrou desde que a janela abriu; vários, «N itens»), que fecha a janela; `fechou` quando a janela fecha sem
-  nada novo (o `JN.aoFechar`) ou quando a gravação falha com a janela já fechada (a Nova reposição fecha antes de gravar);
+  nada novo (o `JN.aoFechar`). 1.153.9: aqui, limpar ou fechar espera gravar (`aoGravar`); sem gravar, a janela fica com o
+  texto e o aviso, e a que a pessoa fechou no meio manda o `fechou` com `erro: "salvar"` (na falha, ou em 3 s sem resposta);
   um tipo que não há: `fechou` com `erro: "tipo"`. A ordem `{novo: "fechar"}` (só do `window.parent` e da mesma origem):
   com a pergunta aberta, fecha sem salvar; senão, o `pedeFechar` (a pergunta, se mudou algo).
 - O caminho `/novo/<tipo>` (o `abrirCaminho`, pelo `home-assistant/properties`): `/novo/item` é o `adicionarAgora` (o

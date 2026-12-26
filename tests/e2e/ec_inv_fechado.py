@@ -1,6 +1,7 @@
 # EconomIA 1.153.6: o Comprei hoje com o InventarIA fechado. O cartão da compra diz que ela vai depois, o consumível sai do Acabando no
 # InventarIA e o Desfazer o devolve; quando ele abre, a compra chega. E o que se compra anotando por lá recomeça a Reposição daqui, e
-# aparece ao voltar para o app. Casa inventada; o InventarIA é de mentira.
+# aparece ao voltar para o app. 1.153.9: e o Comprei hoje e o Desfazer tocados sem conexão chegam quando ela volta, com o dia da
+# compra e uma vez só. Casa inventada; o InventarIA é de mentira.
 import asyncio
 import datetime
 import json
@@ -109,7 +110,59 @@ async def main():
                 async def chegaram():
                     return [x["corpo"] for x in inv.pedidos][1:] == [{"nome": "Shampoo Aurora Kids"}, {"nome": "Shampoo Aurora"}, {"nome": "Sabonete"}]
                 check(await ate(chegaram), f"{w}: e cada uma chega ao consumível certo de lá ({inv.pedidos})")
+                await b.close()
                 check(not pg.erros, f"{w}: sem erros na página ({pg.erros})")
+
+                # 1.153.9: sem conexão, às 23h58 de ontem: o Comprei hoje de dois e o Desfazer do segundo; a página fechada, e aberta hoje
+                inv.consumiveis = cons()
+                inv.pedidos.clear()
+                app.api("PUT", "/api/config", {**app.api("GET", "/api/estado")["config"], **CASA})
+                b, pg = await pagina(p, w, 900 if w > 1000 else 844, toque=w < 1000, abertos=True)
+                await pg.clock.install(time=datetime.datetime.fromisoformat(dia(-1) + "T23:58:00-03:00"))
+                await pg.goto(app.url)
+                await pg.wait_for_selector("#invAgora", state="visible")
+                await pg.context.set_offline(True)
+                await compra("Sabonete Dove")
+                await pg.click("#selDesfazer")
+                await compra()
+                await pg.clock.fast_forward(180000)
+                await pg.locator("#repComprouOp .pick", has_text="15 dias").click()  # a Duração, respondida já hoje, é da compra de ontem
+                await pg.wait_for_timeout(500)
+                check(not inv.pedidos, f"{w}: sem conexão, nada chega ({inv.pedidos})")
+                errosantes, ctx = pg.erros, pg.context
+                await pg.close()
+                await ctx.set_offline(False)
+                pg = await ctx.new_page()
+                perdidas = []
+
+                async def perde(r):  # a primeira resposta se perde no caminho: o servidor já atendeu
+                    if perdidas:
+                        return await r.continue_()
+                    perdidas.append((await r.fetch()).status)
+                    await r.abort()
+                await pg.route("**/api/reposicao/comprado", perde)
+                await pg.goto(app.url)
+                quer = [("comprado", {"nome": "Sabonete", "em": dia(-1)}), ("desfazer", {"nome": "Sabonete", "dura_ate": dia(40), "em": dia(-1)}),
+                        ("comprado", {"nome": "Filtro de água", "em": dia(-1)}), ("comprado", {"nome": "Filtro de água", "dias": 15, "em": dia(-1)})]
+
+                async def todos():
+                    return len(inv.pedidos) >= len(quer)
+                await ate(todos, 15)
+                await pg.wait_for_timeout(1000)
+                viu = [(x["caminho"].rsplit("/", 1)[1], x["corpo"]) for x in inv.pedidos]
+                check(viu == quer and perdidas == [200], f"{w}: aberto com conexão, tudo chega, na ordem, com o dia da compra e uma vez só ({viu}, {perdidas})")
+                check(await pg.evaluate("() => JSON.parse(localStorage.getItem('ofertas-bairro:inventario-por-avisar'))") == [], f"{w}: nada fica por mandar")
+                cfg = await salvo(app, lambda c: c["lista"][0]["compras"] == [dia(-1)])
+                check(app.config_salva()["lista"][0]["compras"] == [dia(-1)], f"{w}: aqui, a compra também é de ontem ({cfg})")
+
+                # e com a página aberta, quando a conexão volta
+                await ctx.set_offline(True)
+                await compra("Sabonete Dove")
+                await ctx.set_offline(False)
+                quer.append(("comprado", {"nome": "Sabonete"}))
+                check(await ate(todos), f"{w}: a conexão volta, e a compra vai sozinha ({inv.pedidos[4:]})")
+                errosantes = [e for e in errosantes if "ERR_INTERNET_DISCONNECTED" not in e]
+                check(not errosantes, f"{w}: sem erros na página ({errosantes})")
                 await b.close()
     inv.fecha()
 

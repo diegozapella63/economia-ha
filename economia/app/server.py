@@ -835,7 +835,7 @@ MOTIVOS_VERSAO = {"auto": "automática", "importar": "antes de importar", "resta
 DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json", "baixou.json")
 # 1.153.0: a nota das lojas e as que não respondem saem junto, sem ir na cópia: o app volta a saber sozinho
 # 1.153.6: e o que o InventarIA disse por último, com o que espera por ele
-SAI_NO_ZERO = ("reclame_aqui.json", "mudas.json", "inventario-lido.json", "inventario-fila.json")
+SAI_NO_ZERO = ("reclame_aqui.json", "mudas.json", "inventario-lido.json", "inventario-fila.json", "inventario-feitos.json")
 
 
 def guardar_versao(motivo="auto", forcar=False):
@@ -13292,6 +13292,9 @@ def remedios_cronologia():
 # disse por último. Antes, os consumíveis, os amados e os odiados sumiam daqui, e a marca odiada voltava às ofertas. A compra e o
 # Desfazer dessa hora esperam na INV_FILA e vão, na ordem, quando ele voltar: antes, ele seguia dizendo que acabou o que a casa comprou
 INV_LIDO, INV_FILA = os.path.join(DATA, "inventario-lido.json"), os.path.join(DATA, "inventario-fila.json")
+# 1.153.9: os avisos da página já atendidos, com o que ela ouviu: {k: a resposta}. Sem conexão, a página guarda o aviso e o manda depois
+# (mandaInv); o que chegou e ficou sem resposta vem de novo, com o mesmo k, e não vai duas vezes ao InventarIA
+INV_FEITOS, INV_FEITOS_MAX = os.path.join(DATA, "inventario-feitos.json"), 200
 INV_DIAS, INV_FILA_MAX, INV_PAUSA = 7, 100, 20  # os dias que valem o lido e a fila; os segundos sem insistir depois de um silêncio
 INV_FORA = "O InventarIA não respondeu."
 INV_DEPOIS = "O InventarIA não respondeu: a compra fica guardada e vai para lá depois."
@@ -13345,7 +13348,7 @@ def consumiveis_inventario():
 
 def _inv_esquece():
     """Desligado em Opções › Reposição, nada do InventarIA vale aqui, nem o que esperava por ele."""
-    for arq in (INV_LIDO, INV_FILA):
+    for arq in (INV_LIDO, INV_FILA, INV_FEITOS):
         try:
             os.remove(arq)
         except OSError:
@@ -13569,21 +13572,28 @@ def amados_da_lista(cfg, of, gostos=None):
     return out
 
 
-def inventario_comprado(nome, dias=None):
+def inventario_comprado(nome, dias=None, em="", k=""):
     """1.49.0: o Comprei hoje de um item que é um consumível do InventarIA (1.87.0): lá, o Dura até volta a contar de hoje
     e, se a pessoa disse por quanto tempo vai ter, a Duração estimada muda. Só com a chave de Opções › Reposição ligada.
-    Devolve {ok, dura_ate?, aviso?}; nada daqui fica guardado lá além disso. 1.153.6: com ele fechado, espera na fila."""
+    Devolve {ok, dura_ate?, aviso?}; nada daqui fica guardado lá além disso. 1.153.6: com ele fechado, espera na fila. 1.153.9: em, o
+    dia da compra, no aviso da página que chega depois; k, o nome do aviso dela (INV_FEITOS)."""
     corpo = {"nome": " ".join(str(nome or "").split())[:120]}
     if dias is not None:
         corpo["dias"] = dias
-    return _inventario_compra("comprado", corpo)
+    return _inventario_compra("comprado", corpo, em, k)
 
 
-def inventario_desfazer(nome, dura_ate):
+def inventario_desfazer(nome, dura_ate, em="", k=""):
     """1.153.0: a compra desfeita no mesmo dia (o Desfazer da tela ou o item reaberto na lista do Home Assistant): POST
     /api/integracao/consumiveis/desfazer {nome, dura_ate}, o Dura até de antes da compra (1.153.4: vazio, se não tinha; o InventarIA
     de antes da 1.226.0 recusa esse). O InventarIA sem essa rota responde 404, e lá o Dura até segue contando de hoje."""
-    return _inventario_compra("desfazer", {"nome": nome, "dura_ate": dura_ate})
+    return _inventario_compra("desfazer", {"nome": nome, "dura_ate": dura_ate}, em, k)
+
+
+def _aviso_da_pagina(dado):
+    """1.153.9: o dia da compra (em) e o nome do aviso (k) que a página manda; vazios numa página de antes."""
+    k = dado.get("k")
+    return data_ok(dado.get("em")) or "", k if isinstance(k, str) and re.fullmatch(r"[a-z0-9]{8,40}", k) else ""
 
 
 def _inv_fila():
@@ -13611,36 +13621,47 @@ def _inv_manda_fila():
     return fila
 
 
-def _inventario_compra(acao, corpo):
+def _inventario_compra(acao, corpo, em="", k=""):
     if not repor_ligado(ler_config(), "inventario") or _integracao_de("inventario") is None:
         return {"ok": False, "aviso": ""}
-    corpo = dict(corpo, em=hoje_br())
+    corpo = dict(corpo, em=min(em or hoje_br(), hoje_br()))  # o relógio adiantado do aparelho não põe a compra no futuro
     _CONS_GUARDADOS["itens"] = None  # o agora pergunta de novo
     try:
         with _INV_TRAVA:
-            fila = _inv_fila()
-            if acao == "desfazer":
-                dela = [n for n, x in enumerate(fila) if (x["acao"], norm(x["corpo"]["nome"]), x["corpo"]["em"]) == ("comprado", norm(corpo["nome"]), corpo["em"])]
-                if dela:  # a compra nem chegou lá: sai ela, com a duração dita depois; outra do mesmo dia, de antes, fica
-                    ini = max((n for n in dela if fila[n].get("antes") == corpo["dura_ate"]), default=dela[0])
-                    # 1.153.8: a que talvez chegou (o InventarIA parou de responder no meio) leva o Desfazer atrás, que só vale com ela lá
-                    talvez = [{"acao": acao, "corpo": dict(corpo, se_chegou=True)}] if any(fila[n].get("saiu") for n in dela if n >= ini) else []
-                    gravar_json(INV_FILA, [x for n, x in enumerate(fila) if n not in dela or n < ini] + talvez)
-                    _inv_anota(corpo, corpo["dura_ate"])
-                    return {"ok": True, "dura_ate": corpo["dura_ate"], "aviso": ""}
-            if fila and not _inv_calado():
-                fila = _inv_manda_fila()
-            r = _inventario_pede(acao, corpo) if not fila and not _inv_calado() else {"ok": False, "aviso": INV_FORA}
-            if r["ok"]:
-                _inv_anota(corpo, r["dura_ate"])
-            elif r["aviso"]:
-                antes, ate = _inv_anota(corpo, corpo.get("dura_ate"))
-                gravar_json(INV_FILA, (fila + [{"acao": acao, "corpo": corpo, "antes": antes, **({"saiu": True} if r.get("saiu") else {})}])[-INV_FILA_MAX:])
-                r = {"ok": False, "dura_ate": ate, "aviso": INV_DEPOIS}
+            feitos = (ler_json(INV_FEITOS, {}) or {}) if k else {}
+            if k in feitos:
+                return feitos[k]
+            r = _inventario_vai(acao, corpo)
+            if k:
+                gravar_json(INV_FEITOS, {**dict([*feitos.items()][1 - INV_FEITOS_MAX:]), k: r})
             return r
     except OSError as e:
         log(f"a compra não ficou guardada para o InventarIA: {e}")
         return {"ok": False, "aviso": INV_FORA}
+
+
+def _inventario_vai(acao, corpo):
+    """Com a _INV_TRAVA: vai agora ou, com o InventarIA sem responder, fica na fila."""
+    fila = _inv_fila()
+    if acao == "desfazer":
+        dela = [n for n, x in enumerate(fila) if (x["acao"], norm(x["corpo"]["nome"]), x["corpo"]["em"]) == ("comprado", norm(corpo["nome"]), corpo["em"])]
+        if dela:  # a compra nem chegou lá: sai ela, com a duração dita depois; outra do mesmo dia, de antes, fica
+            ini = max((n for n in dela if fila[n].get("antes") == corpo["dura_ate"]), default=dela[0])
+            # 1.153.8: a que talvez chegou (o InventarIA parou de responder no meio) leva o Desfazer atrás, que só vale com ela lá
+            talvez = [{"acao": acao, "corpo": dict(corpo, se_chegou=True)}] if any(fila[n].get("saiu") for n in dela if n >= ini) else []
+            gravar_json(INV_FILA, [x for n, x in enumerate(fila) if n not in dela or n < ini] + talvez)
+            _inv_anota(corpo, corpo["dura_ate"])
+            return {"ok": True, "dura_ate": corpo["dura_ate"], "aviso": ""}
+    if fila and not _inv_calado():
+        fila = _inv_manda_fila()
+    r = _inventario_pede(acao, corpo) if not fila and not _inv_calado() else {"ok": False, "aviso": INV_FORA}
+    if r["ok"]:
+        _inv_anota(corpo, r["dura_ate"])
+    elif r["aviso"]:
+        antes, ate = _inv_anota(corpo, corpo.get("dura_ate"))
+        gravar_json(INV_FILA, (fila + [{"acao": acao, "corpo": corpo, "antes": antes, **({"saiu": True} if r.get("saiu") else {})}])[-INV_FILA_MAX:])
+        r = {"ok": False, "dura_ate": ate, "aviso": INV_DEPOIS}
+    return r
 
 
 def _inventario_pede(acao, corpo):
@@ -14041,15 +14062,6 @@ def _repor_do_nome(cfg, reps, produto):
     return next((x for x in reps if x["nome"] == n), None) if n else None
 
 
-def _inv_conhece(nomes, cfg, app):
-    """1.153.7: o InventarIA pergunta por um consumível que a última leitura não tem (criado agora, ou com outro nome): lê de novo já.
-    Antes, a ficha dele ficava até um minuto sem o «na lista» e sem a Reposição."""
-    if app == "InventarIA" and repor_ligado(cfg, "inventario"):
-        de_la = _inv_nomes(cfg)
-        if not all(_inv_dono(n, de_la) for n in nomes):
-            consumiveis_inventario()
-
-
 def _compras_achar(nome, cfg, app=""):
     """O item da lista, o do histórico e o da Reposição que são deste nome."""
     do_nome = _compras_do_nome(nome, _inv_nomes(cfg), app)
@@ -14072,7 +14084,6 @@ def compras_de(nome, cfg=None, app="InventarIA"):
     1.153.6: o que já foi comprado nesta rodada das listas dele não está mais na lista: antes, o InventarIA dizia «na lista» e tirava
     o consumível acabado do número do Agora."""
     cfg = ler_config() if cfg is None else cfg
-    _inv_conhece([nome], cfg, app)
     na, h, r = _compras_achar(nome, cfg, app)
     de = na if isinstance(na, dict) else (h if na is None else None)
     datas = sorted((c for c in ((de or {}).get("compras") or []) if data_ok(c)), reverse=True)
@@ -14093,7 +14104,6 @@ def compras_na_lista(nomes):
     carrinho de cada consumível, e antes só sabia dos que estavam acabando."""
     cfg = ler_config()
     pedidos = [n for n in dict.fromkeys(" ".join(str(x).split())[:120] for x in (nomes if isinstance(nomes, list) else [])[:500]) if len(norm(n)) >= 2]
-    _inv_conhece(pedidos, cfg, "InventarIA")
     lista, vai, de_la = _com_norm(nome_item(i) for i in cfg.get("lista") or [] if nome_item(i)), nomes_para_comprar(cfg), _inv_nomes(cfg)
     return {"versao": VERSAO, "na_lista": [n for n in pedidos if norm(_compras_do_nome(n, de_la, "InventarIA")(lista) or "") in vai]}
 
@@ -14144,7 +14154,6 @@ def compras_fazer(dado, app="InventarIA"):
     if acao == "repor" and not cada:
         raise ErroFerramenta("Para repor, mande dias (a duração do consumível), de 1 a 3650.")
     of = ler_json(OFERTAS, {}) or {}
-    _inv_conhece([nome], ler_config(), app)
     with _cfg_trava:
         cfg = ler_config()
         # 1.48.0: o item parecido que já existe é o mesmo (não entra outro com o nome do app que pede)
@@ -16933,6 +16942,8 @@ class Painel(BaseHTTPRequestHandler):
             self._corpo_pequeno(1)
             opcoes = " ou ".join([COMPRAS_APPS[app][1]] if app else [o for _, o in COMPRAS_APPS.values()])
             return self._json(401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › Reposição › {opcoes}."})
+        if app == "InventarIA":  # 1.153.9: os consumíveis podem ter mudado agora mesmo (um criado, com outro nome ou, no Juntar, com os
+            consumiveis_inventario()  # nomes de dois): lidos antes de responder. Até a 1.153.8, só com um nome desconhecido
         if self.command == "GET":
             nome = " ".join((urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("nome") or [""])[0].split())[:120]
             if len(norm(nome)) < 2:
@@ -17586,7 +17597,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(400, {"erro": "dias vale de 1 a 3650."})
             if not isinstance(dado, dict) or len(norm(dado.get("nome") or "")) < 2:
                 return self._json(400, {"erro": "Mande nome."})
-            return self._json(200, inventario_comprado(dado.get("nome"), dias))
+            return self._json(200, inventario_comprado(dado.get("nome"), dias, *_aviso_da_pagina(dado)))
         if rota == "/api/reposicao/desfeito":  # 1.153.0: o Desfazer do Comprei hoje, com o Dura até de antes da compra
             dado = self._corpo()
             if dado is None:
@@ -17595,7 +17606,7 @@ class Painel(BaseHTTPRequestHandler):
             nome, ate = " ".join(str(dado.get("nome") or "").split())[:120], dado.get("dura_ate")
             if len(norm(nome)) < 2 or ate != "" and not (isinstance(ate, str) and data_ok(ate)):
                 return self._json(400, {"erro": "Mande nome e dura_ate (AAAA-MM-DD, ou vazio)."})
-            return self._json(200, inventario_desfazer(nome, ate))
+            return self._json(200, inventario_desfazer(nome, ate, *_aviso_da_pagina(dado)))
         if rota == "/api/limpar-preco":  # 1.130.3: limpa os preços e o que foi pesquisado de um item
             dado = self._corpo()
             if dado is None:

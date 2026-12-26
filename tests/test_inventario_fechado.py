@@ -1,11 +1,15 @@
 """1.153.6: o InventarIA fechado (uma atualização, o Home Assistant subindo). Vale o que ele disse por último; a compra e o Desfazer
 esperam e vão quando ele abre; e o que se compra anotando por lá recomeça a Reposição daqui. Casa de teste inventada."""
+import datetime
 import json
 import os
 import unittest
+import urllib.parse
+import urllib.request
 from unittest import mock
 
 from apoio import Cenario
+from test_api_fluxos import Servidor
 from test_compras import InventarioFalso, casa
 
 HOJE = "2026-11-02"
@@ -203,14 +207,46 @@ class Fechado(Cenario):
         self.assertEqual((os.path.exists(S.INV_LIDO), os.path.exists(S.INV_FILA)), (False, False))
         self.assertEqual((S._inv_lido(), self.fila()), (None, []))
 
+    def test_o_aviso_da_pagina_que_chega_depois(self):
+        """1.153.9: tocado sem conexão, o aviso vem noutra hora, com o dia da compra; e o que ficou sem resposta vem outra vez, com o
+        mesmo k: não vai duas vezes ao InventarIA, que apagaria a validade nova."""
+        S = self.S
+        self.config(**casa())
+        ouviu = S.inventario_comprado("Creme de mãos", None, "2026-10-31", "aviso0001")
+        self.assertEqual(self.foram(), [("comprado", {"nome": "Creme de mãos", "em": "2026-10-31"})], "o dia da compra")
+        self.assertEqual((ouviu, S.inventario_comprado("Creme de mãos", None, "2026-10-31", "aviso0001")), ({"ok": True, "dura_ate": "2027-05-02", "aviso": ""},) * 2)
+        self.assertEqual(len(self.foram()), 1, "o mesmo aviso não vai de novo")
+        S.inventario_desfazer("Creme de mãos", "2026-10-30", "2026-10-31", "aviso0002")
+        S.inventario_desfazer("Creme de mãos", "2026-10-30", "2026-10-31", "aviso0002")
+        self.assertEqual(self.foram()[1:], [("desfazer", {"nome": "Creme de mãos", "dura_ate": "2026-10-30", "em": "2026-10-31"})])
+        S.inventario_comprado("Creme de mãos", None, "2026-11-05", "aviso0003")
+        self.assertEqual(self.foram()[2:], [("comprado", {"nome": "Creme de mãos"})], "o aparelho com o relógio adiantado: hoje")
+        S.inventario_comprado("Creme de mãos", None, HOJE, "aviso0004")
+        self.assertEqual(len(self.foram()), 4, "outra compra é outro aviso")
+
+    def test_o_aviso_repetido_com_ele_fechado(self):
+        S = self.S
+        self.config(**casa())
+        self.inv.mudo = True
+        for _ in range(2):
+            self.assertEqual(S.inventario_comprado("Creme de mãos", None, "2026-11-01", "aviso0001")["aviso"], DEPOIS)
+        self.assertEqual(self.fila(), [("comprado", {"nome": "Creme de mãos", "em": "2026-11-01"})])
+        S.INV_FEITOS_MAX = 2
+        for n in range(2, 5):
+            S.inventario_comprado("Pilhas AA", None, "", f"aviso000{n}")
+        self.assertEqual([*S.ler_json(S.INV_FEITOS)], ["aviso0003", "aviso0004"], "só os últimos ficam")
+        S._inv_esquece()
+        self.assertFalse(os.path.exists(S.INV_FEITOS), "desligado nas Opções")
+
     def test_comecar_do_zero_tira_os_dois(self):
         S = self.S
         self.config(**casa())
         S.consumiveis_inventario()
         self.inv.mudo = True
-        S.inventario_comprado("Creme de mãos")
+        S.inventario_comprado("Creme de mãos", None, "", "aviso0001")
+        self.assertTrue(os.path.exists(S.INV_FEITOS))
         S.zerar()
-        self.assertEqual((os.path.exists(S.INV_LIDO), os.path.exists(S.INV_FILA)), (False, False))
+        self.assertEqual([os.path.exists(x) for x in (S.INV_LIDO, S.INV_FILA, S.INV_FEITOS)], [False] * 3)
 
     def test_sem_poder_guardar(self):
         S = self.S
@@ -348,22 +384,6 @@ class Nomes(Cenario):
             S.usar_ferramenta("comprei", {"produto": nome}, "CorrerIA")
             self.assertEqual([r["desde"] for r in S.ler_config()["reposicao"]], desde, (nome, reps))
 
-    def test_o_nome_novo_de_la_vale_na_hora(self):
-        """1.153.7: o consumível acabou de mudar de nome (ou de ser criado): a pergunta do InventarIA lê os de lá de novo."""
-        S = self.S
-        self.config(**dict(casa(), lista=[{"produto": "Creme para mãos", "compras": []}], historico=[], reposicao=[]))
-        S.consumiveis_inventario()
-        self.inv.consumiveis = [dict(self.inv.consumiveis[2], nome="Hidratante da Ana", tambem=["Creme para mãos"]), {"id": "c9", "nome": "Vela Solar"}]
-        with mock.patch.object(S, "_consumiveis_de_la", wraps=S._consumiveis_de_la) as le:
-            self.assertEqual((S.compras_de("Hidratante da Ana")["na_lista"], le.call_count), (True, 1))
-            self.assertEqual((S.compras_de("Hidratante da Ana")["na_lista"], S.compras_de("Creme para mãos")["na_lista"], le.call_count), (True, True, 1), "uma vez só")
-            self.inv.consumiveis = self.inv.consumiveis + [{"id": "c10", "nome": "Vela Lunar"}]
-            self.assertEqual((S.compras_fazer({"acao": "na_lista", "nomes": ["Vela Lunar", "Hidratante da Ana"]})["na_lista"], le.call_count), (["Hidratante da Ana"], 2))
-            S.compras_de("Dipirona", app="CronologIA")
-            S.gravar_config(dict(S.ler_config(), repor={"inventario": False}))
-            S.compras_de("Outra coisa")
-            self.assertEqual(le.call_count, 2, "o CronologIA e a opção desligada não leem")
-
     def test_o_desfazer_do_tirar_devolve_o_item_como_era(self):
         S, sabao = self.S, {"produto": "Sabão em pó", "compras": ["2026-10-01"], "qtd": 3, "setor": "mercados", "listas": ["mensal", "semanal"]}
         cfg = S.ler_config()
@@ -399,6 +419,52 @@ class Nomes(Cenario):
         self.assertFalse(S.compras_de("Shampoo Aurora")["na_lista"], "já comprado: não falta comprar")
         d = S.compras_fazer({"nome": "Shampoo Aurora", "acao": "lista"})
         self.assertEqual((d["texto"], d["na_lista"]), ("Pus Shampoo Aurora na lista Semanal.", True))
+
+
+class PelaRota(Servidor):
+    """O que o InventarIA e a página pedem, no servidor de verdade."""
+    @classmethod
+    def prepara(cls):
+        cls.S.gravar_config(dict(cls.S.ler_config(), **dict(casa(), lista=[{"produto": "Creme para mãos", "compras": []}], historico=[], reposicao=[])))
+        cls.inv = InventarioFalso([dict(CREME), dict(PILHA)])
+        cls.inv.liga(cls.S)
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        cls.inv.fecha()
+
+    def lojinha(self, corpo=None, nome="", app="InventarIA"):
+        """A rota das compras, com a chave: o que o InventarIA (ou o CronologIA) pergunta."""
+        req = urllib.request.Request(f"http://127.0.0.1:{self.porta}/api/integracao/compras" + ("?" + urllib.parse.urlencode({"nome": nome}) if nome else ""),
+                                     data=json.dumps(corpo).encode() if corpo else None,
+                                     headers={"Authorization": f"Bearer {self.S.integracao_chave()}", "Content-Type": "application/json", "X-App": app})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read())
+
+    def test_o_que_mudou_la_agora_mesmo(self):
+        """1.153.7: o consumível criado ou com outro nome. 1.153.9: e o que ficou do Juntar, com o nome que o app já conhecia: a ficha
+        dizia «Fora da lista», e o Pôr na lista punha um segundo item."""
+        self.inv.consumiveis = [dict(CREME, nome="Creme para mãos"), {"id": "c9", "nome": "Hidratante da Ana", "duracao_dias": 60}]
+        self.assertEqual([self.lojinha(nome=n)["na_lista"] for n in ("Creme para mãos", "Hidratante da Ana")], [True, False])
+        self.inv.consumiveis = [{"id": "c9", "nome": "Hidratante da Ana", "duracao_dias": 60, "tambem": ["Creme para mãos"]}]
+        self.assertTrue(self.lojinha(nome="Hidratante da Ana")["na_lista"], "juntados lá")
+        self.assertEqual(self.lojinha({"nome": "Hidratante da Ana", "acao": "lista"})["texto"], "Creme para mãos já está na lista.")
+        self.assertEqual([i["produto"] for i in self.S.ler_config()["lista"]], ["Creme para mãos"], "um item só")
+        self.inv.consumiveis = [{"id": "c9", "nome": "Vela Solar", "tambem": ["Creme para mãos"]}, {"id": "c10", "nome": "Hidratante da Ana"}]
+        self.assertEqual(self.lojinha({"acao": "na_lista", "nomes": ["Vela Solar", "Hidratante da Ana"]})["na_lista"], ["Vela Solar"], "a lista de uma vez")
+
+    def test_o_aviso_da_pagina(self):
+        """1.153.9: a página manda o dia da compra (em) e o nome do aviso (k); o que não é nem um nem outro não atrapalha a compra."""
+        self.inv.pedidos.clear()
+        ontem = (datetime.date.fromisoformat(self.S.hoje_br()) - datetime.timedelta(days=1)).isoformat()
+        for rota, resto in (("comprado", {}), ("comprado", {}), ("desfeito", {"dura_ate": ""}), ("desfeito", {"dura_ate": ""})):
+            st, r = self.pede("POST", "/api/reposicao/" + rota, dict(resto, nome="Pilhas AA", em=ontem, k="pagina01" + rota))[:2]
+            self.assertEqual((st, r["ok"]), (200, True))
+        for ruim in ({"em": "ontem", "k": "../x"}, {"em": 7, "k": ["a"]}, {}):
+            self.assertEqual(self.pede("POST", "/api/reposicao/comprado", dict(ruim, nome="Pilhas AA"))[0], 200)
+        self.assertEqual([p["corpo"] for p in self.inv.pedidos],
+                         [{"nome": "Pilhas AA", "em": ontem}, {"nome": "Pilhas AA", "dura_ate": "", "em": ontem}] + [{"nome": "Pilhas AA"}] * 3)
 
 
 class CompradoLa(Cenario):

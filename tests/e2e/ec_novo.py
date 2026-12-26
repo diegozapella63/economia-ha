@@ -77,6 +77,7 @@ async def main():
             b, pg = await pagina(p)
             base = app.url.rstrip("/")
             cabecalhos = []
+            rede = {"como": "", "gravou": 0}  # 1.153.9: caiu (o salvar não chega) ou lenta (chega e não responde)
 
             async def servir(route):
                 url = route.request.url
@@ -86,6 +87,12 @@ async def main():
                     # pelo servidor do app, como o Ingress faz: com o endereço da tela no cabeçalho
                     cab = dict(route.request.headers, **{"x-ingress-path": TOKEN})
                     cabecalhos.append(url)
+                    if route.request.method == "PUT" and url.endswith("/api/config"):
+                        rede["gravou"] += 1
+                        if rede["como"] == "caiu":
+                            return await route.abort()
+                        if rede["como"] == "lenta":
+                            return
                     await route.fulfill(response=await route.fetch(url=base + "/" + url[len(HA + TOKEN + "/"):], headers=cab))
                 else:
                     await route.fulfill(status=404, body="")
@@ -234,6 +241,54 @@ async def main():
             await espera_aviso(pg, 3)
             check((await avisos(pg))[2:] == [{"novo": "fechou", "tipo": "reposicao"}], f"o X depois, sem mudança: fecha sem perguntar ({await avisos(pg)})")
 
+            # ----- 1.153.9: sem conexão na hora de salvar, a janela fica com o que a pessoa escreveu e diz o que houve; antes, ela
+            # fechava calada e o item se perdia, e o Adicionar e abrir outro deixava a janela em branco depois do X -----
+            VE = "(c) => [!document.getElementById('janela').hidden, document.querySelector(c).value, document.getElementById('toast').textContent]"
+            SEM = "Sem conexão com o Home Assistant. Tente de novo."
+            nomes = lambda onde: [i.get("produto") or i.get("nome") for i in config_salva(app)[onde]]  # noqa: E731
+            for tipo, onde, campo, bt, outro in (("item", "lista", "#novoItem", "#addForm button[type=submit]", "#addOutro"), ("reposicao", "reposicao", "#repNome", "#repSalvar", "#repOutro")):
+                fr = await quadro(pg, f"?novo={tipo}&janela=1")
+                await fr.fill(campo, "Aveia 1 kg")
+                rede["como"] = "caiu"
+                for cada in (bt, outro):
+                    await fr.evaluate("() => { document.getElementById('toast').textContent = ''; }")
+                    await fr.click(cada)
+                    await espera(fr, "() => document.getElementById('toast').textContent !== ''")
+                    await pg.wait_for_timeout(300)
+                    viu = await fr.evaluate(VE, campo)
+                    check(viu == [True, "Aveia 1 kg", SEM] and len(await avisos(pg)) == 1, f"{tipo}, {cada} sem conexão: a janela fica, com o texto e o aviso ({viu}, {await avisos(pg)})")
+                rede["como"] = ""
+                await fr.click(bt)
+                await espera_aviso(pg, 2)
+                check((await avisos(pg))[1:] == [{"novo": "salvo", "tipo": tipo, "nome": "Aveia 1 kg"}], f"{tipo}: a conexão volta, e o mesmo toque salva ({await avisos(pg)})")
+                check(nomes(onde).count("Aveia 1 kg") == 1, f"{tipo}: uma vez só no servidor ({nomes(onde)})")
+
+                fr = await quadro(pg, f"?novo={tipo}&janela=1")
+                await fr.fill(campo, "Granola 1 kg")
+                rede["como"] = "caiu"
+                await fr.click(outro)
+                await espera(fr, f"() => document.getElementById('toast').textContent === '{SEM}'")
+                rede["como"] = ""
+                await fr.click("#jnX")
+                await fr.click("#sairDescartar")
+                await espera_aviso(pg, 2)
+                check((await avisos(pg))[1:] == [{"novo": "fechou", "tipo": tipo}], f"{tipo}: o X e o Descartar fecham ({await avisos(pg)})")
+                check("Granola 1 kg" not in nomes(onde), f"{tipo}: o descartado não entra ({nomes(onde)})")
+
+            # fechada com a gravação sem resposta: em 3 s, o fechou com o erro (o CorrerIA avisa); e o segundo toque não grava outra vez
+            fr = await quadro(pg, "?novo=item&janela=1")
+            await fr.fill("#novoItem", "Granola 1 kg")
+            rede.update(como="lenta", gravou=0)
+            for _ in range(2):
+                await fr.evaluate("() => document.querySelector('#addForm button[type=submit]').click()")
+                await pg.wait_for_timeout(200)
+            check(rede["gravou"] == 1, f"gravando, o segundo toque não vale ({rede})")
+            await fr.click("#jnX")
+            await fr.click("#sairDescartar")
+            await espera_aviso(pg, 2)
+            check((await avisos(pg))[1:] == [{"novo": "fechou", "tipo": "item", "erro": "salvar"}], f"sem resposta: o fechou com o erro salvar ({await avisos(pg)})")
+            rede["como"] = ""
+
             # ----- um tipo que o app não tem -----
             await quadro(pg, "?novo=carro&janela=1")
             await pg.wait_for_timeout(200)
@@ -272,7 +327,8 @@ async def main():
             await pg.goto(app.url + "?novo=item&janela=1")
             await espera(pg, "() => !document.getElementById('janela').hidden")
             check(await pg.evaluate("() => document.getElementById('jnTitTxt').textContent") == "Novo item", "aberto sozinho: a janela Novo item")
-            check(pg.erros == [], f"sem erros na página ({pg.erros})")
+            erros = [e for e in pg.erros if "ERR_FAILED" not in e]  # a conexão que caiu, de propósito
+            check(erros == [], f"sem erros na página ({erros})")
             await b.close()
     resumo()
 
