@@ -11,6 +11,7 @@
   InventarIA 1.226.1. E um nome parecido com o de outro consumível não se confunde mais com ele.
 - **Carrinho do InventarIA**: o que você já comprou nesta rodada da lista não aparece mais como «na lista» lá. O item tirado da
   lista por outro app volta como era no **Desfazer**: a quantidade, o setor e as listas.
+- **Cupom pela Conversa**: um dia que não existe, como 31/02, não é mais aceito.
 
 ## 1.153.5
 

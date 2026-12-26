@@ -824,8 +824,11 @@ class Ferramentas(Cenario):
             self.usa("guardar_cupom", loja="Giassi", beneficio="15% em carnes", codigo="CARNE15")
         with self.assertRaisesRegex(S.ErroFerramenta, "Loja não encontrada: Padaria. As lojas acompanhadas: "):
             self.usa("guardar_cupom", loja="Padaria", beneficio="x")
-        with self.assertRaisesRegex(S.ErroFerramenta, "valido_ate"):
-            self.usa("guardar_cupom", loja="Giassi", beneficio="y", valido_ate="amanhã")
+        for dia in ("amanhã", "2027-02-31"):  # 1.153.6: um dia que não existe passava
+            with self.assertRaisesRegex(S.ErroFerramenta, "valido_ate"):
+                self.usa("guardar_cupom", loja="Giassi", beneficio="y", valido_ate=dia)
+        with self.assertRaisesRegex(S.ErroFerramenta, "^Falta a loja. As lojas acompanhadas: "):
+            self.usa("guardar_cupom", beneficio="y")
         self.usa("mudar_item", produto="Café Pilão 500 g", setor="mercado", quantidade=2)
         # 1.54.0: o Mover para a lista e o Automático do Selecionar
         self.assertEqual(self.usa("mudar_item", produto="Picanha", lista="Compra semanal"), "Picanha: na lista Compra semanal.")
@@ -921,9 +924,9 @@ class Ferramentas(Cenario):
         self.assertEqual(json.loads(self.usa("agora")), {"linhas": [{"texto": "Leite integral", "detalhe": "3 unidades", "tipo": "compras"},
                                                                     {"texto": "Café Pilão 500 g", "detalhe": "2 unidades · R$ 19,90 · Giassi", "tipo": "compras"}],
                                                          "total": 2}, "o mesmo item uma vez só; as unidades e o preço juntos")
-        self.prepara(lista=[{"produto": f"Item {k}"} for k in range(12)])
+        self.prepara(lista=[{"produto": f"Item {k}"} for k in range(45)])
         r = json.loads(self.usa("agora"))
-        self.assertEqual((len(r["linhas"]), r["total"], r["linhas"][-1]["texto"]), (8, 12, "Item 7"), "até 8 linhas; o total conta todos")
+        self.assertEqual((len(r["linhas"]), r["total"], r["linhas"][-1]["texto"]), (40, 45, "Item 39"), "até 40 linhas; o total conta todos")
         self.prepara(lista=[])
         self.assertEqual(json.loads(self.usa("agora")), {"linhas": [], "total": 0})
 

@@ -567,7 +567,16 @@ def texto(v, limite=120):
 
 
 def data_ok(v):
-    return v if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else None
+    """A data AAAA-MM-DD, se ela existe (1.153.6: 2027-02-31 passava), ou None."""
+    return v if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) and _data_existe(v) else None
+
+
+@lru_cache(maxsize=4096)
+def _data_existe(v):
+    try:
+        return bool(datetime.strptime(v, "%Y-%m-%d"))
+    except ValueError:
+        return False
 
 
 # uma letra ou um desenho de fora do nosso alfabeto (os sinais de pontuação não contam); a mesma conta da página (FORA_AZ)
@@ -13286,10 +13295,16 @@ def _inv_vale(dia):
     return str(dia or "") >= (datetime.strptime(hoje_br(), "%Y-%m-%d") - timedelta(days=INV_DIAS)).date().isoformat()
 
 
+def _inv_hora():
+    """A hora e o tamanho do arquivo: duas gravações no mesmo instante têm a mesma hora."""
+    st = os.stat(INV_LIDO)
+    return st.st_mtime_ns, st.st_size
+
+
 def _inv_lido():
     """A última resposta do InventarIA, sem perguntar de novo; None sem ela ou passados INV_DIAS dias."""
     try:
-        m = os.stat(INV_LIDO).st_mtime_ns
+        m = _inv_hora()
     except OSError:
         _INV_MEM.update(m=None, lido=None)
         return None
@@ -13332,7 +13347,7 @@ def _inv_guarda(lido):
     d = {"dia": hoje_br(), "lido": lido}
     try:
         gravar_json(INV_LIDO, d)
-        _INV_MEM.update(m=os.stat(INV_LIDO).st_mtime_ns, lido=d)  # duas gravações no mesmo instante têm a mesma hora no arquivo
+        _INV_MEM.update(m=_inv_hora(), lido=d)
     except OSError as e:
         log(f"o que o InventarIA disse não ficou guardado: {e}")
 
@@ -15356,9 +15371,10 @@ def itens_reposicao(cfg):
 def repor_desde(r):
     """De onde o item conta: o desde dele ou, no que veio do InventarIA, a compra anotada lá depois (o Dura até menos a duração).
     1.153.6: antes, o Comprei de lá não chegava aqui, e o que a casa já tinha comprado seguia como «Hora de repor»."""
-    lido, k = _inv_lido() if r.get("origem") == "inventario" else None, norm(r["nome"])
+    lido = _inv_lido() if r.get("origem") == "inventario" else None
     if lido is None:
         return r["desde"]
+    k = norm(r["nome"])
     ja = _INV_MEM["lido"].setdefault("achados", {})  # a busca pelo nome, uma vez por leitura
     c = ja[k] if k in ja else ja.setdefault(k, consumivel_de(r["nome"], lido["itens"]))
     if not c or not c.get("dias") or not c.get("dura_ate"):
@@ -15392,7 +15408,7 @@ def _repor_item(cfg, nome):
     return achados[0]
 
 
-AGORA_MAX = 8  # 1.65.0: as linhas do agora
+AGORA_MAX = 40  # 1.65.0: as linhas do agora (1.153.6: eram 8, e um quadro do CorrerIA dizia que não havia nada do que ficou de fora)
 
 
 def _ferr_agora(a, cfg, of):
@@ -15729,7 +15745,7 @@ def _ferr_guardar_cupom(a, cfg, of):
     rede = next((r for r in redes if norm(info[r]["nome"]) == loja), None) or next((r for r in redes if loja and loja in norm(info[r]["nome"])), None)
     if not rede:
         nomes = ", ".join(sorted(info[r]["nome"] for r in redes)[:30]) or "nenhuma"
-        raise ErroFerramenta(f"Loja não encontrada: {a.get('loja')}. As lojas acompanhadas: {nomes}.")
+        raise ErroFerramenta((f"Loja não encontrada: {a['loja']}." if str(a.get("loja") or "").strip() else "Falta a loja.") + f" As lojas acompanhadas: {nomes}.")
     ben = " ".join(str(a.get("beneficio") or "").split())[:120]
     if not ben:
         raise ErroFerramenta("Falta o beneficio (o desconto).")
@@ -16157,7 +16173,7 @@ def _rede_por_nome(cfg, of, loja, so_acompanhadas=True):
         return k, info[k]["nome"]
     r = next((r for r in redes if norm(info[r]["nome"]) == k), None) or next((r for r in redes if k and k in norm(info[r]["nome"])), None)
     if not r:
-        raise ErroFerramenta(f"Loja não encontrada: {loja}. As lojas: " + (", ".join(sorted(info[x]["nome"] for x in redes)[:30]) or "nenhuma") + ".")
+        raise ErroFerramenta((f"Loja não encontrada: {loja}." if str(loja or "").strip() else "Falta a loja.") + " As lojas: " + (", ".join(sorted(info[x]["nome"] for x in redes)[:30]) or "nenhuma") + ".")
     return r, info[r]["nome"]
 
 
