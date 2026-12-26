@@ -13,6 +13,7 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | `precos_dia.json` | a busca de ofertas (1.58.0) | o menor preço de cada item da lista em cada dia: `{produto: {nome, dias: {AAAA-MM-DD: [preço, loja]}}}`, até 400 dias e 600 itens (`anotar_precos`, chamado pelo `gravar_json` do `ofertas.json`); vai no backup; a ferramenta `historico_precos` do CorrerIA lê; 1.60.0: vai para a página no `precos_dia` do `api/estado` (`precos_da_tela`: só os itens da lista com dois dias ou mais, os últimos 120), que desenha o `blocoHistorico` no cartão do item |
 | `mudas.json` | a busca de ofertas (1.153.0) | as lojas que não responderam nas últimas buscas: `{nome: {desde, vezes, em}}` (`anota_mudas`); fora do backup, sai no Começar do zero |
 | `reclame_aqui.json` | o Comparar preço (1.153.0) | a nota de cada loja no Reclame Aqui por 30 dias: `{site ou nome: {hora, em, empresa}}`, até 200 (`reclame_aqui`); fora do backup, sai no Começar do zero |
+| `sites_desde.json` | a busca, o Comparar preço e a janela da loja (1.156.0) | desde quando existe o site de cada loja: `{domínio: {desde (ou null), em}}`, até 500 (`site_desde`); fora do backup, sai no Começar do zero |
 | `inventario-lido.json`, `inventario-fila.json` | o InventarIA (1.153.6) | a última resposta dele (`{dia, lido}`) e a compra ou o Desfazer que espera ele voltar (`[{acao, corpo, antes}]`), por até 7 dias; fora do backup, saem no Começar do zero e ao desligar **Consumíveis do InventarIA** |
 | `inventario-feitos.json` | os avisos da página ao InventarIA (1.153.9) | `{k: a resposta}` dos últimos 200 já atendidos: o que a página manda outra vez, por não ter ouvido a resposta, não vai de novo; sai com os dois de cima |
 | `chaves_recusadas.json` | o Testar das Integrações e a busca (1.153.0) | a chave que o serviço recusou: `{serviço: {de, msg}}`, com a marca da chave (16 letras do sha256), nunca a chave; outra chave guardada já não conta (`recusa_da_chave`); fora do backup |
@@ -83,6 +84,7 @@ O botão **Buscar** chama `ai_task.generate_data` pela API do Home Assistant (`h
 | GET | `/api/exportar/ofertas.json` | O `ofertas.json` da última busca. |
 | GET | `/api/uso-ia` | `{hoje, semana, mes: {chamadas, erros, cota, tokens, imagens, segundos, tipos, ias}, dias: [{dia, chamadas, erros, cota}], ultimas: [...]}`. Também vai em `/api/estado` como `uso_ia`. |
 | GET | `/api/saude` | Verificação simples. |
+| POST | `/api/site-da-loja` | 1.156.0: `{loja, link}` → `{ok, site, desde: AAAA-MM-DD ou null, novo}`; `{ok: false, msg}` quando o registro do endereço não respondeu. |
 | POST | `/api/reclame-aqui` | 1.153.0: `{loja, link}` → `{ok, empresa: {nome, link, site, reputacao, nota, resolve, reclamacoes} ou null, em}`; `{ok: false, msg}` sem a chave do SerpApi ou com o erro dele. |
 
 ### Busca direta nas lojas
@@ -1747,3 +1749,25 @@ janelas novas.
 
 Testes novos: `test_visto`, `test_reclame`, `test_gs1` (com o `gs1.test.mjs`), `ec_fontes`, `ec_visto`, `ec_ml_serpapi` e `ec_reclame`.
 O `abrir_fontes` do `base_e2e.py` abre o cartão e as linhas pedidas.
+
+## 1.156.0, o Site novo
+
+- **De onde vem a data**: o registro público do endereço (RDAP), sem chave: `{RDAP_BR}/domain/<domínio>` no .br e
+  `{RDAP_COM}/<com ou net>/v1/domain/<domínio>` nos outros dois; o dia é o do evento `registration`. O 404, a resposta sem esse evento e
+  outro final são «não dá para saber» (`desde: null`). `_site_pergunta` faz a chamada; o 403 e o 429 param aquele registro por 6 horas
+  (ou o `Retry-After`, até 24), e qualquer outro erro deixa para 10 minutos depois. Só o domínio vai para fora.
+- **Qual é o site**: `site_do_link`, o domínio do link da oferta. O de um buscador, de um marketplace (`SITES_DE_OUTROS`) ou de uma
+  plataforma de lojas (`PLATAFORMAS`: a data é a dela, e uma loja de ontem pareceria antiga) não serve. `loja_desde(nome, link)`, da
+  janela, tenta ainda o do marketplace com esse nome.
+- **Quando pergunta**: nunca ao abrir a tela. No fim do Buscar ofertas (até 6 sites, `SITES_LOTE`), do Buscar item (só os dele) e do
+  Comparar preço (os achados), e o resto no laço do servidor, 3 por minuto (`sites_na_hora`), fora de uma busca. O guardado do site antigo vale
+  um ano; o do novo e o que não se sabe, 30 dias; o vencido continua valendo quando o registro não responde.
+- **A marca** é posta na leitura (`marca_sites_novos`, no começo do `sem_odiados`), só nas redes `onli-`: no item, o preço vai para o
+  `a_parte` como `novo`, com o dia em `sites_novos`, e o `fora_do_comum` é refeito sem ele, porque perto de um preço falso o certo parecia
+  um kit. O histórico do dia (`_anotar_precos`), gravado antes de se saber a data, troca o preço do site novo pelo menor dos outros.
+- **Na página**: `chipNovo(desde)`; `aParteDe` (também com os outros tamanhos), `opcoesTamanho` (só entram na escolha que a pessoa já fez),
+  `ordenaOf` (sempre por último), `pintaResumo` (nunca o Destaque) e `blocoComparar` (depois dos outros, nunca o mais barato). A janela
+  (`abreReclame`) abre com ou sem a chave do SerpApi; quando ela descobre um site novo, o estado é lido de novo.
+- **Fora da tela**: o `economia_promocoes` e o `binary_sensor.economia_oferta` não trazem essas ofertas, porque lá não há a etiqueta.
+
+Testes: `test_site_novo`, `ec_site_novo` e `ec_reclame`.

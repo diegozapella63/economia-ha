@@ -409,9 +409,19 @@ Em **Mais › Configurações › Integrações › Mais fontes de preço**, abr
 
 ### A loja no Reclame Aqui
 
-Com a chave do SerpApi, toque numa loja da internet no **Comparar preço** de uma oferta. A janela mostra o preço e, do Reclame Aqui, a nota de 0 a 10, a reputação (RA1000, Ótima, Boa, Regular, Ruim…), quantas reclamações a loja tem e quanto ela resolve. **Ver reclamações** abre a página da loja no Reclame Aqui, e **Abrir na loja**, o produto.
+Com a chave do SerpApi, a janela da loja (veja **Site novo**, abaixo) mostra também, do Reclame Aqui, a nota de 0 a 10, a reputação (RA1000, Ótima, Boa, Regular, Ruim…), quantas reclamações a loja tem e quanto ela resolve. **Ver reclamações** abre a página da loja no Reclame Aqui, e **Abrir na loja**, o produto.
 
-O app reconhece a loja pelo site dela e, sem o site, pelo nome igual. Na dúvida, diz que não achou, para não mostrar a nota de outra empresa. Sem a chave do SerpApi, o toque abre a loja direto. Ao SerpApi vai só o nome ou o site da loja.
+O app reconhece a loja pelo site dela e, sem o site, pelo nome igual. Na dúvida, diz que não achou, para não mostrar a nota de outra empresa. Ao SerpApi vai só o nome ou o site da loja.
+
+## Site novo
+
+Loja falsa costuma ter site novo. Por isso o app vê desde quando existe o site de cada loja da internet que aparece nos preços, no registro público dos endereços: o Registro.br, nos sites .br, e a Verisign, nos .com e .net. Não precisa de chave nem de IA, e só o endereço da loja vai para lá.
+
+- **Menos de 6 meses**: a oferta ganha a etiqueta **Site novo**, em vermelho. O preço continua na lista, mas não conta como o menor, não vira o Destaque e fica por último nas Ofertas. Se você já tinha escolhido essa loja para um item, a escolha vale, com a etiqueta.
+- **A janela da loja**: no **Comparar preço** de uma oferta, toque numa loja da internet. A janela mostra o preço, desde quando o site existe e o **Abrir na loja**.
+- **Quando não dá para saber**: o preço que veio do Google Shopping sem o site da loja, a loja dentro de uma plataforma (como o Mercado Livre ou a Shopify), os sites com outro final e o registro que não respondeu. A janela diz, e nada muda na oferta.
+
+A data fica guardada no Home Assistant por um ano. A de um site novo é vista de novo todo mês. O app pergunta por poucos sites de cada vez, depois das buscas: uma loja que acabou de aparecer pode levar alguns minutos para ganhar a etiqueta. Um site antigo não é garantia: confira também a nota da loja.
 
 ## Compras online
 
@@ -552,6 +562,8 @@ Também dá para ver e mudar as **opções** (o CEP, que pelo CorrerIA só se tr
 **Preços e ofertas pela IA** (1.114.0): o `economia_preco`, o `economia_lista` e o `economia_ofertas` dizem o tamanho, o preço por quilo, litro ou unidade e o dia da busca de cada preço. Uma oferta só conta quando é o produto mesmo, pela regra do Buscar item («leite» não é o leite condensado, «ovo» não é o achocolatado com «ovo» no nome); com o tamanho no item («Arroz 5 kg»), a de outro tamanho vem à parte, para comparar pelo preço por medida. A oferta vencida sai. O item da lista é achado também pelo plural, sem acento ou com um erro de digitação; com mais de um parecido, a IA traz cada um e pergunta qual. As 25 perguntas de teste ficam em `tests/ia/perguntas.json`.
 
 **De quando é o preço e a loja no Reclame Aqui** (1.153.0): o `economia_lista` diz o dia do preço que não veio na última busca, e o `economia_lojas`, desde quando uma loja não responde. O `economia_reclame_aqui` traz a nota, a reputação e as reclamações de uma loja, pelo nome ou pelo site, com a chave do SerpApi.
+
+**Site novo** (1.156.0): o `economia_site_da_loja` diz desde quando o site de uma loja existe, pelo nome ou pelo endereço, sem chave nenhuma. No `economia_lista`, no `economia_preco` e no `economia_ofertas`, o preço de um site com menos de 6 meses vem marcado e fora do mais barato; o `economia_promocoes` e o `binary_sensor.economia_oferta` não trazem essas ofertas.
 
 **Avaliar** (1.111.0): o `economia_avaliar_produto` faz o Avaliar da tela pela conversa (com `comparar_com`, contra o item de agora); some com o **Usar IA** desligado.
 

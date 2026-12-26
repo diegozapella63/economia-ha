@@ -50,7 +50,7 @@ OFERTAS_DATA=/tmp/economia OFERTAS_PORT=8099 OFERTAS_ALLOW_ALL=1 python3 economi
 
 Variáveis só para testes: `OFERTAS_VTEX_TESTE` (lojas VTEX falsas), `OFERTAS_ML_API`/`OFERTAS_ML_AUTH` (Mercado Livre),
 `OFERTAS_OFF` (Open Food Facts), `OFERTAS_SHOPEE_API`, `OFERTAS_ALIEXPRESS_API`, `OFERTAS_OVERPASS`, `OFERTAS_GOOGLE_PLACES`, `OFERTAS_BRAVE`,
-`OFERTAS_GRAPH`, `OFERTAS_HA_API`/`OFERTAS_HA_WS`, `OFERTAS_CASA`, `OFERTAS_VOZ_SIMULADA`. O `tests/apoio.py` tem as
+`OFERTAS_GRAPH`, `OFERTAS_RDAP_BR`/`OFERTAS_RDAP_COM` (desde quando existe um site), `OFERTAS_HA_API`/`OFERTAS_HA_WS`, `OFERTAS_CASA`, `OFERTAS_VOZ_SIMULADA`. O `tests/apoio.py` tem as
 lojas falsas (`LojasFalsas`) e carrega o servidor numa pasta de dados temporária (`servidor()`); o `tests/ha_falso.py`
 é o Home Assistant falso (IA, listas, fala para texto). Veja `tests/README.md`.
 
@@ -172,3 +172,4 @@ O que o dono pediu e ainda vale só aqui (entre parênteses, a versão de origem
 - A IA se escolhe só dentro do app: o `config.yaml` não tem opções (`opcao_ia_migrar` passou a antiga, uma vez). (1.144.0)
 - Um serviço de preço com chave é uma linha do **Mais fontes de preço** (`#fontes > .fonte`), nunca um cartão solto, e a mensagem que manda ligar diz «… › Integrações › Mais fontes de preço». (1.153.0)
 - O Reclame Aqui só mostra a empresa do mesmo site ou, sem ele, a única com o nome igual (`_empresa_certa`); na dúvida, nenhuma. (1.153.0)
+- O preço de um site com menos de 6 meses é marcado na leitura (`marca_sites_novos`, dentro do `sem_odiados`; o `ofertas.json` não muda): `a_parte: "novo"` e `sites_novos` no item, `site_novo` (o dia) na oferta, no tamanho e no Comparar preço. Quem lê as ofertas passa pelo `sem_odiados`, e uma conta nova de «o menor preço» deixa o `site_novo` de fora. (1.156.0)

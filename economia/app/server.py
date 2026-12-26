@@ -61,6 +61,7 @@ Rotas:
 - GET  /api/ias    tarefas de IA e assistentes de conversa do Home Assistant
 - POST /api/testar-ia   testa a IA escolhida para buscar ofertas ou ler fotos
 - POST /api/reclame-aqui {"loja", "link"?}   1.153.0: a nota da loja no Reclame Aqui, pelo SerpApi: {"ok", "empresa": {...} ou null, "em"} ou {"ok": false, "msg"}
+- POST /api/site-da-loja {"loja", "link"?}   1.156.0: desde quando o site da loja existe: {"ok", "site", "desde": AAAA-MM-DD ou null, "novo"} ou {"ok": false, "msg"}
 
 Só usa a biblioteca padrão do Python.
 """
@@ -835,8 +836,8 @@ MOTIVOS_VERSAO = {"auto": "automática", "importar": "antes de importar", "resta
 # os arquivos que o Começar do zero e o restaurar apagam ou trocam vão junto na versão feita antes deles, em "_dados"
 DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json", "baixou.json")
 # 1.153.0: a nota das lojas e as que não respondem saem junto, sem ir na cópia: o app volta a saber sozinho
-# 1.153.6: e o que o InventarIA disse por último, com o que espera por ele
-SAI_NO_ZERO = ("reclame_aqui.json", "mudas.json", "inventario-lido.json", "inventario-fila.json", "inventario-feitos.json")
+# 1.153.6: e o que o InventarIA disse por último, com o que espera por ele; 1.156.0: e desde quando existe o site de cada loja
+SAI_NO_ZERO = ("reclame_aqui.json", "sites_desde.json", "mudas.json", "inventario-lido.json", "inventario-fila.json", "inventario-feitos.json")
 
 
 def guardar_versao(motivo="auto", forcar=False):
@@ -1680,7 +1681,8 @@ def laco_sincronizacao():
             combustivel_na_hora()  # 1.100.0: o Buscar o preço a cada
         except Exception as e:  # noqa: BLE001
             log(f"combustível na hora: {e}")
-        for na_hora in (lojas_na_hora, ben_na_hora):  # 1.101.0: o Encontrar lojas a cada e o Procurar os benefícios a cada
+        # 1.101.0: o Encontrar lojas a cada e o Procurar os benefícios a cada; 1.156.0: os sites que ficaram para depois
+        for na_hora in (lojas_na_hora, ben_na_hora, sites_na_hora):
             try:
                 na_hora()
             except Exception as e:  # noqa: BLE001
@@ -2071,9 +2073,10 @@ def ofertas_da_lista(cfg, of):
     """As ofertas vivas (_ofertas_vivas: as lojas acompanhadas, sem as escondidas e, desde a 1.114.0, sem as vencidas) que são
     um item da lista (1.114.0, ofertas_do_item: a regra do Buscar item e, com tamanho no nome do item, o mesmo tamanho), como
     no economia_preco. ([{item, produto, loja, preco, preco_normal, desconto, valido_ate}], {itens com oferta}), o maior
-    desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes."""
+    desconto primeiro. O binary_sensor.economia_oferta e o economia_promocoes. 1.156.0: sem as de um site novo, que no sensor e
+    no quadro do CorrerIA ficariam sem a etiqueta."""
     achadas, com = [], set()
-    for prod, o in _pares_da_lista(cfg, _ofertas_vivas(cfg, of)[0], nomes_da_lista(cfg)):
+    for prod, o in _pares_da_lista(cfg, [o for o in _ofertas_vivas(cfg, of)[0] if not o.get("site_novo")], nomes_da_lista(cfg)):
         com.add(prod)
         achadas.append({"item": prod, "produto": o["produto"], "loja": o["_loja"], "preco": numero(o["preco_oferta"]),
                         "preco_normal": numero(o.get("preco_normal")) or None, "desconto": _pct(o) or None,
@@ -2123,7 +2126,7 @@ def estados_lista(cfg=None, of=None):
     economia é contra a média das lojas em cada item. A oferta liga com uma oferta das lojas acompanhadas (sem as
     escondidas) que bate com um item da lista (todas as palavras do item no nome da oferta, como no economia_preco)."""
     cfg = ler_config() if cfg is None else cfg
-    of = (ler_json(OFERTAS, {}) or {}) if of is None else of
+    of = marca_sites_novos((ler_json(OFERTAS, {}) or {}) if of is None else of)
     ordem, n_itens, info = totais_por_loja(cfg, of)
     itens = [(nome_item(it), qtd_item(it)) for it in cfg.get("lista") or [] if nome_item(it)]
     attrs = {"friendly_name": "EconomIA: melhor loja", "icon": "mdi:store-check-outline", "atualizado": of.get("gerado_em")}
@@ -6802,6 +6805,221 @@ def reclame_aqui(nome, link=None, site=None):
     return {"empresa": ficha["empresa"], "em": ficha["em"]}
 
 
+# ---------- Loja nova demais (1.156.0, EC-N05): desde quando o site de uma loja da internet existe ----------
+# O dia em que o endereço foi criado vem do registro público dele (RDAP: o Registro.br no .br, a Verisign no .com e no .net), sem
+# chave e sem IA; só o domínio vai para fora. Fica em /data/sites_desde.json: o do antigo vale um ano (a data não muda); o do novo e o
+# que o registro não disse, 30 dias. Com menos de 6 meses, a oferta ganha a etiqueta Site novo e o preço fica à parte, fora do menor
+# preço: isso é posto na leitura (marca_sites_novos), e o ofertas.json não muda.
+RDAP_BR = os.environ.get("OFERTAS_RDAP_BR", "https://rdap.registro.br")  # os dois, só para testes: o registro falso
+RDAP_COM = os.environ.get("OFERTAS_RDAP_COM", "https://rdap.verisign.com")
+SITES_DESDE = os.path.join(DATA, "sites_desde.json")
+SITES_MAX = 500
+SITE_NOVO_MESES = 6
+SITE_DIAS, SITE_NOVO_DIAS = 365, 30
+SITES_LOTE, SITES_LACO, SITES_RESPIRO = 6, 3, 1  # por busca, por minuto no laço, e os segundos entre um e outro
+SITES_PAUSA, SITES_ERRO = 6 * 3600, 600  # o registro que recusou (403 ou 429) espera 6 horas; o que não respondeu, 10 minutos
+_SITES = {"falta": True, "de_novo": 0.0, "pausa": {}}
+_sites_trava = threading.Lock()
+# as lojas montadas dentro de uma plataforma: o endereço é dela, e a data também (uma loja de ontem pareceria antiga)
+PLATAFORMAS = {"myshopify.com", "lojaintegrada.com.br", "mercadoshops.com.br", "lojavirtualnuvem.com.br", "nuvemshop.com.br", "commercesuite.com.br",
+               "tray.com.br", "myvtex.com", "vtexcommercestable.com.br", "wixsite.com", "wordpress.com", "blogspot.com", "blogspot.com.br", "weebly.com",
+               "webnode.com", "webnode.com.br", "godaddysites.com", "000webhostapp.com", "herokuapp.com", "azurewebsites.net", "cloudfront.net",
+               "facebook.com", "instagram.com", "whatsapp.com"}
+
+
+SITE_MUDO = "Não consegui saber agora desde quando o site existe. Tente de novo."
+
+
+class SiteMudo(Exception):
+    """O registro do endereço recusou, não respondeu ou está em pausa."""
+
+
+def site_do_link(link):
+    """O domínio da loja de um link; "" quando ele é de um buscador, de um marketplace ou de uma plataforma de lojas."""
+    d = dominio_de(link)
+    return "" if d in SITES_DE_OUTROS or d in PLATAFORMAS else d
+
+
+def site_novo(desde, hoje=None):
+    """O site criado nesse dia tem menos de 6 meses?"""
+    if not desde:
+        return False
+    hoje = hoje or hoje_br()
+    a, m = divmod(int(hoje[:4]) * 12 + int(hoje[5:7]) - 1 - SITE_NOVO_MESES, 12)
+    return desde > f"{a:04d}-{m + 1:02d}-{hoje[8:]}"
+
+
+def sites_desde():
+    d = ler_json(SITES_DESDE, {})
+    return {k: g for k, g in d.items() if isinstance(g, dict)} if isinstance(d, dict) else {}
+
+
+def _site_vale(g, hoje):
+    """O que está guardado ainda vale? O do antigo, um ano; o do novo e o que o registro não disse, 30 dias."""
+    if not g:
+        return False
+    dias = SITE_DIAS if g.get("desde") and not site_novo(g["desde"], hoje) else SITE_NOVO_DIAS
+    return str(g.get("em") or "") > (datetime.strptime(hoje, "%Y-%m-%d") - timedelta(days=dias)).strftime("%Y-%m-%d")
+
+
+def _site_pergunta(d):
+    """O dia em que o endereço foi criado, no registro dele; "" quando ele não diz (outro final, endereço que não existe). SiteMudo:
+    recusou ou não respondeu."""
+    final = d.rsplit(".", 1)[-1]
+    if final not in ("br", "com", "net"):
+        return ""
+    if _SITES["pausa"].get(final, 0) > time.time():
+        raise SiteMudo("em pausa")
+    url = f"{RDAP_BR}/domain/{d}" if final == "br" else f"{RDAP_COM}/{final}/v1/domain/{d}"
+    req = urllib.request.Request(url, headers={"User-Agent": "EconomIA (Home Assistant)", "Accept": "application/rdap+json"})
+    try:
+        with _abridor_dados.open(req, timeout=10) as r:
+            j = json.loads(_le(r, 300_000).decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        e.close()
+        if e.code in (400, 404):
+            return ""
+        if e.code in (403, 429):
+            _SITES["pausa"][final] = time.time() + min(max(inteiro(e.headers.get("Retry-After")) or 0, SITES_PAUSA), 86400)
+        raise SiteMudo(f"erro {e.code}") from e
+    except (OSError, ValueError) as e:
+        raise SiteMudo(str(e)) from e
+    for ev in (j.get("events") if isinstance(j, dict) else None) or []:
+        if isinstance(ev, dict) and ev.get("eventAction") == "registration":
+            return data_ok(str(ev.get("eventDate") or "")[:10]) or ""
+    return ""
+
+
+def site_desde(d):
+    """{"site", "desde": o dia em que foi criado ou None, "novo": menos de 6 meses}, do guardado ou perguntado agora."""
+    hoje = hoje_br()
+    g = sites_desde().get(d)
+    if not _site_vale(g, hoje):
+        try:
+            g = {"desde": _site_pergunta(d) or None, "em": hoje}
+        except SiteMudo:
+            if not (g and g.get("desde")):  # o que já se sabia continua valendo
+                raise
+        else:
+            with _sites_trava:
+                todos = dict(sites_desde(), **{d: g})
+                gravar_json(SITES_DESDE, dict(sorted(todos.items(), key=lambda kv: str(kv[1].get("em") or ""))[-SITES_MAX:]))
+            log(f"site {d}: " + (f"criado em {g['desde']}" if g["desde"] else "o registro não diz desde quando existe"))
+    return {"site": d, "desde": g["desde"], "novo": site_novo(g["desde"], hoje)}
+
+
+def loja_desde(nome, link=None):
+    """Desde quando existe o site de um preço: o do link ou, sem ele, o do marketplace com esse nome. Sem saber qual é (o Google
+    Shopping, a loja dentro de uma plataforma), {"site": "", "desde": None, "novo": False}."""
+    d = site_do_link(link) or (_dominio_da_loja(nome) if dominio_de(link) not in PLATAFORMAS else "")
+    return site_desde(d) if d else {"site": "", "desde": None, "novo": False}
+
+
+def perguntar_sites(sites, maximo):
+    """Pergunta por até `maximo` dos sites que faltam, um de cada vez; o registro que não responde fica para depois. Devolve os novos."""
+    g, hoje = sites_desde(), hoje_br()
+    faltam = [d for d in dict.fromkeys(sites) if d and not _site_vale(g.get(d), hoje)]
+    novos, feitos, mudos = [], 0, set()
+    for d in faltam:
+        final = d.rsplit(".", 1)[-1]
+        if feitos >= maximo:
+            break
+        if final in mudos:
+            continue
+        if feitos:
+            time.sleep(min(SITES_RESPIRO, ESPERA_COTA))  # nos testes, nada
+        try:
+            novos += [d] if site_desde(d)["novo"] else []
+            feitos += 1
+        except SiteMudo as e:
+            mudos.add(final)
+            log(f"sites das lojas: o registro do .{final} não respondeu ({e}); fica para depois")
+    _SITES["falta"] = _SITES["falta"] or len(faltam) > feitos
+    if mudos:
+        _SITES["de_novo"] = time.time() + SITES_ERRO
+    return novos
+
+
+def _sites_das_ofertas(of, itens=None):
+    """Os sites das lojas da internet com preço guardado: na lista, nas promoções e nos Comparar preço; com `itens`, só os deles."""
+    us, web = [], lambda x: isinstance(x, dict) and cat_da_rede(x.get("rede")) == "online"
+    so = None if itens is None else {norm(n) for n in itens}
+    for i in (of or {}).get("lista") or []:
+        if isinstance(i, dict) and (so is None or norm(i.get("produto")) in so):
+            us += [u for r, u in (i.get("links") or {}).items() if cat_da_rede(r) == "online"]
+            us += [t.get("fonte") for k in ("tamanhos", "similares") for t in i.get(k) or [] if web(t)]
+    if so is None:
+        us += [o.get("fonte") for c in (of or {}).get("categorias") or [] if isinstance(c, dict) for o in c.get("ofertas") or [] if web(o)]
+        us += [p.get("fonte") for c in comparacoes().values() if isinstance(c, dict) for p in c.get("precos") or [] if isinstance(p, dict) and p.get("online")]
+    return [d for d in map(site_do_link, us) if d]
+
+
+def conferir_sites(maximo=SITES_LOTE, itens=None):
+    """Os sites que faltam das ofertas guardadas, poucos por vez. O preço de um site novo sai do menor preço de hoje no histórico."""
+    if itens is None:
+        _SITES.update(falta=False, de_novo=0.0)
+    novos = perguntar_sites(_sites_das_ofertas(ler_json(OFERTAS, {}) or {}, itens), maximo)
+    if novos:
+        anotar_precos()
+    return novos
+
+
+def sites_na_hora():
+    """No laço do servidor: os sites que ficaram para depois, três por minuto, fora de uma busca."""
+    return conferir_sites(SITES_LACO) if _SITES["falta"] and time.time() >= _SITES["de_novo"] and not _ocupada() else []
+
+
+def _os_novos():
+    """{site: o dia em que foi criado}, só os com menos de 6 meses."""
+    hoje = hoje_br()
+    return {d: g["desde"] for d, g in sites_desde().items() if site_novo(g.get("desde"), hoje)}
+
+
+def marca_sites_novos(of):
+    """As ofertas com o dia (`site_novo`) nas de um site com menos de 6 meses. Na lista, o preço vai para o `a_parte` («novo») e o dia,
+    para o `sites_novos`; os outros são comparados de novo sem ele (perto de um preço falso, o certo parecia um kit)."""
+    novos = _os_novos()
+    if not novos or not isinstance(of, dict):
+        return of
+    of, costume = copy.deepcopy(of), None
+    dia = lambda r, u: novos.get(site_do_link(u)) if cat_da_rede(r) == "online" else None  # noqa: E731
+
+    def marca(xs):
+        achou = [x for x in xs or [] if isinstance(x, dict) and dia(x.get("rede"), x.get("fonte"))]
+        for x in achou:
+            x["site_novo"] = dia(x["rede"], x["fonte"])
+        return achou
+    for i in of.get("lista") or []:
+        if not isinstance(i, dict):
+            continue
+        precos, links = i.get("precos") or {}, i.get("links") or {}
+        meus, tams = {r: dia(r, links.get(r)) for r in precos if dia(r, links.get(r))}, marca(i.get("tamanhos"))
+        marca(i.get("similares"))
+        if not meus and not tams:
+            continue
+        costume = precos_de_costume() if costume is None else costume
+        resto = dict(i, precos={r: v for r, v in precos.items() if r not in meus}, tamanhos=[t for t in i.get("tamanhos") or [] if t not in tams])
+        ap = {r: v for r, v in (i.get("a_parte") or {}).items() if r in resto["precos"] and v == "tamanho"}
+        ap.update(fora_do_comum(resto, ap, costume.get(norm(i.get("produto")))))
+        i["a_parte"] = dict(ap if len(ap) < len(resto["precos"]) else {}, **dict.fromkeys(meus, "novo"))
+        i["sites_novos"] = meus
+    for c in of.get("categorias") or []:
+        if isinstance(c, dict):
+            marca(c.get("ofertas"))
+    return of
+
+
+def comparacoes_da_tela():
+    """Os Comparar preço guardados, com o dia nos preços de um site novo."""
+    comp, novos = comparacoes(), _os_novos()
+    for c in comp.values() if novos else []:
+        for p in (c.get("precos") if isinstance(c, dict) else None) or []:
+            d = novos.get(site_do_link(p.get("fonte"))) if isinstance(p, dict) and p.get("online") else None
+            if d:
+                p["site_novo"] = d
+    return comp
+
+
 # ---------- folhetos dos sites de encartes (Kimbino, Seus Folhetos) ----------
 # O folheto da semana de cada loja escolhida em Mais › Lojas é lido uma vez pela IA de fotos e guardado até vencer.
 # Nas buscas seguintes os preços vêm do que foi guardado, e os itens novos da lista são casados com as ofertas
@@ -10826,12 +11044,23 @@ def buscar():
             grava_vocab()
         except OSError:
             pass
+        if certa:
+            _sites_da_busca()
         _solta(minha)
         if certa:
             try:
                 avisar_o_que_baixou()
             except Exception as e:  # noqa: BLE001  (o aviso nunca atrapalha a busca)
                 log(f"Aviso do que baixou de preço: {e}")
+
+
+def _sites_da_busca(itens=None):
+    """1.156.0: no fim da busca, antes de a página ler o resultado e do aviso do que baixou: desde quando existe o site de cada loja
+    da internet que apareceu (com `itens`, só os deles)."""
+    try:
+        conferir_sites(itens=itens)
+    except Exception as e:  # noqa: BLE001  (nunca atrapalha a busca)
+        log(f"sites das lojas: {e}")
 
 
 _mescla_trava = threading.Lock()
@@ -11151,6 +11380,8 @@ def buscar_itens(itens):
             grava_vocab()
         except OSError:
             pass
+        if not BUSCA["erro"]:
+            _sites_da_busca(itens)
         _solta(minha)
 
 
@@ -11822,11 +12053,17 @@ def comparar_oferta(oid):
                 log(f"comparar {termo}: a IA falhou ({e}); ficam os preços dos sites")
         total = round(numero(o["preco_oferta"]) + (frete_ok(o.get("frete")) or 0), 2)
         guarda_comparacao(oid, {"em": agora(), "produto": termo, "preco": total, "precos": precos})
-        baratos = [p for p in precos if p["equivale"] < total - 0.005]
+        # 1.156.0: o preço de um site com menos de 6 meses fica na lista, mas nunca é o menor
+        perguntar_sites([site_do_link(p.get("fonte")) for p in precos if p.get("online")], len(precos))
+        novos = _os_novos()
+        oferta_nova = cat_da_rede(o.get("rede")) == "online" and site_do_link(o.get("fonte")) in novos
+        baratos = [p for p in precos if p["equivale"] < total - 0.005 and not (p.get("online") and site_do_link(p.get("fonte")) in novos)]
         # 1.108.0 (o dono, com o print das Ofertas: "Tira fora esse texto inútil"): sem preço nas outras lojas, nenhum aviso;
         # só a falha da IA, que é um erro
         if baratos:
             aviso = f"{termo}: mais barato em {baratos[0]['loja']}."
+        elif precos and oferta_nova:
+            aviso = None
         elif precos:
             aviso = f"{termo}: a oferta é o menor preço."
         else:
@@ -12113,16 +12350,18 @@ def dados_lista(cfg=None, of=None):
     velhos = {norm(i.get("produto")): vistos_antes(i, of.get("gerado_em")) for i in (of or {}).get("lista") or [] if isinstance(i, dict)}  # 1.153.0
     # 1.110.2 (a simulação): o preço que a tela põe à parte (sem tamanho, o kit) não entra no mais barato nem na economia
     aparte = {norm(i.get("produto")): i["a_parte"] for i in (of or {}).get("lista") or [] if isinstance(i, dict) and isinstance(i.get("a_parte"), dict)}
+    sites = {norm(i.get("produto")): i["sites_novos"] for i in (of or {}).get("lista") or [] if isinstance(i, dict) and i.get("sites_novos")}  # 1.156.0
     itens = []
     for it in cfg.get("lista") or []:
         prod = it.get("produto") if isinstance(it, dict) else str(it)
         if not prod:
             continue
         compras = sorted(d for d in ((it.get("compras") or []) if isinstance(it, dict) else []) if data_ok(d))
-        ap, antes = aparte.get(norm(prod)) or {}, velhos.get(norm(prod)) or {}
+        ap, antes, novos = aparte.get(norm(prod)) or {}, velhos.get(norm(prod)) or {}, sites.get(norm(prod)) or {}
         ps = sorted(({"loja": info[r]["nome"], "tipo": info[r]["tipo"], "preco": valor_loja(cfg, r, v, r in socios, info[r]["nome"]),
                       **({"desconto": desconto_pct(cfg, r, info[r]["nome"])} if desconto_pct(cfg, r, info[r]["nome"]) else {}),
-                      **({"a_parte": ap[r]} if ap.get(r) else {}), **({"visto": antes[r]} if antes.get(r) else {})}
+                      **({"a_parte": ap[r]} if ap.get(r) else {}), **({"visto": antes[r]} if antes.get(r) else {}),
+                      **({"site_novo": novos[r]} if novos.get(r) else {})}
                      for r, v in precos.get(norm(prod), {}).items() if acompanha(r) and valor_loja(cfg, r, v, r in socios, info[r]["nome"])),
                     key=lambda x: x["preco"])
         ritmo = None
@@ -12146,6 +12385,17 @@ def dados_lista(cfg=None, of=None):
 def visto_txt(p, antes=", "):
     """1.153.0: «, visto em 21/12» do preço que não veio na última busca; "" no de agora."""
     return f'{antes}visto em {br_data(p["visto"])[:5]}' if p.get("visto") else ""
+
+
+def site_novo_txt(o):
+    """1.156.0: «, site novo (existe desde 14/12/2026): confira bem a loja antes de comprar» de uma oferta; "" nas outras."""
+    return f', site novo (existe desde {br_data(o["site_novo"])}): confira bem a loja antes de comprar' if o.get("site_novo") else ""
+
+
+def sites_novos_txt(i):
+    """1.156.0: os preços de um item em sites novos, que ficam fora do mais barato; "" sem nenhum."""
+    ps = [f'{p["loja"]} {br_preco(p["preco"])} (o site existe desde {br_data(p["site_novo"])})' for p in i["precos"] if p.get("site_novo")][:3]
+    return "fora do mais barato, em site novo: " + ", ".join(ps) if ps else ""
 
 
 def br_data(iso):
@@ -12294,11 +12544,13 @@ def contexto_chat(tela, cfg=None, of=None):
                 em = [prontas[x] for x in (cru.get("listas") or []) if x in prontas] if isinstance(cru, dict) else []
                 partes.append("em " + " e ".join(em) if em else "sem lista")
             if i["mais_barato"]:
-                outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}{visto_txt(p, " ")}' for p in i["precos"][1:6])
+                outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}{visto_txt(p, " ")}' for p in [p for p in i["precos"] if p is not i["mais_barato"] and not p.get("site_novo")][:5])
                 partes.append(f'mais barato no {i["mais_barato"]["loja"]} por {br_preco(i["mais_barato"]["preco"])}{visto_txt(i["mais_barato"])}'
                               + (f" (também {outros})" if outros else ""))
-            else:
+            elif not sites_novos_txt(i):
                 partes.append("sem preço na última busca")
+            if sites_novos_txt(i):  # 1.156.0
+                partes.append(sites_novos_txt(i))
             if i.get("amado"):  # 1.105.0
                 a = i["amado"]
                 partes.append(f'vocês amam {a["nome"]}' + (f' ({a["porque"]})' if a.get("porque") else "")
@@ -12338,14 +12590,14 @@ def contexto_chat(tela, cfg=None, of=None):
             cupons.append(dict(k, meu=True))
     if ofertas:
         n = 40 if tela == "ofertas" else 15
-        ofertas.sort(key=lambda o: -_pct(o))
+        ofertas.sort(key=lambda o: (bool(o.get("site_novo")), -_pct(o)))
         linhas.append(f"\nOfertas das lojas acompanhadas ({len(ofertas)}; as de maior desconto):")
         for o in ofertas[:n]:
             loja = (info.get(o.get("rede")) or {}).get("nome") or o.get("rede")
             de = numero(o.get("preco_normal"))
             linhas.append(f'- {o["produto"]}, no {loja}: {br_preco(numero(o["preco_oferta"]))}'
                           + (f" (era {br_preco(de)}, {_pct(o)}% menos)" if _pct(o) else "")
-                          + (" com o clube da loja" if o.get("tipo") == "clube" else ""))
+                          + (" com o clube da loja" if o.get("tipo") == "clube" else "") + site_novo_txt(o))
     if cupons:
         linhas.append(f"\nCupons válidos ({len(cupons)}):" if len(cupons) > MAX_CUPONS_CHAT else "\nCupons válidos:")
         for k in cupons[:MAX_CUPONS_CHAT]:
@@ -12972,6 +13224,13 @@ FERRAMENTAS_CORRERIA = [
                   "dias. Para \"essa loja é confiável?\", \"dá para comprar lá?\".",
      "entrada": _obj({"loja": {"type": "string", "description": "O nome da loja, como \"Magalu\"."},
                       "site": {"type": "string", "description": "O endereço do site da loja, quando a pessoa diz."}}, ["loja"])},
+    # 1.156.0 (EC-N05): desde quando o site existe, como na janela da loja
+    {"nome": "site_da_loja", "titulo": "Desde quando o site da loja existe", "grava": False, "apaga": False,
+     "descricao": "O dia em que o site de uma loja da internet foi criado e se ele é novo (menos de 6 meses pede cuidado: loja falsa costuma "
+                  "ter site novo). Mande o nome da loja como o economia_preco ou o economia_ofertas mostra, ou o site. Só para sites .br, "
+                  ".com e .net. Para \"essa loja é confiável?\", \"esse site é golpe?\".",
+     "entrada": _obj({"loja": {"type": "string", "description": "O nome da loja, como \"Magalu\"."},
+                      "site": {"type": "string", "description": "O endereço do site, quando a pessoa diz."}})},
 ]
 
 
@@ -13611,7 +13870,9 @@ def oferta_amada(amado, obs, produto):
 def sem_odiados(of, cfg=None, gostos=None):
     """As ofertas sem o que a casa odeia (o «nunca sugerir» do dono): os preços, os outros tamanhos, os similares e as
     promoções com uma marca ou um produto odiado no nome; fica o que a pessoa escreveu no próprio item. Uma cópia: o
-    ofertas.json não muda (tirado o Odiei lá, tudo volta)."""
+    ofertas.json não muda (tirado o Odiei lá, tudo volta). 1.156.0: já com as de um site novo marcadas (a tela, a Conversa e as
+    ferramentas leem as ofertas por aqui)."""
+    of = marca_sites_novos(of)
     g = gostos_casa(cfg) if gostos is None else gostos
     od = g.get("odiados") or []
     if not od or not isinstance(of, dict):
@@ -14467,8 +14728,10 @@ def _ferr_lista(a, cfg, of):
             outros = ", ".join(f'{p["loja"]} {br_preco(p["preco"])}{visto_txt(p, " ")}' for p in [p for p in i["precos"] if p is not mb and not p.get("a_parte")][:2])
             partes.append(f'mais barato no {mb["loja"]}, {br_preco(mb["preco"])}{visto_txt(mb)}' + (f" ({outros})" if outros else "")
                           + (f", {tam_txt(tam)}" if tam else "") + (f" ({por_medida_txt(mb['preco'], tam)})" if por_medida_txt(mb["preco"], tam) else ""))
-        else:
+        elif not sites_novos_txt(i):
             partes.append("sem preço na última busca")
+        if sites_novos_txt(i):  # 1.156.0
+            partes.append(sites_novos_txt(i))
         if i["compras"]:
             n = len(i["compras"])
             partes.append(("comprado 1 vez" if n == 1 else f"comprado {n} vezes") + f', a última em {br_data(i["compras"][-1])}'
@@ -14543,7 +14806,7 @@ def _linha_oferta(o):
         t += f', frete {br_preco(o["frete"])}' if o["frete"] else ", frete grátis"
     if data_ok(o.get("valido_ate")):
         t += f', até {br_data(o["valido_ate"])}'
-    return t + f' [{CATS_CORRERIA.get(o["_cat"], o["_cat"])}]'
+    return t + site_novo_txt(o) + f' [{CATS_CORRERIA.get(o["_cat"], o["_cat"])}]'
 
 
 # ---------- 1.114.0 (o dono, na rodada de melhorias: «pode fazer o 1, 2, 3, 4, 5, 6»; o 2, a IA do EconomIA) ----------
@@ -14634,7 +14897,7 @@ def _bases_da_lista(of):
 
 
 A_PARTE_TXT = {"tamanho": "sem tamanho no nome, à parte", "kit": "parece caixa ou kit, à parte", "baixo": "baixo demais, à parte",
-               "confira": "muito diferente do outro preço, à parte"}
+               "confira": "muito diferente do outro preço, à parte", "novo": "site novo, fora do mais barato"}
 
 
 def _linha_precos(dados, of):
@@ -14694,6 +14957,7 @@ def _ferr_ofertas(a, cfg, of):
         todas = sorted(todas, key=lambda o: numero(o["preco_oferta"]))
     elif ordem == "para_voce":
         todas = _para_voce(cfg, todas, na_lista)
+    todas = sorted(todas, key=lambda o: bool(o.get("site_novo")))  # 1.156.0: as de um site novo por último, como na tela
     achadas, outras, aviso = todas, [], ""
     if palavras_busca(busca):  # 1.114.0: a regra do Buscar item (o tipo, a palavra inteira, os compostos e o tamanho)
         q = set(_chave_nome(" ".join(palavras_busca(busca))))
@@ -14801,12 +15065,18 @@ def _anotar_precos(itens, hoje):
     mudou = False
     for i in itens:
         mb = i.get("mais_barato")
-        if not mb or not numero(mb.get("preco")):
-            continue
         k = norm(i["produto"])
         h = hist.get(k) if isinstance(hist.get(k), dict) else {}
         dias = h.get("dias") if isinstance(h.get("dias"), dict) else {}
         ja = dias.get(hoje)
+        # 1.156.0: o de hoje era de um site que se soube novo só depois: sai, e entra o menor dos outros
+        if isinstance(ja, list) and len(ja) > 1 and any(p.get("site_novo") and str(p.get("loja") or "")[:60] == ja[1] for p in i.get("precos") or [] if isinstance(p, dict)):
+            ja, mudou = None, True
+            del dias[hoje]
+            if not dias:
+                hist.pop(k, None)
+        if not mb or not numero(mb.get("preco")):
+            continue
         if isinstance(ja, list) and ja and numero(ja[0]) and ja[0] <= mb["preco"]:
             continue
         # 1.112.0: e a média das lojas do mesmo tamanho (sem os à parte), para a Economia de verdade dos Gráficos
@@ -16304,6 +16574,21 @@ def _ferr_reclame(a, cfg, of):
     return f"{e['nome']}" + (f" ({e['site']})" if e["site"] else "") + " no Reclame Aqui: " + ", ".join(partes) + f". {e['link']}"
 
 
+def _ferr_site(a, cfg, of):
+    """1.156.0: economia_site_da_loja: desde quando existe o site que a pessoa disse ou o da loja com esse nome."""
+    nome, site = " ".join(str(a.get("loja") or "").split())[:80], dominio_de(a.get("site"))
+    if not site and len(norm(nome)) < 2:
+        raise ErroFerramenta("Mande o nome da loja ou o site dela.")
+    try:
+        r = site_desde(site) if site and site not in PLATAFORMAS else loja_desde(nome, a.get("site") or _link_da_loja(nome, cfg, of))
+    except SiteMudo as e:
+        raise ErroFerramenta(com_motivo(SITE_MUDO, e)) from e
+    if not r["desde"]:
+        return f"Não consegui saber desde quando o site {'de ' + nome if nome else site} existe."
+    return f"O site {r['site']} existe desde {br_data(r['desde'])}" + (
+        ": tem menos de 6 meses. Peça para a pessoa conferir bem a loja antes de comprar." if r["novo"] else ".")
+
+
 def _ferr_combustivel(a, cfg, of):
     prod = anp.produto(a.get("produto")) if a.get("produto") not in (None, "") else ""
     if a.get("produto") not in (None, "") and not prod:
@@ -16346,7 +16631,7 @@ FERR_IMPL = {"cep": _ferr_cep, "carrinho": _ferr_carrinho, "roteiro": _ferr_rote
              "escolher_loja": lambda a, cfg, of: _ferr_escolher(a, cfg, of),
              "apagar_cupom": lambda a, cfg, of: _ferr_apagar_cupom(a, cfg, of), "tirar_da_reposicao": lambda a, cfg, of: _ferr_tirar_rep(a, cfg, of),
              "editar_lista": lambda a, cfg, of: _ferr_editar_lista(a, cfg, of), "fazer_backup": None,
-             "reclame_aqui": _ferr_reclame}
+             "reclame_aqui": _ferr_reclame, "site_da_loja": _ferr_site}
 
 
 # ---------- 1.64.0: o que só a tela fazia (a auditoria da tela contra as ferramentas) ----------
@@ -17148,7 +17433,7 @@ class Painel(BaseHTTPRequestHandler):
                 "dados": dados_aviso(),  # 1.144.0: o arquivo dos dados que estragou
                 "ofertas": of_e,
                 "amados": amados_da_lista(cfg_e, of_e, gostos),
-                "comparacoes": comparacoes(),
+                "comparacoes": comparacoes_da_tela(),  # 1.156.0: com o dia nos preços de um site novo
                 "carrinho": sorted(v["nome"] for v in todas_diretas().values() if v.get("nome")),  # 1.104.0: as lojas com o Simular carrinho
                 "usuario":self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or None,
                 "busca": BUSCA,
@@ -17821,6 +18106,17 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(200, dict(reclame_aqui(nome, dado.get("link")), ok=True))
             except ErroSerpApi as e:
                 return self._json(200, {"ok": False, "msg": str(e)})
+        if rota == "/api/site-da-loja":  # 1.156.0: desde quando o site da loja existe, na janela dela
+            dado = self._corpo()
+            if dado is None:
+                return None
+            nome = texto(dado.get("loja"), 80)
+            if not nome:
+                return self._json(400, {"erro": "Mande a loja."})
+            try:
+                return self._json(200, dict(loja_desde(nome, dado.get("link")), ok=True))
+            except SiteMudo as e:
+                return self._json(200, {"ok": False, "msg": com_motivo(SITE_MUDO, e)})
         if rota not in ("/api/buscar", "/api/buscar-itens", "/api/comparar"):
             self._corpo_pequeno(1)  # 1.100.0: o corpo jogado fora antes do 404 (no Windows, a conexão caía antes da resposta)
             return self._json(404, {"erro": "Não encontrado"})

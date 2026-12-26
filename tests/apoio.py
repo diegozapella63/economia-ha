@@ -105,6 +105,7 @@ class LojasFalsas:
         self.paginas = {}  # caminho -> (status, corpo, tipo) ou (status, corpo, tipo, cabeçalhos) ou FECHA
         self.rotas = {}  # caminho -> função(Pedido) -> dict/list (200, JSON) ou (status, corpo[, tipo[, cabeçalhos]])
         self.off = {}  # ean -> product
+        self.sites = {}  # 1.156.0: domínio -> o dia em que foi criado (None: o registro não diz); outro domínio: 404
         self.ml_classes = []  # [(função(texto normalizado) -> bool, domínio, categoria, nome)]
         self.ml = {"acesso": None, "refresh": None, "n": 0, "app": "123456", "segredo": "segredo-ml",
                    "codigo": "TG-abc123", "volta": "https://www.google.com", "status_previsor": 200}
@@ -172,7 +173,8 @@ class LojasFalsas:
     def env(self):
         return {"OFERTAS_VTEX_TESTE": self.base, "OFERTAS_ML_API": self.base + "/ml", "OFERTAS_ML_AUTH": self.base + "/ml-auth",
                 "OFERTAS_OFF": self.base + "/off", "OFERTAS_BRASILAPI": self.base + "/brasilapi",
-                "OFERTAS_ROTAS_MATRIZ": self.base + "/rotas/matriz", "OFERTAS_ROTAS_ROTA": self.base + "/rotas/rota"}
+                "OFERTAS_ROTAS_MATRIZ": self.base + "/rotas/matriz", "OFERTAS_ROTAS_ROTA": self.base + "/rotas/rota",
+                "OFERTAS_RDAP_BR": self.base + "/registro", "OFERTAS_RDAP_COM": self.base + "/registro"}
 
     def env_servicos(self):
         """env() mais o mapa (Overpass, Google), Brave, Instagram, Shopee, SerpApi, sites de encartes e a casa, todos aqui."""
@@ -194,6 +196,13 @@ class LojasFalsas:
                 return None
             st, corpo, tipo = pg[:3]
             return h._out(corpo, st, tipo, pg[3] if len(pg) > 3 else None)
+        if caminho.startswith("/registro/"):
+            d = caminho.rsplit("/", 1)[-1]
+            if d not in self.sites:
+                return h._out("", 404)
+            evs = [{"eventAction": "last changed", "eventDate": "2026-12-01T10:00:00Z"}]
+            evs += [{"eventAction": "registration", "eventDate": self.sites[d] + "T12:00:00Z"}] if self.sites[d] else []
+            return h._out({"objectClassName": "domain", "ldhName": d, "events": evs}, 200, "application/rdap+json")
         if caminho.startswith("/brasilapi/cep/v2/"):
             d = caminho.rsplit("/", 1)[-1]
             if d == "05999999":
@@ -304,7 +313,7 @@ def servidor(env=None):
               "OFERTAS_GOOGLE_PLACES", "OFERTAS_GOOGLE_TEXTO", "OFERTAS_BRAVE", "OFERTAS_GRAPH", "OFERTAS_FOLHETOS_TESTE",
               "OFERTAS_CASA", "OFERTAS_ANP", "OFERTAS_ITENS", "OFERTAS_VOZ_SIMULADA", "OFERTAS_ESPERA_COTA", "OFERTAS_SYNC_SEG", "OFERTAS_AUTO_ENCARTES",
               "OFERTAS_BRASILAPI", "SUPERVISOR_TOKEN", "HASSIO_TOKEN", "SENTIDO_GEMINI",
-              "OFERTAS_ROTAS_MATRIZ", "OFERTAS_ROTAS_ROTA"):
+              "OFERTAS_ROTAS_MATRIZ", "OFERTAS_ROTAS_ROTA", "OFERTAS_RDAP_BR", "OFERTAS_RDAP_COM"):
         os.environ.pop(k, None)
     os.environ.update(env or {})
     if APP not in sys.path:

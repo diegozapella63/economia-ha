@@ -2821,6 +2821,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           <li class="so-ia"><b>Busca na web com IA.</b> O que faltou: outras lojas, marketplaces e cupons.</li>
           <li class="so-ia"><b>Encarte do site.</b> Sites de ofertas que você cadastrou.</li>
           <li class="so-ia so-itens"><b>Itens sem preço.</b> Uma última pergunta só sobre eles.</li>
+          <li><b>Site novo.</b> Desde quando existe o site de cada loja da internet, pelo registro público do endereço (<a class="site" href="https://registro.br/" target="_blank" rel="noopener noreferrer">Registro.br</a> e Verisign). Sem IA.</li>
         </ol>
         <p class="hint">Cada produto achado é conferido antes de valer: pela seção onde a loja o cadastrou. Hambúrguer não entra como carne moída.</p>
         <p class="hint so-ia">Preço do site e do folheto vale mais que o da busca na web.</p>
@@ -3400,6 +3401,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function soma(iso, n){ return new Date(utc(iso) + n*86400000).toISOString().slice(0, 10); }
   function diasAte(iso){ return Math.round((utc(iso) - utc(hojeSP())) / 86400000); }
   function dataBR(iso){ var p = iso.split('-'); return p[2] + '/' + p[1]; }
+  function dataAno(iso){ return dataBR(iso) + '/' + iso.slice(0, 4); }
   var fmtDia = new Intl.DateTimeFormat('pt-BR', {timeZone:'UTC', weekday:'long', day:'2-digit', month:'2-digit'});
   function diaLongo(iso){ return fmtDia.format(new Date(utc(iso))); }
   function quando(iso){ return new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, weekday:'long', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}).format(new Date(iso)); }
@@ -3410,7 +3412,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (n === 0) return {t:'Vence hoje', k:'deal'};
     if (n <= 3) return {t:'Vence em ' + n + (n > 1 ? ' dias' : ' dia'), k:'deal'};
     if (n <= 31) return {t:'Vence em ' + n + ' dias', k:'warn'};
-    return {t:'Até ' + dataBR(c.valido_ate) + '/' + c.valido_ate.slice(0, 4), k:''};
+    return {t:'Até ' + dataAno(c.valido_ate), k:''};
   }
   function pct(o){ return o.preco_normal ? Math.round((1 - o.preco_oferta / o.preco_normal) * 100) : 0; }
   function km(v){ return v == null || !isFinite(v) ? '—' : v.toFixed(1).replace('.', ',') + ' km'; }
@@ -4088,9 +4090,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function porQue(o){
     if (naLista(o)) return 'Está na sua lista';
     var i = interesse(o); if (i) return 'Você se interessa por ' + ROTULO_TAG[i];
-    if (pct(o) >= 50) return 'Mais de 50% de desconto';
+    if (pct(o) >= 50 && !o.site_novo) return 'Mais de 50% de desconto';
     return '';
   }
+  // 1.156.0 (EC-N05, a ideia Loja nova demais): a oferta de um site com menos de 6 meses fica na lista com a etiqueta, sempre por
+  // último, e nunca é o Destaque nem o menor preço
+  function chipNovo(desde){ return '<span class="chip deal" title="O site existe desde ' + dataAno(desde) + '">Site novo</span>'; }
   function nota(o){ return (naLista(o) ? 1000 : 0) + (interesse(o) ? 500 : 0) + pct(o) - (o.tipo === 'clube' && estado.clubes.indexOf(o.rede) < 0 ? 300 : 0); }
 
   // ---------- telas ----------
@@ -4397,7 +4402,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     $('sumCupom').textContent = cup ? cup.codigo : '—';
     $('sumCupomS').textContent = cup ? G[cup.rede].nome + ' · ' + (/^R\$/.test(cup.beneficio) ? cup.beneficio : cup.beneficio.charAt(0).toLowerCase() + cup.beneficio.slice(1)) + ' · ' + validade(cup).t.toLowerCase() : 'Os cupons do app da loja entram pelo print, em Mais › Lojas';
     var lista = ofertasDaAba(), vis = lista.filter(function(o){ return !escondida(o); }).sort(function(a, b){ return nota(b) - nota(a); });
-    var top = vis[0];
+    var top = vis.filter(function(o){ return !o.site_novo; })[0];
     TOP_ID = top ? idOf(top) : null;
     $('sumTop').textContent = top ? (top.preco_normal ? '−' + pct(top) + '%' : brl.format(top.preco_oferta)) : '—';
     $('sumTopS').textContent = top ? top.produto.split(' · ')[0] + ' · ' + G[top.rede].nome + (porQue(top) ? ' · ' + porQue(top).toLowerCase() : '') : 'Nada por enquanto';
@@ -4470,7 +4475,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function ofOrdem(){ return OF_ORDENS.filter(function(x){ return x[0] === ui.ofOrdem; })[0] || OF_ORDENS[0]; }
   function ordenaOf(l){
     var k = ofOrdem()[0], n = k === 'voce' ? nota : k === 'desconto' ? pct : function(o){ return -o.preco_oferta; };
-    return l.map(function(o){ return {o:o, n:n(o)}; }).sort(function(a, b){ return b.n - a.n || (k === 'desconto' ? a.o.preco_oferta - b.o.preco_oferta : 0); }).map(function(x){ return x.o; });
+    return l.map(function(o){ return {o:o, n:n(o)}; }).sort(function(a, b){ return !!a.o.site_novo - !!b.o.site_novo || b.n - a.n || (k === 'desconto' ? a.o.preco_oferta - b.o.preco_oferta : 0); }).map(function(x){ return x.o; });
   }
   function pintaOfOrdem(){
     var el = $('ofOrdem'), shut = altoFechado('ofOrdemFechado'), k = ofOrdem();
@@ -4549,6 +4554,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (o.valido_ate) cond += '<span>Até ' + dataBR(o.valido_ate) + '</span>';
     if (o.vendedor) cond += '<span>' + (o.oficial ? 'Loja oficial' : 'Vendido por ' + esc(o.vendedor)) + '</span>';
     if (o.importado) cond += '<span class="chip warn">Importado</span>';
+    if (o.site_novo) cond = chipNovo(o.site_novo) + cond;
     var selo = tipo === 'clube' ? (estado.clubes.indexOf(o.rede) >= 0 ? '<span class="chip selo">Seu clube</span>' : '<span class="chip">Preço de clube</span>') : tipo === 'atacado' ? '<span class="chip selo">Atacado</span>' : '';
     var un = o.unidade ? '<span class="un">/' + esc(o.unidade) + '</span>' : '';
     var why = oc ? '<p class="why off-why">' + esc(oc.txt) + '</p>' : (porQue(o) ? '<p class="why">' + esc(porQue(o)) + '</p>' : '');
@@ -4598,16 +4604,18 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (!c || COMPARANDO[id]) return '';
     var ps = arr(c.precos), alvo = precoDaOferta(o);
     if (!ps.length) return '';  // 1.108.0 (o dono, com o print das Ofertas: "Tira fora esse texto inútil"): sem o «Não achei em outras lojas»
-    var baratos = ps.filter(function(p){ return p.equivale < alvo - 0.005; });
+    // 1.156.0: o preço de um site novo aparece depois dos outros, com a etiqueta, e não é o menor de nenhum
+    var certos = ps.filter(function(p){ return !p.site_novo; }), novos = ps.filter(function(p){ return p.site_novo; });
+    var baratos = certos.filter(function(p){ return p.equivale < alvo - 0.005; });
     var dia = c.em ? fmtDiaSP.format(new Date(c.em)) : '';
     var quando = dia && dia !== hojeSP() ? ' · ' + dataBR(dia) : '';
     var tit = baratos.length ? (baratos.length > 1 ? 'Mais barato em ' + baratos.length + ' lojas' : 'Mais barato em outra loja')
-      : 'Menor preço entre ' + (ps.length + 1) + ' lojas';
+      : !certos.length ? 'Preço só em site novo' : o.site_novo ? 'Preço em ' + (certos.length > 1 ? 'outras ' + certos.length + ' lojas' : 'outra loja') : 'Menor preço entre ' + (certos.length + 1) + ' lojas';
     var chip = function(p){
       var dentro = '<span class="ic-n">' + esc(p.loja) + '</span><b>' + brl.format(p.preco) + '</b>'
-        + (p.quantidade ? '<small>' + esc(medidaTxt(p.quantidade, {unidade:p.unidade})) + '</small>' : '') + (p.carrinho ? '<small>+ frete</small>' : '');
-      return '<li' + (p.equivale < alvo - 0.005 ? ' class="barato"' : '') + (p.obs ? ' title="' + esc(p.obs) + '"' : '') + '>'
-        + (p.online && reclameOn() ? '<button type="button" class="i-chip" data-act="reclame" data-id="' + esc(id) + '" data-loja="' + esc(p.loja) + '" title="Ver a nota no Reclame Aqui">' + ICO_ESCUDO + dentro + '</button>'
+        + (p.quantidade ? '<small>' + esc(medidaTxt(p.quantidade, {unidade:p.unidade})) + '</small>' : '') + (p.carrinho ? '<small>+ frete</small>' : '') + (p.site_novo ? chipNovo(p.site_novo) : '');
+      return '<li' + (baratos.indexOf(p) >= 0 ? ' class="barato"' : '') + (p.obs ? ' title="' + esc(p.obs) + '"' : '') + '>'
+        + (p.online ? '<button type="button" class="i-chip" data-act="reclame" data-id="' + esc(id) + '" data-loja="' + esc(p.loja) + '" title="Conferir a loja">' + ICO_ESCUDO + dentro + '</button>'
           : p.fonte ? abreLink({url:p.fonte}, 'i-chip', dentro) : '<span class="i-chip">' + dentro + '</span>') + '</li>';
     };
     // 1.117.0: na mais barata, o que economiza e os km a mais de carro (ida e volta), pelo Routes
@@ -4616,8 +4624,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       longe = '<p class="hint cmp-km">' + esc(b0.loja) + ': economiza ' + brl.format(alvo - b0.equivale) + ', mas são ' + km(Math.round((ROTAS[idB].km - a.km) * 20) / 10) + ' a mais (ida e volta).</p>';
     }
     // 1.36.1: recolhido, como o Comparar tamanhos da Minha lista (aberto logo depois de comparar)
-    return '<details class="i-det cmp ' + (baratos.length ? 'caro' : 'ok') + '" data-cmpdet="' + esc(id) + '"' + (CMP_ABERTO[id] ? ' open' : '') + '><summary class="cmp-t">' + tit + quando + '</summary>'
-      + '<ul class="i-others num">' + ps.slice(0, 4).map(chip).join('') + '</ul>' + longe + '</details>';
+    return '<details class="i-det cmp' + (baratos.length ? ' caro' : certos.length && !o.site_novo ? ' ok' : '') + '" data-cmpdet="' + esc(id) + '"' + (CMP_ABERTO[id] ? ' open' : '') + '><summary class="cmp-t">' + tit + quando + '</summary>'
+      + '<ul class="i-others num">' + certos.slice(0, 4).concat(novos).map(chip).join('') + '</ul>' + longe + '</details>';
   }
   var CMP_ABERTO = {};
   function comparar(id){
@@ -4638,35 +4646,54 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   // 1.153.0 (EC-R46: «Antes de comprar numa loja que ninguém conhece, dá para ver do que reclamam dela»): a loja da internet do
   // Comparar preço abre a janela dela: o preço, a nota no Reclame Aqui (o servidor pergunta ao SerpApi e guarda por 30 dias) e o
-  // Abrir na loja. Sem a chave do SerpApi, o toque abre a loja direto, como antes
+  // Abrir na loja. 1.156.0 (EC-N05): e, primeiro, desde quando o site existe, que não pede chave: sem a do SerpApi, só ele
   var RECLAME_ON = false, RA = null, RA_COR = {RA1000:'selo', 'Ótima':'selo', Boa:'selo', Ruim:'warn', 'Não recomendada':'warn', Suspensa:'warn'};
   var ICO_ESCUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>';
   function reclameOn(){ return INTEG && INTEG.serpapi ? !!INTEG.serpapi.tem_chave : RECLAME_ON; }  // a chave que entrou ou saiu agora já vale
   function abreReclame(id, loja){
     var c = COMP[id] || {}, p = arr(c.precos).filter(function(x){ return x.loja === loja; })[0], o = ofertasDaAba().filter(function(x){ return idOf(x) === id; })[0];
     if (!p) return;
-    RA = {loja:loja, produto:(o && o.produto) || c.produto || '', p:p, dado:null};
+    RA = {loja:loja, produto:(o && o.produto) || c.produto || '', p:p, nota:reclameOn(), site:null, dado:null};
     abreJanela(loja, 'h-lojas', htmlReclame(RA), function(e){ if (e.target.closest('[data-ra="de-novo"]')) pedeReclame(); });
     JN.aoFechar = function(){ RA = null; };
     pedeReclame();
   }
-  function pintaReclame(dado){  // a resposta que chega não tira o foco do Abrir na loja
+  function pintaReclame(){  // a resposta que chega não tira o foco do Abrir na loja
     var f = document.activeElement, abrir = f && f.matches && f.matches('#jnCorpo a.btn');
-    RA.dado = dado; corpoJanela(htmlReclame(RA));
+    corpoJanela(htmlReclame(RA));
     if (abrir) document.querySelector('#jnCorpo a.btn').focus({preventScroll:true});
   }
-  function pedeReclame(){
-    var a = RA, fim = function(j){ if (RA === a) pintaReclame(j); };
-    pintaReclame(null);
-    fetch('api/reclame-aqui', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({loja:a.loja, link:a.p.fonte || ''})})
-      .then(function(r){ return r.json(); })
-      .then(function(j){ fim(j.ok ? j : {msg:j.msg || j.erro || 'Não consegui ler o Reclame Aqui. Tente de novo.'}); })
-      .catch(function(){ fim({msg:semHA()}); });
+  function pedeReclame(){  // o que ainda falta (no Tentar de novo, só o que não veio)
+    var a = RA, pede = function(k, rota, falha){
+      if (a[k] && !a[k].msg) return;
+      a[k] = null;
+      var fim = function(j){ a[k] = j; if (RA === a) pintaReclame(); };
+      fetch(rota, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({loja:a.loja, link:a.p.fonte || ''})})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          fim(j.ok ? j : {msg:j.msg || j.erro || falha});
+          if (j.novo && !a.p.site_novo){ a.p.site_novo = j.desde; recarrega(false, true); }  // soube agora: a etiqueta em todo lugar
+        })
+        .catch(function(){ fim({msg:semHA()}); });
+    };
+    pede('site', 'api/site-da-loja', 'Não consegui saber agora desde quando o site existe. Tente de novo.');
+    if (a.nota) pede('dado', 'api/reclame-aqui', 'Não consegui ler o Reclame Aqui. Tente de novo.');
+    pintaReclame();
+  }
+  function raAnda(t){ return '<p class="hint marca-anda" role="status"><svg class="marca-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>' + t + '</span></p>'; }
+  function siteDaLoja(s){
+    if (!s) return raAnda('Vendo desde quando o site existe…');
+    if (s.msg) return '<p class="hint err" role="alert">' + esc(s.msg) + '</p>';
+    if (!s.desde) return '<p class="hint" role="status">Não consegui saber desde quando o site dessa loja existe.</p>';
+    return '<div class="jn-campo" role="status"><span class="jn-tit">' + icAg('globe') + 'Site da loja</span>'
+      + '<p class="av-prod num"><b>Existe desde ' + dataAno(s.desde) + (s.novo ? ' ' + chipNovo(s.desde) : '') + '</b><small>' + esc(s.site) + '</small></p>'
+      + (s.novo ? '<p class="hint err">Tem menos de 6 meses. Confira bem a loja antes de comprar.</p>' : '') + '</div>';
   }
   function htmlReclame(a){
     var j = a.dado, e = j && j.empresa, p = a.p, h = '<div class="marca-corpo"><p class="av-prod"><b>' + esc(a.produto) + '</b><small>' + brl.format(p.preco)
-      + (p.quantidade ? ' · ' + esc(medidaTxt(p.quantidade, {unidade:p.unidade})) : '') + (p.carrinho ? ' + frete' : '') + '</small></p>';
-    if (!j) h += '<p class="hint marca-anda" role="status"><svg class="marca-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>Procurando a loja no Reclame Aqui…</span></p>';
+      + (p.quantidade ? ' · ' + esc(medidaTxt(p.quantidade, {unidade:p.unidade})) : '') + (p.carrinho ? ' + frete' : '') + '</small></p>' + siteDaLoja(a.site);
+    if (!a.nota) j = null;
+    else if (!j) h += raAnda('Procurando a loja no Reclame Aqui…');
     else if (j.msg) h += '<p class="hint err" role="alert">' + esc(j.msg) + '</p>';
     else if (!e) h += '<p class="hint" role="status">Não achei essa loja no Reclame Aqui.</p>';
     else {
@@ -4677,7 +4704,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
           dia && dia !== hojeSP() ? 'visto em ' + dataBR(dia) : ''].filter(Boolean).join(' · ') + '</small>'
         + '<small>' + esc(e.nome) + (e.site ? ' · ' + esc(e.site) : '') + '</small></p></div>';
     }
-    var pe = (e ? abreLink({url:e.link}, 'ghost big ic-btn', ICO_ESCUDO + 'Ver reclamações') : j && j.msg ? '<button type="button" class="ghost big" data-ra="de-novo">Tentar de novo</button>' : '')
+    var pe = (e ? abreLink({url:e.link}, 'ghost big ic-btn', ICO_ESCUDO + 'Ver reclamações') : (j && j.msg) || (a.site && a.site.msg) ? '<button type="button" class="ghost big" data-ra="de-novo">Tentar de novo</button>' : '')
       + (p.fonte ? abreLink({url:p.fonte}, 'btn ic-btn', ICO_ABRIR + 'Abrir na loja') : '');
     return h + (pe ? '<div class="row-form jn-acoes">' + pe + '</div>' : '') + '</div>';
   }
@@ -4817,15 +4844,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     outros.forEach(function(t){ conta[Number(t.quantidade)] = (conta[Number(t.quantidade)] || 0) + 1; });
     var q = Object.keys(conta).map(Number).sort(function(a, b){ return (conta[b] - conta[a]) || a - b; })[0];
     var novosP = {}, novosT = [], q0 = Number(cru.base.quantidade);
+    var sn = cru.sites_novos || {};
     Object.keys(precos).forEach(function(id){  // os do tamanho de antes (online) viram outro tamanho
       var v = precos[id], t = {rede:id, quantidade:q0, preco:Number(v && typeof v === 'object' ? v.preco : v)};
       if (v && typeof v === 'object' && 'frete' in v){ t.frete = v.frete; if (v.prazo_dias != null) t.prazo_dias = v.prazo_dias; }
       if (v && v.obs) t.embalagem = v.obs;
       if (links[id]) t.fonte = links[id];
+      if (sn[id]) t.site_novo = sn[id];
       novosT.push(t);
     });
     tams.forEach(function(t){
-      if (!igualQ(Number(t.quantidade), q)){ novosT.push(t); return; }
+      if (t.site_novo || !igualQ(Number(t.quantidade), q)){ novosT.push(t); return; }  // 1.156.0: o de um site novo nunca é o de sempre
       novosP[t.rede] = 'frete' in t ? {preco:t.preco, frete:t.frete, prazo_dias:t.prazo_dias} : {preco:t.preco, obs:t.embalagem || ''};
       if (t.fonte) links[t.rede] = t.fonte; else delete links[t.rede];
     });
@@ -4891,17 +4920,22 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // litro mais de 3 vezes o dos outros (um kit), aparece numa linha à parte, com o porquê, fora das contas
   // 1.144.0: e o preço baixo demais (o erro da loja) e o muito diferente do único outro, que pede para conferir
   var PQ_A_PARTE = {kit:'preço fora do comum: pode ser um kit', baixo:'preço baixo demais: confira na loja', confira:'os preços estão muito diferentes: confira'};
+  // 1.156.0: e o de um site com menos de 6 meses (o servidor diz: a_parte «novo» e o dia em sites_novos), com os outros tamanhos dele
   function aParteDe(produto){
-    var item = itemDe(produto), ap = (item && item.a_parte) || {}, links = (item && item.links) || {};
-    return Object.keys(ap).filter(function(id){ return item.precos[id] != null && catAtiva(id) && acompanha(id) && G[id]; })
-      .map(function(id){ var x = precoDe(id, item.precos[id]); x.link = links[id] || ''; x.motivo = ap[id]; return x; })
+    var item = itemDe(produto), ap = (item && item.a_parte) || {}, links = (item && item.links) || {}, sn = (item && item.sites_novos) || {};
+    var serve = function(id){ return catAtiva(id) && acompanha(id) && G[id]; };
+    return Object.keys(ap).filter(function(id){ return item.precos[id] != null && serve(id); })
+      .map(function(id){ var x = precoDe(id, item.precos[id]); x.link = links[id] || ''; x.motivo = ap[id]; x.novo = sn[id]; return x; })
+      .concat(arr(item && item.tamanhos).filter(function(t){ return t.site_novo && serve(t.rede); }).map(function(t){
+        var x = precoDe(t.rede, t); x.link = t.fonte || ''; x.obs = t.embalagem || ''; x.novo = t.site_novo; x.tam = item.base ? medidaTxt(Number(t.quantidade), item.base) : ''; return x; }))
       .filter(function(x){ return x.v > 0; });
   }
   function blocoAParte(x){
     var a = aParteDe(x.it.produto);
     return a.map(function(y){
-      return '<p class="i-sub i-aparte num">' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-txtlink', esc(G[y.id].nome)) + ' · ' + brl.format(y.online ? y.preco : y.v)
-        + (y.online ? esc(freteTxt(y, true)) : '') + ' · <span class="i-aparte-por">' + (PQ_A_PARTE[y.motivo] || 'tamanho não informado') + '</span>' + vistoHtml(x.it.produto, y.id, ' · ') + '</p>';
+      return '<p class="i-sub i-aparte num">' + abreLink(linkCompra(y.id, y.obs || x.it.produto, y.link), 'i-txtlink', esc(G[y.id].nome)) + (y.tam ? ' · ' + esc(y.tam) : '') + ' · ' + brl.format(y.v)
+        + (y.online ? esc(freteTxt(y, true)) : '') + (y.novo ? ' ' + chipNovo(y.novo) + ' <span class="i-aparte-por">existe desde ' + dataAno(y.novo) + ': confira a loja antes de comprar</span>'
+          : ' · <span class="i-aparte-por">' + (PQ_A_PARTE[y.motivo] || 'tamanho não informado') + '</span>') + vistoHtml(x.it.produto, y.id, ' · ') + '</p>';
     }).join('');
   }
   // 1.110.0 (o dono: «Sério que só encontrou o preço em uma farmácia?»): onde o Buscar item procurou, as lojas que não
@@ -5037,13 +5071,16 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var e = it.escolha; if (!e || !G[e.rede] || !acompanha(e.rede)) return null;
     if (e.sim){  // um similar da mesma seção da loja ("sobrecoxa" no lugar da "coxinha da asa")
       var s = similaresDe(it).filter(function(z){ return ehSim(it, z); })[0];
-      return s ? {y:{id:s.rede, v:Number(s.preco), preco:Number(s.preco), frete:0, online:false, obs:s.nome, link:s.fonte || ''}, emb:s.nome, total:Number(s.preco), q:Number(s.quantidade), sim:true} : null;
+      return s ? {y:{id:s.rede, v:Number(s.preco), preco:Number(s.preco), frete:0, online:false, obs:s.nome, link:s.fonte || '', novo:s.site_novo}, emb:s.nome, total:Number(s.preco), q:Number(s.quantidade), sim:true} : null;
     }
-    if (!e.q){ var y = p.filter(function(z){ return z.id === e.rede; })[0]; return y ? {y:y, emb:'', total:y.v} : null; }
+    if (!e.q){  // 1.156.0: a escolha da pessoa vale também num site novo, com a etiqueta
+      var y = p.concat(aParteDe(it.produto).filter(function(z){ return z.novo && !z.tam; })).filter(function(z){ return z.id === e.rede; })[0];
+      return y ? {y:y, emb:'', total:y.v} : null;
+    }
     var info = itemDe(it.produto); if (!info || !info.base) return null;
-    var ops = opcoesTamanho(info, p).filter(function(o){ return o.id === e.rede && igualQ(o.q, e.q); });
+    var ops = opcoesTamanho(info, p, true).filter(function(o){ return o.id === e.rede && igualQ(o.q, e.q); });
     var o = ops.filter(function(o){ return !e.obs || norm(o.obs || o.emb) === norm(e.obs); })[0] || ops[0];
-    return o ? {y:{id:o.id, v:o.total, preco:o.preco, frete:o.frete, carrinho:o.carrinho, online:o.online, obs:o.obs || o.emb, link:o.link}, emb:o.emb || medidaTxt(o.q, info.base), total:o.total, q:o.q} : null;
+    return o ? {y:{id:o.id, v:o.total, preco:o.preco, frete:o.frete, carrinho:o.carrinho, online:o.online, obs:o.obs || o.emb, link:o.link, novo:o.novo}, emb:o.emb || medidaTxt(o.q, info.base), total:o.total, q:o.q} : null;
   }
   // Similares: produtos da mesma seção da loja (Açougue › Aves) mais em conta pelo preço do quilo ou litro, só para o item que pediu
   var SVG_SIM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="10" height="10" rx="2"/><path d="M10.5 4h8a2 2 0 0 1 2 2v8"/><path d="M6.5 12h4"/></svg>';
@@ -5105,8 +5142,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var ref = best && b ? best.v / Number(b.quantidade) : null;
     var pu = function(s){ return Number(s.preco) / Number(s.quantidade); };
     var mesma = function(s){ return !b || s.unidade === b.unidade; };
-    var conta = function(s){ return !!ref && mesma(s) && pu(s) < ref * 0.98; };
-    var ss = todos.toSorted(function(a, c){ return (Number(mesma(c)) - Number(mesma(a))) || pu(a) - pu(c); }).slice(0, 6);
+    var conta = function(s){ return !!ref && mesma(s) && !s.site_novo && pu(s) < ref * 0.98; };
+    var ss = todos.toSorted(function(a, c){ return !!a.site_novo - !!c.site_novo || (Number(mesma(c)) - Number(mesma(a))) || pu(a) - pu(c); }).slice(0, 6);
     var nConta = ss.filter(conta).length;
     var un = ss[0].unidade === 'L' ? 'litro' : ss[0].unidade === 'kg' ? 'quilo' : ss[0].unidade === 'm' ? 'metro' : 'unidade';
     var lis = ss.map(function(s){
@@ -5114,7 +5151,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
       // 1.29.0: embaixo de cada um, pôr na lista como item novo ou trocar o item por ele
       // 1.95.0: o similar que já entrou na lista (como outro item, não este) diz Tirar da lista
       var npS = SIM_NOME[norm(s.nome)], iS = npS ? itemDaLista(npS) : -1, naL = iS >= 0 && iS !== x.i;
-      return '<li' + (cls ? ' class="' + cls + '"' : '') + cmpAttr(x.it.produto, s.nome, G[s.rede].nome, pr, q, bu) + '>' + abreLink(linkCompra(s.rede, s.nome, s.fonte), 'tam-a', '<b>' + esc(s.nome) + '</b><span>' + esc(G[s.rede].curto) + ' · ' + esc(medidaTxt(q, bu)) + '</span><span>' + brl.format(pr) + '</span><span class="pu">' + esc(porUn(pr, q, bu)) + '</span>') + botaoSim(x.it, s)
+      return '<li' + (cls ? ' class="' + cls + '"' : '') + cmpAttr(x.it.produto, s.nome, G[s.rede].nome, pr, q, bu) + '>' + abreLink(linkCompra(s.rede, s.nome, s.fonte), 'tam-a', '<b>' + esc(s.nome) + '</b><span>' + esc(G[s.rede].curto) + ' · ' + esc(medidaTxt(q, bu)) + '</span><span>' + brl.format(pr) + '</span><span class="pu">' + esc(porUn(pr, q, bu)) + '</span>' + (s.site_novo ? chipNovo(s.site_novo) : '')) + botaoSim(x.it, s)
         // 1.111.0: o Pôr na lista, o Trocar por este e o Avaliar viram botões com ícone, lado a lado e do mesmo tamanho (o
         // Escolher fica ao lado do nome, para a linha dos três caber)
         + '<div class="i-botoes sim-acoes"><button type="button" class="ghost big sim-b" data-simpor="' + x.i + '" data-sim-nome="' + esc(s.nome) + '" aria-pressed="' + naL + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (naL ? 'M5 12h14' : 'M12 5v14M5 12h14') + '"/></svg>' + (naL ? 'Tirar da lista' : 'Pôr na lista') + '</button>'
@@ -5127,13 +5164,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return '<details class="i-det" data-det="' + esc(k) + '"' + (DET_ABERTO[k] ? ' open' : '') + '><summary>' + SVG_SIM.replace('<svg ', '<svg class="det-ic" ') + 'Similares (' + ss.length + ')</summary>'
       + '<div class="i-tam"><p class="i-sub">' + (salvo ? 'Da busca de ' + dataBR(salvo) + '. ' : '') + quantos + 'Mesma seção da loja, do mais barato por ' + un + ' para o mais caro. ' + esc(nota) + '</p><ul class="tam-list sim-list num">' + lis + '</ul></div></details>';
   }
-  function opcoesTamanho(info, p){
+  function opcoesTamanho(info, p, comNovos){  // comNovos: os de um site novo, só para a escolha que a pessoa já fez
     var q0 = Number(info.base.quantidade), ops = [];
     p.forEach(function(y){ ops.push({id:y.id, q:q0, total:y.v, preco:y.online ? y.preco : y.v, frete:y.online ? y.frete : 0, carrinho:!!y.carrinho, online:!!y.online, prazo:y.prazo, emb:'', link:y.link || '', obs:y.obs || ''}); });
     arr(info.tamanhos).forEach(function(t){
       var q = Number(t.quantidade), pr = comDesc(t.rede, Number(t.preco)), fr = Number(t.frete) || 0;
-      if (!(q > 0 && pr > 0) || !G[t.rede] || !catAtiva(t.rede) || !acompanha(t.rede)) return;
-      ops.push({id:t.rede, q:q, total:Math.round((pr + fr) * 100) / 100, preco:pr, frete:fr, carrinho:t.frete === null || !!t.carrinho, online:'frete' in t, prazo:t.prazo_dias == null ? null : Number(t.prazo_dias), emb:t.embalagem || '', link:t.fonte || ''});
+      if (!(q > 0 && pr > 0) || !G[t.rede] || !catAtiva(t.rede) || !acompanha(t.rede) || (t.site_novo && !comNovos)) return;
+      ops.push({id:t.rede, q:q, total:Math.round((pr + fr) * 100) / 100, preco:pr, frete:fr, carrinho:t.frete === null || !!t.carrinho, online:'frete' in t, prazo:t.prazo_dias == null ? null : Number(t.prazo_dias), emb:t.embalagem || '', link:t.fonte || '', novo:t.site_novo});
     });
     var vistos = {};  // a mesma loja, o mesmo tamanho e o mesmo preço contam uma vez só
     return ops.filter(function(o){ var k = o.id + '|' + o.q + '|' + o.total; if (vistos[k]) return false; vistos[k] = 1; return true; });
@@ -6339,7 +6376,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (es.sim) barato = 'Similar no lugar do item. O item pedido sai ' + brl.format(best.v) + ' no ' + G[best.id].nome + '.';
     var N = vezesDe(x.it, es);
     var cmp = cmpAttr(x.it.produto, y.obs || es.emb || x.it.produto, G[y.id].nome, es.total, es.q || q0De(x.it.produto), es.sim ? {unidade:(similaresDe(x.it).filter(function(z){ return ehSim(x.it, z); })[0] || {}).unidade} : baseDe(x.it.produto));
-    return '<div class="i-best-wrap">' + abreLink(l, 'i-best i-link', '<span class="lbl">' + (es.sim ? 'Sua escolha · similar' : 'Sua escolha') + '</span><span class="por num">' + brl.format(es.total * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(es.total) + '</span>' : '') + '</span><span class="i-store">' + (es.emb ? esc(es.emb) + ' · ' : '') + esc(G[y.id].nome) + ' <span class="chip">' + esc(G[y.id].singular) + '</span>' + (y.online ? '<small>' + esc(freteTxt(y, true)) + '</small>' : '') + vistoHtml(x.it.produto, y.id) + '</span>' + setaLink(l), cmp) + (limpaBtn || '') + '</div>'
+    return '<div class="i-best-wrap">' + abreLink(l, 'i-best i-link', '<span class="lbl">' + (es.sim ? 'Sua escolha · similar' : 'Sua escolha') + '</span><span class="por num">' + brl.format(es.total * N) + (N > 1 ? '<span class="un">' + N + ' × ' + brl.format(es.total) + '</span>' : '') + '</span><span class="i-store">' + (es.emb ? esc(es.emb) + ' · ' : '') + esc(G[y.id].nome) + ' <span class="chip">' + esc(G[y.id].singular) + '</span>' + (y.novo ? ' ' + chipNovo(y.novo) : '') + (y.online ? '<small>' + esc(freteTxt(y, true)) + '</small>' : '') + vistoHtml(x.it.produto, y.id) + '</span>' + setaLink(l), cmp) + (limpaBtn || '') + '</div>'
       + '<p class="i-esc-nota num">' + esc(barato) + ' <button type="button" class="link" data-desescolher="' + x.i + '">Desfazer escolha</button></p>';
   }
   function quandoPrecos(p){
@@ -7847,7 +7884,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   function avaliaOferta(o){
     if (!iaOn()) return;
     var t = 'Vale a pena? ' + o.produto + ', ' + brl.format(o.preco_oferta) + (o.preco_normal ? ' (era ' + brl.format(o.preco_normal) + ')' : '')
-      + ' no ' + G[o.rede].nome + (typeof o.frete === 'number' ? (o.frete ? ', frete ' + brl.format(o.frete) : ', frete grátis') : '') + '.';
+      + ' no ' + G[o.rede].nome + (typeof o.frete === 'number' ? (o.frete ? ', frete ' + brl.format(o.frete) : ', frete grátis') : '')
+      + (o.site_novo ? ', um site que existe desde ' + dataAno(o.site_novo) : '') + '.';
     if (!CHAT.aberto) abreChat();
     enviaChat(t.replace(/\u00a0/g, ' '), true);
   }
@@ -8873,7 +8911,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (c.rec && c.rec.pl.ids.length) o.rot = {n:c.rec.pl.ids.length, ids:c.rec.pl.ids, online:c.rec.pl.online.length > 0, eco:economiaPlano(c.rec.pl), total:c.rec.pl.custo};
     D.categorias.forEach(function(c){
       if (estado.categorias.indexOf(c.id) < 0) return;
-      arr(c.ofertas).forEach(function(of){ if (acompanha(of.rede) && !escondida(of) && porQue(of)) o.paraVoce++; });
+      arr(c.ofertas).forEach(function(of){ if (acompanha(of.rede) && !escondida(of) && !of.site_novo && porQue(of)) o.paraVoce++; });
       meusCupons(c.id).concat(arr(c.cupons)).forEach(function(k){
         if ((!k.meu && (!acompanha(k.rede) || !k.codigo || k.status !== 'confirmado')) || !k.valido_ate) return;
         var n = diasAte(k.valido_ate);

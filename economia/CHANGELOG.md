@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.156.0
+
+- **Site novo**: a oferta de uma loja da internet com o site de menos de 6 meses ganha essa etiqueta em vermelho, nas **Ofertas**, no
+  **Comparar preço** e no item do **Agora**. O preço dela não conta mais como o menor, mas continua na lista. Loja falsa costuma ter site novo.
+- **Comparar preço**: tocar numa loja da internet mostra desde quando o site dela existe, sem chave nenhuma. Com a chave do SerpApi, a nota
+  no Reclame Aqui aparece embaixo. Quando não dá para saber, a janela diz, e nada muda na oferta.
+- **Pelo CorrerIA**: dá para perguntar desde quando o site de uma loja existe, e as ofertas dizem quando o site é novo.
+- **Preço à parte com frete**: a linha mostra o preço já com o frete. Antes, dizia «com frete» com o preço sem ele.
+
 ## 1.155.0
 
 - **Hora de sair do CronologIA** (em **Mais › Configurações › Integrações › Mais fontes de preço › Google Places**, desligado de início): com o
