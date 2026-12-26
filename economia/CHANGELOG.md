@@ -1,5 +1,17 @@
 # Mudanças
 
+## 1.153.6
+
+- **Comprei hoje com o InventarIA fechado**: a compra fica guardada e vai para lá quando ele voltar. Antes, ela se perdia, e o
+  InventarIA seguia dizendo que o produto acabou. O **Desfazer** também espera.
+- **Consumíveis, amados e odiados**: com o InventarIA fechado, vale o que ele disse por último, por até 7 dias. Antes, as marcas
+  que vocês odeiam voltavam às ofertas.
+- **Reposição**: o que vocês compram e anotam no InventarIA recomeça a contagem aqui. O **Agora** se atualiza ao voltar para o app.
+- **Nomes**: o item que mudou de nome no InventarIA, ou foi juntado com outro lá, continua sendo o mesmo aqui. Precisa do
+  InventarIA 1.226.1. E um nome parecido com o de outro consumível não se confunde mais com ele.
+- **Carrinho do InventarIA**: o que você já comprou nesta rodada da lista não aparece mais como «na lista» lá. O item tirado da
+  lista por outro app volta como era no **Desfazer**: a quantidade, o setor e as listas.
+
 ## 1.153.5
 
 - **Folhetos na virada do ano**: um folheto de 28/12 a 03/01 ficava de fora das ofertas, porque o app lia o ano errado. Agora

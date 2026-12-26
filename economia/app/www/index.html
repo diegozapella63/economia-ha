@@ -6737,7 +6737,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.153.5';
+  var VERSAO = '1.153.6';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -11506,11 +11506,31 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // CronologIA e os consumíveis do InventarIA (api/reposicao/fontes): fica guardado só o nome e de qual app veio.
   var REP_APP = {cronologia:'CronologIA', inventario:'InventarIA'}, REP_GRUPO = {cronologia:'Remédios do CronologIA', inventario:'Consumíveis do InventarIA'};
   var REP_EX = {cronologia:[{nome:'Vitamina D', detalhe:'1 cápsula'}, {nome:'Antialérgico', detalhe:'1 comprimido'}], inventario:[{nome:'Pilhas AA', detalhe:'Pilhas e eletrônicos', dias:180, dura_ate:'2020-01-01'}, {nome:'Pasta térmica', detalhe:'Manutenção e reparos'}]};
-  var REP_F = null, REP_F_PEDINDO = false, REP_EDIT = null, REP_ORIGEM = '';
+  var REP_F = null, REP_F_PEDINDO = false, REP_F_T = 0, REP_EDIT = null, REP_ORIGEM = '';
   var IC_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   function repCadaTxt(r){ return 'A cada ' + r.cada + ' ' + REP_UN[r.unidade][r.cada > 1 ? 1 : 0]; }
+  // 1.153.6: o consumível do InventarIA que é o item deste nome: o de nome igual; o que já teve esse nome ou foi juntado com quem tinha
+  // (tambem); ou o parecido. A mesma escolha do consumivel_de do servidor
+  var CONS_DE = {de:null, m:{}};
+  function consDe(nome){
+    var cs = repFontes().inventario.itens, k = norm(nome), n;
+    if (CONS_DE.de !== cs) CONS_DE = {de:cs, m:{}};
+    if (k in CONS_DE.m) return CONS_DE.m[k];
+    var c = cs.filter(function(c){ return c && norm(c.nome) === k; })[0]
+      || cs.filter(function(c){ return c && arr(c.tambem).some(function(t){ return norm(t) === k; }); })[0];
+    if (!c && (n = repParecido(nome, cs.map(function(c){ return c.nome; })))) c = cs.filter(function(c){ return c.nome === n; })[0];
+    return CONS_DE.m[k] = c || null;
+  }
+  // 1.153.6: de onde o item conta: o desde dele ou, no que veio do InventarIA, a compra anotada lá depois (o Dura até menos a duração),
+  // como o repor_desde do servidor. Antes, o que a casa já tinha comprado por lá seguia como Hora de repor
+  function repDesde(r){
+    var c = r.origem === 'inventario' ? consDe(r.nome) : null;
+    if (!c || !(c.dias > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.dura_ate || ''))) return r.desde;
+    var conta = new Date(utc(c.dura_ate) - c.dias * 86400000).toISOString().slice(0, 10);
+    return conta > r.desde && conta <= hojeSP() ? conta : r.desde;
+  }
   function repProxima(r){
-    var a = r.desde.split('-').map(Number), d;
+    var a = repDesde(r).split('-').map(Number), d;
     if (r.unidade === 'mes'){  // o mesmo dia do mês (ou o último dele: 31 de janeiro + 1 mês = 28 de fevereiro)
       d = new Date(Date.UTC(a[0], a[1] - 1 + r.cada, 1));
       d.setUTCDate(Math.min(a[2], new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
@@ -11524,7 +11544,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // do repor_no_agora do servidor (o agora e o por_acabando do CorrerIA)
   function repNoAgora(r){
     var prox = repProxima(r);
-    return diasAte(prox) <= Math.min(7, diasAte(prox) - diasAte(r.desde) - 1);
+    return diasAte(prox) <= Math.min(7, diasAte(prox) - diasAte(repDesde(r)) - 1);
   }
   function repNoAgoraLista(){
     return estado.reposicao.filter(repNoAgora).toSorted(function(a, b){ return repProxima(a).localeCompare(repProxima(b)) || a.nome.localeCompare(b.nome, 'pt-BR'); });
@@ -11550,8 +11570,21 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     if (MODO !== 'addon'){ pintaReposicao(); pintaRepOpcoes(); return; }
     REP_F_PEDINDO = true;
     fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); })
-      .then(function(j){ REP_F_PEDINDO = false; REP_F = j && typeof j === 'object' ? j : {}; pintaLista(); pintaRepOpcoes(); })
+      .then(function(j){ REP_F_PEDINDO = false; REP_F_T = Date.now(); REP_F = j && typeof j === 'object' ? j : {}; pintaLista(); pintaRepOpcoes(); })
       .catch(function(){ REP_F_PEDINDO = false; REP_F = REP_F || {}; pintaReposicao(); pintaRepOpcoes(); });
+  }
+  // ao voltar para o app e a cada 10 minutos: o dia de hoje (1.46.0) e, 1.153.6, o que mudou nos outros apps. O consumível comprado
+  // no InventarIA ficava no Acabando até a página abrir de novo
+  function repVoltou(){
+    if (document.hidden) return;
+    pintaReposicao();
+    if (MODO !== 'addon' || !REP_F || REP_F_PEDINDO || !(estado.repor.inventario || estado.repor.cronologia) || Date.now() - REP_F_T < 60000) return;
+    REP_F_PEDINDO = true;
+    fetch('api/reposicao/fontes', {cache:'no-store', priority:'low'}).then(function(r){ return r.json(); }).then(function(j){
+      REP_F_PEDINDO = false; REP_F_T = Date.now();
+      if (!j || typeof j !== 'object' || JSON.stringify(j) === JSON.stringify(REP_F)) return;
+      REP_F = j; pintaReposicao(); pintaRepOpcoes();
+    }).catch(function(){ REP_F_PEDINDO = false; });
   }
   function pintaRepOpcoes(){
     if (!$('opRepCron')) return;
@@ -11662,7 +11695,10 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function invAcabando(vez){
     if (!estado.repor.inventario) return [];
     var ate = new Date(utc(hojeSP()) + 7 * 86400000).toISOString().slice(0, 10), ja = {};
-    arr(vez).forEach(function(r){ ja[norm(r.nome)] = true; });
+    arr(vez).forEach(function(r){  // 1.153.6: também com outro nome lá
+      var c = r.origem === 'inventario' ? consDe(r.nome) : null;
+      ja[norm(r.nome)] = true; if (c) ja[norm(c.nome)] = true;
+    });
     var vistos = {};
     return repFontes().inventario.itens.filter(function(c){
       var k = c && c.nome ? norm(c.nome) : '';
@@ -11739,7 +11775,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // toque, com o Desfazer. Com menos de 380 px, os dois viram o ⋯, que abre a janela com o − e o + grandes
   var IC_DIA = {menos:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>', mais:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     tres:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'};
-  function repDiasCal(r){ return Math.round((utc(repProxima(r)) - utc(r.desde)) / 86400000); }  // o A cada em dias (os meses pelo calendário, como o repor_dias do servidor)
+  function repDiasCal(r){ return Math.round((utc(repProxima(r)) - utc(repDesde(r))) / 86400000); }  // o A cada em dias (os meses pelo calendário, como o repor_dias do servidor)
   function repBotoes(r, grande){
     var d = repDiasCal(r), nm = esc(r.nome);
     var b = function(n, ic, txt, off){
@@ -11882,6 +11918,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var corpo = {nome:nome}; if (dias) corpo.dias = dias;
     return fetch('api/reposicao/comprado', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)}).then(function(r){ return r.json(); })
       .then(function(j){  // 1.133.0: a data nova de lá tira o consumível do Acabando no InventarIA sem esperar a próxima leitura
+        if (j && j.aviso && REP_COMP && REP_COMP.con === nome){ REP_COMP.aviso = j.aviso; repComprouTxt(); }  // 1.153.6: ela vai depois
         if (!j || !j.dura_ate || !REP_F || !REP_F.inventario) return;
         arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(nome)) c.dura_ate = j.dura_ate; });
         pintaReposicao();
@@ -11892,7 +11929,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     x.foi.then(function(){
       return fetch('api/reposicao/desfeito', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:x.nome, dura_ate:x.dura_ate})});
     }).then(function(r){ return r.json(); }).then(function(j){
-      if (!j || !j.ok || !REP_F || !REP_F.inventario) return;
+      if (!j || !(j.ok || j.aviso) || !REP_F || !REP_F.inventario) return;  // com o aviso, ele vai depois (1.153.6)
       arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(x.nome)){ if (x.dura_ate) c.dura_ate = x.dura_ate; else delete c.dura_ate; } });
       pintaReposicao();
     }).catch(function(){});
@@ -11900,8 +11937,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   function repComprou(produto){
     var rn = repParecido(produto, estado.reposicao.map(function(r){ return r.nome; }));
     var rep = rn ? estado.reposicao.filter(function(r){ return r.nome === rn; })[0] : null;
-    var cons = repFontes().inventario.itens, cn = repParecido(produto, cons.map(function(c){ return c.nome; }));
-    var con = cn ? cons.filter(function(c){ return c.nome === cn; })[0] : null;
+    var con = consDe(produto);
     if (!rep && !con){ REP_COMP = null; pintaRepComprou(); return; }
     if (rep) rep.desde = hojeSP();
     if (con){
@@ -11917,10 +11953,14 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     var c = REP_COMP;
     $('repComprou').hidden = !c;
     if (!c) return;
-    $('repComprouTxt').innerHTML = 'Você comprou <b>' + esc(c.produto) + '</b>. Volta no Agora até 7 dias antes desse tempo'
-      + (c.con ? ', e o InventarIA mostra até quando dura' : '') + '.';
+    repComprouTxt();
     pintaPrazo('repComprouOp');
     $('repComprou').scrollIntoView({block:'nearest'});
+  }
+  function repComprouTxt(){
+    var c = REP_COMP;
+    $('repComprouTxt').innerHTML = 'Você comprou <b>' + esc(c.produto) + '</b>. Volta no Agora até 7 dias antes desse tempo'
+      + (c.aviso ? '. ' + esc(c.aviso) : c.con ? ', e o InventarIA mostra até quando dura.' : '.');
   }
   function repEscolheDur(n, un){
     var c = REP_COMP, dias = un === 'mes' && n % 12 === 0 ? n / 12 * 365 : repDias({cada:n, unidade:un}); if (!c) return;
@@ -15303,8 +15343,8 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
     pintaSync(); tudo(); irPara(ui.view, ui.maisTela);
     carregaListas(); carregaIAs(); carregaUso(); carregaVoz(); carregaMemoria();
     // 1.46.0: a Reposição olha o dia de hoje: com a página aberta de um dia para o outro, o cartão aparece ao voltar a ela
-    document.addEventListener('visibilitychange', function(){ if (!document.hidden) pintaReposicao(); });
-    setInterval(function(){ if (!document.hidden) pintaReposicao(); }, 600000);
+    document.addEventListener('visibilitychange', repVoltou);
+    setInterval(repVoltou, 600000);
     if (MODO === 'addon'){
       testaIA('fotos');
       acompanhaBusca(true);

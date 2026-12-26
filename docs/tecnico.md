@@ -13,6 +13,7 @@ Todos os dados ficam no Home Assistant, na pasta `/data` do add-on:
 | `precos_dia.json` | a busca de ofertas (1.58.0) | o menor preço de cada item da lista em cada dia: `{produto: {nome, dias: {AAAA-MM-DD: [preço, loja]}}}`, até 400 dias e 600 itens (`anotar_precos`, chamado pelo `gravar_json` do `ofertas.json`); vai no backup; a ferramenta `historico_precos` do CorrerIA lê; 1.60.0: vai para a página no `precos_dia` do `api/estado` (`precos_da_tela`: só os itens da lista com dois dias ou mais, os últimos 120), que desenha o `blocoHistorico` no cartão do item |
 | `mudas.json` | a busca de ofertas (1.153.0) | as lojas que não responderam nas últimas buscas: `{nome: {desde, vezes, em}}` (`anota_mudas`); fora do backup, sai no Começar do zero |
 | `reclame_aqui.json` | o Comparar preço (1.153.0) | a nota de cada loja no Reclame Aqui por 30 dias: `{site ou nome: {hora, em, empresa}}`, até 200 (`reclame_aqui`); fora do backup, sai no Começar do zero |
+| `inventario-lido.json`, `inventario-fila.json` | o InventarIA (1.153.6) | a última resposta dele (`{dia, lido}`) e a compra ou o Desfazer que espera ele voltar (`[{acao, corpo, antes}]`), por até 7 dias; fora do backup, saem no Começar do zero e ao desligar **Consumíveis do InventarIA** |
 | `chaves_recusadas.json` | o Testar das Integrações e a busca (1.153.0) | a chave que o serviço recusou: `{serviço: {de, msg}}`, com a marca da chave (16 letras do sha256), nunca a chave; outra chave guardada já não conta (`recusa_da_chave`); fora do backup |
 
 Sem `ofertas.json`, o painel mostra as lojas e os preços de um exemplo embutido, com o aviso no alto. A lista é sempre a da
@@ -580,7 +581,14 @@ O que se compra de tempos em tempos. Tudo na página (a configuração inteira v
   sem a chave, "Atualize o CronologIA"). **InventarIA**: `GET <url ou ip_url>/api/integracao/consumiveis` com
   `Authorization: Bearer <chave>` do `share/inventario/integracao.json` (1.81.0; 404: "Atualize o InventarIA"; `ligado: false`:
   "Ligue Usar consumíveis no InventarIA"), sem proxy e com 6 s de espera. Com a chave de Opções desligada, nada é lido nem
-  chamado. Nada disso fica guardado no EconomIA: só o nome escolhido e a `origem`.
+  chamado. Na configuração, só o nome escolhido e a `origem`.
+- **Com o InventarIA fechado** (1.153.6): `consumiveis_inventario` devolve a última resposta (`INV_LIDO`, com o `aviso`), e o
+  `_inventario_compra` guarda a compra ou o Desfazer na `INV_FILA`, com o dia (`em`); o `laco_sincronizacao` pergunta a cada
+  minuto enquanto há fila, e ela vai antes de uma leitura nova. A página lê as fontes de novo ao voltar para o app
+  (`repVoltou`, no máximo uma vez por minuto) e a cada 10 minutos.
+- **A compra anotada no InventarIA** (1.153.6): `repor_desde` (na página, `repDesde`) conta do `dura_ate` menos a duração, se é
+  depois do `desde` do item e não passa de hoje. O consumível de um nome é o `consumivel_de` (`consDe`): o igual, o `tambem`
+  (o nome de antes e os dos juntados, do InventarIA 1.226.1) e, por fim, o parecido.
 - **Opções › Reposição** (`pintaRepOpcoes`): as duas chaves, cada uma com a linha do estado (quantos itens, o que falta no
   outro app ou "não está neste Home Assistant"). No exemplo (fora do add-on), uma casa inventada (`REP_EX`).
 - **CorrerIA** (1.46.1): as ferramentas `reposicao` (ler), `repor` (pôr ou mudar o intervalo: `item`, `a_cada`, `unidade` dias|semanas|meses) e `reposto` (a contagem recomeça hoje), com a mesma conta da página (`repor_proxima`). 1.108.0: `repor_dias` (`item`, `dias` de -365 a 365, sem o zero), o − e o + da linha: o intervalo de agora em dias (até a próxima vez) mais os dados, de 1 a 365, em `unidade: dia`, o `desde` igual. As de gravar entram no diário com `tipo: "repor"` e o item inteiro, e o `aplicar_diario` troca o item (pelo id ou pelo nome) na configuração que a página grava com a revisão velha. O **Começar do zero** apaga a `reposicao` e deixa o `repor` (`FICA_NO_ZERO`).

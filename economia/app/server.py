@@ -769,6 +769,8 @@ def gravar_config(cfg, por=None, troca=False):
     if not troca and dados_nao_abriram():
         raise DadosNaoAbriram()
     normalizar_listas_padrao(cfg)
+    if not repor_ligado(cfg, "inventario"):
+        _inv_esquece()
     cfg["rev"] = int(cfg.get("rev") or 0) + 1
     cfg.pop("mudou_por", None)
     if por:
@@ -823,7 +825,8 @@ MOTIVOS_VERSAO = {"auto": "automática", "importar": "antes de importar", "resta
 # os arquivos que o Começar do zero e o restaurar apagam ou trocam vão junto na versão feita antes deles, em "_dados"
 DADOS_COPIA = ("ofertas.json", "comparacoes.json", "precos_dia.json", "pagos.json", "gastos.json", "combustivel_mes.json", "baixou.json")
 # 1.153.0: a nota das lojas e as que não respondem saem junto, sem ir na cópia: o app volta a saber sozinho
-SAI_NO_ZERO = ("reclame_aqui.json", "mudas.json")
+# 1.153.6: e o que o InventarIA disse por último, com o que espera por ele
+SAI_NO_ZERO = ("reclame_aqui.json", "mudas.json", "inventario-lido.json", "inventario-fila.json")
 
 
 def guardar_versao(motivo="auto", forcar=False):
@@ -1467,9 +1470,9 @@ def _comprou_la(cfg, produto, cons, hoje):
         r["id"] = r.get("id") or "r" + secrets.token_hex(4)
         volta.update(rep=r["id"], desde=r["desde"])
         r["desde"] = hoje
-    cn = nome_parecido(produto, [c["nome"] for c in cons])
-    if cn:
-        volta.update(con=cn, dura_ate=next(c.get("dura_ate") or "" for c in cons if c["nome"] == cn))
+    c = consumivel_de(produto, cons)
+    if c:
+        volta.update(con=c["nome"], dura_ate=c.get("dura_ate") or "")
     return r, volta
 
 
@@ -1667,6 +1670,11 @@ def laco_sincronizacao():
             rodada_sensores()  # 1.124.0: a volta depois de o Home Assistant reiniciar
         except Exception as e:  # noqa: BLE001
             log(f"sensores da lista: {e}")
+        try:
+            if _inv_fila() and repor_ligado(ler_config(), "inventario"):  # 1.153.6: a compra que espera o InventarIA voltar
+                consumiveis_inventario()
+        except Exception as e:  # noqa: BLE001
+            log(f"o InventarIA: {e}")
         try:
             sincronizar_lista()
         except ErroBusca as e:
@@ -13262,8 +13270,91 @@ def remedios_cronologia():
     return {"itens": itens, "aviso": ""}
 
 
+# 1.153.6 (o teste dos 8 apps ligados entre si): com o InventarIA fechado (uma atualização, o Home Assistant subindo), vale o que ele
+# disse por último. Antes, os consumíveis, os amados e os odiados sumiam daqui, e a marca odiada voltava às ofertas. A compra e o
+# Desfazer dessa hora esperam na INV_FILA e vão, na ordem, quando ele voltar: antes, ele seguia dizendo que acabou o que a casa comprou
+INV_LIDO, INV_FILA = os.path.join(DATA, "inventario-lido.json"), os.path.join(DATA, "inventario-fila.json")
+INV_DIAS, INV_FILA_MAX, INV_PAUSA = 7, 100, 20  # os dias que valem o lido e a fila; os segundos sem insistir depois de um silêncio
+INV_FORA = "O InventarIA não respondeu."
+INV_DEPOIS = "O InventarIA não respondeu: a compra fica guardada e vai para lá depois."
+_INV_TRAVA = threading.Lock()  # a fila; nunca dentro da _cfg_trava
+_INV_MUDO = {"t": None}
+_INV_MEM = {"m": None, "lido": None}
+
+
+def _inv_vale(dia):
+    return str(dia or "") >= (datetime.strptime(hoje_br(), "%Y-%m-%d") - timedelta(days=INV_DIAS)).date().isoformat()
+
+
+def _inv_lido():
+    """A última resposta do InventarIA, sem perguntar de novo; None sem ela ou passados INV_DIAS dias."""
+    try:
+        m = os.stat(INV_LIDO).st_mtime_ns
+    except OSError:
+        _INV_MEM.update(m=None, lido=None)
+        return None
+    if _INV_MEM["m"] != m:
+        d = ler_json(INV_LIDO, None)
+        _INV_MEM.update(m=m, lido=d if isinstance(d, dict) and isinstance(d.get("lido"), dict) and isinstance(d["lido"].get("itens"), list) else None)
+    d = _INV_MEM["lido"]
+    return d["lido"] if d and _inv_vale(d.get("dia")) else None
+
+
 def consumiveis_inventario():
-    """Os consumíveis do InventarIA (1.81.0): GET /api/integracao/consumiveis, com a chave do integracao.json dele."""
+    """Os consumíveis do InventarIA: {itens, aviso, gostos?}. 1.153.6: sem resposta, os da última vez, com o aviso; com ele de volta,
+    primeiro vai o que esperava por ele."""
+    d = _consumiveis_de_la()
+    if d["aviso"] == INV_FORA:
+        antes = _inv_lido() if _integracao_de("inventario") is not None else None
+        return dict(antes, aviso=INV_FORA) if antes else d
+    if _inv_fila():
+        with _INV_TRAVA:
+            sobrou = _inv_manda_fila()
+        if not sobrou:
+            d = _consumiveis_de_la()  # o Dura até já com a compra que esperava
+            if d["aviso"] == INV_FORA:
+                return dict(_inv_lido() or d, aviso=INV_FORA)
+    if _inv_lido() != d or _INV_MEM["lido"]["dia"] != hoje_br():
+        _inv_guarda(d)
+    return d
+
+
+def _inv_esquece():
+    """Desligado em Opções › Reposição, nada do InventarIA vale aqui, nem o que esperava por ele."""
+    for arq in (INV_LIDO, INV_FILA):
+        try:
+            os.remove(arq)
+        except OSError:
+            pass
+
+
+def _inv_guarda(lido):
+    d = {"dia": hoje_br(), "lido": lido}
+    try:
+        gravar_json(INV_LIDO, d)
+        _INV_MEM.update(m=os.stat(INV_LIDO).st_mtime_ns, lido=d)  # duas gravações no mesmo instante têm a mesma hora no arquivo
+    except OSError as e:
+        log(f"o que o InventarIA disse não ficou guardado: {e}")
+
+
+def _inv_anota(corpo, ate=None):
+    """A compra ou o Desfazer no que está guardado, até a próxima leitura: ate, o Dura até que ele disse; sem ele (a compra que
+    espera), a conta daqui. Devolve o Dura até de antes e o de agora."""
+    lido = _inv_lido() or {"itens": []}
+    c = next((c for c in lido["itens"] if norm(c["nome"]) == norm(corpo["nome"])), None)
+    if c is None:
+        return "", ate or ""
+    antes, dias = c.get("dura_ate") or "", corpo.get("dias") or c.get("dias")
+    if ate is None:
+        ate = (datetime.strptime(corpo["em"], "%Y-%m-%d") + timedelta(days=dias)).date().isoformat() if dias else antes
+    novo = dict({k: v for k, v in c.items() if k != "dura_ate"}, **({"dias": dias} if dias else {}), **({"dura_ate": ate} if ate else {}))
+    if novo != c:
+        _inv_guarda(dict(lido, itens=[novo if x is c else x for x in lido["itens"]]))
+    return antes, ate
+
+
+def _consumiveis_de_la():
+    """GET /api/integracao/consumiveis do InventarIA (1.81.0), com a chave do integracao.json dele."""
     j = _integracao_de("inventario") or {}
     for base in (j.get("url"), j.get("ip_url")):
         if not j.get("chave") or not re.match(r"https?://[^\s/]+", str(base or "")):
@@ -13286,10 +13377,14 @@ def consumiveis_inventario():
         def dias(c):  # 1.46.3: a duração estimada do InventarIA 1.82.0 (em dias; sem ela, 0), para o A cada
             v = c.get("duracao_dias")
             return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= 3650 else 0
+        def outros(c):
+            return [n for n in (" ".join(str(x).split())[:120] for x in (c["tambem"][:20] if isinstance(c.get("tambem"), list) else [])) if n]
         itens = [{"nome": " ".join(str(c.get("nome") or "").split())[:120], "detalhe": " ".join(str(c.get("categoria") or "").split())[:60],
                   **({"dias": dias(c)} if dias(c) else {}),
                   # 1.128.0: a data de vencimento do consumível (dura_ate <= hoje = Acabou no InventarIA), para o Roteiro › Acabando
                   **({"dura_ate": c["dura_ate"]} if isinstance(c.get("dura_ate"), str) and data_ok(c["dura_ate"]) else {}),
+                  # 1.153.6: os outros nomes dele no InventarIA 1.226.1: o de antes de mudar e o dos juntados
+                  **({"tambem": outros(c)} if outros(c) else {}),
                   # 1.109.0: o InventarIA 1.179.2 diz `foto: true`; a página pede a miniatura por /api/reposicao/foto?id=
                   **({"foto": c["id"]} if c.get("foto") is True and FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {}),
                   # 1.134.0 (o dono: "eu devo poder clicar no item acabando e ele abrir o item para alteração"): o id, para o
@@ -13297,13 +13392,14 @@ def consumiveis_inventario():
                   **({"id": c["id"]} if FOTO_REP_ID.fullmatch(str(c.get("id") or "")) else {})}
                  for c in d["consumiveis"][:500] if isinstance(c, dict) and str(c.get("nome") or "").strip()]
         return {"itens": itens, "aviso": "", "gostos": _gostos_limpos(d)}
-    return {"itens": [], "aviso": "O InventarIA não respondeu."}
+    return {"itens": [], "aviso": INV_FORA}
 
 
 # ---------- 1.105.0 (o dono, no InventarIA 1.178.0: "Amados e odiados"; "eu poder odiar uma marca um produto para nunca
 # sugerir"): o que a casa ama e o que odeia, do /api/integracao/consumiveis do InventarIA (`gostos` e `odiados`). Os amados
 # ganham o coração e a conta do preço na lista; os odiados (os consumíveis com o Odiei, as marcas e os produtos) nunca são
-# sugeridos: saem dos preços, dos similares e das sugestões, e vão no «Não traga» da busca. Nada fica guardado aqui. ----------
+# sugeridos: saem dos preços, dos similares e das sugestões, e vão no «Não traga» da busca. Com o InventarIA fechado, valem os da
+# última leitura (1.153.6: INV_LIDO). ----------
 SEM_GOSTOS = {"amados": [], "odiados": []}
 GOSTOS = {"em": 0.0, "dados": None, "lendo": False}
 GOSTOS_SEG = 60
@@ -13451,7 +13547,7 @@ def amados_da_lista(cfg, of, gostos=None):
 def inventario_comprado(nome, dias=None):
     """1.49.0: o Comprei hoje de um item que é um consumível do InventarIA (1.87.0): lá, o Dura até volta a contar de hoje
     e, se a pessoa disse por quanto tempo vai ter, a Duração estimada muda. Só com a chave de Opções › Reposição ligada.
-    Devolve {ok, dura_ate?, aviso?}; nada daqui fica guardado lá além disso."""
+    Devolve {ok, dura_ate?, aviso?}; nada daqui fica guardado lá além disso. 1.153.6: com ele fechado, espera na fila."""
     corpo = {"nome": " ".join(str(nome or "").split())[:120]}
     if dias is not None:
         corpo["dias"] = dias
@@ -13465,10 +13561,60 @@ def inventario_desfazer(nome, dura_ate):
     return _inventario_compra("desfazer", {"nome": nome, "dura_ate": dura_ate})
 
 
+def _inv_fila():
+    """O que espera o InventarIA voltar: [{acao, corpo: {nome, em, …}}], na ordem."""
+    return [x for x in ler_json(INV_FILA, []) or [] if isinstance(x, dict) and x.get("acao") in ("comprado", "desfazer")
+            and isinstance(x.get("corpo"), dict) and x["corpo"].get("nome") and _inv_vale(x["corpo"].get("em"))]
+
+
+def _inv_calado():
+    return _INV_MUDO["t"] is not None and time.monotonic() - _INV_MUDO["t"] < INV_PAUSA
+
+
+def _inv_manda_fila():
+    """Com a _INV_TRAVA: manda o que espera até o InventarIA não responder. Devolve o que sobrou."""
+    fila = _inv_fila()
+    while fila and not _inventario_pede(fila[0]["acao"], fila[0]["corpo"])["aviso"]:
+        fila = fila[1:]
+        gravar_json(INV_FILA, fila)
+    return fila
+
+
 def _inventario_compra(acao, corpo):
-    if not repor_ligado(ler_config(), "inventario"):
+    if not repor_ligado(ler_config(), "inventario") or _integracao_de("inventario") is None:
         return {"ok": False, "aviso": ""}
+    corpo = dict(corpo, em=hoje_br())
+    _CONS_GUARDADOS["itens"] = None  # o agora pergunta de novo
+    try:
+        with _INV_TRAVA:
+            fila = _inv_fila()
+            if acao == "desfazer":
+                dela = [n for n, x in enumerate(fila) if (x["acao"], norm(x["corpo"]["nome"]), x["corpo"]["em"]) == ("comprado", norm(corpo["nome"]), corpo["em"])]
+                if dela:  # a compra nem chegou lá: sai ela, com a duração dita depois; outra do mesmo dia, de antes, fica
+                    ini = max((n for n in dela if fila[n].get("antes") == corpo["dura_ate"]), default=dela[0])
+                    gravar_json(INV_FILA, [x for n, x in enumerate(fila) if n not in dela or n < ini])
+                    _inv_anota(corpo, corpo["dura_ate"])
+                    return {"ok": True, "dura_ate": corpo["dura_ate"], "aviso": ""}
+            if fila and not _inv_calado():
+                fila = _inv_manda_fila()
+            r = _inventario_pede(acao, corpo) if not fila and not _inv_calado() else {"ok": False, "aviso": INV_FORA}
+            if r["ok"]:
+                _inv_anota(corpo, r["dura_ate"])
+            elif r["aviso"]:
+                antes, ate = _inv_anota(corpo, corpo.get("dura_ate"))
+                gravar_json(INV_FILA, (fila + [{"acao": acao, "corpo": corpo, "antes": antes}])[-INV_FILA_MAX:])
+                r = {"ok": False, "dura_ate": ate, "aviso": INV_DEPOIS}
+            return r
+    except OSError as e:
+        log(f"a compra não ficou guardada para o InventarIA: {e}")
+        return {"ok": False, "aviso": INV_FORA}
+
+
+def _inventario_pede(acao, corpo):
+    """POST /api/integracao/consumiveis/<acao>: {ok, dura_ate?, aviso}; o aviso só vem quando ele não respondeu. Vai o em, o dia
+    da compra, na que chega noutro dia: o InventarIA 1.226.1 conta dele."""
     j = _integracao_de("inventario") or {}
+    corpo = {k: v for k, v in corpo.items() if k != "em" or v != hoje_br()}
     for base in (j.get("url"), j.get("ip_url")):
         if not j.get("chave") or not re.match(r"https?://[^\s/]+", str(base or "")):
             continue
@@ -13486,8 +13632,9 @@ def _inventario_compra(acao, corpo):
         if isinstance(d, dict) and d.get("ok") is False:  # 1.153.4: o desfazer sem nada para devolver
             return {"ok": False, "aviso": ""}
         ate = d.get("dura_ate") if isinstance(d, dict) else ""
-        return {"ok": True, "dura_ate": ate if isinstance(ate, str) and data_ok(ate) else ""}
-    return {"ok": False, "aviso": "O InventarIA não respondeu."}
+        return {"ok": True, "dura_ate": ate if isinstance(ate, str) and data_ok(ate) else "", "aviso": ""}
+    _INV_MUDO["t"] = time.monotonic()
+    return {"ok": False, "aviso": INV_FORA}
 
 
 # ---------- 1.109.0 (o dono, em Mais › Reposição: "Se tem a foto você mostra aqui?") ----------
@@ -13774,10 +13921,11 @@ def integracao_autorizada(headers):
     return h.startswith("Bearer ") and hmac.compare_digest(h[7:].strip().encode(), integracao_chave().encode())
 
 
+@lru_cache(maxsize=4096)  # 1.153.6: o na_lista compara cada consumível com a lista inteira
 def _chave_parecida(nome):
     """As palavras que contam de um nome (sem tamanho, sem "de" e "para", sem o plural): "Creme de Mãos" e "Creme de mão 50 g"
     dão as mesmas."""
-    return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in palavras_busca(nome)]
+    return tuple(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in palavras_busca(nome))
 
 
 def nome_parecido(nome, nomes):
@@ -13803,16 +13951,53 @@ def nome_parecido(nome, nomes):
     return melhor[1] if melhor else None
 
 
+def consumivel_de(nome, cons):
+    """1.153.6: o consumível do InventarIA que é o item `nome`: o de nome igual; o que já teve esse nome ou foi juntado com quem tinha
+    (tambem); ou o parecido. None sem nenhum. A mesma escolha da página (consDe)."""
+    cons, k = [c for c in cons or [] if isinstance(c, dict) and c.get("nome")], norm(nome)
+    achado = next((c for c in cons if norm(c["nome"]) == k), None) or next((c for c in cons if k in [norm(n) for n in c.get("tambem") or []]), None)
+    if achado:
+        return achado
+    n = nome_parecido(nome, [c["nome"] for c in cons])
+    return next(c for c in cons if c["nome"] == n) if n else None
+
+
+def _inv_nomes(cfg):
+    """{o nome sem acento: os outros nomes dele} dos consumíveis do InventarIA, da última leitura."""
+    return {norm(c["nome"]): c.get("tambem") or [] for c in (_inv_lido() or {}).get("itens") or []} if repor_ligado(cfg, "inventario") else {}
+
+
+def _compras_do_nome(nome, de_la):
+    """Quem acha, entre os nomes daqui, o que é este (o igual ou o parecido). 1.153.6: também pelos outros nomes do consumível no
+    InventarIA; e o nome igual ao de outro consumível de lá é esse outro, não um parecido: o Shampoo Aurora na lista não é o Shampoo
+    Aurora Kids, que o InventarIA dava como na lista e o Tirar daqui tirava. `de_la`: os _inv_nomes; o achador recebe {nome: norm}."""
+    seus = [nome] + de_la.get(norm(nome), [])
+    iguais = {norm(n) for n in seus}
+
+    def do_nome(nomes):
+        igual = next((n for n, k in nomes.items() if k in iguais), None)
+        if igual:
+            return igual
+        nomes = [n for n, k in nomes.items() if k not in de_la]
+        return next((p for p in (nome_parecido(n, nomes) for n in seus) if p), None)
+    return do_nome
+
+
+def _com_norm(nomes):
+    return {n: norm(n) for n in nomes}
+
+
 def _compras_achar(nome, cfg):
-    """O item da lista, o do histórico e o da Reposição que são deste nome (o igual ou o parecido)."""
+    """O item da lista, o do histórico e o da Reposição que são deste nome."""
+    do_nome = _compras_do_nome(nome, _inv_nomes(cfg))
     lista = [i for i in cfg.get("lista") or [] if nome_item(i)]
-    n = nome_parecido(nome, [nome_item(i) for i in lista])
+    n = do_nome(_com_norm(nome_item(i) for i in lista))
     na = next((i for i in lista if nome_item(i) == n), None) if n else None
     hist = [x for x in cfg.get("historico") or [] if isinstance(x, dict) and x.get("produto")]
-    n = nome_parecido(nome, [x["produto"] for x in hist])
+    n = do_nome(_com_norm(x["produto"] for x in hist))
     h = next((x for x in hist if x["produto"] == n), None) if n else None
     reps = itens_reposicao(cfg)
-    n = nome_parecido(nome, [x["nome"] for x in reps])
+    n = do_nome(_com_norm(x["nome"] for x in reps))
     r = next((x for x in reps if x["nome"] == n), None) if n else None
     return na, h, r
 
@@ -13820,7 +14005,9 @@ def _compras_achar(nome, cfg):
 def compras_de(nome, cfg=None):
     """O que o EconomIA sabe de um consumível do InventarIA ou de um remédio do CronologIA, pelo nome (o igual ou, 1.48.0, o
     parecido; `item` diz qual achou): se está na lista, as datas de compra (da lista ou do histórico; as 5 últimas, a mais nova
-    primeiro) e a Reposição dele. Com as listas prontas ligadas e mais de uma, `listas` leva os nomes, para o Pôr na lista perguntar."""
+    primeiro) e a Reposição dele. Com as listas prontas ligadas e mais de uma, `listas` leva os nomes, para o Pôr na lista perguntar.
+    1.153.6: o que já foi comprado nesta rodada das listas dele não está mais na lista: antes, o InventarIA dizia «na lista» e tirava
+    o consumível acabado do número do Agora."""
     cfg = ler_config() if cfg is None else cfg
     na, h, r = _compras_achar(nome, cfg)
     de = na if isinstance(na, dict) else (h if na is None else None)
@@ -13832,9 +14019,18 @@ def compras_de(nome, cfg=None):
     prontas = [str(x["nome"]) for x in cfg.get("listas") or [] if isinstance(x, dict) and x.get("id") and x.get("nome")] if (cfg.get("opcoes") or {}).get("listas") is True else []
     pad = lista_padrao(cfg) if prontas else None
     return {"versao": VERSAO, "nome": nome, "item": nome_item(na) if na is not None else (h["produto"] if h else ""),
-            "na_lista": na is not None, "vezes": len(datas), "ultima": datas[0] if datas else "",
+            "na_lista": na is not None and norm(nome_item(na)) in nomes_para_comprar(cfg), "vezes": len(datas), "ultima": datas[0] if datas else "",
             "compras": datas[:5], "reposicao": rep, "listas": prontas if len(prontas) > 1 else [],
             "lista_padrao": str(pad["nome"]) if pad else ""}
+
+
+def compras_na_lista(nomes):
+    """1.153.6: dos nomes pedidos, os que estão na lista para comprar (o na_lista do compras_de), de uma vez: o InventarIA pinta o
+    carrinho de cada consumível, e antes só sabia dos que estavam acabando."""
+    cfg = ler_config()
+    lista, vai, de_la = _com_norm(nome_item(i) for i in cfg.get("lista") or [] if nome_item(i)), nomes_para_comprar(cfg), _inv_nomes(cfg)
+    pedidos = [n for n in dict.fromkeys(" ".join(str(x).split())[:120] for x in (nomes if isinstance(nomes, list) else [])[:500]) if len(norm(n)) >= 2]
+    return {"versao": VERSAO, "na_lista": [n for n in pedidos if norm(_compras_do_nome(n, de_la)(lista) or "") in vai]}
 
 
 def _dias_em_cada(dias):
@@ -13853,12 +14049,30 @@ def _dias_em_cada(dias):
     return round(d / 30), "meses"  # mais de um ano, numa conta quebrada (730 dias): os meses mais próximos
 
 
+_TIRADOS = {}  # {nome sem acento: (quando, o item como era, a posição dele)}: o que o Tirar da lista de outro app levou
+TIRADO_VALE = 900
+
+
+def _volta_pra_lista(nome, cfg):
+    """1.153.6: o Desfazer do Tirar da lista de outro app: o item volta como era (a quantidade, o setor, as listas prontas), no lugar
+    dele. None sem ele guardado, depois de TIRADO_VALE segundos ou se já entrou de novo."""
+    quando, item, pos = _TIRADOS.pop(norm(nome), (0, None, 0))
+    k, lista = norm(nome_item(item or "")), cfg.setdefault("lista", [])
+    if not item or time.monotonic() - quando > TIRADO_VALE or any(norm(nome_item(i)) == k for i in lista):
+        return None
+    lista.insert(min(pos, len(lista)), item)
+    cfg["historico"] = [x for x in cfg.get("historico") or [] if not (isinstance(x, dict) and norm(x.get("produto")) == k)]
+    return f"{nome_item(item)} voltou para a lista.", {"tipo": "novo", "produto": nome_item(item), "item": item}
+
+
 def compras_fazer(dado, app="InventarIA"):
     """O Pôr na lista, o Tirar da lista, o Repor e o Tirar da Reposição da ficha do consumível e do remédio: as mesmas regras
     das ferramentas (`_ferr_por`, `_ferr_tirar`, `_ferr_repor`, `_ferr_tirar_rep`), com a revisão nova e o diário, para a
     página aberta juntar ao gravar. app: quem pediu (COMPRAS_APPS), no aviso da página, no registro e na origem da Reposição."""
-    nome = _texto_arg(dado, "nome")
     acao = str(dado.get("acao") or "")
+    if acao == "na_lista":  # só lê
+        return compras_na_lista(dado.get("nomes"))
+    nome = _texto_arg(dado, "nome")
     if acao not in ("lista", "repor", "tirar_lista", "tirar_repor"):
         raise ErroFerramenta("acao vale lista, repor, tirar_lista ou tirar_repor.")
     cada = _dias_em_cada(dado.get("dias")) if acao == "repor" else None
@@ -13874,12 +14088,14 @@ def compras_fazer(dado, app="InventarIA"):
             a = {"produto": alvo}
             if dado.get("lista"):
                 a["lista"] = " ".join(str(dado.get("lista")).split())[:60]
-            texto, mudanca = _ferr_por(a, cfg, of)
+            texto, mudanca = (_volta_pra_lista(nome, cfg) if dado.get("desfazer") is True else None) or _ferr_por(a, cfg, of)
         elif acao == "tirar_lista":
             if na is None:
                 texto, mudanca = f"{nome} não está na lista.", None
             else:
+                tirado = (time.monotonic(), copy.deepcopy(na) if isinstance(na, dict) else {"produto": nome_item(na), "compras": []}, cfg["lista"].index(na))
                 texto, mudanca = _ferr_tirar({"produto": nome_item(na)}, cfg, of)
+                _TIRADOS[norm(nome)] = tirado
         elif acao == "tirar_repor":
             if r is None:
                 texto, mudanca = f"{nome} não está na Reposição.", None
@@ -14977,7 +15193,7 @@ def _preco_do_comprei(a, item):
 
 
 def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
-    """cons: os nomes dos consumíveis do InventarIA, lidos antes; avisar: a lista onde vai o aviso ao InventarIA, mandado
+    """cons: os consumíveis do InventarIA, lidos antes; avisar: a lista onde vai o aviso ao InventarIA, mandado
     depois. O usar_ferramenta passa os dois, para não falar com o InventarIA (até 6 s) segurando a _cfg_trava; sem eles,
     tudo é feito aqui. 1.152.0: com outros, a compra de vários itens (o Comprar agora da tela) e o total dela."""
     outros = [" ".join(x.split()) for x in a["outros"] if isinstance(x, str) and x.strip()] if isinstance(a.get("outros"), list) else []
@@ -15007,6 +15223,11 @@ def _ferr_comprei(a, cfg, of, cons=None, avisar=None):
         gasto_registrar(data, loja, total, "compra")
         textos.append(f"Total da compra: {br_preco(total)}" + (f" ({loja})" if loja else "") + ".")
     return "\n".join(textos), muds or None
+
+
+def _inv_soube(rs):
+    """O fim da frase da compra: o InventarIA já sabe ou, 1.153.6, a compra vai depois."""
+    return next((f" {r['aviso']}" for r in rs if r.get("aviso")), " O InventarIA já sabe." if any(r.get("ok") for r in rs) else "")
 
 
 def _comprei_um(a, cfg, cons, avisar):
@@ -15047,8 +15268,8 @@ def _comprei_um(a, cfg, cons, avisar):
     con = None
     if repor_ligado(cfg, "inventario") and data == hoje:
         if cons is None:
-            cons = [c["nome"] for c in consumiveis_inventario()["itens"]]
-        con = nome_parecido(item["produto"], cons)
+            cons = consumiveis_inventario()["itens"]
+        con = (consumivel_de(item["produto"], cons) or {}).get("nome")
     if not r and cada and len(reps) < 200:
         r = {"id": "r" + secrets.token_hex(4), "nome": con or item["produto"], "cada": 1, "unidade": "dia", "desde": data}
         if con:
@@ -15065,7 +15286,7 @@ def _comprei_um(a, cfg, cons, avisar):
         if avisar is not None:
             avisar.append((con, dias))
         else:
-            extra += " O InventarIA já sabe." if inventario_comprado(con, dias).get("ok") else ""
+            extra += _inv_soube([inventario_comprado(con, dias)])
     mud = {"tipo": "compra", "produto": item["produto"], "data": data}
     if r:
         mud["repor"] = dict(r)
@@ -15132,9 +15353,23 @@ def itens_reposicao(cfg):
     return out
 
 
+def repor_desde(r):
+    """De onde o item conta: o desde dele ou, no que veio do InventarIA, a compra anotada lá depois (o Dura até menos a duração).
+    1.153.6: antes, o Comprei de lá não chegava aqui, e o que a casa já tinha comprado seguia como «Hora de repor»."""
+    lido, k = _inv_lido() if r.get("origem") == "inventario" else None, norm(r["nome"])
+    if lido is None:
+        return r["desde"]
+    ja = _INV_MEM["lido"].setdefault("achados", {})  # a busca pelo nome, uma vez por leitura
+    c = ja[k] if k in ja else ja.setdefault(k, consumivel_de(r["nome"], lido["itens"]))
+    if not c or not c.get("dias") or not c.get("dura_ate"):
+        return r["desde"]
+    conta = (datetime.strptime(c["dura_ate"], "%Y-%m-%d") - timedelta(days=c["dias"])).date().isoformat()
+    return max(r["desde"], conta) if conta <= hoje_br() else r["desde"]
+
+
 def repor_proxima(r):
-    """Quando o item volta: o desde mais o intervalo; os meses pelo calendário (o mesmo dia, ou o último do mês)."""
-    d = datetime.strptime(r["desde"], "%Y-%m-%d").date()
+    """Quando o item volta: de onde ele conta mais o intervalo; os meses pelo calendário (o mesmo dia, ou o último do mês)."""
+    d = datetime.strptime(repor_desde(r), "%Y-%m-%d").date()
     if r["unidade"] != "mes":
         return (d + timedelta(days=r["cada"] * (7 if r["unidade"] == "semana" else 1))).isoformat()
     m = d.month - 1 + r["cada"]
@@ -15175,17 +15410,18 @@ def _ferr_agora(a, cfg, of):
     # lista aberta; e os consumíveis do InventarIA que acabaram ou acabam em até 7 dias (o cartão Acabando no InventarIA)
     na_alvo = _nomes_na_lista(cfg, lista_padrao(cfg) if listas_ligadas(cfg) else None)
     itens, vez = [], set()
+    cons = _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []  # 1.153.6: antes do Para repor, que conta da compra de lá
     # 1.134.0: o Para repor da tela (repor_no_agora): o vencido, o do dia e o que vence em até 7 dias, o mais atrasado primeiro
     for r in sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"]))):
         prox = repor_proxima(r)
         k = norm(r["nome"])
         if repor_no_agora(r, hoje):
-            vez.add(k)
+            vez |= _nomes_das_vezes([r])
             pedem += k not in vai
             if k not in na_alvo:
                 itens.append({"texto": r["nome"], "detalhe": _repor_quando_txt(prox, hoje) + (" · já em outra lista" if k in vai else ""),
                               **({"tom": "hoje"} if prox <= hoje else {}), "tipo": "repor"})
-    for c in consumiveis_acabando(cfg, _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []):
+    for c in consumiveis_acabando(cfg, cons):
         k = norm(c["nome"])
         if k not in vez:
             vez.add(k)
@@ -15218,7 +15454,7 @@ def repor_no_agora(r, hoje):
     item do cartão. A mesma conta da página (repNoAgora)."""
     prox = repor_proxima(r)
     dia = lambda s: datetime.strptime(s, "%Y-%m-%d").date()
-    folga = min(ACABANDO_DIAS, (dia(prox) - dia(r["desde"])).days - 1)
+    folga = min(ACABANDO_DIAS, (dia(prox) - dia(repor_desde(r))).days - 1)
     return prox <= (dia(hoje) + timedelta(days=folga)).isoformat()
 
 
@@ -15274,6 +15510,14 @@ def _consumiveis_guardados():
     return _CONS_GUARDADOS["itens"]
 
 
+def _nomes_das_vezes(vez):
+    """Os nomes do que está no Para repor, também o do consumível do InventarIA que é cada um (1.153.6: com outro nome lá, o mesmo
+    item aparecia nos dois cartões)."""
+    cons = (_inv_lido() or {}).get("itens") or []
+    delas = [consumivel_de(r["nome"], cons) for r in vez if r.get("origem") == "inventario"]
+    return {norm(r["nome"]) for r in vez} | {norm(c["nome"]) for c in delas if c}
+
+
 def consumiveis_acabando(cfg, itens):
     """Dos consumíveis do InventarIA já lidos, os que acabaram ou acabam em até ACABANDO_DIAS dias (o dura_ate), o mais perto
     primeiro; só com Consumíveis do InventarIA ligado."""
@@ -15307,7 +15551,7 @@ def _ferr_por_acabando(a, cfg, of, cons=None):
         na = _nomes_na_lista(cfg, alvo)
         vez = sorted((r for r in itens_reposicao(cfg) if repor_no_agora(r, hoje)), key=lambda r: (repor_proxima(r), norm(r["nome"])))
         rep = [r for r in vez if norm(r["nome"]) not in na] if de != "inventario" else []
-        pula = na | ({norm(r["nome"]) for r in vez} if de == "tudo" else set())
+        pula = na | (_nomes_das_vezes(vez) if de == "tudo" else set())
         inv = [c for c in consumiveis_acabando(cfg, cons) if norm(c["nome"]) not in pula] if de != "reposicao" else []
         nomes, repor = [], {r["id"] for r in rep if r.get("id")}
         for n in [r["nome"] for r in rep] + [c["nome"] for c in inv]:
@@ -15348,6 +15592,7 @@ def _ferr_reposicao(a, cfg, of):
     vence em até 7 dias, fora da lista), e no fim vem o cartão Acabando no InventarIA: antes a pessoa ouvia «1 na hora de
     repor», e o Pôr todos punha seis."""
     hoje = hoje_br()
+    cons = _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []
     itens = sorted(itens_reposicao(cfg), key=lambda r: (repor_proxima(r), norm(r["nome"])))
     na = _nomes_na_lista(cfg, lista_padrao(cfg) if listas_ligadas(cfg) else None)
     vez = [r for r in itens if repor_no_agora(r, hoje)]
@@ -15356,8 +15601,8 @@ def _ferr_reposicao(a, cfg, of):
     for r in itens:
         de = {"cronologia": " (remédio do CronologIA)", "inventario": " (consumível do InventarIA)"}.get(r.get("origem"), "")
         linhas.append(f'- {r["nome"]}{de}: {_repor_cada(r)}; ' + _repor_situacao(r, hoje, na))
-    fora = na | {norm(r["nome"]) for r in vez}
-    inv = [c for c in consumiveis_acabando(cfg, _consumiveis_guardados() if repor_ligado(cfg, "inventario") else []) if norm(c["nome"]) not in fora]
+    fora = na | _nomes_das_vezes(vez)
+    inv = [c for c in consumiveis_acabando(cfg, cons) if norm(c["nome"]) not in fora]
     if inv:
         linhas.append(f"Acabando no InventarIA ({len(inv)}): " + ", ".join(f'{c["nome"]} ({_acaba_txt(c["dura_ate"], hoje)})' for c in inv) + ".")
     return "\n".join(linhas)
@@ -15392,7 +15637,7 @@ def _ferr_repor_dias(a, cfg, of):
     n = a.get("dias")
     if isinstance(n, bool) or not isinstance(n, int) or not n or not -365 <= n <= 365:
         raise ErroFerramenta("dias vale de -365 a 365 (sem o zero): os dias a mais, ou a menos com o sinal de menos.")
-    atual = (datetime.strptime(repor_proxima(r), "%Y-%m-%d") - datetime.strptime(r["desde"], "%Y-%m-%d")).days
+    atual = (datetime.strptime(repor_proxima(r), "%Y-%m-%d") - datetime.strptime(repor_desde(r), "%Y-%m-%d")).days
     if atual + n > 365:
         raise ErroFerramenta(f'{r["nome"]} volta {_repor_cada(r)}: em dias, o intervalo vai até 365. Para mais, use economia_repor com semanas ou meses.')
     novo = max(1, atual + n)
@@ -16409,8 +16654,7 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
             muds = mudanca if isinstance(mudanca, list) else [mudanca]  # 1.152.0: o comprei de vários itens devolve um de cada
             _no_diario(muds, rev)
             log(f"CorrerIA ({cliente}): {nome} {'; '.join(m['produto'] for m in muds)}")
-    if any([inventario_comprado(con, dias).get("ok") for con, dias in fora.get("avisar") or []]):  # todos avisados, uma frase só
-        texto += " O InventarIA já sabe."
+    texto += _inv_soube([inventario_comprado(con, dias) for con, dias in fora.get("avisar") or []])  # todos avisados, uma frase só
     if gravar and mudanca and nome == "mudar_opcoes" and "sensores" in a:  # 1.64.0: o que o PUT /api/config põe para andar
         threading.Thread(target=publica_sensor_uso, daemon=True).start()
     if mudanca and nome == "mudar_opcoes" and ("mercados_que_entregam" in a or "distancia_entrega_km" in a):
@@ -16424,10 +16668,10 @@ def usar_ferramenta(nome, argumentos, cliente="CorrerIA", anexo=None, anexos=Non
 
 
 def _consumiveis_fora(a):
-    """Os nomes dos consumíveis do InventarIA para o comprei, lidos antes da _cfg_trava (só na compra de hoje, ligado)."""
+    """Os consumíveis do InventarIA para o comprei, lidos antes da _cfg_trava (só na compra de hoje, ligado)."""
     if not repor_ligado(ler_config(), "inventario") or str(a.get("data") or hoje_br()) != hoje_br():
         return []
-    return [c["nome"] for c in consumiveis_inventario()["itens"]]
+    return consumiveis_inventario()["itens"]
 
 
 def sync_ligado(cfg):

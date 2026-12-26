@@ -207,6 +207,7 @@ class InventarioFalso:
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
         dono = self
         self.pedidos, self.consumiveis, self.status = [], consumiveis, 200
+        self.mudo = False  # 1.153.6: fechado (a leitura e os pedidos)
         self.extra = {}  # 1.105.0: o que mais vai na resposta (os gostos e os odiados)
         self.resposta = {"id": "con-001", "dura_ate": "2027-05-02"}  # a do comprado e a do desfazer
 
@@ -223,10 +224,14 @@ class InventarioFalso:
                 self.wfile.write(dado)
 
             def do_GET(self):
+                if dono.mudo:
+                    return self._manda(503, {"error": "fechado"})
                 self._manda(200, dict({"versao": "1.87.0", "ligado": True, "consumiveis": dono.consumiveis}, **dono.extra))
 
             def do_POST(self):
                 corpo = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                if dono.mudo:
+                    return self._manda(503, {"error": "fechado"})
                 dono.pedidos.append({"caminho": self.path, "corpo": corpo, "chave": self.headers.get("Authorization")})
                 if dono.status != 200:
                     return self._manda(dono.status, {"error": "x"})
@@ -259,7 +264,7 @@ class ComprouAvisaOInventario(Cenario):
     def test_o_aviso_ao_inventario(self):
         self.config(**casa())
         r = self.S.inventario_comprado("Creme de mãos", 90)
-        self.assertEqual(r, {"ok": True, "dura_ate": "2027-05-02"})
+        self.assertEqual(r, {"ok": True, "dura_ate": "2027-05-02", "aviso": ""})
         p = self.inv.pedidos[-1]
         self.assertEqual((p["caminho"], p["corpo"], p["chave"]), ("/api/integracao/consumiveis/comprado", {"nome": "Creme de mãos", "dias": 90}, "Bearer chave-do-inventario"))
         self.S.inventario_comprado("Creme de mãos")
@@ -267,7 +272,7 @@ class ComprouAvisaOInventario(Cenario):
         self.inv.status = 404
         self.assertEqual(self.S.inventario_comprado("Leite"), {"ok": False, "aviso": ""}, "não é um consumível de lá: nada a dizer")
         self.inv.status = 500
-        self.assertEqual(self.S.inventario_comprado("Creme de mãos")["aviso"], "O InventarIA não respondeu.")
+        self.assertEqual(self.S.inventario_comprado("Creme de mãos")["aviso"], "O InventarIA não respondeu: a compra fica guardada e vai para lá depois.")
         n = len(self.inv.pedidos)
         self.config(**dict(casa(), repor={"inventario": False}))
         self.assertEqual(self.S.inventario_comprado("Creme de mãos"), {"ok": False, "aviso": ""})
