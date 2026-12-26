@@ -12828,7 +12828,8 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, folhetos (os encartes postados no "
                   "Instagram das lojas), remedios_do_cronologia e "
-                  "consumiveis_do_inventario (a Reposição, e as compras que esses apps pedem), backup_sozinho (um backup por semana na pasta "
+                  "consumiveis_do_inventario (a Reposição, e as compras que esses apps pedem), receitas_do_memoria (os ingredientes de uma folha "
+                  "do MemorIA vão para a lista), backup_sozinho (um backup por semana na pasta "
                   "share) e sensores; combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
                   "buscar_preco_a_cada_dias (o preço dos postos), encontrar_lojas_a_cada_dias e beneficios_a_cada_dias: de quantos em quantos "
@@ -12841,7 +12842,7 @@ FERRAMENTAS_CORRERIA = [
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "folhetos", "remedios_do_cronologia",
-                                                          "consumiveis_do_inventario", "backup_sozinho", "sensores")},
+                                                          "consumiveis_do_inventario", "receitas_do_memoria", "backup_sozinho", "sensores")},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
                       "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
                       "encontrar_lojas_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
@@ -13908,12 +13909,14 @@ def publicar_correria(cfg=None):
 # endereço e uma chave própria (nenhum dado da casa), e a rota /api/integracao/compras responde pelo nome do consumível: se
 # está na lista, as datas de compra e a Reposição dele. 1.151.0: também o CronologIA, para o remédio que está acabando ir para a
 # lista. Quem pede vem no X-App, e cada um só vale com a chave dele ligada; o `compras_de` do arquivo diz quem pode.
-COMPRAS_APPS = {"InventarIA": ("inventario", "Consumíveis do InventarIA"), "CronologIA": ("cronologia", "Remédios do CronologIA")}
+# 1.154.0: e o MemorIA, para os ingredientes de uma folha irem para a lista. Cada um: a chave do `repor` e onde ela fica nas Opções.
+COMPRAS_APPS = {"InventarIA": ("inventario", "Reposição › Consumíveis do InventarIA"), "CronologIA": ("cronologia", "Reposição › Remédios do CronologIA"),
+                "MemorIA": ("memoria", "Lista de compras › Receitas do MemorIA")}
 INTEGRACAO_VISTO = {"de": None}  # quem o último integracao.json gravado deixa pedir
 
 
 def compras_ligadas(cfg):
-    """Os apps que podem pedir as compras daqui, pelas chaves de Mais › Configurações › Opções › Reposição."""
+    """Os apps que podem pedir as compras daqui, pelas chaves de Mais › Configurações › Opções."""
     return [app for app, (chave, _) in COMPRAS_APPS.items() if repor_ligado(cfg, chave)]
 
 
@@ -14033,10 +14036,10 @@ def _compras_do_nome(nome, de_la, app=""):
     InventarIA; e o nome igual ao de outro consumível de lá é esse outro, não um parecido: o Shampoo Aurora na lista não é o Shampoo
     Aurora Kids, que o InventarIA dava como na lista e o Tirar daqui tirava. `de_la`: os _inv_nomes; o achador recebe {nome: norm}.
     1.153.7: app, quem pergunta. O InventarIA diz o nome certo de um consumível dele; na compra daqui (""), vale o que o produto é, o
-    parecido também (o consumivel_de); e o CronologIA pergunta por um remédio, que pode ser um consumível: a Dipirona é a Dipirona 500 mg.
+    parecido também (o consumivel_de); e o CronologIA pergunta por um remédio, que pode ser um consumível: a Dipirona é a Dipirona 500 mg. 1.154.0: o MemorIA também, por um ingrediente: o leite é o Leite integral 1 L.
     1.153.8: o que só se parece com o consumível não leva os parecidos dele: o Sabonete Dove comprado (consumível: Sabonete) recomeçava
     a Reposição do Sabonete líquido."""
-    k, de_la = norm(nome), {} if app == "CronologIA" else de_la
+    k, de_la = norm(nome), {} if app in ("CronologIA", "MemorIA") else de_la
     certo = _inv_dono(nome, de_la)
     dono = certo or (nome_parecido(nome, de_la) if not app else None)
     seus = [nome] + ([dono] if dono and dono != k else []) + de_la.get(dono, [])
@@ -14140,6 +14143,54 @@ def _volta_pra_lista(nome, cfg):
     return f"{nome_item(item)} voltou para a lista.", {"tipo": "novo", "produto": nome_item(item), "item": item}
 
 
+def compras_varios(acao, nomes, app):
+    """1.154.0 (a ideia ME-N01): os ingredientes de uma folha do MemorIA, de uma vez. saber_varios só lê: de cada nome, o item daqui
+    que é ele (o igual ou o parecido), se está na lista para comprar e a última compra. lista_varios põe com o nome que veio: a pessoa
+    escolheu na tela, e o parecido é outro produto (o Alho não é o Alho poró); `postos` são os que entraram agora, e
+    `novos`, os que o Desfazer pode tirar.
+    tirar_varios tira só o item de nome igual, e o que já esteve na lista volta a ser histórico."""
+    vistos, pedidos = set(), []
+    for x in (nomes if isinstance(nomes, list) else [])[:100]:
+        n = " ".join(str(x).split())[:120]
+        if len(norm(n)) >= 2 and norm(n) not in vistos:
+            vistos.add(norm(n))
+            pedidos.append(n)
+    if not pedidos:
+        raise ErroFerramenta("Mande nomes, de 1 a 100.")
+    if acao == "saber_varios":
+        cfg, itens = ler_config(), []
+        for n in pedidos:
+            c = compras_de(n, cfg, app)
+            itens.append({"nome": n, "item": c["item"], "na_lista": c["na_lista"], "ultima": c["ultima"]})
+        return {"versao": VERSAO, "itens": itens}
+    por, feitos, novos, mudancas = acao == "lista_varios", [], [], []
+    of = ler_json(OFERTAS, {}) or {}
+    with _cfg_trava:
+        cfg = ler_config()
+        for n in pedidos:
+            na = next((nome_item(i) for i in cfg.get("lista") or [] if norm(nome_item(i)) == norm(n)), None)
+            if not por and na is None:
+                continue
+            _, mudanca = (_ferr_por if por else _ferr_tirar)({"produto": na or n}, cfg, of)
+            if mudanca:
+                mudancas.append(mudanca)
+                feitos.append(n)
+                if mudanca["tipo"] == "novo":  # o que já existia e só voltou a faltar não sai no Desfazer
+                    novos.append(n)
+        if mudancas:
+            try:
+                guardar_versao("auto")
+            except OSError as e:
+                log(f"versão anterior: {e}")
+            rev = gravar_config(cfg, por=app)["rev"]
+            _no_diario(mudancas, rev)
+            log(f"{app}: {acao} {len(feitos)}")
+    if mudancas and sync_ligado(cfg):
+        _sincronizar_logo()
+    pad = lista_padrao(cfg) if (cfg.get("opcoes") or {}).get("listas") is True and len(cfg.get("listas") or []) > 1 else None
+    return {"versao": VERSAO, **({"postos": feitos, "novos": novos} if por else {"tirados": feitos}), "lista": str(pad["nome"]) if pad else ""}
+
+
 def compras_fazer(dado, app="InventarIA"):
     """O Pôr na lista, o Tirar da lista, o Repor e o Tirar da Reposição da ficha do consumível e do remédio: as mesmas regras
     das ferramentas (`_ferr_por`, `_ferr_tirar`, `_ferr_repor`, `_ferr_tirar_rep`), com a revisão nova e o diário, para a
@@ -14147,6 +14198,8 @@ def compras_fazer(dado, app="InventarIA"):
     acao = str(dado.get("acao") or "")
     if acao == "na_lista":  # só lê
         return compras_na_lista(dado.get("nomes"))
+    if acao in ("saber_varios", "lista_varios", "tirar_varios"):
+        return compras_varios(acao, dado.get("nomes"), app)
     nome = _texto_arg(dado, "nome")
     if acao not in ("lista", "repor", "tirar_lista", "tirar_repor"):
         raise ErroFerramenta("acao vale lista, repor, tirar_lista ou tirar_repor.")
@@ -16248,7 +16301,8 @@ def _ferr_opcoes(a, cfg, of):
         "listas_prontas": op.get("listas") is True, "itens_sem_preco": op.get("itens_sem_preco") is not False, "encartes": op.get("encartes_auto") is not False,
         "folhetos": opcao("folhetos", cfg), "backup_sozinho": opcao("backup_auto", cfg),
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
-        "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True, "sensores": cfg.get("sensores") is True,
+        "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True,
+        "receitas_do_memoria": (cfg.get("repor") or {}).get("memoria") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
         "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
         "postos": postos_on(cfg), "distancia_postos_km": comb_raio(cfg), "buscar_preco_a_cada_dias": comb_cada(cfg),
@@ -16306,7 +16360,7 @@ def _ferr_mudar_opcoes(a, cfg, of):
         if not a["backup_sozinho"]:
             op["backup_auto"] = False
         mud.append(f"backup sozinho {'ligado' if a['backup_sozinho'] else 'desligado'}")
-    for k, chave in (("remedios_do_cronologia", "cronologia"), ("consumiveis_do_inventario", "inventario")):
+    for k, chave in (("remedios_do_cronologia", "cronologia"), ("consumiveis_do_inventario", "inventario"), ("receitas_do_memoria", "memoria")):
         if a.get(k) is not None:
             if not isinstance(a[k], bool):
                 raise ErroFerramenta(f"{k}: true ou false.")
@@ -16933,7 +16987,7 @@ class Painel(BaseHTTPRequestHandler):
         return self._json(200, {"texto": texto})
 
     def _compras(self):
-        """O InventarIA e o CronologIA, de outro contêiner do Home Assistant, com a chave de share/economia/integracao.json."""
+        """O InventarIA, o CronologIA e o MemorIA, de outro contêiner do Home Assistant, com a chave de share/economia/integracao.json."""
         if dados_nao_abriram() and integracao_autorizada(self.headers):
             self._corpo_pequeno(1)
             return self._json(503, {"erro": NAO_ABRIU_TXT})
@@ -16941,7 +16995,7 @@ class Painel(BaseHTTPRequestHandler):
         if app not in compras_ligadas(ler_config()) or not integracao_autorizada(self.headers):
             self._corpo_pequeno(1)
             opcoes = " ou ".join([COMPRAS_APPS[app][1]] if app else [o for _, o in COMPRAS_APPS.values()])
-            return self._json(401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › Reposição › {opcoes}."})
+            return self._json(401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › {opcoes}."})
         if app == "InventarIA":  # 1.153.9: os consumíveis podem ter mudado agora mesmo (um criado, com outro nome ou, no Juntar, com os
             consumiveis_inventario()  # nomes de dois): lidos antes de responder. Até a 1.153.8, só com um nome desconhecido
         if self.command == "GET":

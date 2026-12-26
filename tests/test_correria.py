@@ -408,9 +408,10 @@ class Ferramentas(Cenario):
             with self.assertRaisesRegex(S.ErroFerramenta, erro):
                 self.usa("mudar_opcoes", **args)
         with unittest.mock.patch.object(S, "publicar_integracao") as pub:
-            self.usa("mudar_opcoes", consumiveis_do_inventario=True, tipos=["mercados"], itens_sem_preco=False, lojas_diretas=True)
+            self.usa("mudar_opcoes", consumiveis_do_inventario=True, receitas_do_memoria=True, tipos=["mercados"], itens_sem_preco=False, lojas_diretas=True)
             pub.assert_called_once()
-        self.usa("mudar_opcoes", consumiveis_do_inventario=False)
+        self.assertTrue(json.loads(self.usa("opcoes"))["receitas_do_memoria"])
+        self.usa("mudar_opcoes", consumiveis_do_inventario=False, receitas_do_memoria=False)
         # 1.151.0: o Criar backup sozinho, ligado de início; só o desligado fica guardado
         self.assertTrue(o["backup_sozinho"])
         self.assertIn("backup sozinho desligado", self.usa("mudar_opcoes", backup_sozinho=False))

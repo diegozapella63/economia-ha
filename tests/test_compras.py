@@ -86,7 +86,7 @@ class Compras(Cenario):
     def test_quem_pede_pelo_x_app(self):
         q = lambda v: self.S.compras_quem({"X-App": v} if v is not None else {})  # noqa: E731
         self.assertEqual([q(v) for v in (None, "", "InventarIA", "inventaria", "inventario", "CronologIA", "cronologia", "MemorIA", "x")],
-                         ["InventarIA"] * 5 + ["CronologIA"] * 2 + [None] * 2)
+                         ["InventarIA"] * 5 + ["CronologIA"] * 2 + ["MemorIA", None])
 
     def test_o_pedido_do_cronologia_leva_o_nome_dele(self):
         """1.151.0: no aviso da página, no registro e na origem da Reposição, que vai também no diário (a página aberta que
@@ -323,6 +323,62 @@ class ComprouAvisaOInventario(Cenario):
         self.assertEqual(S.DIARIO[-1]["repor"]["nome"], "Creme de mãos")
 
 
+class VariosDeUmaVez(Cenario):
+    """1.154.0 (a ideia ME-N01): os ingredientes de uma folha do MemorIA."""
+    def setUp(self):
+        super().setUp()
+        self.S.hoje_br = lambda: HOJE
+
+    def varios(self, acao, *nomes):
+        return self.S.compras_fazer({"acao": acao, "nomes": list(nomes)}, "MemorIA")
+
+    def lista(self):
+        return [self.S.nome_item(i) for i in self.S.ler_config()["lista"]]
+
+    def test_saber_so_le(self):
+        self.config(**dict(casa(), repor={"memoria": True}))
+        rev = self.S.ler_config()["rev"]
+        r = {x["nome"]: x for x in self.varios("saber_varios", "Leite", " Creme  de mãos ", "Canela", "leite", "x", "")["itens"]}
+        self.assertEqual(list(r), ["Leite", "Creme de mãos", "Canela"], "um de cada nome, sem os vazios")
+        self.assertEqual(r["Leite"], {"nome": "Leite", "item": "Leite integral", "na_lista": True, "ultima": r["Leite"]["ultima"]})
+        self.assertEqual((r["Creme de mãos"]["na_lista"], r["Creme de mãos"]["ultima"]), (False, "2026-08-10"))
+        self.assertEqual((r["Canela"]["na_lista"], r["Canela"]["ultima"] or ""), (False, ""))
+        self.assertEqual(self.S.ler_config()["rev"], rev, "nada foi gravado")
+
+    def test_por_e_tirar_numa_gravacao_so(self):
+        self.config(**dict(casa(), repor={"memoria": True}))
+        rev, antes = self.S.ler_config()["rev"], self.lista()
+        r = self.varios("lista_varios", "Leite", "Creme de mãos", "Farinha", "Leite integral")
+        self.assertEqual((r["postos"], r["novos"], r["lista"]), (["Leite", "Creme de mãos", "Farinha"],) * 2 + ("",), "o Leite escolhido é outro produto; o Leite integral já estava")
+        self.assertEqual(self.lista(), antes + ["Leite", "Creme de mãos", "Farinha"])
+        self.assertEqual(self.S.ler_config()["rev"], rev + 1, "uma gravação só")
+        creme = next(i for i in self.S.ler_config()["lista"] if self.S.nome_item(i) == "Creme de mãos")
+        self.assertEqual(creme["compras"], ["2026-08-10"], "volta do histórico com as compras")
+        self.assertEqual(self.varios("lista_varios", "Farinha"), {"versao": self.S.VERSAO, "postos": [], "novos": [], "lista": ""})
+        self.assertEqual(self.varios("tirar_varios", "Leite", "Creme de mãos", "Farinha", "Canela")["tirados"], ["Leite", "Creme de mãos", "Farinha"])
+        self.assertEqual(self.lista(), antes)
+        self.assertEqual(next(h for h in self.S.ler_config()["historico"] if h["produto"] == "Creme de mãos")["compras"], ["2026-08-10"])
+
+    def test_com_listas_prontas_vai_para_a_padrao(self):
+        self.config(**dict(casa(), lista=[{"produto": "Leite integral", "compras": [], "listas": ["men"]}], repor={"memoria": True}, opcoes={"listas": True},
+                           listas=[{"id": "sem", "nome": "Semanal", "padrao": True}, {"id": "men", "nome": "Mensal"}]))
+        r = self.varios("lista_varios", "Farinha", "Leite integral")
+        self.assertEqual((r["postos"], r["novos"], r["lista"]), (["Farinha", "Leite integral"], ["Farinha"], "Semanal"), "o que já existia entra na lista, e o Desfazer não o apaga")
+
+    def test_os_nomes(self):
+        self.config(**dict(casa(), repor={"memoria": True}))
+        for nomes in ([], None, "Leite", ["", "x"]):
+            with self.assertRaisesRegex(self.S.ErroFerramenta, "Mande nomes"):
+                self.S.compras_fazer({"acao": "lista_varios", "nomes": nomes}, "MemorIA")
+
+    def test_a_versao_anterior_que_nao_grava_nao_segura(self):
+        self.config(**dict(casa(), repor={"memoria": True}))
+        with unittest.mock.patch.object(self.S, "guardar_versao", side_effect=OSError("disco")), unittest.mock.patch.object(self.S, "sync_ligado", return_value=True), \
+                unittest.mock.patch.object(self.S, "_sincronizar_logo") as sync:
+            self.assertEqual(self.varios("lista_varios", "Farinha")["postos"], ["Farinha"])
+        sync.assert_called_once()
+
+
 class ComprasPelaAPI(Servidor):
     @classmethod
     def prepara(cls):
@@ -362,27 +418,43 @@ class ComprasPelaAPI(Servidor):
             self.assertEqual(self.pedir("POST", "/api/reposicao/desfeito", ruim, chave="")[0], 400)
         self.assertTrue(os.path.exists(self.S.INTEGRACAO_ARQ), "o servidor grava o arquivo ao subir")
 
+    def test_os_ingredientes_do_memoria(self):
+        """1.154.0: o MemorIA, com a chave dele, pergunta, põe e tira vários nomes de uma vez."""
+        cfg = self.pede("GET", "/api/estado")[1]["config"]
+        self.addCleanup(lambda: self.pede("PUT", "/api/config", dict(self.pede("GET", "/api/estado")[1]["config"], repor={"inventario": True})))
+        rota = "/api/integracao/compras"
+        self.assertEqual(self.pedir("POST", rota, {"acao": "saber_varios", "nomes": ["Farinha"]}, app="MemorIA")[0], 401)
+        self.assertEqual(self.pede("PUT", "/api/config", dict(cfg, repor={"memoria": True}))[0], 200)
+        self.assertEqual(json.loads(_ler(self.S.INTEGRACAO_ARQ))["compras_de"], ["MemorIA"])
+        st, r = self.pedir("POST", rota, {"acao": "saber_varios", "nomes": ["Farinha", "Leite"]}, app="MemorIA")
+        self.assertEqual((st, [(x["nome"], x["na_lista"]) for x in r["itens"]]), (200, [("Farinha", False), ("Leite", True)]))
+        st, r = self.pedir("POST", rota, {"acao": "lista_varios", "nomes": ["Farinha", "Ovos"]}, app="MemorIA")
+        self.assertEqual((st, r["postos"], r["novos"]), (200, ["Farinha", "Ovos"], ["Farinha", "Ovos"]))
+        self.assertEqual(self.pede("GET", "/api/estado")[1]["config"]["mudou_por"], "MemorIA")
+        self.assertEqual(self.pedir("POST", rota, {"acao": "tirar_varios", "nomes": ["Farinha", "Ovos"]}, app="MemorIA")[1]["tirados"], ["Farinha", "Ovos"])
+        self.assertEqual(self.pedir("POST", rota, {"acao": "lista_varios", "nomes": []}, app="MemorIA")[0], 400)
+
     def test_cada_app_com_a_chave_dele(self):
         """1.151.0: o CronologIA só com os Remédios do CronologIA ligados, e o InventarIA só com os Consumíveis do InventarIA. A
         recusa diz qual opção ligar, e a tela ligando vale na hora."""
         def liga(**repor):
             cfg = self.pede("GET", "/api/estado")[1]["config"]
             self.assertEqual(self.pede("PUT", "/api/config", dict(cfg, repor=repor))[0], 200)
-        nao = lambda opcao: (401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › Reposição › {opcao}."})  # noqa: E731
+        nao = lambda opcao: (401, {"erro": f"O EconomIA recusou. Lá, ligue Mais › Configurações › Opções › {opcao}."})  # noqa: E731
         rota, corpo = "/api/integracao/compras", {"nome": "Dipirona", "acao": "lista"}
         self.addCleanup(liga, inventario=True)
         liga(inventario=True)
-        self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Remédios do CronologIA"))
+        self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Reposição › Remédios do CronologIA"))
         self.assertEqual(self.pedir(app="InventarIA")[0], 200)
         liga(cronologia=True)
         self.assertEqual(json.loads(_ler(self.S.INTEGRACAO_ARQ))["compras_de"], ["CronologIA"], "o arquivo muda na hora")
         st, r = self.pedir("POST", rota, corpo, app="CronologIA")
         self.assertEqual((st, r["na_lista"], r["item"]), (200, True, "Dipirona"))
         self.assertEqual(self.pede("GET", "/api/estado")[1]["config"]["mudou_por"], "CronologIA")
-        self.assertEqual(self.pedir(app="InventarIA"), nao("Consumíveis do InventarIA"))
-        self.assertEqual(self.pedir(), nao("Consumíveis do InventarIA"), "sem o X-App, quem pede é o InventarIA")
-        self.assertEqual(self.pedir(app="MemorIA"), nao("Consumíveis do InventarIA ou Remédios do CronologIA"))
-        self.assertEqual(self.pedir(app="CronologIA", chave="errada"), nao("Remédios do CronologIA"))
+        self.assertEqual(self.pedir(app="InventarIA"), nao("Reposição › Consumíveis do InventarIA"))
+        self.assertEqual(self.pedir(), nao("Reposição › Consumíveis do InventarIA"), "sem o X-App, quem pede é o InventarIA")
+        self.assertEqual(self.pedir(app="MemorIA"), nao("Lista de compras › Receitas do MemorIA"))
+        self.assertEqual(self.pedir(app="CronologIA", chave="errada"), nao("Reposição › Remédios do CronologIA"))
         liga()
-        self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Remédios do CronologIA"))
+        self.assertEqual(self.pedir("POST", rota, corpo, app="CronologIA"), nao("Reposição › Remédios do CronologIA"))
         self.assertFalse(os.path.exists(self.S.INTEGRACAO_ARQ))

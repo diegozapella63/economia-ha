@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.154.0
+
+- **Receitas do MemorIA** (em **Mais › Configurações › Opções › Lista de compras**, desligado de início): com o MemorIA 1.130.0, os
+  ingredientes de uma folha de lá vão para a lista daqui de uma vez, sem repetir o que já está nela.
+- **Pelo CorrerIA**: dá para ligar e desligar essa opção.
+
 ## 1.153.9
 
 - **Comprei hoje** e **Desfazer** sem conexão: chegam ao InventarIA quando a conexão volta, com o dia certo da compra. Antes, o InventarIA nunca ficava sabendo.

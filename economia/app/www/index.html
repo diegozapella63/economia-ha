@@ -3206,6 +3206,13 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         <div class="aviso-quem" id="opBaixouQuem" hidden></div>
       </div>
     </section>
+      <section class="panel settings" id="opListaSec" aria-labelledby="h-oplista"><!-- 1.154.0: o que outro app pode pôr na lista -->
+      <div class="set-head"><h2 id="h-oplista"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></span>Lista de compras</h2><p class="sec-meta">O que outro app pode pôr na lista.</p></div>
+      <div class="set-row">
+        <div><h3 class="set-t"><label for="opReceitas">Receitas do MemorIA</label></h3><p class="sec-meta">No MemorIA, os ingredientes de uma folha vão para a lista num toque.</p></div>
+        <input type="checkbox" class="switch" role="switch" id="opReceitas">
+      </div>
+    </section>
       <section class="panel settings" aria-labelledby="h-oprep">
       <div class="set-head"><h2 id="h-oprep"><span class="h-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Reposição</h2><p class="sec-meta">Escolher em Mais › Reposição um item de outro app.</p></div>
       <div class="set-row">
@@ -6278,7 +6285,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         if (x.origem === 'cronologia' || x.origem === 'inventario') r.origem = x.origem;
         return r;
       }).slice(0, 200),
-      repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true},
+      repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true, memoria:(c.repor || {}).memoria === true},
       // 1.117.0: a escolha do Comparar pelo sentido (gravada pelo servidor, em Integrações) vai junto no Salvar
       // (1.121.0: só Pelo CorrerIA ou desligado; a chave própria saiu)
       sentido: ['correria', 'desligado'].indexOf(c.sentido) >= 0 ? c.sentido : undefined,
@@ -6737,7 +6744,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.153.9';
+  var VERSAO = '1.154.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -11611,6 +11618,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   }
   function pintaRepOpcoes(){
     if (!$('opRepCron')) return;
+    $('opReceitas').checked = estado.repor.memoria;
     var f = repFontes();
     [['cronologia', 'opRepCron', 'remédio', 'remédios', 'O CronologIA não está neste Home Assistant.', 'Os remédios do CronologIA entram na escolha da Reposição.'],
      ['inventario', 'opRepInv', 'consumível', 'consumíveis', 'O InventarIA não está compartilhando: ligue em InventarIA › Opções.', 'Os consumíveis do InventarIA entram na escolha da Reposição.']].forEach(function(x){
@@ -11620,6 +11628,11 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       $(x[1] + 'St').className = 'ia-st' + (a.lido && a.tem && on ? (a.aviso ? ' erro' : ' ok') : '');  // o ponto: ligado e lendo, ou o que falta no outro app
     });
   }
+  // 1.154.0: Opções › Lista de compras › Receitas do MemorIA: os ingredientes de uma folha de lá vêm para a lista
+  $('opReceitas').addEventListener('change', function(){
+    estado.repor.memoria = this.checked;
+    salvar('Receitas do MemorIA' + (this.checked ? ': ligado' : ': desligado'));
+  });
   [['opRepCron', 'cronologia'], ['opRepInv', 'inventario']].forEach(function(x){
     $(x[0]).addEventListener('change', function(){
       estado.repor[x[1]] = this.checked;
@@ -15261,7 +15274,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   };
   function svgT(n){ return '<svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true">' + (T_IC[n] || T_IC.toggle) + '</svg>'; }
   T_IC.pill = '<path d="M10.5 20.5a5 5 0 0 1-7-7l9-9a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/>'; T_IC.box = '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
-  var T_PAL = [[/^O que lembrar/, 'edit'], [/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
+  var T_PAL = [[/^O que lembrar/, 'edit'], [/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/^Receitas/, 'list'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
     [/^Sincronizar/, 'list'], [/novos/i, 'plus'], [/acabando/i, 'clock'], [/sensores/i, 'activity'], [/Cor do dia/, 'calendar'],
     [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens|baixou de preço/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
     [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp|celular/i, 'phone'], [/Quem|pessoa/i, 'user']];
