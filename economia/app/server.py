@@ -6804,18 +6804,19 @@ _robots_agreg = {}
 
 
 def periodo_mes(t):
-    """"30 out. até 10 nov." → ("2026-10-30", "2026-11-10")."""
+    """"30 out. até 10 nov." → ("2026-10-30", "2026-11-10"). Sem o ano escrito, vale o período mais perto de hoje (1.153.5): em
+    janeiro, "31 dez. até 8 jan." começou no ano que passou, e com o ano de hoje o folheto só valeria no fim do ano."""
     m = PERIODO_MES.search(str(t or ""))
     if not m:
         return None, None
-    ano = int(hoje_br()[:4])
-    m1, m2 = MESES[m.group(2).lower()[:3]], MESES[m.group(4).lower()[:3]]
-    try:
-        de = datetime(ano, m1, int(m.group(1))).date()
-        ate = datetime(ano + (1 if m2 < m1 else 0), m2, int(m.group(3))).date()
-    except ValueError:
-        return None, None
-    return de.isoformat(), ate.isoformat()
+    m1, m2, hoje, perto = MESES[m.group(2).lower()[:3]], MESES[m.group(4).lower()[:3]], datetime.fromisoformat(hoje_br()), []
+    for ano in (hoje.year - 1, hoje.year, hoje.year + 1):
+        try:
+            de, ate = datetime(ano, m1, int(m.group(1))), datetime(ano + (1 if m2 < m1 else 0), m2, int(m.group(3)))
+        except ValueError:  # o dia que não existe naquele ano
+            continue
+        perto.append((max((de - hoje).days, (hoje - ate).days, 0), de.date().isoformat(), ate.date().isoformat()))
+    return min(perto)[1:] if perto else (None, None)
 
 
 def tamanho_imagem(d):
@@ -6954,8 +6955,15 @@ def data_iso(txt):
 
 
 def periodo_de(m):
+    """"28/12 a 03/01/2027" → ("2026-12-28", "2027-01-03"): o ano escrito é o do fim, e o começo vem antes dele (1.153.5)."""
     a, b = m.group(1), m.group(2)
-    return data_iso(a if a.count("/") == 2 else a + "/" + b.split("/")[-1]), data_iso(b)
+    if a.count("/") == 2:
+        return data_iso(a), data_iso(b)
+    ano = b.split("/")[-1]
+    de, ate = data_iso(f"{a}/{ano}"), data_iso(b)
+    if de and ate and de > ate:
+        de = data_iso(f"{a}/{int(ate[:4]) - 1}")
+    return de, ate
 
 
 def folhetos_da_pagina(a, url_loja, html_txt):

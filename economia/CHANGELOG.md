@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.153.5
+
+- **Folhetos na virada do ano**: um folheto de 28/12 a 03/01 ficava de fora das ofertas, porque o app lia o ano errado. Agora
+  entra.
+
 ## 1.153.4
 
 - **Desfazer a compra**: num consumível do InventarIA sem duração, a validade da embalagem antiga também volta. Precisa do

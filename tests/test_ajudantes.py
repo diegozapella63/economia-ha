@@ -5,6 +5,7 @@ de um site diz quando ele não responde, a distância entre palavras e os tamanh
 import os
 import struct
 import urllib.error
+from unittest import mock
 
 from apoio import Cenario
 
@@ -151,11 +152,28 @@ class TamanhoDaImagem(Cenario):
 class Periodos(Cenario):
     def test_por_mes_escrito(self):
         S = self.S
-        ano = int(S.hoje_br()[:4])
-        self.assertEqual(S.periodo_mes("Ofertas de 30 out. até 10 nov."), (f"{ano}-10-30", f"{ano}-11-10"))
-        self.assertEqual(S.periodo_mes("28 dezembro a 3 janeiro"), (f"{ano}-12-28", f"{ano + 1}-01-03"), "vira o ano")
-        self.assertEqual(S.periodo_mes("31 fev - 2 mar"), (None, None), "dia que não existe")
-        self.assertEqual(S.periodo_mes("sem data"), (None, None))
+        for hoje, texto, certo, por_que in (
+                ("2026-11-02", "Ofertas de 30 out. até 10 nov.", ("2026-10-30", "2026-11-10"), "dentro do período"),
+                ("2026-12-26", "28 dezembro a 3 janeiro", ("2026-12-28", "2027-01-03"), "vira o ano"),
+                ("2027-01-02", "31 dez. até 8 jan.", ("2026-12-31", "2027-01-08"), "lido depois da virada: começou no ano que passou"),
+                ("2026-12-30", "2 jan. até 8 jan.", ("2027-01-02", "2027-01-08"), "lido antes da virada: é do ano que vem"),
+                ("2027-01-02", "20 dez. até 28 dez.", ("2026-12-20", "2026-12-28"), "acabou no ano que passou"),
+                ("2027-06-15", "25 fev. até 29 fev.", ("2028-02-25", "2028-02-29"), "o 29 de fevereiro só existe num deles"),
+                ("2026-11-02", "31 fev - 2 mar", (None, None), "dia que não existe"),
+                ("2026-11-02", "sem data", (None, None), "sem data")):
+            with self.subTest(por_que), mock.patch.object(S, "hoje_br", lambda h=hoje: h):
+                self.assertEqual(S.periodo_mes(texto), certo)
+
+    def test_o_ano_escrito_e_o_do_fim(self):
+        S = self.S
+        for texto, certo in (("de 28/12 a 03/01/2027", ("2026-12-28", "2027-01-03")),
+                             ("30/10 até 05/11/2026", ("2026-10-30", "2026-11-05")),
+                             ("28/12 a 03/01/27", ("2026-12-28", "2027-01-03")),
+                             ("28/12/2026 a 03/01/2027", ("2026-12-28", "2027-01-03")),
+                             ("28/12 a 40/01/2027", ("2027-12-28", None)),
+                             ("40/12 a 03/01/2027", (None, "2027-01-03"))):
+            with self.subTest(texto):
+                self.assertEqual(S.periodo_de(S.PERIODO.search(texto)), certo)
 
     def test_por_barras(self):
         S = self.S

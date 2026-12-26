@@ -4,6 +4,7 @@ tamanho das imagens, robots.txt e Content-Signal (ai-input=no), verificação de
 a IA escolhendo pelas capas, a leitura guardada até vencer, os preços casados sem IA e as lojas procuradas."""
 import struct
 from datetime import datetime, timedelta
+from unittest import mock
 
 from apoio import Cenario, categoria
 
@@ -103,8 +104,6 @@ class PaginasDosSites(Base):
         fs = S.folhetos_da_pagina(a, b + "/catalogosofertas/lojas/solaris/ofertas-catalogos", html)
         self.assertEqual([(f["id"], f["de"], f["ate"]) for f in fs], [("catalogosofertas:123456", self.iso(-2), self.iso(6))],
                          "só os folhetos da loja, com a validade \"30 out. até 10 nov.\"")
-        self.assertEqual(S.periodo_mes("30 dez. até 5 jan."), (f"{S.hoje_br()[:4]}-12-30", f"{int(S.hoje_br()[:4]) + 1}-01-05"), "vira o ano")
-        self.assertEqual(S.periodo_mes("sem data"), (None, None))
         mini = "/assets/uploads/flyers/123456/260x270WebP/solaris-semana-{}-1-abc123.webp"
         lj.paginas["/catalogosofertas/vista/ofertas/solaris-semana-123456"] = (200, (
             f'<meta name="description" content="Válido de 30-10-2026 até 10-11-2026"><img src="{mini.format(1)}"><img src="{mini.format(2)}">'
@@ -438,11 +437,11 @@ class Bordas(Base):
         S, b, lj = self.S, self.lojas.base, self.lojas
         html = '<a href="/kimbino/zeta/ofertas-1234567/">capa</a><a href="/kimbino/zeta/ofertas-1234567/">ver</a>'
         self.assertEqual(len(S.folhetos_da_pagina(S.AGREGADORES[0], b + "/kimbino/zeta/", html)), 1, "o mesmo folheto uma vez")
-        ano = int(S.hoje_br()[:4])
         lj.paginas["/catalogosofertas/vista/ofertas/zeta-semana-1"] = (200, "<p>Ofertas válidas de 30 out. até 10 nov.</p>", "text/html")
         f = {"url": b + "/catalogosofertas/vista/ofertas/zeta-semana-1", "id": "catalogosofertas:1", "de": None, "ate": None}
-        S.paginas_folheto(S.AGREGADORES[3], f)
-        self.assertEqual((f["de"], f["ate"]), (f"{ano}-10-30", f"{ano}-11-10"), "sem dd-mm-aaaa: o período escrito por mês")
+        with mock.patch.object(S, "hoje_br", lambda: "2026-11-02"):
+            S.paginas_folheto(S.AGREGADORES[3], f)
+        self.assertEqual((f["de"], f["ate"]), ("2026-10-30", "2026-11-10"), "sem dd-mm-aaaa: o período escrito por mês")
         self.assertEqual(S.bases_loja("Supermercado Exemplópolis", S.ler_json(S.FOLHETOS)), ["supermercado"], "só palavras genéricas: a primeira")
 
     def test_capa_vencida_sai_e_limite_de_folhetos_novos(self):
