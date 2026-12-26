@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.153.3
+
+- **Lojas**: quando a internet cai no meio da resposta de uma loja, a tela diz que ela ficou sem resposta, e o preço de antes
+  continua. Antes, valia a metade que chegou.
+- **Fotos**: a foto que chega pela metade não fica mais guardada. O app baixa de novo na próxima vez.
+
 ## 1.153.2
 
 - **Restaurar**: um backup que cresce demais ao abrir não entra mais, e a tela diz o limite. Antes, um arquivo assim podia

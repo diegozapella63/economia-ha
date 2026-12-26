@@ -1,8 +1,10 @@
 """SerpApi (Amazon Brasil, Google Shopping Brasil e Mercado Livre): busca de preços pela API, cota mensal, cache e rotas."""
 import http.client
-import time
+import http.server
 import json
 import re
+import threading
+import time
 import unittest
 
 from apoio import Cenario, categoria
@@ -493,6 +495,31 @@ class LimiteAcabaNoMeio(Cenario):
         self.assertFalse(S._mudo(CAFE, "Mercado Livre"), "o café foi respondido")
         with self.assertRaisesRegex(OSError, "resposta cortada"):
             S._le(Cortada(), 10)
+
+    def test_a_metade_tambem_e_conexao_que_caiu(self):
+        """1.153.3: com um limite, o read devolve o que veio e não reclama: a página pela metade valia como a loja que respondeu, e a
+        metade de cima de uma foto ficava guardada. Contra um servidor de mentira em 127.0.0.1."""
+        S = self.S
+
+        class Corta(http.server.BaseHTTPRequestHandler):
+            log_message = lambda h, *a: None
+
+            def do_GET(h):
+                h.send_response(500 if h.path == "/recusa" else 200)
+                h.send_header("Content-Length", "10" if h.path == "/inteira" else "5000")
+                h.end_headers()
+                h.wfile.write(b"0123456789")
+            do_POST = do_GET
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Corta)
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{srv.server_address[1]}"
+        with S.urllib.request.urlopen(url + "/metade", timeout=5) as r, self.assertRaisesRegex(OSError, "resposta cortada: faltaram 4990 bytes"):
+            S._le(r, 6000)
+        for rota, limite, veio in (("/inteira", 6000, b"0123456789"), ("/inteira", None, b"0123456789"), ("/metade", 4, b"0123")):  # a grande demais é outra história
+            with S.urllib.request.urlopen(url + rota, timeout=5) as r:
+                self.assertEqual(S._le(r, limite), veio)
 
     def test_toda_leitura_da_rede_passa_pelo_le(self):
         with open(self.S.__file__, encoding="utf-8") as f:

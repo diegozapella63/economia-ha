@@ -2410,7 +2410,10 @@ def _chamar_ai_task(nome, instrucoes, anexos=None, uso="busca", entidade=None, a
         with urllib.request.urlopen(req, timeout=900) as r:
             resp = json.loads(_le(r).decode("utf-8") or "{}")
     except urllib.error.HTTPError as e:
-        corpo_erro = _le(e).decode("utf-8", "ignore")[:300]
+        try:
+            corpo_erro = _le(e).decode("utf-8", "ignore")[:300]
+        except OSError:  # 1.153.3: a recusa que chega cortada vale pelo código
+            corpo_erro = ""
         if e.code in (400, 404) and ("not found" in corpo_erro.lower() or "ai_task" in corpo_erro.lower()):
             raise ErroBusca("O Home Assistant não tem nenhuma IA. Adicione uma IA, como o Google Gemini ou o OpenAI, em "
                             "Configurações › Dispositivos e serviços. Depois, escolha a IA em Mais › Configurações › Integrações.") from e
@@ -3178,9 +3181,12 @@ def _le(r, limite=None):
     """O corpo de uma resposta da rede. 1.153.0: a que chega cortada no meio (o http.client.IncompleteRead, que não é um OSError) conta
     como a conexão que caiu. Uma do SerpApi, assim, parava a busca inteira e tirava os preços de antes."""
     try:
-        return r.read() if limite is None else r.read(limite)
+        dado = r.read() if limite is None else r.read(limite)
     except http.client.HTTPException as e:
         raise OSError(f"resposta cortada: {e}") from e
+    if limite is not None and len(dado) < limite and getattr(r, "length", None):  # 1.153.3: com um limite, o read não reclama do que falta
+        raise OSError(f"resposta cortada: faltaram {r.length} bytes")
+    return dado
 
 
 def baixar(url, limite, timeout=25):
