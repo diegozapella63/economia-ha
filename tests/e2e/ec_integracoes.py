@@ -50,13 +50,15 @@ async def main():
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],
                                              ["h-google", "console.cloud.google.com", "https://console.cloud.google.com/"],  # 1.117.0: os passos
                                              ["h-brave", "api-dashboard.search.brave.com", "https://api-dashboard.search.brave.com/"],
-                                             ["h-insta", "developers.facebook.com", "https://developers.facebook.com/tools/explorer"]]
+                                             ["h-insta", "developers.facebook.com", "https://developers.facebook.com/tools/explorer"],
+                                             ["h-ha", "Alexa Devices", "https://www.home-assistant.io/integrations/alexa_devices/"]]
                   and all(x[3] == "_blank" and "noopener" in x[4] for x in sites), f"1.46.0: cada site citado é um link que abre o site ({sites})")
             fechada = await pg.evaluate("() => { const s = document.querySelector('[data-fonte=\"ali\"]'), a = s.querySelector('a.site'); a.addEventListener('click', (e) => e.preventDefault(), {once: true}); a.click(); return s.classList.contains('fechado') || s.closest('section').classList.contains('fechada'); }")
             check(not fechada and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), "tocar no site não fecha a linha nem o cartão, e nada passa da largura")
             # 1.46.1: os sites de encartes (Opções) e o OpenStreetMap (Lojas) também abrem
             outros = await pg.evaluate("() => [...document.querySelectorAll('#mp-opcoes a.site, #mp-lojas a.site')].map((x) => [x.textContent, x.getAttribute('href'), x.target])")
-            check(outros == [["OpenStreetMap", "https://www.openstreetmap.org/", "_blank"], ["Kimbino", "https://www.kimbino.com.br/", "_blank"], ["Portafolhetos", "https://www.portafolhetos.com.br/", "_blank"],
+            check(outros == [["OpenStreetMap", "https://www.openstreetmap.org/", "_blank"], ["Registro.br", "https://registro.br/", "_blank"],
+                             ["Kimbino", "https://www.kimbino.com.br/", "_blank"], ["Portafolhetos", "https://www.portafolhetos.com.br/", "_blank"],
                              ["Seus Folhetos", "https://seusfolhetos.com.br/", "_blank"], ["Catálogos Ofertas", "https://www.catalogosofertas.com.br/", "_blank"]], f"1.46.1: os sites de encartes e o mapa ({outros})")
             # URL de retorno sem https
             await pg.fill("#mlApp", "123456")
