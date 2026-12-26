@@ -267,6 +267,7 @@ NAO_E_BACKUP = "Este arquivo não é um backup do EconomIA. Escolha outro backup
 NAO_E_EXPORTAR = "Este arquivo não é do EconomIA. Escolha o .json ou a planilha de um Exportar."
 DANIFICADO = "O arquivo está danificado. Exporte de novo e tente outra vez."
 MAX_ABERTO = 50 * 1048576  # 1.153.1: uma planilha pequena pode crescer mil vezes ao abrir e encher a memória
+MAX_BACKUP = 300 * 1048576  # 1.153.2: o mesmo no backup da pasta share, com folga para o histórico de preços
 SEM_ACESSO_HA = "O app não tem acesso ao Home Assistant. Reinstale o EconomIA em Configurações › Aplicativos do Home Assistant."
 
 
@@ -1077,7 +1078,10 @@ def restaurar_backup(nome):
         raise ErroBusca("Backup não encontrado.")
     try:
         with zipfile.ZipFile(os.path.join(SHARE, nome)) as z:
-            dados = {arq: z.read(arq) for arq in ARQ_BACKUP if arq in z.namelist()}
+            dentro = [arq for arq in ARQ_BACKUP if arq in z.namelist()]
+            if sum(z.getinfo(arq).file_size for arq in dentro) > MAX_BACKUP:  # visto antes de ler
+                raise ErroBusca(f"O backup passa de {MAX_BACKUP // 1048576} MB depois de aberto, o máximo para restaurar. Escolha outro backup.")
+            dados = {arq: z.read(arq) for arq in dentro}
         cfg = json.loads(dados["config.json"].decode("utf-8"))
     except (zipfile.BadZipFile, KeyError, ValueError, OSError):
         raise ErroBusca(NAO_E_BACKUP)

@@ -245,6 +245,21 @@ class Dados19(Base):
         with self.assertRaisesRegex(S.ErroBusca, "^Este arquivo não é um backup do EconomIA. Escolha outro backup.$"):
             S.restaurar_backup("economia-20200101-000000.zip")
 
+    def test_um_backup_que_cresce_demais_ao_abrir_nao_entra(self):
+        S = self.S
+        S.gravar_config({"cep": "2", "lista": []})
+        nome = "economia-20260101-000000.zip"
+        self.assertTrue(S.share_ok())  # cria a pasta
+        with zipfile.ZipFile(os.path.join(S.SHARE, nome), "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("config.json", '{"cep": "1", "lista": []}')
+            z.writestr("ofertas.json", "{}" + " " * (3 * 1048576))
+        self.assertLess(os.path.getsize(os.path.join(S.SHARE, nome)), 8000)
+        with unittest.mock.patch.object(S, "MAX_BACKUP", 2 * 1048576), self.assertRaisesRegex(S.ErroBusca, "^O backup passa de 2 MB depois de aberto, o máximo para restaurar. Escolha outro backup.$"):
+            S.restaurar_backup(nome)
+        self.assertEqual(S.ler_config()["cep"], "2", "nada mudou")
+        S.restaurar_backup(nome)  # dentro do limite, entra
+        self.assertEqual(S.ler_config()["cep"], "1")
+
     def test_sem_pasta_share(self):
         S = self.S
         S.SHARE = os.path.join(S.DATA, "arquivo")

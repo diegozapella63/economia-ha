@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.153.2
+
+- **Restaurar**: um backup que cresce demais ao abrir não entra mais, e a tela diz o limite. Antes, um arquivo assim podia
+  encher a memória do Home Assistant.
+
 ## 1.153.1
 
 - **Importar**: uma planilha que cresce demais ao abrir não entra mais, e a tela diz o limite. Antes, um arquivo assim podia
