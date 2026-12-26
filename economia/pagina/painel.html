@@ -5055,11 +5055,22 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return fetch('api/nome-item?nome=' + encodeURIComponent(nome), {cache:'no-store'}).then(function(r){ return r.json(); })
       .then(function(j){ return (j && j.nome) || local(); }).catch(local);
   }
+  // 1.153.8: o item leva as compras que o histórico tem com o nome dele, e elas saem de lá. Antes, no nome trocado, elas se perdiam.
+  // No servidor: do_historico
+  function doHistorico(it_, nome){
+    var k = norm(nome), suas = arr(it_.compras);
+    estado.historico = estado.historico.filter(function(h){
+      if (norm(h.produto) !== k) return true;
+      suas = suas.concat(arr(h.compras).filter(function(d){ return suas.indexOf(d) < 0; })).sort();
+      return false;
+    });
+    it_.compras = suas;
+  }
   function trocaPorSimilar(it_, nt){
     if (itemDaLista(nt) >= 0){ toast('"' + nt + '" já está na lista'); return; }
     var velho = it_.produto;
     vaiProHistorico([{produto:velho, compras:arr(it_.compras).slice(), ean:it_.ean}]);
-    estado.historico = estado.historico.filter(function(h){ return norm(h.produto) !== norm(nt); });
+    doHistorico(it_, nt);
     estado.listas.forEach(function(l){ l.comprados = arr(l.comprados).map(function(k){ return k === norm(velho) ? norm(nt) : k; }); });
     it_.produto = nt; it_.desde = marcaDesde(); delete it_.escolha; delete it_.similares; delete it_.ean;
     salvar('"' + velho + '" trocado por "' + nt + '"'); tudo(); pintaHist();
@@ -9370,14 +9381,15 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     }).catch(function(){});
   }
   // 1.153.7: o item da Reposição do que foi comprado: o de nome igual ou o parecido, nunca o de outro consumível do InventarIA (a
-  // compra do Shampoo Kids recomeçava a do Shampoo). A mesma escolha do _repor_do_nome do servidor
+  // compra do Shampoo Kids recomeçava a do Shampoo). A mesma escolha do _repor_do_nome do servidor. 1.153.8: o que só se parece com o
+  // consumível não leva os parecidos dele (o Sabonete Dove recomeçava o Sabonete líquido)
   function repDoNome(produto, con){
     var seus = con ? [produto, con.nome].concat(arr(con.tambem)) : [produto], iguais = seus.map(norm), nomes = estado.reposicao.map(function(r){ return r.nome; });
     var n = nomes.filter(function(x){ return norm(x) === iguais[0]; })[0] || nomes.filter(function(x){ return iguais.indexOf(norm(x)) >= 0; })[0];
     if (!n){
       var deLa = repFontes().inventario.itens.map(function(c){ return norm(c.nome); });
       nomes = nomes.filter(function(x){ return deLa.indexOf(norm(x)) < 0; });
-      seus.some(function(s){ return (n = repParecido(s, nomes)); });
+      (iguais.indexOf(iguais[0], 1) > 0 ? seus : [produto]).some(function(s){ return (n = repParecido(s, nomes)); });
     }
     return n ? estado.reposicao.filter(function(r){ return r.nome === n; })[0] : null;
   }
@@ -12319,7 +12331,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
         var it_ = estado.lista[i], velho = it_.produto;
         SELL_DESFAZ = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
         vaiProHistorico([{produto:velho, compras:arr(it_.compras).slice(), ean:it_.ean}]);
-        estado.historico = estado.historico.filter(function(h){ return norm(h.produto) !== norm(j.produto); });
+        doHistorico(it_, j.produto);
         estado.listas.forEach(function(x){ x.comprados = arr(x.comprados).map(function(k){ return k === norm(velho) ? norm(j.produto) : k; }); });
         it_.produto = j.produto; it_.desde = marcaDesde(); delete it_.escolha; delete it_.similares; delete it_.ean;
         if (j.ean) it_.ean = j.ean;

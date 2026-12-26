@@ -208,6 +208,7 @@ class InventarioFalso:
         dono = self
         self.pedidos, self.consumiveis, self.status = [], consumiveis, 200
         self.mudo = False  # 1.153.6: fechado (a leitura e os pedidos)
+        self.cai = False  # 1.153.8: recebe o pedido e não responde
         self.extra = {}  # 1.105.0: o que mais vai na resposta (os gostos e os odiados)
         self.resposta = {"id": "con-001", "dura_ate": "2027-05-02"}  # a do comprado e a do desfazer
 
@@ -233,6 +234,8 @@ class InventarioFalso:
                 if dono.mudo:
                     return self._manda(503, {"error": "fechado"})
                 dono.pedidos.append({"caminho": self.path, "corpo": corpo, "chave": self.headers.get("Authorization")})
+                if dono.cai:
+                    return
                 if dono.status != 200:
                     return self._manda(dono.status, {"error": "x"})
                 self._manda(200, dono.resposta)

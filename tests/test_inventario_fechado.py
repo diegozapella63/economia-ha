@@ -137,6 +137,38 @@ class Fechado(Cenario):
         S.consumiveis_inventario()
         self.assertEqual(self.foram(), [("comprado", {"nome": "Pilhas AA"})], "o InventarIA nem fica sabendo")
 
+    def test_desfazer_a_compra_que_foi_e_ficou_sem_resposta(self):
+        """1.153.8: o InventarIA parou no meio: pode ter recebido a compra, e a atendia ao voltar, já desfeita aqui. O Desfazer vai atrás."""
+        S = self.S
+        self.config(**casa())
+        S.consumiveis_inventario()
+        tira = ("desfazer", {"nome": "Creme de mãos", "dura_ate": "2026-10-30", "em": HOJE, "se_chegou": True})
+        self.inv.cai = True
+        self.assertEqual(S.inventario_comprado("Creme de mãos")["aviso"], DEPOIS)
+        self.assertEqual((len(self.foram()), S._inv_fila()[0]["saiu"]), (1, True))
+        self.assertEqual(S.inventario_desfazer("Creme de mãos", "2026-10-30"), {"ok": True, "dura_ate": "2026-10-30", "aviso": ""})
+        self.assertEqual((self.ate(), self.fila()), ("2026-10-30", [tira]))
+        self.inv.cai = False
+        S.consumiveis_inventario()
+        self.assertEqual((self.foram()[-1], self.fila()), (("desfazer", {k: v for k, v in tira[1].items() if k != "em"}), []))
+        # a que esperava e só ficou sem resposta ao ser mandada de novo; a que nem saiu daqui não leva o Desfazer
+        self.inv.mudo = True
+        S.inventario_comprado("Creme de mãos")
+        self.assertNotIn("saiu", S._inv_fila()[0])
+        self.inv.mudo, self.inv.cai = False, True
+        S.consumiveis_inventario()
+        S.consumiveis_inventario()
+        self.assertEqual([x.get("saiu") for x in S._inv_fila()], [True])
+        S.inventario_desfazer("Creme de mãos", "2026-10-30")
+        self.assertEqual(self.fila(), [tira])
+        S.gravar_json(S.INV_FILA, [])
+        with mock.patch.object(S, "_SEM_PROXY") as px:
+            px.open.side_effect = S.urllib.error.URLError("conexão recusada")
+            S.inventario_comprado("Creme de mãos")
+        self.assertNotIn("saiu", S._inv_fila()[0])
+        S.inventario_desfazer("Creme de mãos", "2026-10-30")
+        self.assertEqual(self.fila(), [])
+
     def test_desfazer_so_a_segunda_compra_do_dia(self):
         S = self.S
         self.config(**casa())
@@ -306,6 +338,16 @@ class Nomes(Cenario):
             r, volta = S._comprou_la(dict(S.ler_config(), reposicao=[dict(x) for x in cfg["reposicao"]]), nome, S.consumiveis_inventario()["itens"], HOJE)
             self.assertEqual((r is not None, "rep" in volta), (HOJE in desde,) * 2, "e o concluído na lista do Home Assistant")
 
+    def test_o_parecido_do_consumivel_nao_e_o_produto(self):
+        """1.153.8: comprado o Sabonete Dove (o consumível é o Sabonete), o Sabonete líquido da Reposição continua contando de antes."""
+        S, rep = self.S, {"id": "r1", "nome": "Sabonete líquido", "cada": 30, "unidade": "dia", "desde": "2026-10-01"}
+        self.inv.consumiveis = [{"id": "s1", "nome": "Sabonete", "duracao_dias": 30, "tambem": ["Sabão de banho"]}]
+        for nome, reps, desde in (("Sabonete Dove", [rep], ["2026-10-01"]), ("Sabonete Dove", [rep, dict(rep, id="r2", nome="Sabonete")], ["2026-10-01", HOJE]),
+                                  ("Sabonete Dove", [dict(rep, nome="Sabão de banho")], [HOJE]), ("Sabão de banho", [rep], [HOJE])):
+            self.config(**dict(casa(), lista=[{"produto": nome, "compras": []}], historico=[], reposicao=reps))
+            S.usar_ferramenta("comprei", {"produto": nome}, "CorrerIA")
+            self.assertEqual([r["desde"] for r in S.ler_config()["reposicao"]], desde, (nome, reps))
+
     def test_o_nome_novo_de_la_vale_na_hora(self):
         """1.153.7: o consumível acabou de mudar de nome (ou de ser criado): a pergunta do InventarIA lê os de lá de novo."""
         S = self.S
@@ -337,6 +379,16 @@ class Nomes(Cenario):
         S.compras_fazer({"nome": "Sabão em pó", "acao": "tirar_lista"})
         S._TIRADOS["sabao em po"] = (S.time.monotonic() - 1000, *S._TIRADOS["sabao em po"][1:])
         self.assertNotIn("voltou", S.compras_fazer({"nome": "Sabão em pó", "acao": "lista", "desfazer": True})["texto"], "passou do tempo: entra como novo")
+
+    def test_o_desfazer_do_tirar_nao_perde_as_compras_do_historico(self):
+        """1.153.8: o item pedido no Home Assistant entra na lista sem as compras, que seguem no histórico: o Tirar e o Desfazer as apagavam."""
+        S, datas = self.S, ["2026-08-10", "2026-09-10", "2026-10-10"]
+        S.gravar_config(dict(S.ler_config(), lista=[{"produto": "Detergente Ypê", "compras": ["2026-10-20"], "origem": "ha"}],
+                             historico=[{"produto": "Detergente ype", "compras": datas, "saiu": "2026-10-11"}, {"produto": "Arroz", "compras": []}]))
+        S.compras_fazer({"nome": "Detergente Ypê", "acao": "tirar_lista"})
+        S.compras_fazer({"nome": "Detergente Ypê", "acao": "lista", "desfazer": True})
+        c = S.ler_config()
+        self.assertEqual((c["lista"][0]["compras"], [h["produto"] for h in c["historico"]]), ([*datas, "2026-10-20"], ["Arroz"]))
 
     def test_o_comprado_na_rodada_nao_esta_na_lista(self):
         S = self.S

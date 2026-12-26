@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.153.8
+
+- **Compras do histórico**: elas não se perdem mais ao trocar um item por um similar ou por outra marca, ao mudar o nome dele na lista do Home Assistant, nem ao desfazer o **Tirar da lista** do InventarIA ou do CronologIA.
+- **Reposição**: comprar um Sabonete Dove não recomeça mais a contagem do Sabonete líquido só porque os dois se parecem com o Sabonete do InventarIA.
+- **Desfazer a compra com o InventarIA sem responder**: se a compra já tinha chegado lá, ela também é desfeita quando ele volta. Precisa do InventarIA 1.226.2.
+
 ## 1.153.7
 
 - **Reposição**: a compra de um produto não recomeça mais a contagem de outro de nome parecido. Antes, comprar o Shampoo Kids

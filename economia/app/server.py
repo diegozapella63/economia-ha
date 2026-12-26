@@ -1339,11 +1339,21 @@ def renomear_item(cfg, de, para):
     if kd != kp:
         for campo in ("escolha", "similares", "ean"):
             item.pop(campo, None)
-        cfg["historico"] = [h for h in cfg.get("historico") or [] if not (isinstance(h, dict) and norm(h.get("produto")) == kp)]
+        do_historico(cfg, item)
         for l in cfg.get("listas") or []:
             if isinstance(l, dict) and isinstance(l.get("comprados"), list):
                 l["comprados"] = [kp if k == kd else k for k in l["comprados"]]
     return item
+
+
+def do_historico(cfg, item):
+    """1.153.8: o item da lista leva as compras que o histórico tem com o nome dele, e sai de lá (na página: doHistorico). Antes, no
+    Desfazer do Tirar da lista de outro app e no nome trocado, elas se perdiam."""
+    k, hist = norm(nome_item(item)), cfg.get("historico") or []
+    dele = [h for h in hist if isinstance(h, dict) and norm(h.get("produto")) == k]
+    if dele:
+        item["compras"] = sorted({c for x in (item, *dele) for c in x.get("compras") or [] if data_ok(c)})
+        cfg["historico"] = [h for h in hist if h not in dele]
 
 
 def vai_pro_historico(cfg, item, hoje):
@@ -13577,7 +13587,8 @@ def inventario_desfazer(nome, dura_ate):
 
 
 def _inv_fila():
-    """O que espera o InventarIA voltar: [{acao, corpo: {nome, em, …}}], na ordem."""
+    """O que espera o InventarIA voltar: [{acao, corpo: {nome, em, …}, antes, saiu?}], na ordem. saiu (1.153.8): foi, e a resposta não
+    veio: o InventarIA pode ter recebido."""
     return [x for x in ler_json(INV_FILA, []) or [] if isinstance(x, dict) and x.get("acao") in ("comprado", "desfazer")
             and isinstance(x.get("corpo"), dict) and x["corpo"].get("nome") and _inv_vale(x["corpo"].get("em"))]
 
@@ -13589,9 +13600,14 @@ def _inv_calado():
 def _inv_manda_fila():
     """Com a _INV_TRAVA: manda o que espera até o InventarIA não responder. Devolve o que sobrou."""
     fila = _inv_fila()
-    while fila and not _inventario_pede(fila[0]["acao"], fila[0]["corpo"])["aviso"]:
-        fila = fila[1:]
+    while fila:
+        r = _inventario_pede(fila[0]["acao"], fila[0]["corpo"])
+        if r["aviso"] and (not r.get("saiu") or fila[0].get("saiu")):
+            break
+        fila = [dict(fila[0], saiu=True), *fila[1:]] if r["aviso"] else fila[1:]
         gravar_json(INV_FILA, fila)
+        if r["aviso"]:
+            break
     return fila
 
 
@@ -13607,7 +13623,9 @@ def _inventario_compra(acao, corpo):
                 dela = [n for n, x in enumerate(fila) if (x["acao"], norm(x["corpo"]["nome"]), x["corpo"]["em"]) == ("comprado", norm(corpo["nome"]), corpo["em"])]
                 if dela:  # a compra nem chegou lá: sai ela, com a duração dita depois; outra do mesmo dia, de antes, fica
                     ini = max((n for n in dela if fila[n].get("antes") == corpo["dura_ate"]), default=dela[0])
-                    gravar_json(INV_FILA, [x for n, x in enumerate(fila) if n not in dela or n < ini])
+                    # 1.153.8: a que talvez chegou (o InventarIA parou de responder no meio) leva o Desfazer atrás, que só vale com ela lá
+                    talvez = [{"acao": acao, "corpo": dict(corpo, se_chegou=True)}] if any(fila[n].get("saiu") for n in dela if n >= ini) else []
+                    gravar_json(INV_FILA, [x for n, x in enumerate(fila) if n not in dela or n < ini] + talvez)
                     _inv_anota(corpo, corpo["dura_ate"])
                     return {"ok": True, "dura_ate": corpo["dura_ate"], "aviso": ""}
             if fila and not _inv_calado():
@@ -13617,7 +13635,7 @@ def _inventario_compra(acao, corpo):
                 _inv_anota(corpo, r["dura_ate"])
             elif r["aviso"]:
                 antes, ate = _inv_anota(corpo, corpo.get("dura_ate"))
-                gravar_json(INV_FILA, (fila + [{"acao": acao, "corpo": corpo, "antes": antes}])[-INV_FILA_MAX:])
+                gravar_json(INV_FILA, (fila + [{"acao": acao, "corpo": corpo, "antes": antes, **({"saiu": True} if r.get("saiu") else {})}])[-INV_FILA_MAX:])
                 r = {"ok": False, "dura_ate": ate, "aviso": INV_DEPOIS}
             return r
     except OSError as e:
@@ -13626,9 +13644,9 @@ def _inventario_compra(acao, corpo):
 
 
 def _inventario_pede(acao, corpo):
-    """POST /api/integracao/consumiveis/<acao>: {ok, dura_ate?, aviso}; o aviso só vem quando ele não respondeu. Vai o em, o dia
-    da compra, na que chega noutro dia: o InventarIA 1.226.1 conta dele."""
-    j = _integracao_de("inventario") or {}
+    """POST /api/integracao/consumiveis/<acao>: {ok, dura_ate?, aviso, saiu?}; o aviso só vem quando ele não respondeu, e o saiu, quando
+    ele pode ter recebido. Vai o em, o dia da compra, na que chega noutro dia: o InventarIA 1.226.1 conta dele."""
+    j, saiu = _integracao_de("inventario") or {}, False
     corpo = {k: v for k, v in corpo.items() if k != "em" or v != hoje_br()}
     for base in (j.get("url"), j.get("ip_url")):
         if not j.get("chave") or not re.match(r"https?://[^\s/]+", str(base or "")):
@@ -13642,14 +13660,15 @@ def _inventario_pede(acao, corpo):
             if e.code in (400, 404, 409):
                 return {"ok": False, "aviso": ""}  # respondeu: não é um consumível de lá, ou o InventarIA é de uma versão de antes
             continue
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            saiu = saiu or not isinstance(e, urllib.error.URLError)  # URLError: o pedido nem saiu daqui
             continue
         if isinstance(d, dict) and d.get("ok") is False:  # 1.153.4: o desfazer sem nada para devolver
             return {"ok": False, "aviso": ""}
         ate = d.get("dura_ate") if isinstance(d, dict) else ""
         return {"ok": True, "dura_ate": ate if isinstance(ate, str) and data_ok(ate) else "", "aviso": ""}
     _INV_MUDO["t"] = time.monotonic()
-    return {"ok": False, "aviso": INV_FORA}
+    return {"ok": False, "aviso": INV_FORA, **({"saiu": True} if saiu else {})}
 
 
 # ---------- 1.109.0 (o dono, em Mais › Reposição: "Se tem a foto você mostra aqui?") ----------
@@ -13993,9 +14012,12 @@ def _compras_do_nome(nome, de_la, app=""):
     InventarIA; e o nome igual ao de outro consumível de lá é esse outro, não um parecido: o Shampoo Aurora na lista não é o Shampoo
     Aurora Kids, que o InventarIA dava como na lista e o Tirar daqui tirava. `de_la`: os _inv_nomes; o achador recebe {nome: norm}.
     1.153.7: app, quem pergunta. O InventarIA diz o nome certo de um consumível dele; na compra daqui (""), vale o que o produto é, o
-    parecido também (o consumivel_de); e o CronologIA pergunta por um remédio, que pode ser um consumível: a Dipirona é a Dipirona 500 mg."""
+    parecido também (o consumivel_de); e o CronologIA pergunta por um remédio, que pode ser um consumível: a Dipirona é a Dipirona 500 mg.
+    1.153.8: o que só se parece com o consumível não leva os parecidos dele: o Sabonete Dove comprado (consumível: Sabonete) recomeçava
+    a Reposição do Sabonete líquido."""
     k, de_la = norm(nome), {} if app == "CronologIA" else de_la
-    dono = _inv_dono(nome, de_la) or (nome_parecido(nome, de_la) if not app else None)
+    certo = _inv_dono(nome, de_la)
+    dono = certo or (nome_parecido(nome, de_la) if not app else None)
     seus = [nome] + ([dono] if dono and dono != k else []) + de_la.get(dono, [])
     iguais = {norm(n) for n in seus}
 
@@ -14004,7 +14026,7 @@ def _compras_do_nome(nome, de_la, app=""):
         if igual:
             return igual
         nomes = [n for n, x in nomes.items() if x not in de_la]
-        return next((p for p in (nome_parecido(n, nomes) for n in seus) if p), None)
+        return next((p for p in (nome_parecido(n, nomes) for n in (seus if certo else [nome])) if p), None)
     return do_nome
 
 
@@ -14104,7 +14126,7 @@ def _volta_pra_lista(nome, cfg):
     if not item or time.monotonic() - quando > TIRADO_VALE or any(norm(nome_item(i)) == k for i in lista):
         return None
     lista.insert(min(pos, len(lista)), item)
-    cfg["historico"] = [x for x in cfg.get("historico") or [] if not (isinstance(x, dict) and norm(x.get("produto")) == k)]
+    do_historico(cfg, item)
     return f"{nome_item(item)} voltou para a lista.", {"tipo": "novo", "produto": nome_item(item), "item": item}
 
 

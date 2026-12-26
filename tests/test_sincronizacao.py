@@ -301,6 +301,13 @@ class Sincronizar(BaseSincronizar):
         S.sincronizar_lista()
         self.assertEqual([(n, i["compras"]) for n, i in self.lista().items() if "Banana" in n], [("Banana prata", [hoje])])
 
+    def test_renomear_leva_as_compras_do_nome_novo(self):
+        """1.153.8: o nome novo já tinha compras no histórico: elas sumiam."""
+        S = self.S
+        cfg = {"lista": [{"produto": "Banana", "compras": ["2026-01-10"]}], "historico": [{"produto": "Banana Prata", "compras": ["2025-12-01", "2026-01-10", "torta"]}, "x"]}
+        self.assertEqual(S.renomear_item(cfg, "Banana", "Banana prata")["compras"], ["2025-12-01", "2026-01-10"])
+        self.assertEqual(cfg["historico"], ["x"])
+
     def test_renomear_para_um_nome_que_ja_esta_na_lista(self):
         """O nome novo já é de outro item: o de antes sai da Minha lista, para o histórico, e fica um só. Apagar um dos dois
         repetidos lá não tira o que sobrou."""

@@ -80,6 +80,15 @@ async def main():
               T.estado.opcoes.listas = o; T.estado.listas = ls; return [m, T.estado.lista.length]; }""")
             check(j2 == ["Crie uma lista para pôr itens.", 2], f"sem lista, o similar não entra ({j2})")
 
+            # -- 1.153.8: o Trocar por este leva as compras que o histórico tem com o nome novo (antes, elas se perdiam)
+            tr = await pg.evaluate("""async () => { const T = ECO_T, foto = JSON.stringify([T.estado.lista, T.estado.historico]);
+              T.estado.lista[0].compras = ['2026-10-02'];
+              T.estado.historico = [{produto: 'Arroz parecido', compras: ['2026-09-01', '2026-10-02']}, {produto: 'Sal', compras: []}];
+              await bt({'data-simtroca': 0, 'data-sim-nome': 'Arroz Parecido'}, 500);
+              const r = [T.estado.lista[0].produto, T.estado.lista[0].compras.join(' '), T.estado.historico.map((h) => h.produto + ' ' + h.compras.length).join()];
+              [T.estado.lista, T.estado.historico] = JSON.parse(foto); return r; }""")
+            check(tr == ["Arroz parecido", "2026-09-01 2026-10-02", "Sal 0,Arroz de Exemplo 1"], f"1.153.8: o trocado leva as compras do histórico ({tr})")
+
             # -- Tirar da lista numa lista pronta: sai só dela quando está em outra; senão, sai da lista
             r1 = await pg.evaluate("""async () => { const T = ECO_T;
               T.estado.opcoes.listas = true;
