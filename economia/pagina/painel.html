@@ -5915,7 +5915,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // InventarIA, no ResolvIA e no GerencIA: Selecionar (ou segurar o dedo num item), marcar vários (ou Todos) e, de uma vez,
   // Comprei hoje ou Alterar (onde comprar e, com as listas prontas, para qual lista), ou Tirar da lista; depois, o Desfazer.
   // A seleção vale só para o que está na lista aberta; o Voltar do celular sai.
-  var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null, SELL_DEPOIS = {}, SELL_JUNTO = null, TOAST_MAIS = null, PAGO_FEITO = null;
+  var SELL = null, SELL_VOLTA = null, SELL_DESFAZ = null, SELL_DEPOIS = {}, SELL_JUNTO = null, TOAST_MAIS = null, PAGO_FEITO = null, SELL_INV = [], INV_ANTES = [];
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var IC_SEL = {
     comprei: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9.3 14.2l2 2 3.6-3.7"/></svg>',
@@ -6012,9 +6012,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   // mais: o outro botão do aviso (1.152.0: o Quanto pagou?), antes do Desfazer
   function mudaLista(fazer, mais){
     var antes = JSON.stringify({lista:estado.lista, historico:estado.historico, listas:estado.listas, reposicao:estado.reposicao});
+    INV_ANTES = [];
     var msg = fazer();
     SELL_DESFAZ = antes;
     salvar(false); toastDesfazer(msg, mais);
+    SELL_INV = INV_ANTES;  // 1.153.0: os consumíveis avisados como comprados
     pintaLista(); pintaOfertasTela(); pintaHist(); pintaLado(); pintaReposicao();
   }
   function selFaz(msg, fazer, mais){
@@ -6036,7 +6038,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   }
   function toastDesfazer(msg, mais){
     // como ficou: o Desfazer desfaz só esta mudança (1.144.0: o que entrou depois dela, daqui ou de outro aparelho, fica)
-    SELL_DEPOIS = {}; PAGO_FEITO = null; SELL_JUNTO = null;
+    SELL_DEPOIS = {}; PAGO_FEITO = null; SELL_JUNTO = null; SELL_INV = [];
     Object.keys(JSON.parse(SELL_DESFAZ || '{}')).forEach(function(k){ if (estado[k] !== undefined) SELL_DEPOIS[k] = copia(estado[k]); });
     mostraDesfazer(msg, mais);
   }
@@ -6061,6 +6063,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     if (v.reposicao){ REP_COMP = null; pintaRepComprou(); }  // a pergunta de quanto dura era da compra desfeita
     if (SELL_JUNTO){ SELL_JUNTO(); SELL_JUNTO = null; }  // 1.152.0: o que ficou marcado no Comprar agora volta
     if (PAGO_FEITO){ desfazPago(PAGO_FEITO); PAGO_FEITO = null; }  // e o preço pago sai junto
+    SELL_INV.forEach(repDesfazInventario); SELL_INV = [];  // 1.153.0: lá também
     this.hidden = true; this.classList.remove('com-acao');
     salvar('Desfeito'); tudo();
   });
@@ -9307,14 +9310,24 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     return u ? [d / u[0], u[1]] : [Math.round(d / 30), 'mes'];
   }
   function repAvisaInventario(nome, dias){
-    if (MODO !== 'addon' || !nome) return;
+    if (MODO !== 'addon' || !nome) return Promise.resolve();
     var corpo = {nome:nome}; if (dias) corpo.dias = dias;
-    fetch('api/reposicao/comprado', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)}).then(function(r){ return r.json(); })
+    return fetch('api/reposicao/comprado', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)}).then(function(r){ return r.json(); })
       .then(function(j){  // 1.133.0: a data nova de lá tira o consumível do Acabando no InventarIA sem esperar a próxima leitura
         if (!j || !j.dura_ate || !REP_F || !REP_F.inventario) return;
         arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(nome)) c.dura_ate = j.dura_ate; });
         pintaReposicao();
       }).catch(function(){});
+  }
+  // 1.153.0: o Desfazer da compra: lá, o consumível volta a contar de onde estava. Vai depois do aviso da compra, que pode demorar
+  function repDesfazInventario(x){
+    x.foi.then(function(){
+      return fetch('api/reposicao/desfeito', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome:x.nome, dura_ate:x.dura_ate})});
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if (!j || !j.ok || !REP_F || !REP_F.inventario) return;
+      arr(REP_F.inventario.itens).forEach(function(c){ if (c && norm(c.nome) === norm(x.nome)) c.dura_ate = x.dura_ate; });
+      pintaReposicao();
+    }).catch(function(){});
   }
   function repComprou(produto){
     var rn = repParecido(produto, estado.reposicao.map(function(r){ return r.nome; }));
@@ -9323,7 +9336,10 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
     var con = cn ? cons.filter(function(c){ return c.nome === cn; })[0] : null;
     if (!rep && !con){ REP_COMP = null; pintaRepComprou(); return; }
     if (rep) rep.desde = hojeSP();
-    if (con) repAvisaInventario(con.nome, 0);
+    if (con){
+      var antes = con.dura_ate, foi = repAvisaInventario(con.nome, 0);
+      if (MODO === 'addon' && antes) INV_ANTES.push({nome:con.nome, dura_ate:antes, foi:foi});  // para o Desfazer
+    }
     var d = !rep && con ? Math.round(Number(con.dias)) || 0 : 0, c = d > 0 ? repDeDias(d) : null;
     REP_COMP = {produto:produto, rep:rep ? rep.id : null, con:con ? con.nome : null, n:rep ? rep.cada : c ? c[0] : 0, un:rep ? rep.unidade : c ? c[1] : 'dia'};
     PRAZOS.repComprouOp.aberto = false;

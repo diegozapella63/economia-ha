@@ -345,6 +345,11 @@ class ComprasPelaAPI(Servidor):
         self.assertEqual((st, r["ok"]), (200, False))
         self.assertEqual(self.pedir("POST", "/api/reposicao/comprado", {"nome": "Creme de mãos", "dias": 0}, chave="")[0], 400)
         self.assertEqual(self.pedir("POST", "/api/reposicao/comprado", {"nome": ""}, chave="")[0], 400)
+        # 1.153.0: e o Desfazer dele
+        st, r = self.pedir("POST", "/api/reposicao/desfeito", {"nome": "Creme de mãos", "dura_ate": "2026-08-20"}, chave="")
+        self.assertEqual((st, r["ok"]), (200, False))
+        for ruim in ({"nome": "", "dura_ate": "2026-08-20"}, {"nome": "Creme de mãos"}, {"nome": "Creme de mãos", "dura_ate": "20/08"}, ["x"]):
+            self.assertEqual(self.pedir("POST", "/api/reposicao/desfeito", ruim, chave="")[0], 400)
         self.assertTrue(os.path.exists(self.S.INTEGRACAO_ARQ), "o servidor grava o arquivo ao subir")
 
     def test_cada_app_com_a_chave_dele(self):

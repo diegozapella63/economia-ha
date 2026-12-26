@@ -334,7 +334,7 @@ class Config(Rotas):
         for metodo, rota in (("PUT", "/api/integracoes"), ("PUT", "/api/ofertas"), ("POST", "/api/ler-encarte"), ("POST", "/api/ler-lista"),
                              ("POST", "/api/integracoes/ml/conectar"), ("POST", "/api/memoria-ia"), ("POST", "/api/cor"), ("POST", "/api/graficos/ordem"),
                              ("POST", "/api/backup/restaurar"), ("POST", "/api/versoes/restaurar"), ("POST", "/api/versoes/guardar"),
-                             ("POST", "/api/importar/planilha"), ("POST", "/api/testar-ia"), ("POST", "/api/chat"), ("POST", "/api/reposicao/comprado"),
+                             ("POST", "/api/importar/planilha"), ("POST", "/api/testar-ia"), ("POST", "/api/chat"), ("POST", "/api/reposicao/comprado"), ("POST", "/api/reposicao/desfeito"),
                              ("POST", "/api/limpar-preco"), ("POST", "/api/avaliar"), ("POST", "/api/marcas"), ("POST", "/api/marcas/escolher"),
                              ("POST", "/api/gostos"), ("POST", "/api/carrinho"), ("POST", "/api/comparar"), ("POST", "/api/buscar-itens")):
             with self.subTest(rota=rota):

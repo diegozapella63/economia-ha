@@ -13355,7 +13355,7 @@ def inventario_comprado(nome, dias=None):
 
 
 def inventario_desfazer(nome, dura_ate):
-    """1.153.0: a compra desfeita no mesmo dia (o item reaberto na lista do Home Assistant): POST
+    """1.153.0: a compra desfeita no mesmo dia (o Desfazer da tela ou o item reaberto na lista do Home Assistant): POST
     /api/integracao/consumiveis/desfazer {nome, dura_ate}, o Dura até de antes da compra. O InventarIA sem essa rota responde 404,
     e lá o Dura até segue contando de hoje."""
     return _inventario_compra("desfazer", {"nome": nome, "dura_ate": dura_ate})
@@ -17162,6 +17162,15 @@ class Painel(BaseHTTPRequestHandler):
             if not isinstance(dado, dict) or len(norm(dado.get("nome") or "")) < 2:
                 return self._json(400, {"erro": "Mande nome."})
             return self._json(200, inventario_comprado(dado.get("nome"), dias))
+        if rota == "/api/reposicao/desfeito":  # 1.153.0: o Desfazer do Comprei hoje, com o Dura até de antes da compra
+            dado = self._corpo()
+            if dado is None:
+                return None
+            dado = dado if isinstance(dado, dict) else {}
+            nome, ate = " ".join(str(dado.get("nome") or "").split())[:120], dado.get("dura_ate")
+            if len(norm(nome)) < 2 or not isinstance(ate, str) or not data_ok(ate):
+                return self._json(400, {"erro": "Mande nome e dura_ate (AAAA-MM-DD)."})
+            return self._json(200, inventario_desfazer(nome, ate))
         if rota == "/api/limpar-preco":  # 1.130.3: limpa os preços e o que foi pesquisado de um item
             dado = self._corpo()
             if dado is None:

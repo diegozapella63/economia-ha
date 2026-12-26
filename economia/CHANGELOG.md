@@ -24,6 +24,7 @@
 - **Roteiro, pelo CorrerIA e pela Conversa**: o total de cada loja é só do que falta comprar. O que você comprou hoje fica fora.
 - **Lista do Home Assistant**: marcar um item como concluído lá recomeça a **Reposição** dele e avisa o InventarIA, como o
   **Comprei hoje**. Reabriu o item no mesmo dia? A Reposição volta a contar de onde estava.
+- **Desfazer do Comprei hoje**: com o InventarIA 1.225.0 ou mais novo, o consumível de lá também volta a contar de onde estava.
 - **Foto da nota, pelo CorrerIA**: a leitura não falha mais com os preços escritos com vírgula.
 - **Lista vazia**: a frase diz o que fazer, como «Nada em Compra semanal. Adicione o que falta comprar.».
 - **Definir como padrão**: no celular estreito, o botão fica do tamanho dos outros.

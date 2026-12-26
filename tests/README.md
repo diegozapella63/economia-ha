@@ -130,6 +130,7 @@ o `tests/ia/test_perguntas.py` (no `tests/run.sh`) confere as perguntas sem a IA
 - `e2e/ec_integracoes.py`: Mercado Livre em Mais › Configurações › Integrações, do salvar ao apagar.
 - `e2e/ec_fontes.py` (1.153.0): o Mais fontes de preço: fechado no começo, uma linha por serviço com o estado, as ligadas no alto, a
   busca das Configurações, o que resta do mês nos Gráficos e sem conexão, em 390, 320 e 1280 px.
+- `e2e/ec_desfaz_inv.py` (1.153.0): o Desfazer do Comprei hoje chega ao InventarIA, depois do aviso da compra.
 - `e2e/ec_visto.py` (1.153.0): o «visto em 21/12» em cada tela com preço e o «Sem resposta desde 20/12» nas Lojas.
 - `e2e/ec_reclame.py` (1.153.0): a janela da loja no Comparar preço, com a nota do Reclame Aqui, sem achar, com erro e sem a chave.
 - `e2e/ec_ml_serpapi.py` (1.153.0): o Mercado Livre pelo SerpApi, do Buscar ofertas ao Agora e às Lojas, sem a IA.
