@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.155.0
+
+- **Hora de sair do CronologIA** (em **Mais › Configurações › Integrações › Mais fontes de preço › Google Places**, desligado de início): com o
+  CronologIA 1.238.0, a agenda avisa a hora de sair para um compromisso, com o trânsito daquele momento. Usa a chave do Google que já está ali.
+- **Sem surpresa na conta**: as consultas do trânsito aparecem contadas no mesmo lugar, e o app para nas 4.500 do mês. O Google dá 5.000 grátis.
+- **Pelo CorrerIA**: dá para ligar e desligar essa opção.
+
 ## 1.154.0
 
 - **Receitas do MemorIA** (em **Mais › Configurações › Opções › Lista de compras**, desligado de início): com o MemorIA 1.130.0, os

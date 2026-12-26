@@ -2999,6 +2999,12 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
             <div id="gCota" hidden></div>
             <div class="sh-row"><label for="gKey"><span>Chave <span class="chip selo" id="gKeyOk" hidden>Guardada</span></span><input class="field" id="gKey" type="password" autocomplete="off" spellcheck="false"></label></div>
             <div class="row-form"><button type="button" class="btn" id="gSalvar">Salvar e testar</button><button type="button" class="ghost big" id="gTestar">Testar</button><button type="button" class="ghost big perigo" id="gApagar" hidden>Apagar</button></div>
+            <!-- 1.155.0: o CronologIA pede o trânsito até um compromisso, com esta chave -->
+            <div class="set-row" id="gSair" hidden>
+              <div><h3 class="set-t"><label for="opSair">Hora de sair do CronologIA</label></h3><p class="sec-meta">O CronologIA avisa a hora de sair, com o trânsito do Google. O app para antes de o Google cobrar.</p></div>
+              <input type="checkbox" class="switch" role="switch" id="opSair">
+            </div>
+            <div id="gSairCota" hidden></div>
             <!-- 1.117.0: a mesma chave dá os km e o tempo de carro e a melhor ordem do Roteiro, pelo Routes do Google -->
             <details class="ml-como" id="gComo"><summary><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><svg class="t-ic ult-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg>Como conseguir a chave do Google</summary>
               <ol class="passos">
@@ -6285,7 +6291,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
         if (x.origem === 'cronologia' || x.origem === 'inventario') r.origem = x.origem;
         return r;
       }).slice(0, 200),
-      repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true, memoria:(c.repor || {}).memoria === true},
+      repor: {cronologia:(c.repor || {}).cronologia === true, inventario:(c.repor || {}).inventario === true, memoria:(c.repor || {}).memoria === true, sair:(c.repor || {}).sair === true},
       // 1.117.0: a escolha do Comparar pelo sentido (gravada pelo servidor, em Integrações) vai junto no Salvar
       // (1.121.0: só Pelo CorrerIA ou desligado; a chave própria saiu)
       sentido: ['correria', 'desligado'].indexOf(c.sentido) >= 0 ? c.sentido : undefined,
@@ -6744,7 +6750,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   // linha e o link para o GitHub, e Meu GitHub. A mesma página dos outros apps (o about.js do CronologIA): só muda "Este app".
   var GITHUB = 'https://github.com/diegozapella63';
   // a versão fica só no config.yaml: o tools/montar_pagina.py põe aqui, na página do add-on (na fonte, fica o marcador)
-  var VERSAO = '1.154.0';
+  var VERSAO = '1.155.0';
   if (!/^\d/.test(VERSAO)) VERSAO = '';
   $('versaoTxt').textContent = VERSAO ? 'v' + VERSAO : 'exemplo';
   var IC_SOBRE = {
@@ -13360,6 +13366,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
       $('gApagar').hidden = !g.tem_chave;
       gSt(g.tem_chave ? 'Ligada: as lojas vêm do OpenStreetMap e do Google Maps.' : 'Desligada: as lojas vêm só do OpenStreetMap.', g.tem_chave ? true : null);
       pintaCota('gCota', g.tem_chave ? g.cota : null, 'pedidos');
+      pintaSair(g);
       $('shApp').value = sh.app_id || '';
       guardado('shSenha', sh.tem_senha);
       $('shApagar').hidden = !sh.app_id;
@@ -13675,6 +13682,17 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   $('gApagar').addEventListener('click', function(){
     fetch('api/integracoes', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({google:null})})
       .then(function(){ toast('Chave do Google apagada'); carregaShopee(true); carregaRotas(); }).catch(function(){ toast(semHA()); });
+  });
+  // 1.155.0: a Hora de sair do CronologIA: só com a chave do Google; ligada, as consultas do mês
+  function pintaSair(g){
+    $('gSair').hidden = !g.tem_chave;
+    $('opSair').checked = estado.repor.sair;
+    pintaCota('gSairCota', g.tem_chave && estado.repor.sair ? g.sair : null, 'consultas');
+  }
+  $('opSair').addEventListener('change', function(){
+    estado.repor.sair = this.checked;
+    salvar('Hora de sair do CronologIA' + (this.checked ? ': ligado' : ': desligado'));
+    pintaSair((INTEG && INTEG.google) || {tem_chave:true});
   });
   // ----- 1.118.0: «Esse preço está bom?» -----
   // 1.125.0 (o dono: "pode ajustar então"): a IA de pesquisar na internet, com o Usar IA; o cartão e a chave saíram. PB_ON
@@ -15274,7 +15292,7 @@ html:not([data-foco="teclado"]) .ss-wrap :focus-visible{outline:none}
   };
   function svgT(n){ return '<svg class="t-ic" viewBox="0 0 24 24" aria-hidden="true">' + (T_IC[n] || T_IC.toggle) + '</svg>'; }
   T_IC.pill = '<path d="M10.5 20.5a5 5 0 0 1-7-7l9-9a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/>'; T_IC.box = '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>';
-  var T_PAL = [[/^O que lembrar/, 'edit'], [/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/^Receitas/, 'list'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
+  var T_PAL = [[/^O que lembrar/, 'edit'], [/^Remédios/, 'pill'], [/^Consumíveis/, 'box'], [/^Receitas/, 'list'], [/^Hora de sair/, 'truck'], [/CorrerIA/, 'zap'], [/^Usar IA/, 'spark'], [/buscar ofertas|pesquisar na internet|^Buscar n[ao] /i, 'search'], [/ler fotos/i, 'image'], [/falar|^Fala para texto/i, 'mic'], [/^Para conversar/, 'chat'],
     [/^Sincronizar/, 'list'], [/novos/i, 'plus'], [/acabando/i, 'clock'], [/sensores/i, 'activity'], [/Cor do dia/, 'calendar'],
     [/lojas|Lojas|loja/, 'store'], [/folhetos|encartes|Encartes/i, 'file'], [/listas|Listas/, 'list'], [/itens|Itens|baixou de preço/, 'tag'], [/App ID|App Key|ID|Chave|Senha|Token|Secret/i, 'key'],
     [/CEP|endereço|Onde|km/i, 'pin'], [/entrega|frete|online/i, 'truck'], [/Nome|nome/, 'edit'], [/Telefone|WhatsApp|celular/i, 'phone'], [/Quem|pessoa/i, 'user']];

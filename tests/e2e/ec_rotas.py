@@ -92,6 +92,21 @@ async def main():
             check(len(passos) == 4 and any("Ative também a Routes API e inclua na restrição da chave" in x for x in passos), f"o passo da Routes API ({passos})")
             check(not await pg.evaluate("document.getElementById('gComo').open"), "com a chave, os passos fechados")
             check(await pg.locator("#gRotasSt").is_hidden(), "o Routes respondeu: sem a linha da recusa")
+            # 1.155.0: a Hora de sair do CronologIA, com a mesma chave: desligada de início; ligada, as consultas do mês
+            check(await pg.locator("#gSair").is_visible() and not await pg.is_checked("#opSair") and await pg.locator("#gSairCota").is_hidden(),
+                  "Hora de sair do CronologIA: à vista com a chave, desligada, sem as consultas")
+            await pg.click("#opSair")
+            await espera(pg, "() => !document.getElementById('gSairCota').hidden")
+            ct = t(await pg.text_content("#gSairCota"))
+            check("4.500" in ct and "consultas" in ct, f"ligada, as consultas do mês ({ct})")
+            await pg.wait_for_timeout(700)
+            check(app.config_salva()["repor"]["sair"] is True, "guardada")
+            for larg, tema in ((390, "light"), (320, "light"), (1280, "dark")):
+                await pg.set_viewport_size({"width": larg, "height": 900})
+                await pg.emulate_media(color_scheme=tema)
+                await pg.wait_for_timeout(300)
+                check(await pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, f"{larg} px: nada passa da largura")
+                await pg.locator('#fontes [data-fonte="google"]').screenshot(path=f"{SHOTS}/ec-sair-{larg}.png")
             check(not pg.erros, f"sem erros na página {pg.erros}")
             await b.close()
     with App(CFG, buscar=False, preparar=routes(True), antes=antes, servicos=True) as app:

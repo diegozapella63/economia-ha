@@ -284,7 +284,7 @@ async def tudo(p, inv):
         check(inv.pedidos and inv.pedidos[-1][1] == "Bearer " + inv.chave, "Consumíveis do InventarIA ligado: 2 consumíveis., pedidos com a chave")
         check(await pg.evaluate(FORA) <= 0, "Opções: nada passa da largura")
         await sec.screenshot(path=f"{SHOTS}/ec-reposicao-opcoes-390.png")
-        check(app.config_salva()["repor"] == {"cronologia": True, "inventario": True, "memoria": False}, "as chaves ficam guardadas")
+        check(app.config_salva()["repor"] == {"cronologia": True, "inventario": True, "memoria": False, "sair": False}, "as chaves ficam guardadas")
         # ---- 1.154.0: Opções › Lista de compras › Receitas do MemorIA
         lis = pg.locator("#opListaSec")
         check(not await pg.is_checked("#opReceitas") and await lis.locator(".set-t svg").count() == 1, "Receitas do MemorIA: desligada de início, com o ícone")

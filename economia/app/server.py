@@ -76,6 +76,7 @@ import http.cookiejar
 import io
 import ipaddress
 import json
+import math
 import os
 import re
 import secrets
@@ -10383,6 +10384,84 @@ def _min_txt(m):
     return f"{m} min" if m < 60 else f"{m // 60} h" + (f" {m % 60:02d}" if m % 60 else "")
 
 
+# ---------- 1.155.0: a Hora de sair do CronologIA (a mesma chave do Google Places) ----------
+# O CronologIA manda só o Local de um compromisso; daqui sai o lugar achado (Text Search) e o tempo de carro da casa até ele, com o
+# trânsito (computeRoutes, TRAFFIC_AWARE). O Google dá 5.000 por mês de cada um sem cobrar: o app conta à parte e para nas 4.500.
+LUGARES_ARQ = os.path.join(DATA, "lugares.json")  # {local: {nome, endereco, lat, lon, em}}, por 30 dias (600)
+LUGARES_MAX = 200
+SAIR_LIMITE = 4500
+SAIR_ONDE = "Mais › Configurações › Integrações › Mais fontes de preço › Google Places › Hora de sair do CronologIA"
+SAIR_CHEIO = "As consultas grátis do Google deste mês acabaram. A Hora de sair volta no dia 1º."
+
+
+def sair_ligado(cfg):
+    return repor_ligado(cfg, "sair") and bool(google_chave())
+
+
+def _sair_gasta(servico):
+    """Conta uma consulta da Hora de sair; no limite do mês, recusa antes de pedir."""
+    if (cota_ler(servico) or {}).get("restam") == 0:
+        raise ErroFerramenta(SAIR_CHEIO)
+    cota_contar(servico, limite=SAIR_LIMITE)
+
+
+def lugar_do_local(local, perto):
+    """O que o Google acha para o Local de um compromisso: {nome, endereco, lat, lon}, o mais perto do jeito que está escrito."""
+    k = norm(local)
+    if len(k) < 3:
+        raise ErroFerramenta("Mande o local.")
+    d = ler_json(LUGARES_ARQ, {}) or {}
+    d = d if isinstance(d, dict) else {}
+    if _rotas_fresco(d.get(k)):
+        return d[k]
+    _sair_gasta("google_lugar")
+    corpo = {"textQuery": local, "pageSize": 1, "languageCode": "pt-BR", "regionCode": "BR",
+             "locationBias": {"circle": {"center": {"latitude": perto[0], "longitude": perto[1]}, "radius": 50000.0}}}
+    pl = next(iter(google_post(GOOGLE_TEXTO, corpo, google_chave(), "places.id,places.displayName,places.formattedAddress,places.location").get("places") or []), {})
+    loc = pl.get("location") or {}
+    if loc.get("latitude") is None or loc.get("longitude") is None:
+        raise ErroFerramenta("O Google não achou este lugar. Escreva o Local com a rua, o número e a cidade.")
+    achado = {"nome": texto((pl.get("displayName") or {}).get("text"), 80), "endereco": texto(pl.get("formattedAddress"), 160),
+              "lat": round(float(loc["latitude"]), 6), "lon": round(float(loc["longitude"]), 6), "em": hoje_br()}
+    d = {x: v for x, v in d.items() if _rotas_fresco(v)}
+    d[k] = achado
+    for velho in sorted(d, key=lambda x: d[x]["em"])[:-LUGARES_MAX]:
+        del d[velho]
+    gravar_json(LUGARES_ARQ, d, modo=0o600)
+    return achado
+
+
+def hora_de_sair(dado):
+    """{local, sair_em?, so_lugar?} -> {lugar, endereco, lat, lon} e, sem o so_lugar, {minutos, sem_transito, km}. O sair_em (segundos do
+    relógio) é quando a pessoa deve sair: o Google prevê o trânsito daquela hora."""
+    try:
+        c = casa()
+    except Exception as e:  # noqa: BLE001
+        log(f"hora de sair: sem a localização da casa ({type(e).__name__})")
+        raise ErroFerramenta("O Home Assistant não disse onde fica a casa. Confira em Configurações › Áreas, etiquetas e zonas › Zonas.") from e
+    try:
+        lugar = lugar_do_local(texto(dado.get("local"), 200) or "", c)
+        out = {"lugar": lugar["nome"], "endereco": lugar["endereco"], "lat": lugar["lat"], "lon": lugar["lon"]}
+        if dado.get("so_lugar") is True:
+            return out
+        _sair_gasta("google_transito")
+        corpo = {"origin": _ponto(*c), "destination": _ponto(lugar["lat"], lugar["lon"]), "travelMode": "DRIVE", "routingPreference": "TRAFFIC_AWARE"}
+        em = dado.get("sair_em")
+        if isinstance(em, (int, float)) and not isinstance(em, bool) and time.time() + 60 < em < time.time() + 86400:
+            corpo["departureTime"] = datetime.fromtimestamp(em, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        j = _routes_post(ROTAS_ROTA, corpo, google_chave(), "routes.duration,routes.staticDuration,routes.distanceMeters")
+    except ErroBusca as e:
+        raise ErroFerramenta("O Google recusou o Routes. No EconomIA, abra o Google Places e veja como ativar a Routes API." if str(e) == ROTAS_RECUSA
+                             else "O Google não respondeu. Tente de novo.") from e
+    except OSError as e:
+        raise ErroFerramenta("Sem conexão com o Google. Tente de novo.") from e
+    r = next(iter((j or {}).get("routes") or []), None)
+    if not r:
+        raise ErroFerramenta("O Google não achou um caminho de carro até este lugar.")
+    return dict(out, minutos=max(1, math.ceil(_segundos(r.get("duration")) / 60)), sem_transito=max(1, math.ceil(_segundos(r.get("staticDuration")) / 60)),
+                km=round(int(r.get("distanceMeters") or 0) / 1000, 1))
+
+
 def _testar_rotas(c, loja, chave):
     """1.117.0: no Salvar e testar do Google Places, um pedido ao Routes, da casa à farmácia achada. Só diz algo quando o
     Routes respondeu ou recusou (sem conexão ou outro erro: nada, como antes)."""
@@ -12828,7 +12907,7 @@ FERRAMENTAS_CORRERIA = [
      "descricao": "Muda opções (só o que for mandado): cep, raio_km (1 a 30), tipos (as categorias de loja), a casa (adultos, criancas, "
                   "bebes, cachorros, gatos), listas_prontas, itens_sem_preco, encartes, lojas_diretas, folhetos (os encartes postados no "
                   "Instagram das lojas), remedios_do_cronologia e "
-                  "consumiveis_do_inventario (a Reposição, e as compras que esses apps pedem), receitas_do_memoria (os ingredientes de uma folha "
+                  "consumiveis_do_inventario (a Reposição, e as compras que esses apps pedem), hora_de_sair_do_cronologia (o trânsito do Google até os compromissos, com a chave do Google Places), receitas_do_memoria (os ingredientes de uma folha "
                   "do MemorIA vão para a lista), backup_sozinho (um backup por semana na pasta "
                   "share) e sensores; combustiveis: os que aparecem na tela "
                   "Combustíveis e no economia_combustivel; postos: liga ou desliga os Postos de combustível (os postos ficam a até raio_km de casa); "
@@ -12842,7 +12921,7 @@ FERRAMENTAS_CORRERIA = [
                       "tipos": {"type": "array", "items": {"type": "string", "enum": ["mercados", "farmacias", "petshops", "online"]}},
                       **{k: {"type": "integer", "minimum": 0, "maximum": 20} for k in ("adultos", "criancas", "bebes", "cachorros", "gatos")},
                       **{k: {"type": "boolean"} for k in ("listas_prontas", "itens_sem_preco", "encartes", "lojas_diretas", "folhetos", "remedios_do_cronologia",
-                                                          "consumiveis_do_inventario", "receitas_do_memoria", "backup_sozinho", "sensores")},
+                                                          "consumiveis_do_inventario", "receitas_do_memoria", "hora_de_sair_do_cronologia", "backup_sozinho", "sensores")},
                       "combustiveis": {"type": "array", "items": {"type": "string"}},
                       "postos": {"type": "boolean"}, "buscar_preco_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
                       "encontrar_lojas_a_cada_dias": {"type": "integer", "minimum": 0, "maximum": CADA_MAX},
@@ -13912,7 +13991,7 @@ def publicar_correria(cfg=None):
 # 1.154.0: e o MemorIA, para os ingredientes de uma folha irem para a lista. Cada um: a chave do `repor` e onde ela fica nas Opções.
 COMPRAS_APPS = {"InventarIA": ("inventario", "Reposição › Consumíveis do InventarIA"), "CronologIA": ("cronologia", "Reposição › Remédios do CronologIA"),
                 "MemorIA": ("memoria", "Lista de compras › Receitas do MemorIA")}
-INTEGRACAO_VISTO = {"de": None}  # quem o último integracao.json gravado deixa pedir
+INTEGRACAO_VISTO = {"de": None, "sair": False}  # quem o último integracao.json gravado deixa pedir
 
 
 def compras_ligadas(cfg):
@@ -13944,7 +14023,7 @@ def integracao_chave():
 def integracao_conferir(cfg):
     """Depois de gravar a configuração: o integracao.json de novo só se mudou quem pode pedir. 1.151.0: ligada pela tela, a
     Reposição só gravava o arquivo quando o app reiniciava."""
-    if compras_ligadas(cfg) != INTEGRACAO_VISTO["de"]:
+    if (compras_ligadas(cfg), sair_ligado(cfg)) != (INTEGRACAO_VISTO["de"], INTEGRACAO_VISTO["sair"]):
         publicar_integracao(cfg)
 
 
@@ -13954,22 +14033,23 @@ def publicar_integracao(cfg=None):
         cfg = ler_config() if cfg is None else cfg
         if NAO_ABRIU:
             return
-        de = compras_ligadas(cfg)
-        if not de:
+        de, sair = compras_ligadas(cfg), sair_ligado(cfg)
+        if not de and not sair:
             if os.path.exists(INTEGRACAO_ARQ):
                 os.remove(INTEGRACAO_ARQ)
-            INTEGRACAO_VISTO["de"] = de
+            INTEGRACAO_VISTO.update(de=de, sair=sair)
             return
         url, ip_url = correria_endereco()
         corpo = {"app": "economia", "nome": "EconomIA", "versao": VERSAO, "gravado_em": agora(),
-                 "url": url, "ip_url": ip_url, "chave": integracao_chave(), "compras": "/api/integracao/compras", "compras_de": de}
+                 "url": url, "ip_url": ip_url, "chave": integracao_chave(), "compras": "/api/integracao/compras", "compras_de": de,
+                 **({"sair": "/api/integracao/sair"} if sair else {})}
         os.makedirs(SHARE, exist_ok=True)
         tmp = INTEGRACAO_ARQ + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(corpo, f, ensure_ascii=False, indent=1)
         os.chmod(tmp, 0o600)
         os.replace(tmp, INTEGRACAO_ARQ)
-        INTEGRACAO_VISTO["de"] = de
+        INTEGRACAO_VISTO.update(de=de, sair=sair)
     except OSError as e:
         log(f"integração: não consegui gravar {INTEGRACAO_ARQ} ({e})")
 
@@ -16302,7 +16382,8 @@ def _ferr_opcoes(a, cfg, of):
         "folhetos": opcao("folhetos", cfg), "backup_sozinho": opcao("backup_auto", cfg),
         "lojas_diretas": op.get("lojas_diretas") is not False, "remedios_do_cronologia": (cfg.get("repor") or {}).get("cronologia") is True,
         "consumiveis_do_inventario": (cfg.get("repor") or {}).get("inventario") is True,
-        "receitas_do_memoria": (cfg.get("repor") or {}).get("memoria") is True, "sensores": cfg.get("sensores") is True,
+        "receitas_do_memoria": (cfg.get("repor") or {}).get("memoria") is True,
+        "hora_de_sair_do_cronologia": (cfg.get("repor") or {}).get("sair") is True, "sensores": cfg.get("sensores") is True,
         "descontos": {(info.get(r) or {}).get("nome") or str(r).removeprefix("nome:"): d for r, d in (cfg.get("descontos") or {}).items() if desconto_pct(cfg, r)} if isinstance(cfg.get("descontos"), dict) else {},
         "combustiveis": [anp.nome_produto(k) for k in combustiveis_cfg(cfg)],
         "postos": postos_on(cfg), "distancia_postos_km": comb_raio(cfg), "buscar_preco_a_cada_dias": comb_cada(cfg),
@@ -16360,7 +16441,7 @@ def _ferr_mudar_opcoes(a, cfg, of):
         if not a["backup_sozinho"]:
             op["backup_auto"] = False
         mud.append(f"backup sozinho {'ligado' if a['backup_sozinho'] else 'desligado'}")
-    for k, chave in (("remedios_do_cronologia", "cronologia"), ("consumiveis_do_inventario", "inventario"), ("receitas_do_memoria", "memoria")):
+    for k, chave in (("remedios_do_cronologia", "cronologia"), ("consumiveis_do_inventario", "inventario"), ("receitas_do_memoria", "memoria"), ("hora_de_sair_do_cronologia", "sair")):
         if a.get(k) is not None:
             if not isinstance(a[k], bool):
                 raise ErroFerramenta(f"{k}: true ou false.")
@@ -17013,6 +17094,21 @@ class Painel(BaseHTTPRequestHandler):
         except ErroFerramenta as e:
             return self._json(400, {"erro": str(e)})
 
+    def _sair(self):
+        """1.155.0: o CronologIA pede o lugar e o tempo de carro de um compromisso, com a chave de share/economia/integracao.json."""
+        if not sair_ligado(ler_config()) or not integracao_autorizada(self.headers):
+            self._corpo_pequeno(1)
+            return self._json(401, {"erro": f"O EconomIA recusou. Lá, ligue {SAIR_ONDE}."})
+        dado = self._corpo()
+        if dado is None:
+            return None
+        if not isinstance(dado, dict):
+            return self._json(400, {"erro": "Mande {local}."})
+        try:
+            return self._json(200, hora_de_sair(dado))
+        except ErroFerramenta as e:
+            return self._json(400, {"erro": str(e)})
+
     def do_GET(self):
         if urllib.parse.urlsplit(self.path).path == "/api/integracao/ferramentas":
             return self._ferramentas()
@@ -17129,7 +17225,8 @@ class Painel(BaseHTTPRequestHandler):
             gc, bc = (cota_ler("google") if google_chave() else None), (cota_ler("brave") if brave_chave() else None)
             self._json(200, {"shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret")), **recusa_da_chave("shopee")},
                              "aliexpress": {"app_key": str(al.get("app_key") or ""), "tem_senha": bool(al.get("secret")), **recusa_da_chave("aliexpress")},
-                             "serpapi": serpapi_estado(), "google": dict({"tem_chave": bool(google_chave())}, **({"cota": gc} if gc else {}), **recusa_da_chave("google")),
+                             "serpapi": serpapi_estado(), "google": dict({"tem_chave": bool(google_chave())}, **({"cota": gc} if gc else {}), **recusa_da_chave("google"),
+                                                                       **({"sair": cota_ler("google_transito") or {"usadas": 0, "limite": SAIR_LIMITE, "restam": SAIR_LIMITE}} if google_chave() else {})),
                              "instagram": {"tem_chave": bool(ig.get("token")), "usuario": ig.get("usuario"), **recusa_da_chave("instagram")},
                              "brave": dict({"tem_chave": bool(brave_chave())}, **({"cota": bc} if bc else {}), **recusa_da_chave("brave")),
                              "sentido": sentido_estado(ler_config()), "preco_bom": preco_bom_estado(ler_config()),
@@ -17387,6 +17484,7 @@ class Painel(BaseHTTPRequestHandler):
                 elif not novo:
                     seg.pop("instagram", None)
             grava_segredos(seg)
+            integracao_conferir(ler_config())  # 1.155.0: a Hora de sair do CronologIA só vale com a chave do Google
             correria_conferir(ler_config())  # 1.153.0: o que depende de uma chave daqui (a Shopee, o Reclame Aqui) aparece ou sai na hora
             ch, al = seg.get("shopee") or {}, seg.get("aliexpress") or {}
             self._json(200, {"ok": True, "shopee": {"app_id": str(ch.get("app_id") or ""), "tem_senha": bool(ch.get("secret"))},
@@ -17409,6 +17507,8 @@ class Painel(BaseHTTPRequestHandler):
     def do_POST(self):
         if urllib.parse.urlsplit(self.path).path == "/api/integracao/ferramentas":
             return self._ferramentas()
+        if urllib.parse.urlsplit(self.path).path == "/api/integracao/sair":
+            return self._sair()
         if urllib.parse.urlsplit(self.path).path == "/api/integracao/compras":
             return self._compras()
         if not self._permitido():
