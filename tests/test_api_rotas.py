@@ -444,7 +444,7 @@ class Integracoes(Rotas):
         self.assertEqual(S.segredos()["instagram"], {"token": "EAAG1"})
         self.assertIsNone(S.ler_json(S.LOJAS_MAPA), "trocar a chave do Google lê o mapa de novo")
         st, d = self.pede("GET", "/api/integracoes")
-        self.assertEqual((d["google"], d["brave"], d["instagram"]), ({"tem_chave": True}, {"tem_chave": True}, {"tem_chave": True, "usuario": None}))
+        self.assertEqual((d["google"], d["brave"], d["instagram"]), ({"tem_chave": True, "sair": {"usadas": 0, "limite": 4500, "restam": 4500}}, {"tem_chave": True}, {"tem_chave": True, "usuario": None}))
         self.assertNotIn("AIza123", json.dumps(d))
         self.pede("PUT", "/api/integracoes", {"google": None, "brave": None, "instagram": None})
         self.assertEqual(S.segredos(), {})

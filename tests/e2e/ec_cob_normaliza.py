@@ -85,7 +85,7 @@ async def main():
             check(rep[1]["id"].startswith("r1") and rep[1]["cada"] == 10 and rep[1]["unidade"] == "mes" and "origem" not in rep[1] and len(rep[1]["desde"]) == 10,
                   f"o id que não vale ganha um; sem o desde, hoje ({rep[1]})")
             check(rep[2]["unidade"] == "dia" and rep[2]["origem"] == "inventario", f"sem a unidade, dia ({rep[2]})")
-            check(n["repor"] == {"cronologia": True, "inventario": False, "memoria": True}, "as chaves da Reposição")
+            check(n["repor"] == {"cronologia": True, "inventario": False, "memoria": True, "sair": False}, "as chaves da Reposição")
             car = await pg.evaluate("(c) => ECO_T.normaliza(c).roteiro.carro", {"roteiro": {"carro": "não é um objeto"}})
             check(car == {"ligado": False, "km_l": 10, "combustivel": "gasolina", "litro": None}, f"o carro que não é um objeto: o de início ({car})")
 
